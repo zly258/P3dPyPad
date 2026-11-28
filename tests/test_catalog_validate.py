@@ -27,9 +27,11 @@ from plant3d.catalog.publish import publish_scripts
 
 SCRIPTS_CUSTOM = os.path.join(pkg_root, "pyscripts", "custom_scripts")
 SCRIPTS = SCRIPTS_CUSTOM if os.path.isdir(SCRIPTS_CUSTOM) else os.path.join(pkg_root, "pyscripts")
-GATE = os.path.join(SCRIPTS, "05_supports", "SUPPORT_BEAM_BOLTED_HANGER.py")
-LB = os.path.join(SCRIPTS, "05_supports", "SUPPORT_PIPE_CLAMP.py")
-VALVE = os.path.join(SCRIPTS, "03_valves", "VALVE_GATE.py")
+# v1.1.0 起构件库改用标准细分名（原 SUPPORT_BEAM_BOLTED_HANGER /
+# SUPPORT_PIPE_CLAMP / VALVE_GATE 已分别并入下列脚本）。
+GATE = os.path.join(SCRIPTS, "05_supports", "HANGER_RIGID_ROD.py")
+LB = os.path.join(SCRIPTS, "05_supports", "SHOE_CLAMP_HGT21629.py")
+VALVE = os.path.join(SCRIPTS, "03_valves", "VALVE_GATE_GBT12221.py")
 VESSEL = os.path.join(SCRIPTS, "06_equipment", "EQUIPMENT_VERTICAL_VESSEL.py")
 
 # 两块互不相连的方块：用来验证"多实体"能被抓出来
