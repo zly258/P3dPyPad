@@ -40,6 +40,16 @@ def _build_numba_kernel():
     from numba import njit as _njit, prange as _prange
 
     @_njit(cache=_NUMBA_CACHE, inline="always")
+    def _span_bound(ix_min, inv_k, w):
+        """x where a linear barycentric w(x) crosses -1e-4 (clamped to sane ints)."""
+        t = (-1e-4 - w) * inv_k
+        if t > 1e9:
+            t = 1e9
+        elif t < -1e9:
+            t = -1e9
+        return ix_min + t
+
+    @_njit(cache=_NUMBA_CACHE, inline="always")
     def _rasterize_tile(
         px, py, pz, tris, tri_int, face_int, base_rgb,
         zbuf, bg, order, valid, facing, cull_faces,
@@ -113,12 +123,56 @@ def _build_numba_kernel():
             k1 = (v2 - v0) * inv_denom
             m0 = (u2 - u1) * inv_denom
             m1 = (u0 - u2) * inv_denom
+            k2 = -(k0 + k1)
+            # Reciprocals are triangle-constant; rows only need multiplies.
+            ik0 = 1.0 / k0 if k0 != 0.0 else 0.0
+            ik1 = 1.0 / k1 if k1 != 0.0 else 0.0
+            ik2 = 1.0 / k2 if k2 != 0.0 else 0.0
             gx0 = ix_min + 0.5
             for y in range(iy_min, iy_max + 1):
                 gy = y + 0.5
                 w0 = k0 * (gx0 - u2) + m0 * (gy - v2)
                 w1 = k1 * (gx0 - u2) + m1 * (gy - v2)
-                for x in range(ix_min, ix_max + 1):
+
+                # Clip this row to where all three barycentrics can be >= -1e-4.
+                # Bounds are backed off one pixel on each side, so the per-pixel
+                # test below stays the sole authority on inclusion.
+                xf = float(ix_min) - 1.0
+                xt = float(ix_max) + 1.0
+                if k0 > 0.0:
+                    xf = max(xf, _span_bound(ix_min, ik0, w0))
+                elif k0 < 0.0:
+                    xt = min(xt, _span_bound(ix_min, ik0, w0))
+                elif w0 < -1e-4:
+                    continue
+                if k1 > 0.0:
+                    xf = max(xf, _span_bound(ix_min, ik1, w1))
+                elif k1 < 0.0:
+                    xt = min(xt, _span_bound(ix_min, ik1, w1))
+                elif w1 < -1e-4:
+                    continue
+                w2_row = 1.0 - w0 - w1
+                if k2 > 0.0:
+                    xf = max(xf, _span_bound(ix_min, ik2, w2_row))
+                elif k2 < 0.0:
+                    xt = min(xt, _span_bound(ix_min, ik2, w2_row))
+                elif w2_row < -1e-4:
+                    continue
+
+                x_from = int(np.ceil(xf))
+                x_to = int(np.floor(xt))
+                if x_from < ix_min:
+                    x_from = ix_min
+                if x_to > ix_max:
+                    x_to = ix_max
+                if x_from > x_to:
+                    continue
+                if x_from > ix_min:
+                    shift = x_from - ix_min
+                    w0 += shift * k0
+                    w1 += shift * k1
+
+                for x in range(x_from, x_to + 1):
                     w2 = 1.0 - w0 - w1
                     b0 = w0
                     b1 = w1
