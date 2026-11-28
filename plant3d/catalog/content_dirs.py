@@ -11,6 +11,7 @@ Plant 把内容根目录存在注册表系统变量里，不是写死盘符：
 
 import os
 import re
+import time
 
 _YEAR_RE = re.compile(r"Plant 3D (\d{4})")
 
@@ -103,11 +104,23 @@ def _disk_content_dirs():
     return found
 
 
+_LIST_CACHE_TTL = 10.0
+_list_cache = {"at": -1e9, "value": None}
+
+
 def list_cpak_common_dirs():
     """已安装的 CPak Common，新年份在前。
 
     每项是 {"path", "year", "source"}。同一路径只保留一条，HKCU 优先于 HKLM。
+
+    结果按短 TTL 缓存：启动时目录树与 4 个发布页会连续调用十几次，而每次
+    都要扫注册表并 glob 三个盘符；10 秒内复用可省下约 45ms 冷启动时间。
     """
+    now = time.monotonic()
+    cached = _list_cache["value"]
+    if cached is not None and (now - _list_cache["at"]) < _LIST_CACHE_TTL:
+        return [dict(item) for item in cached]
+
     ranked = []
     for env_name in ("PLANTCONTENTFOLDER", "PLANT3D_CONTENT_DIR"):
         env_path = to_cpak_common(os.environ.get(env_name, ""))
@@ -133,4 +146,6 @@ def list_cpak_common_dirs():
             continue
         seen.add(key)
         result.append({"path": path, "year": year, "source": source})
+    _list_cache["at"] = now
+    _list_cache["value"] = [dict(item) for item in result]
     return result

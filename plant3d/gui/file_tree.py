@@ -148,7 +148,8 @@ class FileTreeWidget(QtWidgets.QWidget):
     def _quick_sniff_title(self, py_path):
         try:
             with open(py_path, 'r', encoding='utf-8', errors='ignore') as f:
-                head = "".join(f.readline() for _ in range(40))
+                # One buffered read instead of 40 readline() round-trips per file.
+                head = "".join(f.readlines(65536)[:40])
             m = re.search(r'TooltipShort\s*=\s*[uU]?["\']([^"\']+)["\']', head)
             if m:
                 return m.group(1).strip()

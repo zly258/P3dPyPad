@@ -215,6 +215,9 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._shape_cache = {}
         self._shape_cache_order = []
         self._build_tasks = set()
+        # Resolve the scripts root once: each lookup scans the Plant 3D content
+        # registry and config on disk, and the tree + 4 publish pages all need it.
+        self._initial_scripts_root = get_default_scripts_dir()
 
         self.setWindowTitle(tr("app_title"))
         icon = get_app_icon()
@@ -229,7 +232,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._setup_viewer()
         self.retranslate_ui()
 
-        init_target = default_path or get_default_scripts_dir()
+        init_target = default_path or self._initial_scripts_root
         if os.path.isdir(init_target):
             self.file_tree.load_directory(init_target)
         elif os.path.isfile(init_target):
@@ -352,7 +355,9 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.main_splitter = QtWidgets.QSplitter(QtCore.Qt.Horizontal, central_widget)
 
         # 栏 1 (左)：构件目录树与关键字检索 (始终显示，单击即可即时切换，默认优先打开 custom_scripts)
-        self.file_tree = FileTreeWidget(default_dir=get_default_scripts_dir(), parent=self.main_splitter)
+        # The tree is populated once below (with the resolved init_target); loading
+        # it here too would scan every script twice during window construction.
+        self.file_tree = FileTreeWidget(default_dir=None, parent=self.main_splitter)
         self.file_tree.script_selected.connect(self._on_tree_script_selected)
         self.file_tree.directory_changed.connect(self._on_tree_dir_changed)
         self.main_splitter.addWidget(self.file_tree)
@@ -540,7 +545,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # ---- 注册各 Tab ----
         self.main_tabs.addTab(design_page, tr("tab_design", "构件设计"))
 
-        scripts_root = get_default_scripts_dir()
+        scripts_root = self._initial_scripts_root
         self.publish_page = ComponentPublishPage(self.main_tabs, scripts_root=scripts_root)
         self.equipment_publish_page = EquipmentPublishPage(self.main_tabs, scripts_root=scripts_root)
         self.catalog_page = CatalogManagerPage(self.main_tabs, scripts_root=scripts_root)

@@ -769,10 +769,8 @@ def _clip_mesh_against_sdf(
         d = -d
 
     d_tris = d[tris]  # (M, 3)
-    in0 = d_tris[:, 0] >= -eps
-    in1 = d_tris[:, 1] >= -eps
-    in2 = d_tris[:, 2] >= -eps
-    count_in = in0.astype(np.int32) + in1.astype(np.int32) + in2.astype(np.int32)
+    ins_tris = d_tris >= -eps
+    count_in = np.count_nonzero(ins_tris, axis=1)
 
     # Check triangle centroids for all-in or all-out triangles to catch grazed faces
     all_in_mask = count_in == 3
@@ -788,9 +786,6 @@ def _clip_mesh_against_sdf(
             verts = np.zeros((0, 3), dtype=np.float64)
         return verts, keep_tris, np.zeros((0, 2, 3), dtype=np.float64)
 
-    extra_verts: List[np.ndarray] = []
-    extra_tris: List[Tuple[int, int, int]] = []
-    cut_edges: List[np.ndarray] = []
     next_vid = len(verts)
 
     # Rotate indices so vertex 0 is the isolated one (either the single IN or single OUT),
@@ -824,37 +819,35 @@ def _clip_mesh_against_sdf(
     p01_arr = crossings[:n_straddle]
     p02_arr = crossings[n_straddle:]
 
-    for j, idx in enumerate(straddle_idx):
-        ins = ins_sel[j]
-        i0 = i0_arr[j]
-        i1 = i1_arr[j]
-        i2 = i2_arr[j]
-        p01 = p01_arr[j]
-        p02 = p02_arr[j]
+    # Emit the two crossing vertices per straddling triangle in one pass.  The
+    # triangle stream keeps the original per-row order (1 tri for a solo IN
+    # vertex, 2 tris otherwise) so downstream ordering stays identical.
+    new_cut_edges = np.stack([p01_arr, p02_arr], axis=1)
+    extra_verts = new_cut_edges.reshape(-1, 3)
+    vid01 = next_vid + 2 * np.arange(n_straddle, dtype=np.int64)
+    vid02 = vid01 + 1
 
-        id01 = next_vid
-        id02 = next_vid + 1
-        next_vid += 2
-        extra_verts.append(p01)
-        extra_verts.append(p02)
-        cut_edges.append(np.array([p01, p02], dtype=np.float64))
+    single = count_sel == 1
+    counts = np.where(single, 1, 2)
+    starts = np.empty(n_straddle, dtype=np.int64)
+    starts[0] = 0
+    np.cumsum(counts[:-1], out=starts[1:])
+    new_tris = np.empty((int(counts.sum()), 3), dtype=np.int32)
+    s_rows = starts[single]
+    new_tris[s_rows, 0] = i0_arr[single]
+    new_tris[s_rows, 1] = vid01[single]
+    new_tris[s_rows, 2] = vid02[single]
+    d_rows = starts[~single]
+    new_tris[d_rows, 0] = vid01[~single]
+    new_tris[d_rows, 1] = i1_arr[~single]
+    new_tris[d_rows, 2] = i2_arr[~single]
+    new_tris[d_rows + 1, 0] = vid01[~single]
+    new_tris[d_rows + 1, 1] = i2_arr[~single]
+    new_tris[d_rows + 1, 2] = vid02[~single]
 
-        if np.sum(ins) == 1:
-            # i0 is IN, i1 & i2 are OUT
-            extra_tris.append((int(i0), id01, id02))
-        else:
-            # i0 is OUT, i1 & i2 are IN
-            extra_tris.append((id01, int(i1), int(i2)))
-            extra_tris.append((id01, int(i2), id02))
-
-    if extra_verts:
-        new_verts = np.vstack([verts, np.array(extra_verts, dtype=np.float64)])
-        new_tris = np.vstack([keep_tris, np.array(extra_tris, dtype=np.int32)]) if len(keep_tris) > 0 else np.array(extra_tris, dtype=np.int32)
-        new_cut_edges = np.array(cut_edges, dtype=np.float64)
-    else:
-        new_verts = verts
-        new_tris = keep_tris
-        new_cut_edges = np.zeros((0, 2, 3), dtype=np.float64)
+    new_verts = np.vstack([verts, extra_verts])
+    if len(keep_tris) > 0:
+        new_tris = np.vstack([keep_tris, new_tris])
 
     if len(new_tris) > 0:
         used_v, inv_idx = np.unique(new_tris.ravel(), return_inverse=True)
