@@ -13,6 +13,8 @@ environment. Provides:
 - Triangulation extraction (`BRepMesh_IncrementalMesh`, `BRep_Tool.Triangulation`)
 - High-resolution 2x-supersampled Z-buffer offscreen CAD renderer (`Viewer3d`)
   supporting Shaded-with-Edges, Wireframe, and Hidden-Line-Removal (HLR) modes.
+  The triangle rasterizer JIT-compiles through optional `numba` (pixel-identical
+  to the NumPy reference path) and transparently falls back when unavailable.
 """
 
 from __future__ import annotations
@@ -20,12 +22,171 @@ from __future__ import annotations
 import math
 import os
 import sys
+import threading
 import types
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image
+
+# Numba 的磁盘缓存依赖可定位的源码文件；PyInstaller 冻结后源码位于临时目录，
+# 关闭 cache 让它在后台线程里即时编译，避免启动时抛 RuntimeError。
+_NUMBA_CACHE = not getattr(sys, "frozen", False)
+
+
+def _build_numba_kernel():
+    """Import numba lazily and JIT-compile the rasterizer (never on the GUI thread)."""
+    from numba import njit as _njit
+
+    @_njit(cache=_NUMBA_CACHE)
+    def _rasterize_triangles_numba(
+        px, py, pz, tris, tri_int, face_int, base_rgb,
+        W, H, zbuf, bg, order, valid, facing, cull_faces,
+        hlr_col, hlr_mode, z_eps,
+    ):
+        for oi in range(len(order)):
+            idx = order[oi]
+            if not valid[idx]:
+                continue
+            if cull_faces and facing[idx] <= 0.0:
+                continue
+
+            t0 = tris[idx, 0]
+            t1 = tris[idx, 1]
+            t2 = tris[idx, 2]
+            u0 = px[t0]
+            u1 = px[t1]
+            u2 = px[t2]
+            v0 = py[t0]
+            v1 = py[t1]
+            v2 = py[t2]
+            z0 = pz[t0]
+            z1 = pz[t1]
+            z2 = pz[t2]
+
+            ix_min = int(np.floor(min(u0, min(u1, u2))))
+            if ix_min < 0:
+                ix_min = 0
+            ix_max = int(np.ceil(max(u0, max(u1, u2))))
+            if ix_max > W - 1:
+                ix_max = W - 1
+            iy_min = int(np.floor(min(v0, min(v1, v2))))
+            if iy_min < 0:
+                iy_min = 0
+            iy_max = int(np.ceil(max(v0, max(v1, v2))))
+            if iy_max > H - 1:
+                iy_max = H - 1
+            if ix_min > ix_max or iy_min > iy_max:
+                continue
+
+            denom = (v1 - v2) * (u0 - u2) + (u2 - u1) * (v0 - v2)
+            if abs(denom) < 1e-5:
+                mx = int(round((u0 + u1 + u2) / 3.0))
+                my = int(round((v0 + v1 + v2) / 3.0))
+                mz = (z0 + z1 + z2) / 3.0
+                if 0 <= mx < W and 0 <= my < H and mz >= zbuf[my, mx]:
+                    zbuf[my, mx] = mz
+                    if hlr_mode:
+                        bg[my, mx, 0] = hlr_col[0]
+                        bg[my, mx, 1] = hlr_col[1]
+                        bg[my, mx, 2] = hlr_col[2]
+                    else:
+                        for c in range(3):
+                            val = face_int[idx] * base_rgb[c]
+                            if val < 0.0:
+                                val = 0.0
+                            if val > 255.0:
+                                val = 255.0
+                            bg[my, mx, c] = np.uint8(val)
+                continue
+
+            for y in range(iy_min, iy_max + 1):
+                gy = y + 0.5
+                for x in range(ix_min, ix_max + 1):
+                    gx = x + 0.5
+                    w0 = ((v1 - v2) * (gx - u2) + (u2 - u1) * (gy - v2)) / denom
+                    w1 = ((v2 - v0) * (gx - u2) + (u0 - u2) * (gy - v2)) / denom
+                    w2 = 1.0 - w0 - w1
+                    if w0 < -1e-4 or w1 < -1e-4 or w2 < -1e-4:
+                        continue
+                    gz = w0 * z0 + w1 * z1 + w2 * z2
+                    if gz >= zbuf[y, x] - z_eps:
+                        # Mirrors `np.maximum(sub_zbuf[vis], gz[vis])` in the NumPy path.
+                        if gz > zbuf[y, x]:
+                            zbuf[y, x] = gz
+                        if hlr_mode:
+                            bg[y, x, 0] = hlr_col[0]
+                            bg[y, x, 1] = hlr_col[1]
+                            bg[y, x, 2] = hlr_col[2]
+                        else:
+                            for c in range(3):
+                                val = (
+                                    w0 * tri_int[idx, 0]
+                                    + w1 * tri_int[idx, 1]
+                                    + w2 * tri_int[idx, 2]
+                                ) * base_rgb[c]
+                                if val < 0.0:
+                                    val = 0.0
+                                if val > 255.0:
+                                    val = 255.0
+                                bg[y, x, c] = np.uint8(val)
+    return _rasterize_triangles_numba
+
+
+_rasterize_triangles_numba = None
+
+
+# Rasterizer acceleration state:
+#   None  -> not warmed up yet (render with NumPy, warm up in background)
+#   True  -> compiled and ready (use the numba kernel)
+#   False -> unavailable / failed (permanently use the NumPy path)
+_RASTER_NUMBA_STATE: Optional[bool] = None
+_RASTER_WARMUP_LOCK = threading.Lock()
+_RASTER_WARMUP_STARTED = False
+
+
+def _warmup_rasterizer() -> None:
+    """Compiles the numba kernel off the GUI thread so the first pan/zoom is fast."""
+    global _rasterize_triangles_numba, _RASTER_NUMBA_STATE
+    try:
+        kernel = _build_numba_kernel()
+        tris = np.array([[0, 1, 2]], dtype=np.int32)
+        kernel(
+            np.array([0.0, 4.0, 0.0], dtype=np.float64),
+            np.array([0.0, 0.0, 4.0], dtype=np.float64),
+            np.array([0.0, 0.0, 0.0], dtype=np.float64),
+            tris,
+            np.array([[1.0, 1.0, 1.0]], dtype=np.float64),
+            np.array([1.0], dtype=np.float64),
+            np.array([1.0, 1.0, 1.0], dtype=np.float64),
+            8, 8,
+            np.full((8, 8), -1e18, dtype=np.float64),
+            np.zeros((8, 8, 3), dtype=np.uint8),
+            np.array([0], dtype=np.int64),
+            np.array([True]),
+            np.array([1.0], dtype=np.float64),
+            False,
+            np.array([0, 0, 0], dtype=np.uint8),
+            False,
+            1e-4,
+        )
+        _rasterize_triangles_numba = kernel
+        _RASTER_NUMBA_STATE = True
+    except Exception:  # pragma: no cover - cache dir may be read-only
+        _RASTER_NUMBA_STATE = False
+
+
+def warmup_rasterizer_async() -> None:
+    """Starts a one-shot background compilation of the numba rasterizer."""
+    global _RASTER_NUMBA_STATE, _RASTER_WARMUP_STARTED
+    with _RASTER_WARMUP_LOCK:
+        if _RASTER_WARMUP_STARTED or _RASTER_NUMBA_STATE is not None:
+            return
+        _RASTER_WARMUP_STARTED = True
+    threading.Thread(
+        target=_warmup_rasterizer, name="plant3d-raster-warmup", daemon=True
+    ).start()
 
 
 # ============================================================================
@@ -379,8 +540,16 @@ def _subdivide_triangles_in_box(
     box_max: np.ndarray,
     max_edge_len: float,
     max_levels: int = 3,
+    sdf_func: Optional[Callable[[np.ndarray], np.ndarray]] = None,
+    near_factor: float = 2.0,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Subdivides triangles overlapping [box_min, box_max] whose edges exceed max_edge_len."""
+    """Subdivides triangles overlapping [box_min, box_max] whose edges exceed max_edge_len.
+
+    When ``sdf_func`` is supplied, only triangles that are actually near the
+    cutting surface are refined.  Triangles entirely inside/outside the cutter
+    are left untouched, which avoids the 10-20x triangle explosion that the
+    old bbox-only subdivision produced for long cylinders and plates.
+    """
     if len(tris) == 0:
         return verts, tris
     cur_v = verts
@@ -397,6 +566,17 @@ def _subdivide_triangles_in_box(
         e20 = np.linalg.norm(tv[:, 0] - tv[:, 2], axis=1)
         max_e = np.maximum(np.maximum(e01, e12), e20)
         need_sub = overlap & (max_e > max_edge_len)
+        if sdf_func is not None and np.any(need_sub):
+            cand = np.where(need_sub)[0]
+            cand_tv = tv[cand]
+            d_vertices = sdf_func(cand_tv.reshape(-1, 3)).reshape(-1, 3)
+            d_center = sdf_func(cand_tv.mean(axis=1))
+            d_min = np.minimum(np.min(d_vertices, axis=1), d_center)
+            d_max = np.maximum(np.max(d_vertices, axis=1), d_center)
+            near = max(float(max_edge_len) * float(near_factor), 1e-6)
+            near_surface = (d_max >= -near) & (d_min <= near)
+            need_sub = np.zeros_like(need_sub)
+            need_sub[cand[near_surface]] = True
         if not np.any(need_sub):
             break
 
@@ -429,6 +609,18 @@ def _subdivide_triangles_in_box(
         if len(cur_t) > 35000:
             break
     return cur_v, cur_t
+
+
+def _cut_max_edge(span1: np.ndarray, span2: np.ndarray) -> float:
+    """Adaptive target edge length for boolean clipping.
+
+    A tiny cutter (bolt/stud) must not force the whole target mesh down to a
+    few millimetres; the model-scale floor keeps the triangle budget sane while
+    the SDF bisection still places the actual cut boundary exactly.
+    """
+    model_span = max(float(np.max(span1)), float(np.max(span2)))
+    tool_min = float(np.min(span2[span2 > 1e-3])) if np.any(span2 > 1e-3) else model_span
+    return max(3.0, 0.45 * tool_min, 0.08 * model_span)
 
 
 def _bisect_sdf_crossing(
@@ -1239,14 +1431,20 @@ class BRepAlgoAPI_Cut:
 
         # Subdivide triangles of s1 in overlap region so interior holes are captured accurately
         span2 = bmax2 - bmin2
-        min_dim2 = max(2.0, float(np.min(span2[span2 > 1e-3])) if np.any(span2 > 1e-3) else 5.0)
-        max_edge = max(3.0, min_dim2 * 0.45)
+        span1 = bmax1 - bmin1
+        max_edge = _cut_max_edge(span1, span2)
 
-        v1_sub, t1_sub = _subdivide_triangles_in_box(s1.verts, s1.tris, bmin2, bmax2, max_edge_len=max_edge, max_levels=3)
+        v1_sub, t1_sub = _subdivide_triangles_in_box(
+            s1.verts, s1.tris, bmin2, bmax2,
+            max_edge_len=max_edge, max_levels=3, sdf_func=s2.sdf,
+        )
         v1_clip, t1_clip, cut_edges1 = _clip_mesh_against_sdf(v1_sub, t1_sub, s2.sdf, keep_positive=True, eps=-0.02)
 
         # Keep portion of s2's surface that lies inside s1 (with flipped normals to form hole wall)
-        v2_sub, t2_sub = _subdivide_triangles_in_box(s2.verts, s2.tris, bmin1, bmax1, max_edge_len=max_edge, max_levels=2)
+        v2_sub, t2_sub = _subdivide_triangles_in_box(
+            s2.verts, s2.tris, bmin1, bmax1,
+            max_edge_len=max_edge, max_levels=2, sdf_func=s1.sdf,
+        )
         v2_clip, t2_clip, cut_edges2 = _clip_mesh_against_sdf(v2_sub, t2_sub, s1.sdf, keep_positive=False, eps=-0.02)
         if len(t2_clip) > 0:
             t2_clip = t2_clip[:, [0, 2, 1]]
@@ -1263,7 +1461,6 @@ class BRepAlgoAPI_Cut:
 
         e1_clip = _clip_edges_against_sdf(s1.edges, s2.sdf, keep_positive=True, eps=-0.02)
         e2_clip = _clip_edges_against_sdf(s2.edges, s1.sdf, keep_positive=False, eps=-0.02)
-        span1 = bmax1 - bmin1
         is_small_hole = float(np.max(span2)) < 0.42 * float(np.max(span1))
         edge_parts = [ep for ep in (e1_clip, e2_clip, cut_edges1 if is_small_hole else ()) if len(ep) > 0]
         new_edges = np.vstack(edge_parts) if edge_parts else np.zeros((0, 2, 3), dtype=np.float64)
@@ -1325,13 +1522,18 @@ class BRepAlgoAPI_Common:
 
         bmin = np.maximum(np.min(s1.verts, axis=0), np.min(s2.verts, axis=0)) - 1.0
         bmax = np.minimum(np.max(s1.verts, axis=0), np.max(s2.verts, axis=0)) + 1.0
-        span = np.maximum(bmax - bmin, 1.0)
-        max_edge = max(3.0, float(np.min(span)) * 0.4)
+        max_edge = _cut_max_edge(np.ptp(s1.verts, axis=0), np.ptp(s2.verts, axis=0))
 
-        v1_sub, t1_sub = _subdivide_triangles_in_box(s1.verts, s1.tris, bmin, bmax, max_edge_len=max_edge, max_levels=2)
+        v1_sub, t1_sub = _subdivide_triangles_in_box(
+            s1.verts, s1.tris, bmin, bmax,
+            max_edge_len=max_edge, max_levels=2, sdf_func=s2.sdf,
+        )
         v1_clip, t1_clip, cut1 = _clip_mesh_against_sdf(v1_sub, t1_sub, s2.sdf, keep_positive=False)
 
-        v2_sub, t2_sub = _subdivide_triangles_in_box(s2.verts, s2.tris, bmin, bmax, max_edge_len=max_edge, max_levels=2)
+        v2_sub, t2_sub = _subdivide_triangles_in_box(
+            s2.verts, s2.tris, bmin, bmax,
+            max_edge_len=max_edge, max_levels=2, sdf_func=s1.sdf,
+        )
         v2_clip, t2_clip, cut2 = _clip_mesh_against_sdf(v2_sub, t2_sub, s1.sdf, keep_positive=False)
 
         if len(t1_clip) > 0 and len(t2_clip) > 0:
@@ -1662,8 +1864,12 @@ class Viewer3d:
         self._shapes: List[Tuple[TopoDS_Shape, Tuple[float, float, float]]] = []
         self._extra_pts_3d: Optional[np.ndarray] = None
         self._margin: float = 0.14
+        self._fast_mode = False
+        self._fast_edges = False
+        self._cull_backfaces = True
         self.Context = _AIS_InteractiveContext(self)
         self.View = _V3d_View(self)
+        warmup_rasterizer_async()
 
     def SetExtraFramingPoints(self, pts_3d: Optional[np.ndarray], margin: float = 0.12) -> None:
         self._extra_pts_3d = np.asarray(pts_3d, dtype=np.float64) if pts_3d is not None and len(pts_3d) > 0 else None
@@ -1684,6 +1890,10 @@ class Viewer3d:
 
     def SetModeHLR(self) -> None:
         self._mode = "hlr"
+
+    def SetFastMode(self, enabled: bool = True) -> None:
+        """交互期低质量渲染：1x 采样、平面着色、跳过边线。"""
+        self._fast_mode = bool(enabled)
 
     def EraseAll(self) -> None:
         self._shapes.clear()
@@ -1859,7 +2069,7 @@ class Viewer3d:
         return np.column_stack([px, py]), depth
 
     def _render_image(self, bg_top: Tuple[int, int, int], bg_bot: Tuple[int, int, int]) -> Image.Image:
-        ss = 2 if max(self._width, self._height) <= 1200 else 1
+        ss = 1 if self._fast_mode else (2 if max(self._width, self._height) <= 1200 else 1)
         W = self._width * ss
         H = self._height * ss
 
@@ -1905,6 +2115,8 @@ class Viewer3d:
         light1 /= np.linalg.norm(light1)
         light2 = np.array([-0.55, 0.30, 0.25], dtype=np.float64)
         light2 /= np.linalg.norm(light2)
+        xs_all = np.arange(W, dtype=np.float64) + 0.5
+        ys_all = np.arange(H, dtype=np.float64) + 0.5
 
         if self._mode in ("shaded", "hlr"):
             for shape, base_rgb in self._shapes:
@@ -1931,45 +2143,63 @@ class Viewer3d:
                 ndl2 = np.abs(normals @ light2)
                 face_int = np.clip(0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv, 0.22, 1.06)
 
-                # 1) Average normals by topological vertex index (where caps and walls are already separated)
-                idx_norm_sum = np.zeros((len(verts), 3), dtype=np.float64)
-                idx_count = np.zeros(len(verts), dtype=np.float64)
-                for k_c in range(3):
-                    np.add.at(idx_norm_sum, tris[:, k_c], normals)
-                    np.add.at(idx_count, tris[:, k_c], 1.0)
-                idx_len = np.linalg.norm(idx_norm_sum, axis=1, keepdims=True)
-                idx_coh = (idx_len[:, 0] / np.maximum(idx_count, 1.0)) > 0.88
-                idx_ok = idx_len[:, 0] > 1e-10
-                idx_norm_sum[idx_ok] /= idx_len[idx_ok]
+                facing = normals @ v
+                cull_faces = (
+                    self._cull_backfaces
+                    and self._mode == "shaded"
+                    and len(tris) > 32
+                    and np.count_nonzero(facing > 0.0) >= max(16, int(0.15 * len(tris)))
+                )
 
-                # 2) Also weld quantized 3D positions ONLY at coherent smooth interior vertices (coherence > 0.90)
-                q_pos = np.rint(verts * 20.0).astype(np.int64)
-                _, q_inv = np.unique(q_pos, axis=0, return_inverse=True)
-                n_uniq = int(np.max(q_inv)) + 1 if len(q_inv) > 0 else 0
-                v_norm_sum = np.zeros((n_uniq, 3), dtype=np.float64)
-                v_count = np.zeros(n_uniq, dtype=np.float64)
-                for k_c in range(3):
-                    np.add.at(v_norm_sum, q_inv[tris[:, k_c]], normals)
-                    np.add.at(v_count, q_inv[tris[:, k_c]], 1.0)
-                vn_len = np.linalg.norm(v_norm_sum, axis=1, keepdims=True)
-                vn_coh = (vn_len[:, 0] / np.maximum(v_count, 1.0)) > 0.90
-                vn_ok = vn_len[:, 0] > 1e-10
-                v_norm_sum[vn_ok] /= vn_len[vn_ok]
+                if self._fast_mode:
+                    tri_v_int = np.repeat(face_int[:, None], 3, axis=1)
+                else:
+                    smooth_cache = getattr(shape, "_smooth_shading_cache", None)
+                    if smooth_cache is None:
+                        # 1) Average normals by topological vertex index (where caps and walls are already separated)
+                        idx_norm_sum = np.zeros((len(verts), 3), dtype=np.float64)
+                        idx_count = np.zeros(len(verts), dtype=np.float64)
+                        for k_c in range(3):
+                            np.add.at(idx_norm_sum, tris[:, k_c], normals)
+                            np.add.at(idx_count, tris[:, k_c], 1.0)
+                        idx_len = np.linalg.norm(idx_norm_sum, axis=1, keepdims=True)
+                        idx_coh = (idx_len[:, 0] / np.maximum(idx_count, 1.0)) > 0.88
+                        idx_ok = idx_len[:, 0] > 1e-10
+                        idx_norm_sum[idx_ok] /= idx_len[idx_ok]
 
-                # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else sharp face normal
-                tri_v_int = np.empty((len(tris), 3), dtype=np.float64)
-                for k_c in range(3):
-                    vi = tris[:, k_c]
-                    qi = q_inv[vi]
-                    sn_q = v_norm_sum[qi]
-                    sn_i = idx_norm_sum[vi]
-                    use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > 0.80)
-                    use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > 0.80)
-                    blend_n = np.where(use_q[:, None], sn_q, np.where(use_i[:, None], sn_i, normals))
-                    s_ndv = np.abs(blend_n @ v)
-                    s_ndl1 = np.abs(blend_n @ light1)
-                    s_ndl2 = np.abs(blend_n @ light2)
-                    tri_v_int[:, k_c] = np.clip(0.36 + 0.46 * s_ndl1 + 0.14 * s_ndl2 + 0.08 * s_ndv, 0.22, 1.06)
+                        # 2) Also weld quantized 3D positions ONLY at coherent smooth interior vertices (coherence > 0.90)
+                        q_pos = np.rint(verts * 20.0).astype(np.int64)
+                        _, q_inv = np.unique(q_pos, axis=0, return_inverse=True)
+                        n_uniq = int(np.max(q_inv)) + 1 if len(q_inv) > 0 else 0
+                        v_norm_sum = np.zeros((n_uniq, 3), dtype=np.float64)
+                        v_count = np.zeros(n_uniq, dtype=np.float64)
+                        for k_c in range(3):
+                            np.add.at(v_norm_sum, q_inv[tris[:, k_c]], normals)
+                            np.add.at(v_count, q_inv[tris[:, k_c]], 1.0)
+                        vn_len = np.linalg.norm(v_norm_sum, axis=1, keepdims=True)
+                        vn_coh = (vn_len[:, 0] / np.maximum(v_count, 1.0)) > 0.90
+                        vn_ok = vn_len[:, 0] > 1e-10
+                        v_norm_sum[vn_ok] /= vn_len[vn_ok]
+
+                        # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else sharp face normal
+                        blend_n = np.empty((len(tris), 3, 3), dtype=np.float64)
+                        for k_c in range(3):
+                            vi = tris[:, k_c]
+                            qi = q_inv[vi]
+                            sn_q = v_norm_sum[qi]
+                            sn_i = idx_norm_sum[vi]
+                            use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > 0.80)
+                            use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > 0.80)
+                            blend_n[:, k_c, :] = np.where(use_q[:, None], sn_q, np.where(use_i[:, None], sn_i, normals))
+                        base_int = (
+                            0.36
+                            + 0.46 * np.abs(blend_n @ light1)
+                            + 0.14 * np.abs(blend_n @ light2)
+                        )
+                        smooth_cache = (blend_n, base_int)
+                        shape._smooth_shading_cache = smooth_cache
+                    blend_n, base_int = smooth_cache
+                    tri_v_int = np.clip(base_int + 0.08 * np.abs(blend_n @ v), 0.22, 1.06)
 
                 base_rgb_arr = np.array(base_rgb, dtype=np.float64) * 255.0
                 hlr_col = np.array([bg_top[0], bg_top[1], bg_top[2]], dtype=np.uint8)
@@ -1977,8 +2207,21 @@ class Viewer3d:
                 tri_z_avg = np.mean(pz[tris], axis=1)
                 order = np.argsort(tri_z_avg)
 
+                if _RASTER_NUMBA_STATE is True and _rasterize_triangles_numba is not None:
+                    # Numba fast path: identical z-buffer semantics, far less Python overhead.
+                    _rasterize_triangles_numba(
+                        px, py, pz,
+                        np.ascontiguousarray(tris, dtype=np.int32),
+                        tri_v_int, face_int, base_rgb_arr,
+                        W, H, zbuf, bg, order, valid, facing, cull_faces,
+                        hlr_col, self._mode == "hlr", 1e-4 * z_span,
+                    )
+                    continue
+
                 for idx in order:
                     if not valid[idx]:
+                        continue
+                    if cull_faces and facing[idx] <= 0.0:
                         continue
                     t = tris[idx]
                     u0, u1, u2 = px[t[0]], px[t[1]], px[t[2]]
@@ -2001,12 +2244,13 @@ class Viewer3d:
                             bg[my, mx] = hlr_col if self._mode == "hlr" else np.clip(face_int[idx] * base_rgb_arr, 0, 255).astype(np.uint8)
                         continue
 
-                    xs = np.arange(ix_min, ix_max + 1, dtype=np.float64) + 0.5
-                    ys = np.arange(iy_min, iy_max + 1, dtype=np.float64) + 0.5
-                    gx, gy = np.meshgrid(xs, ys)
+                    xs = xs_all[ix_min:ix_max + 1]
+                    ys = ys_all[iy_min:iy_max + 1]
+                    xg = xs[None, :]
+                    yg = ys[:, None]
 
-                    w0 = ((v1 - v2) * (gx - u2) + (u2 - u1) * (gy - v2)) / denom
-                    w1 = ((v2 - v0) * (gx - u2) + (u0 - u2) * (gy - v2)) / denom
+                    w0 = ((v1 - v2) * (xg - u2) + (u2 - u1) * (yg - v2)) / denom
+                    w1 = ((v2 - v0) * (xg - u2) + (u0 - u2) * (yg - v2)) / denom
                     w2 = 1.0 - w0 - w1
 
                     inside = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
@@ -2030,7 +2274,7 @@ class Viewer3d:
         draw_edges = (
             self._mode in ("wireframe", "hlr")
             or self.Context.DefaultDrawer().face_boundary_draw
-        )
+        ) and not (self._fast_mode and not self._fast_edges)
         if draw_edges:
             edge_width = 1.0
             if self._mode in ("wireframe", "hlr"):
@@ -2049,8 +2293,19 @@ class Viewer3d:
                 if len(shape.edges) > 0:
                     edge_list.append(shape.edges)
 
-                # Extract silhouette edges (adjacent triangles whose normals flip sign along view_vec)
-                silhouette = _extract_silhouette_edges(shape.verts, shape.tris, v)
+                # Extract silhouette edges (adjacent triangles whose normals flip sign along view_vec).
+                # Pan/zoom keeps the same view vector, so cache the result per shape.
+                silhouette_cache = getattr(shape, "_silhouette_cache", None)
+                if silhouette_cache is None:
+                    silhouette_cache = {}
+                    shape._silhouette_cache = silhouette_cache
+                view_key = v.tobytes()
+                silhouette = silhouette_cache.get(view_key)
+                if silhouette is None:
+                    silhouette = _extract_silhouette_edges(shape.verts, shape.tris, v)
+                    if len(silhouette_cache) >= 8:
+                        silhouette_cache.clear()
+                    silhouette_cache[view_key] = silhouette
                 if len(silhouette) > 0:
                     edge_list.append(silhouette)
 
@@ -2066,13 +2321,31 @@ class Viewer3d:
                 v1 = H * 0.5 - (p1 @ u - cy) * scale + pan_y
                 z1 = p1 @ v
 
-                for i in range(len(all_e)):
-                    dist_px = int(math.ceil(math.hypot(u1[i] - u0[i], v1[i] - v0[i])))
-                    n_steps = max(2, min(2000, dist_px + 1))
-                    ts = np.linspace(0.0, 1.0, n_steps)
-                    ux = np.rint(u0[i] + ts * (u1[i] - u0[i])).astype(np.int32)
-                    vy = np.rint(v0[i] + ts * (v1[i] - v0[i])).astype(np.int32)
-                    zz = z0[i] + ts * (z1[i] - z0[i])
+                # 全向量化采样：把一批边展开成 2~2000 个采样点一次性光栅化，
+                # 避免逐边 Python + np.clip 调度开销（大模型边线绘制的主要成本）。
+                # 分块处理以限制最坏情况下的临时内存（缩放到极限时单边可达 2000 点）。
+                edge_count = len(all_e)
+                chunk_edges = 512
+                for c0 in range(0, edge_count, chunk_edges):
+                    c1 = min(c0 + chunk_edges, edge_count)
+                    cu0, cu1 = u0[c0:c1], u1[c0:c1]
+                    cv0, cv1 = v0[c0:c1], v1[c0:c1]
+                    cz0, cz1 = z0[c0:c1], z1[c0:c1]
+
+                    dist_px = np.ceil(np.hypot(cu1 - cu0, cv1 - cv0))
+                    counts = np.clip(dist_px.astype(np.int64) + 1, 2, 2000)
+                    total = int(counts.sum())
+                    if total <= 0:
+                        continue
+                    starts = np.repeat(np.arange(c1 - c0, dtype=np.int64), counts)
+                    offsets = np.repeat(np.cumsum(counts) - counts, counts)
+                    ts = (np.arange(total, dtype=np.int64) - offsets) / np.maximum(
+                        counts[starts] - 1, 1
+                    )
+
+                    ux = np.rint(cu0[starts] + ts * (cu1[starts] - cu0[starts])).astype(np.int32)
+                    vy = np.rint(cv0[starts] + ts * (cv1[starts] - cv0[starts])).astype(np.int32)
+                    zz = cz0[starts] + ts * (cz1[starts] - cz0[starts])
 
                     in_bounds = (ux >= 0) & (ux < W) & (vy >= 0) & (vy < H)
                     ux, vy, zz = ux[in_bounds], vy[in_bounds], zz[in_bounds]

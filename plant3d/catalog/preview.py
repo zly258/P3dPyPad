@@ -1187,6 +1187,13 @@ def grab_family_pngs(
         shaded_img.save(clean_path, "PNG")
 
     if big_only:
+        if not annotate:
+            for size, path in big_only.items():
+                folder = os.path.dirname(path)
+                if folder and not os.path.isdir(folder):
+                    os.makedirs(folder, exist_ok=True)
+                shaded_img.resize((int(size), int(size)), resample).save(path, "PNG")
+            return
         _fallback_viewport_family(
             display,
             shapes,

@@ -147,8 +147,19 @@ _EQUIPMENT_GROUPS = {"Equipment", "Vessel", "Tank", "Pump", "HeatExchanger"}
 _ANNOTATION_DOMAINS = {"support", "equipment"}
 
 
+def _script_declares_dimensions(text):
+    """脚本是否显式注册了轴测尺寸（忽略整行注释）。"""
+    for line in str(text or "").splitlines():
+        code = line.split("#", 1)[0]
+        if ".setLinearDimension" in code and "(" in code:
+            return True
+    return False
+
+
 def needs_dimension_annotation(job):
-    """只有支吊架和设备需要生成轴测尺寸标注图，其余构件仅生成着色轴测图。"""
+    """脚本注册了线性尺寸就需要轴测标注图；未注册时仅 support/equipment 兜底。"""
+    if (job or {}).get("has_dimensions"):
+        return True
     domain = str((job or {}).get("domain") or "").strip().lower()
     if domain in _ANNOTATION_DOMAINS:
         return True
@@ -216,6 +227,7 @@ def inspect_script(path, auto_generate_sizes=False):
         "params": [],
         "params_meta": [],
         "defaults": {},
+        "has_dimensions": False,
     }
     if job["stem"].startswith("P3D_"):
         job["skip_reason"] = "基准脚本，不进元件库"
@@ -225,6 +237,7 @@ def inspect_script(path, auto_generate_sizes=False):
     except OSError as exc:
         job["skip_reason"] = "无法读取脚本: " + str(exc)
         return job
+    job["has_dimensions"] = _script_declares_dimensions(text)
 
     header = _parse_activate(text)
     if header is None:

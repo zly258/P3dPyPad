@@ -314,6 +314,7 @@ class TestEditorExecution(unittest.TestCase):
         self.win.code_editor.setPlainText(code)
         self.win._current_script_path = hint
         self.win.run_and_render()
+        self.win._wait_for_build_idle()
         _pump(self.app)
         return self.win.log_box.toPlainText(), self.win.lbl_status.text()
 
@@ -382,6 +383,45 @@ class TestRenderPipeline(unittest.TestCase):
             self.assertTrue(ok, "visual_check 应返回 True")
             self.assertTrue(os.path.isfile(out))
             self.assertGreater(os.path.getsize(out), 1000)
+
+    def test_numba_numpy_pixel_parity(self):
+        """numba 光栅器必须与 NumPy 路径逐像素一致，不能为了快牺牲画质。"""
+        import time
+
+        import numpy as np
+
+        from plant3d.core import backend as backend
+        from plant3d.runner.sandbox import run_script_in_sandbox
+
+        if not SAMPLE_SCRIPT:
+            self.skipTest("没有可用脚本")
+        if backend._RASTER_NUMBA_STATE is None:
+            backend.warmup_rasterizer_async()
+            deadline = time.time() + 180
+            while backend._RASTER_NUMBA_STATE is None and time.time() < deadline:
+                time.sleep(0.05)
+        if backend._RASTER_NUMBA_STATE is not True:
+            self.skipTest("numba 不可用，视口已回退纯 NumPy 路径")
+
+        _session, _entry, shapes = run_script_in_sandbox(SAMPLE_SCRIPT)
+        original_state = backend._RASTER_NUMBA_STATE
+        try:
+            images = []
+            for state in (False, True):
+                backend._RASTER_NUMBA_STATE = state
+                viewer = backend.Viewer3d()
+                viewer.SetSize(320, 240)
+                for shape in shapes:
+                    viewer.DisplayShape(shape)
+                images.append(
+                    np.asarray(viewer._render_image((245, 246, 248), (222, 226, 232)))
+                )
+        finally:
+            backend._RASTER_NUMBA_STATE = original_state
+        self.assertTrue(
+            np.array_equal(images[0], images[1]),
+            "numba 与 NumPy 渲染结果必须逐像素一致",
+        )
 
 
 if __name__ == "__main__":
