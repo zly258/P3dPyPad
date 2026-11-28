@@ -20,7 +20,7 @@
 | `Port` + `PartPort` | 仅第 2 口及以后 | `PartPort.Name` 为 `S2`、`S3`…；`PartPort` 行数 = `ConnectionPortCount - 1` |
 | 脚本 | 几何 | `s.setPoint` 次数 = `ConnectionPortCount`，与上面两行无关 |
 
-`plant3d_occ/catalog/store.py` 必须保持：`ports <= 1` 不写 `PartPort`；多端口从 `index=2` 写起。把 S1 补进 `PartPort` 会让双口弯头被 Plant 当成 3 口。
+`plant3d/catalog/store.py` 必须保持：`ports <= 1` 不写 `PartPort`；多端口从 `index=2` 写起。把 S1 补进 `PartPort` 会让双口弯头被 Plant 当成 3 口。
 
 配管等级（`.pspc`）本身仍要有 `Port` / `PartPort` **表**，否则规格编辑器的尺寸范围和下拉是空的。缺的是表，不是 S1 行。`.pspx` 的 `PlantSpecContent` 必须 `Target="<同名>.pspc"`，不能留着模板等级的文件名。
 

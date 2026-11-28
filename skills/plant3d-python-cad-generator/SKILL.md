@@ -22,7 +22,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | **`references/api/04_reusable_components_catalog.md`** | 查询 `variants.zip` 22 个子包 680+ 原厂可复用组件总表（支吊架 `CSG*`、弯头 `CPB*`、三通 `CPT*`、大小头 `CPJR*`、法兰 `CPF*`、阀门 `CPV*`、设备 `EQ*`）的功能说明、参数列表与物理含义 |
 | **`references/api/05_decorators_and_metadata.md`** | 查询 `@activate`/`@group`/`@param`/`@enum` 装饰器语法、`varmain/custom.py` 逆序栈修饰机理、合法 `Group` 枚举值、参数类型映射与解析器死线规则 |
 | **`references/api/06_ports_and_interactive_grips.md`** | 查询 `s.setPoint` 单/双/三端口坐标与外法向单位向量公式、`Ask4Dist=True` + `s.setLinearDimension` 交互式拉伸握点及管道外径 `D`/`PA` 自动吸附规范。**等级库端口行：没有 S0；S1 在 `EngineeringItems` 上，`PartPort` 从 S2 起，单口零件没有 `PartPort` 行，禁止补 S1** |
-| **`references/api/07_occ_offline_verification.md`** | 查询离线核验链路：`plant3d_occ` 沙箱（`run_script_in_sandbox`）、发布校验（`validate.validate_script` 的 5 条判定与"悬空/焊合"区分）、预览与 HLR 标注渲染、CSV 尺寸表与 `.acat`/`.peqx` 打包元数据。**所有外形、数据、可发布性都以本分册的判定口径为准** |
+| **`references/api/07_occ_offline_verification.md`** | 查询离线核验链路：`plant3d` 沙箱（`run_script_in_sandbox`）、发布校验（`validate.validate_script` 的 5 条判定与"悬空/焊合"区分）、预览与 HLR 标注渲染、CSV 尺寸表与 `.acat`/`.peqx` 打包元数据。**所有外形、数据、可发布性都以本分册的判定口径为准** |
 
 ### 2. 20 个原厂典范源码母版分册（`references/templates/`）
 | 分册文件路径 | 对应构件类别与包含母版 |
@@ -136,7 +136,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 基于国家与行业标准《发电厂汽水管道支吊架设计手册》（CD-ZD2010 全 8 分册）与《管架标准图》（HG/T 21629-2021 全 23 大类）实战经验，补充以下架构级开发与核验铁律：
 
 ### 铁律 11：`CYLINDER` 的 `O` 在 Plant 3D 与离线 OCC 沙箱里语义一致（内孔半径）
-- **两个内核都按 `O = 内孔半径` 解释**：Plant 3D 的 `PnP3dACPAdapter.arx` 与 `plant3d_occ` 的 `primitives/native.py` 实现一致——`CYLINDER(s, R, H, O=r_in)` 直接生成带通孔的圆管（`O=0` 或负数时为实心）。
+- **两个内核都按 `O = 内孔半径` 解释**：Plant 3D 的 `PnP3dACPAdapter.arx` 与 `plant3d` 的 `primitives/native.py` 实现一致——`CYLINDER(s, R, H, O=r_in)` 直接生成带通孔的圆管（`O=0` 或负数时为实心）。
 - **判定边界（必须记住）**：仅当 `0 < O < R - 1e-4` 才真正挖孔；`O >= R` 被当作实心，`O <= 0` 也当实心。原厂脚本里常见的 `O=-1` 是"实心"写法，不是特殊魔法值。
 - **不需要**为了兼容再补一次 `subtractFrom` 内圆柱：多一次布尔只会增加失败面。只有当脚本要同时喂给**别的**几何内核（非本仓库的解析器）时，才退回 `O=0.0` + 内圆柱差集。
 - **壁厚不要反推**：`O` 不是壁厚。要留 `t` 壁厚就写 `O = R - t`，并保证 `t < R`。
@@ -237,7 +237,7 @@ AutoCAD Plant 3D 宿主内部运行内嵌的 **Python 2.7** 解释器，其系�
 | 2（弯头、管子、阀门） | 同上，这就是 S1 | 只有 `Name='S2'` |
 | 3、4 | 零件行仍是 S1 | `S2`、`S3`、必要时 `S4` |
 
-- **禁止**把 S1 再插进 `PartPort`。弯头会变成 3 个口，Plant 2026 里插不进去。`plant3d_occ/catalog/store.py` 的 `_write_one` 从 `range(2, ports+1)` 写附加端口，就是这个结构。
+- **禁止**把 S1 再插进 `PartPort`。弯头会变成 3 个口，Plant 2026 里插不进去。`plant3d/catalog/store.py` 的 `_write_one` 从 `range(2, ports+1)` 写附加端口，就是这个结构。
 - 支吊架 `EndType='Undefined_ET'`、`PartCategory='Default'`、选项板上截断成 `Undefined_...`，与原厂 `CSGPRIM` 相同，不是符号丢失。
 - 规格编辑器尺寸列表是空的，只在**整张 `Port`/`PartPort` 表都不存在**时发生（例如用没有端口表的 `PipeSupportsSpec` 当配管等级模板，或 `.pspx` 的 `PlantSpecContent` 仍指向别的 `.pspc`）。这和“没有 S1 行”不是一回事。
 - 「使用给定的参数无法生成几何图元」是脚本没跑起来或跑崩了（旁边的资源串是「脚本 %s 未找到」）。「找不到表示指定的零件的符号」是几何失败后的块符号回退。都不是缺 S1。
@@ -246,25 +246,25 @@ AutoCAD Plant 3D 宿主内部运行内嵌的 **Python 2.7** 解释器，其系�
 
 ---
 
-## 五、 调用 PyOCC / plant3d_occ 离线引擎做建模与外形核验
+## 五、 调用 PyOCC / plant3d 离线引擎做建模与外形核验
 
-> **依赖声明**：本技能**依赖 `plant3d_occ` 离线引擎**做几何核验。两者分工是：
+> **依赖声明**：本技能**依赖 `plant3d` 离线引擎**做几何核验。两者分工是：
 > - `skills/`（本目录）提供 **规范与判定口径**：原厂体素语义、装饰器/端口规范、防错铁律、验收标准；
-> - `plant3d_occ/` 提供 **可执行的同一套语义**：`primitives/`（与 Plant 3D 对齐的 15 个体素与 `varmain.var_basic` 子函数）、`runner/sandbox.py`（脱离 AutoCAD 跑脚本）、`catalog/validate.py`（发布判定）、`catalog/preview.py`（外形/标注渲染）、`catalog/publish.py`（`.acat`/`.peqx` 打包）。
-> - **判据一律以 `plant3d_occ` 的实现为准**：文档与代码冲突时信代码（例如 `CYLINDER` 的 `O`、`ARC3D` 的 `D`、`BOX` 的轴向映射都在 `primitives/native.py` 里有唯一权威定义）。详见 `references/api/07_occ_offline_verification.md`。
+> - `plant3d/` 提供 **可执行的同一套语义**：`primitives/`（与 Plant 3D 对齐的 15 个体素与 `varmain.var_basic` 子函数）、`runner/sandbox.py`（脱离 AutoCAD 跑脚本）、`catalog/validate.py`（发布判定）、`catalog/preview.py`（外形/标注渲染）、`catalog/publish.py`（`.acat`/`.peqx` 打包）。
+> - **判据一律以 `plant3d` 的实现为准**：文档与代码冲突时信代码（例如 `CYLINDER` 的 `O`、`ARC3D` 的 `D`、`BOX` 的轴向映射都在 `primitives/native.py` 里有唯一权威定义）。详见 `references/api/07_occ_offline_verification.md`。
 
 ### 1. 三条标准命令行（外形 / 判定 / 出图）
 
 ```bash
 # ① 渲染：轴测图（支吊架/设备带真实参数标注，其他构件仅着色；输出 JSON 报告到 stdout）
-python plant3d_occ/main.py --render-preview pyscripts/custom_scripts/03_valves/VALVE_BALL.py --output-dir out/
+python plant3d/main.py --render-preview pyscripts/custom_scripts/03_valves/VALVE_BALL.py --output-dir out/
 
 # ② 发布判定：几何有效性 + 悬空/焊合 + 端口 + 包围盒 + 同名 CSV（退出码 0/1 可直接进 CI）
-python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/03_valves/VALVE_BALL.py
-python -m plant3d_occ.catalog.validate <目录> --json
+python -m plant3d.catalog.validate pyscripts/custom_scripts/03_valves/VALVE_BALL.py
+python -m plant3d.catalog.validate <目录> --json
 
 # ③ 全库外形体检：B-Rep 有效性与包围盒/体积/实体数
-python tools/occ_verify/verify_shapes.py --root pyscripts/custom_scripts --json
+python tools/shape_verify/verify_shapes.py --root pyscripts/custom_scripts --json
 ```
 
 - **`--render-preview` 产出**（只出 4 张，不再生成 `_shape.png`）：
@@ -282,8 +282,8 @@ python tools/occ_verify/verify_shapes.py --root pyscripts/custom_scripts --json
 
 ### 2. Python API：沙箱建模 + 多视角 HLR 合成图
 ```python
-from plant3d_occ.runner.sandbox import run_script_in_sandbox
-from plant3d_occ.renderer.offscreen import render_occt_viewer
+from plant3d.runner.sandbox import run_script_in_sandbox
+from plant3d.renderer.offscreen import render_occt_viewer
 
 # 1. 运行建模沙箱（不需要 AutoCAD；返回 (session, entry_name, shapes)）
 session, entry_name, shapes = run_script_in_sandbox(

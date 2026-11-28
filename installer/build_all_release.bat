@@ -5,7 +5,7 @@ color 0b
 
 echo ======================================================================
 echo   AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad)
-echo   全套发布构建: C# 插件 + Inno Setup 全机安装包 + PyOCC 绿色免安装版
+echo   全套发布构建: C# 插件 + Inno Setup 全机安装包 + 纯 Python 绿色免安装版
 echo ======================================================================
 echo.
 
@@ -38,7 +38,7 @@ if exist %ISCC% (
         echo   [警告] 插件安装包编译出现警告或错误。
     )
 
-    if exist "installer\output\Plant3dOcc" (
+    if exist "installer\output\P3dPyPad" (
         echo   [2.2] 正在生成双端二合一全功能安装包 (P3dPyPad-AllInOne-Setup) ...
         %ISCC% /DPACKAGE_TYPE=allinone "installer\P3dPyPad.iss"
         if %ERRORLEVEL% EQU 0 (
@@ -52,16 +52,15 @@ if exist %ISCC% (
 )
 echo.
 
-:: 3. 打包生成 PyOCC 独立便携免安装绿色版 (Plant3dOcc ZIP)
-echo [3/3] 正在打包 PyOCC 独立桌面工作台绿色便携版 ...
-set PYTHON_EXE=D:\tools\miniconda3\envs\occ\python.exe
-if not exist "%PYTHON_EXE%" set PYTHON_EXE=python.exe
+:: 3. 打包生成纯 Python 独立便携免安装绿色版 (P3dPyPad ZIP)
+echo [3/3] 正在打包纯 Python 独立桌面工作台绿色便携版 ...
+set PYTHON_EXE=python.exe
 
-"%PYTHON_EXE%" installer\build_occ_exe.py
+"%PYTHON_EXE%" installer\build_pad_exe.py
 if %ERRORLEVEL% EQU 0 (
-    echo [成功] PyOCC 独立便携绿色免安装版打包完成！
+    echo [成功] 纯 Python 独立便携绿色免安装版打包完成！
 ) else (
-    echo [警告] PyOCC 打包过程中出现问题。
+    echo [警告] 打包过程中出现问题。
 )
 
 echo.

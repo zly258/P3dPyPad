@@ -4,17 +4,17 @@
 
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">Parametric component design, hot-reload debugging, PyOCC offline simulation, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2026.</p>
+<p align="center">Parametric component design, hot-reload debugging, pure-Python offline simulation, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2026.</p>
 
 <p align="center">
   <a href="./README.md">English</a> | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OCC%207.7%2B-3776AB?style=flat-square" alt="Python 3.10+ and OCC 7.7+"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20pure--Python-3776AB?style=flat-square" alt="Python 3.10+ pure Python"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
 </p>
 
-P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone Python 3 + OpenCASCADE (PyOCC) desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 494 parametric component scripts.
+P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone pure-Python desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 494 parametric component scripts.
 
 ## Highlights
 
@@ -22,7 +22,7 @@ P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python compon
 |---|---|
 | Zero-restart hot reload in Plant 3D (`PYPAD`) | Uses an in-memory proxy (`DEV_PROXY.py`) and `PnP3dACPAdapter.arx` so pressing `F5` regenerates 3D solids in the active viewport without restarting AutoCAD. |
 | Automated batch testing (`PYBATCH` / `PYBATCH_RUN`) | Recursively validates directories of `.py` scripts, captures isometric previews, and surfaces Python stack traces for unattended CI and regression checks. |
-| Standalone PyOCC offline workbench (`plant3d_occ/`) | Aligns Plant 3D geometric primitives on Python 3 + OpenCASCADE (`pythonocc-core`) and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
+| Standalone pure-Python offline workbench (`plant3d/`) | Aligns Plant 3D geometric primitives on Python 3 + the built-in geometry kernel and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
 | WebAssembly 3D studio (`web/`) | Runs OpenCASCADE WASM (`occt.js`) and Three.js in any modern browser with zero Node.js runtime dependencies, orthographic CAD controls, bilingual UI, and dual-mode isometric PNG export. |
 | 494 parametric component scripts (`pyscripts/`) | Covers custom fittings, flanges, valves, instruments, equipment, system defaults, and pipe supports (CD/ZD 2010 and HG/T 21629) with co-located `.csv` specification discovery. |
 | Dual-target .NET plugin support | Multi-targets `net472` (AutoCAD Plant 3D 2019-2024) and `net8.0-windows` (AutoCAD Plant 3D 2025-2026) in a single `P3dPyPad.bundle` autoloader package. |
@@ -45,15 +45,15 @@ P3dPyPad separates shared parametric script assets from three execution frontend
         │                               │                               │
         ▼                               ▼                               ▼
 ┌───────────────────────────┐  ┌────────────────────────────┐  ┌──────────────────────────┐
-│ AutoCAD Plant 3D Plugin   │  │ PyOCC Desktop Workbench    │  │ WebAssembly 3D Studio    │
-│ src/P3dPyPad/ (C# / WPF)  │  │ plant3d_occ/ (Python/Qt)   │  │ web/ (Node.js / WASM)    │
+│ AutoCAD Plant 3D Plugin   │  │ Pure-Python Desktop Workbench    │  │ WebAssembly 3D Studio    │
+│ src/P3dPyPad/ (C# / WPF)  │  │ plant3d/ (Python/Qt)   │  │ web/ (Node.js / WASM)    │
 ├───────────────────────────┤  ├────────────────────────────┤  ├──────────────────────────┤
 │ Ribbon: PYPAD, PYBATCH,   │  │ 3-Column PySide6 Studio    │  │ Zero-dep server.js &     │
 │ PYLANG, PYABOUT           │  │ (Tree + Props + 3D View)   │  │ sync_pyscripts.js mirror │
 │             │             │  │             │              │  │            │             │
 │             ▼             │  │             ▼              │  │            ▼             │
 │ DEV_PROXY.py ──▶          │  │ 1:1 Primitives & CSG       │  │ transpiler.js ──▶        │
-│ PnP3dACPAdapter.arx       │  │ (pythonocc-core B-Rep)     │  │ occt.js (WASM) + Three.js│
+│ PnP3dACPAdapter.arx       │  │ (pure-Python solid kernel)     │  │ occt.js (WASM) + Three.js│
 │             │             │  │             │              │  │            │             │
 │             ▼             │  │             ▼              │  │            ▼             │
 │ Single Pad & Batch Runner │  │ Offscreen Render & Catalog │  │ Clean & Annotated PNG    │
@@ -75,13 +75,13 @@ Scan a directory recursively to execute scripts in batch, generate isometric pre
 
 ![AutoCAD Plant 3D automated batch test runner window](docs/images/02_csharp_batch_test_en.png)
 
-### PyOCC Standalone Workbench & Offscreen Preview
+### Pure-Python Standalone Workbench & Offscreen Preview
 
-Inspect and edit component geometry offline in the 3-column PySide6 workbench, then render shaded-with-edges previews and isometric dimension drawings using `plant3d_occ/catalog/preview.py`.
+Inspect and edit component geometry offline in the 3-column PySide6 workbench, then render shaded-with-edges previews and isometric dimension drawings using `plant3d/catalog/preview.py`.
 
-![PyOCC standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png)
+![pure-Python standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png)
 
-![PyOCC shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
+![pure-Python shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
 
 ### Catalog, Equipment & SQLite Spec Publishing
 
@@ -103,7 +103,7 @@ P3dPyPad open-sources **572** parametric component scripts (with **412** co-loca
 | Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | Vol.1-Vol.8: pipe clamps, integral attachments, connectors, variable/constant springs, dynamic loads, structural frames | [View all 83](./docs/SCRIPTS.md#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
 | Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | Series A-Y: hangers, springs, embedments, guides, trunnions, pipe shoes, cold/hot insulated supports, dampers, U-bolts | [View all 159](./docs/SCRIPTS.md#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
 | AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | Supports (49), fittings (36), flanges/gaskets/blinds (15), pipes/nozzles/olets (10), valves/actuators (33), instruments (9), equipment/pumps (8) | [View all 160](./docs/SCRIPTS.md#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **572** | **412** | Verified with PyOCC 3D solid rendering and Plant 3D catalog inspection | [Custom Scripts README](./pyscripts/custom_scripts/README.md) |
+| **Total** | **`pyscripts/`** | **572** | **412** | Verified with pure-Python 3D solid rendering and Plant 3D catalog inspection | [Custom Scripts README](./pyscripts/custom_scripts/README.md) |
 
 ## Quick Install
 
@@ -122,16 +122,15 @@ No npm packages are required (`web/server.js` uses built-in Node.js modules only
 
 - Online demo (no local install): [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
 
-### 2. PyOCC Offline Desktop Workbench (Python 3)
+### 2. Pure-Python Offline Desktop Workbench (Python 3)
 
-Prerequisites: Python 3.10+ with Conda recommended for native OpenCASCADE bindings.
+Prerequisites: Python 3.10+ with PySide6, numpy and Pillow.
 
 ```bash
-conda install -c conda-forge pythonocc-core
 pip install -r requirements.txt
 ```
 
-Core Python dependencies in [requirements.txt](./requirements.txt): `pythonocc-core>=7.7.0`, `PySide6>=6.5.0`, `matplotlib>=3.7.0`, and `Pillow>=9.5.0`.
+Core Python dependencies in [requirements.txt](./requirements.txt): `numpy>=1.24.0`, `PySide6>=6.5.0`, `matplotlib>=3.7.0`, and `Pillow>=9.5.0`.
 
 ### 3. AutoCAD Plant 3D Plugin (Windows / .NET)
 
@@ -149,8 +148,8 @@ To build Windows installers with Inno Setup:
 # Standalone AutoCAD plugin installer
 pwsh -File installer/Publish-PluginExe.ps1
 
-# Standalone PyOCC workbench (portable ZIP + installer EXE)
-pwsh -File installer/Publish-OccExe.ps1
+# Standalone pure-Python workbench (portable ZIP + installer EXE)
+pwsh -File installer/Publish-PadExe.ps1
 
 # All release packages
 pwsh -File installer/Publish-Release.ps1
@@ -168,14 +167,14 @@ npm start
 
 Open `http://127.0.0.1:3000/` in a modern browser. Select any component from the 494-script catalog (or filter by keyword), adjust `@param` values or Python code, and press `F5` to render the 3D B-Rep solid.
 
-### Launch the PyOCC Desktop Workbench
+### Launch the Pure-Python Desktop Workbench
 
 ```bash
 # Open the full pyscripts/ catalog tree
-python plant3d_occ/main.py
+python plant3d/main.py
 
 # Or open a specific component script directly
-python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
+python plant3d/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
 ```
 
 ### Run inside AutoCAD Plant 3D
@@ -204,8 +203,8 @@ After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
 |---|---|
 | `npm start` | Start the local WebAssembly 3D studio server on port `3000` (auto-increments if occupied). |
 | `npm run sync --prefix web` | Sync `pyscripts/` into `web/public/pyscripts/` and rebuild `pyscripts_manifest.json`. |
-| `python plant3d_occ/main.py [SCRIPT_OR_DIR]` | Launch the PyOCC desktop workbench on the root catalog or a target path. |
-| `python plant3d_occ/main.py --render-preview <SCRIPT> --output-dir <DIR>` | Render offscreen isometric preview images via CLI. |
+| `python plant3d/main.py [SCRIPT_OR_DIR]` | Launch the pure-Python desktop workbench on the root catalog or a target path. |
+| `python plant3d/main.py --render-preview <SCRIPT> --output-dir <DIR>` | Render offscreen isometric preview images via CLI. |
 | `python -m unittest discover -s tests -p "test_*.py"` | Run the Python unit and compatibility test suite. |
 | `python tests/test_all_supports.py` | Validate single-connected B-Rep topology across pipe support scripts. |
 
@@ -222,7 +221,7 @@ After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
 
 ### Dual-End Script Compatibility Rules
 
-To keep parametric scripts compatible across both AutoCAD Plant 3D (Python 2.7) and PyOCC (Python 3.x):
+To keep parametric scripts compatible across both AutoCAD Plant 3D (Python 2.7) and pure Python (Python 3.x):
 
 1. Declare UTF-8 encoding within the first 7 lines of each script:
 
@@ -264,7 +263,7 @@ Issues and Pull Requests are welcome. Before submitting changes:
 
 1. Run the regression suite: `python -m unittest discover -s tests -p "test_*.py"`.
 2. If you add or modify scripts in `pyscripts/`, run `npm run sync --prefix web` to update the web catalog mirror and manifest.
-3. Follow the Python 2.7 / 3.x compatibility rules above so scripts work in both AutoCAD Plant 3D and PyOCC.
+3. Follow the Python 2.7 / 3.x compatibility rules above so scripts work in both AutoCAD Plant 3D and pure Python.
 
 ## Community & Support
 

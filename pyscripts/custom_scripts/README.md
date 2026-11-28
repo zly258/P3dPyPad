@@ -2,7 +2,7 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-- **Total Components**: `170` scripts (100% PASS in `plant3d_occ` geometry/port validation and Plant 3D `inspect_script`)
+- **Total Components**: `170` scripts (100% PASS in `plant3d` geometry/port validation and Plant 3D `inspect_script`)
 - **Total Spec Rows**: `1,876` rows (`1,431` rows verified line-by-line against published standards)
 - **Plant 3D 2026 Ready-to-Use Bundle**: [Plant 3D 2026 Installation & Usage Guide](../../docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) | [Release v1.1.0](https://github.com/zly258/P3dPyPad/releases/tag/v1.1.0)
 - **Online 3D Workbench & Report**: [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
