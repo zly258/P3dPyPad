@@ -37,7 +37,16 @@ _NUMBA_CACHE = not getattr(sys, "frozen", False)
 
 def _build_numba_kernel():
     """Import numba lazily and JIT-compile the rasterizer (never on the GUI thread)."""
+    global _NB_PRANGE, _NB_SPAN_BOUND, _NB_RASTER_TILE
+
     from numba import njit as _njit, prange as _prange
+
+    # Numba hashes the raw closure cells of a jitted function into its disk
+    # cache key (cloudpickle of each cell's contents). A cell holding another
+    # dispatcher serializes differently in every process, so every launch turns
+    # into a full 5-10s recompile. Routing helpers through module globals keeps
+    # the hot kernels closure-free, which keeps their caches stable.
+    _NB_PRANGE = _prange
 
     @_njit(cache=_NUMBA_CACHE, inline="always")
     def _span_bound(ix_min, inv_k, w):
@@ -49,7 +58,9 @@ def _build_numba_kernel():
             t = -1e9
         return ix_min + t
 
-    @_njit(cache=_NUMBA_CACHE, inline="always")
+    _NB_SPAN_BOUND = _span_bound
+
+    @_njit(cache=_NUMBA_CACHE)
     def _rasterize_tile(
         px, py, pz, tris, tri_int, face_int, base_rgb,
         zbuf, bg, order, valid, facing, cull_faces,
@@ -140,22 +151,22 @@ def _build_numba_kernel():
                 xf = float(ix_min) - 1.0
                 xt = float(ix_max) + 1.0
                 if k0 > 0.0:
-                    xf = max(xf, _span_bound(ix_min, ik0, w0))
+                    xf = max(xf, _NB_SPAN_BOUND(ix_min, ik0, w0))
                 elif k0 < 0.0:
-                    xt = min(xt, _span_bound(ix_min, ik0, w0))
+                    xt = min(xt, _NB_SPAN_BOUND(ix_min, ik0, w0))
                 elif w0 < -1e-4:
                     continue
                 if k1 > 0.0:
-                    xf = max(xf, _span_bound(ix_min, ik1, w1))
+                    xf = max(xf, _NB_SPAN_BOUND(ix_min, ik1, w1))
                 elif k1 < 0.0:
-                    xt = min(xt, _span_bound(ix_min, ik1, w1))
+                    xt = min(xt, _NB_SPAN_BOUND(ix_min, ik1, w1))
                 elif w1 < -1e-4:
                     continue
                 w2_row = 1.0 - w0 - w1
                 if k2 > 0.0:
-                    xf = max(xf, _span_bound(ix_min, ik2, w2_row))
+                    xf = max(xf, _NB_SPAN_BOUND(ix_min, ik2, w2_row))
                 elif k2 < 0.0:
-                    xt = min(xt, _span_bound(ix_min, ik2, w2_row))
+                    xt = min(xt, _NB_SPAN_BOUND(ix_min, ik2, w2_row))
                 elif w2_row < -1e-4:
                     continue
 
@@ -210,13 +221,15 @@ def _build_numba_kernel():
                                 val = 255.0
                             bg[y, x, 2] = np.uint8(val)
 
+    _NB_RASTER_TILE = _rasterize_tile
+
     @_njit(cache=_NUMBA_CACHE)
     def _rasterize_serial(
         px, py, pz, tris, tri_int, face_int, base_rgb,
         W, H, zbuf, bg, order, valid, facing, cull_faces,
         hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
     ):
-        _rasterize_tile(
+        _NB_RASTER_TILE(
             px, py, pz, tris, tri_int, face_int, base_rgb,
             zbuf, bg, order, valid, facing, cull_faces,
             hlr_col, hlr_mode, z_eps, 0, W, 0, H,
@@ -230,7 +243,7 @@ def _build_numba_kernel():
     ):
         # Disjoint screen tiles -> bit-identical per-pixel results to the serial
         # scanline, because each pixel still sees triangles in back-to-front order.
-        for tile in _prange(n_tiles):
+        for tile in _NB_PRANGE(n_tiles):
             ty = tile // tile_cols
             tx = tile - ty * tile_cols
             x_lo = tx * tile_w
@@ -239,7 +252,7 @@ def _build_numba_kernel():
             y_hi = min(y_lo + tile_h, H)
             if x_lo >= x_hi or y_lo >= y_hi:
                 continue
-            _rasterize_tile(
+            _NB_RASTER_TILE(
                 px, py, pz, tris, tri_int, face_int, base_rgb,
                 zbuf, bg, order, valid, facing, cull_faces,
                 hlr_col, hlr_mode, z_eps, x_lo, x_hi, y_lo, y_hi,
@@ -353,11 +366,117 @@ def _build_numba_kernel():
                     bg[y1, ux, 1] = edge_rgb[1]
                     bg[y1, ux, 2] = edge_rgb[2]
 
-    return _rasterize_triangles_numba, _draw_edges_numba
+    @_njit(cache=_NUMBA_CACHE, parallel=True, nogil=True)
+    def _downsample2_bilinear_numba(src, dst):
+        """2x BILINEAR downsample, bit-identical to PIL's resize at ratio 2.
+
+        PIL scales the triangle filter by 1/2 because the ratio is 2, giving
+        4 taps [1,3,3,1]/8 for interior pixels and 3 taps [3,3,1]/7 at the
+        borders. Coefficients use PIL's 22-bit fixed point, and the horizontal
+        pass is quantized to uint8 before the vertical pass, so every output
+        byte matches Image.resize(..., BILINEAR) exactly.
+        """
+        _PREC = 22
+        _SH = 1 << (_PREC - 1)
+        _C1 = 524288
+        _C3 = 1572864
+        _E1 = 599186
+        _E3 = 1797559
+
+        h, w, _ = src.shape
+        oh = h // 2
+        ow = w // 2
+        for oy in _NB_PRANGE(oh):
+            rows = np.empty((4, ow, 3), dtype=np.uint8)
+            for t in range(4):
+                sy = 2 * oy - 1 + t
+                if sy < 0:
+                    sy = 0
+                elif sy > h - 1:
+                    sy = h - 1
+                for ox in range(ow):
+                    if ox == 0:
+                        x0 = 0
+                        for c in range(3):
+                            s = (src[sy, x0, c] * _E3 + src[sy, x0 + 1, c] * _E3
+                                 + src[sy, x0 + 2, c] * _E1 + _SH) >> _PREC
+                            if s > 255:
+                                s = 255
+                            rows[t, ox, c] = s
+                    elif ox == ow - 1:
+                        x0 = w - 3
+                        for c in range(3):
+                            s = (src[sy, x0, c] * _E1 + src[sy, x0 + 1, c] * _E3
+                                 + src[sy, x0 + 2, c] * _E3 + _SH) >> _PREC
+                            if s > 255:
+                                s = 255
+                            rows[t, ox, c] = s
+                    else:
+                        x0 = 2 * ox - 1
+                        for c in range(3):
+                            s = (src[sy, x0, c] * _C1 + src[sy, x0 + 1, c] * _C3
+                                 + src[sy, x0 + 2, c] * _C3 + src[sy, x0 + 3, c] * _C1
+                                 + _SH) >> _PREC
+                            if s > 255:
+                                s = 255
+                            rows[t, ox, c] = s
+            if oy == 0:
+                v0, v1, v2, v3 = 0, _E3, _E3, _E1
+            elif oy == oh - 1:
+                v0, v1, v2, v3 = _E1, _E3, _E3, 0
+            else:
+                v0, v1, v2, v3 = _C1, _C3, _C3, _C1
+            for ox in range(ow):
+                for c in range(3):
+                    s = (rows[0, ox, c] * v0 + rows[1, ox, c] * v1
+                         + rows[2, ox, c] * v2 + rows[3, ox, c] * v3
+                         + _SH) >> _PREC
+                    if s > 255:
+                        s = 255
+                    dst[oy, ox, c] = s
+
+    # Compile the tile helper (and its inline helper) up front with exactly the
+    # argument types the serial/parallel wrappers use, so the first frame never
+    # pays for it and the helper's cache entry exists before its callers build
+    # their own keys.
+    _span_bound(0.0, 1.0, 0.0)
+    _rasterize_tile(
+        np.zeros(1),
+        np.zeros(1),
+        np.zeros(1),
+        np.zeros((1, 3), dtype=np.int32),
+        np.zeros((1, 3), dtype=np.float64),
+        np.zeros(1, dtype=np.float64),
+        np.zeros(3, dtype=np.float64),
+        np.zeros((2, 2), dtype=np.float64),
+        np.zeros((2, 2, 3), dtype=np.uint8),
+        np.zeros(1, dtype=np.int64),
+        np.zeros(1, dtype=np.bool_),
+        np.zeros(1, dtype=np.float64),
+        False,
+        np.zeros(1, dtype=np.uint8),
+        False,
+        1e-4,
+        0, 2, 0, 2,
+    )
+
+    return (
+        _rasterize_triangles_numba,
+        _draw_edges_numba,
+        _downsample2_bilinear_numba,
+    )
 
 
 _rasterize_triangles_numba = None
 _draw_edges_numba = None
+_downsample2_bilinear_numba = None
+
+# Dispatcher globals used inside the jitted kernels. They are assigned by
+# _build_numba_kernel(); referencing them as module globals (instead of closure
+# cells) keeps numba's disk-cache keys stable across processes.
+_NB_PRANGE = None
+_NB_SPAN_BOUND = None
+_NB_RASTER_TILE = None
 
 
 # Rasterizer acceleration state:
@@ -372,12 +491,13 @@ _RASTER_THREADS = 1
 
 def _warmup_rasterizer() -> None:
     """Compiles the numba kernel off the GUI thread so the first pan/zoom is fast."""
-    global _rasterize_triangles_numba, _draw_edges_numba, _RASTER_NUMBA_STATE, _RASTER_THREADS
+    global _rasterize_triangles_numba, _draw_edges_numba, _downsample2_bilinear_numba
+    global _RASTER_NUMBA_STATE, _RASTER_THREADS
     try:
         import numba as _numba
 
         _RASTER_THREADS = max(1, int(_numba.get_num_threads()))
-        kernel, edge_kernel = _build_numba_kernel()
+        kernel, edge_kernel, down_kernel = _build_numba_kernel()
         tris = np.array([[0, 1, 2]], dtype=np.int32)
         kernel(
             np.array([0.0, 4.0, 0.0], dtype=np.float64),
@@ -399,6 +519,30 @@ def _warmup_rasterizer() -> None:
             1e-4,
         )
         _rasterize_triangles_numba = kernel
+        # The default call above only compiles the serial scanline. Real frames
+        # on any non-tiny viewport go through the tiled parallel variant, which
+        # is a separate specialization (and a multi-second compile), so warm it
+        # up here instead of stalling the first frame after startup.
+        kernel(
+            np.array([0.0, 4.0, 0.0], dtype=np.float64),
+            np.array([0.0, 0.0, 4.0], dtype=np.float64),
+            np.array([0.0, 0.0, 0.0], dtype=np.float64),
+            tris,
+            np.array([[1.0, 1.0, 1.0]], dtype=np.float64),
+            np.array([1.0], dtype=np.float64),
+            np.array([1.0, 1.0, 1.0], dtype=np.float64),
+            8, 8,
+            np.full((8, 8), -1e18, dtype=np.float64),
+            np.zeros((8, 8, 3), dtype=np.uint8),
+            np.array([0], dtype=np.int64),
+            np.array([True]),
+            np.array([1.0], dtype=np.float64),
+            False,
+            np.array([0, 0, 0], dtype=np.uint8),
+            False,
+            1e-4,
+            4, 8, 2, 2,
+        )
         edge_kernel(
             np.array([[0.0, 0.0, 0.0]]),
             np.array([[4.0, 4.0, 0.0]]),
@@ -412,6 +556,11 @@ def _warmup_rasterizer() -> None:
             0.1, True, False,
         )
         _draw_edges_numba = edge_kernel
+        down_kernel(
+            np.zeros((8, 8, 3), dtype=np.uint8),
+            np.zeros((4, 4, 3), dtype=np.uint8),
+        )
+        _downsample2_bilinear_numba = down_kernel
         _RASTER_NUMBA_STATE = True
     except Exception:  # pragma: no cover - cache dir may be read-only
         _RASTER_NUMBA_STATE = False
@@ -2419,10 +2568,9 @@ class Viewer3d:
         np.copyto(bg, grad)
 
         if not self._shapes:
-            img_out = Image.fromarray(bg)
             if ss > 1:
-                img_out = img_out.resize((self._width, self._height), Image.Resampling.BILINEAR)
-            return img_out
+                return _downscale2_image(bg, self._width, self._height)
+            return Image.fromarray(bg)
 
         r, u, v = self.get_projection_basis()
         v_list = [s.verts for s, _ in self._shapes if not s.IsNull()]
@@ -2761,10 +2909,25 @@ class Viewer3d:
                         bg[vy, ux1] = edge_rgb
                         bg[vy1, ux] = edge_rgb
 
-        img_out = Image.fromarray(bg)
         if ss > 1:
-            img_out = img_out.resize((self._width, self._height), Image.Resampling.BILINEAR)
-        return img_out
+            return _downscale2_image(bg, self._width, self._height)
+        return Image.fromarray(bg)
+
+
+def _downscale2_image(arr: np.ndarray, width: int, height: int) -> Image.Image:
+    """2x BILINEAR downsample; numba path is bit-identical to PIL's resize."""
+    if (
+        _RASTER_NUMBA_STATE is True
+        and _downsample2_bilinear_numba is not None
+        and width >= 3
+        and height >= 3
+        and arr.shape[0] == 2 * height
+        and arr.shape[1] == 2 * width
+    ):
+        out = np.empty((height, width, 3), dtype=np.uint8)
+        _downsample2_bilinear_numba(arr, out)
+        return Image.fromarray(out)
+    return Image.fromarray(arr).resize((width, height), Image.Resampling.BILINEAR)
 
 
 def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.ndarray) -> np.ndarray:
