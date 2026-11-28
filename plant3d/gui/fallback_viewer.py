@@ -4,6 +4,13 @@
 from PySide6 import QtCore, QtGui, QtWidgets
 
 
+def _raster_warming() -> bool:
+    """True while the rasterizer JIT is still warming up in the background."""
+    from ..core import backend
+
+    return backend._RASTER_NUMBA_STATE is None
+
+
 class _QtFallbackDisplay:
     """Delegates rendering to Qt and keeps the Viewer3d API used by the window."""
 
@@ -80,25 +87,51 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         self._fast_pending = False
         width = max(64, int(self.width()))
         height = max(64, int(self.height()))
-        if fast:
+        # 后台 JIT 预热完成前，NumPy 全质量一帧约 0.5s；先出快帧保交互，
+        # 预热结束再自动补一张全质量图。
+        warming = (not fast) and _raster_warming()
+        if fast or warming:
             self._viewer.SetFastMode(True)
             self._viewer.SetSize(min(width, 900), min(height, 700))
         else:
             self._viewer.SetFastMode(False)
             self._viewer.SetSize(min(width, 1200), min(height, 1000))
         image = self._viewer._render_image(self._viewer.View._bg_top, self._viewer.View._bg_bot)
-        data = image.convert("RGB").tobytes("raw", "RGB")
-        qimage = QtGui.QImage(
-            data,
-            image.width,
-            image.height,
-            image.width * 3,
-            QtGui.QImage.Format_RGB888,
-        ).copy()
+        buf = getattr(image, "_p3d_rgb_array", None)
+        if buf is not None:
+            # 渲染器已经产出 C 连续 RGB 缓冲，直接包一层 QImage，
+            # 由 fromImage 复制进 QPixmap，省掉每帧一次 tobytes 全图拷贝。
+            self._last_rgb_buf = buf  # QImage 不持有 Python 缓冲，这里保活
+            qimage = QtGui.QImage(
+                buf.data,
+                image.width,
+                image.height,
+                int(buf.strides[0]),
+                QtGui.QImage.Format_RGB888,
+            )
+        else:
+            data = image.convert("RGB").tobytes("raw", "RGB")
+            qimage = QtGui.QImage(
+                data,
+                image.width,
+                image.height,
+                image.width * 3,
+                QtGui.QImage.Format_RGB888,
+            )
         self._pixmap = QtGui.QPixmap.fromImage(qimage)
         self.update()
-        if fast and not self._idle_timer.isActive() and self._last_mouse is None:
+        if warming:
+            QtCore.QTimer.singleShot(150, self._upgrade_when_ready)
+        elif fast and not self._idle_timer.isActive() and self._last_mouse is None:
             self._idle_timer.start(160)
+
+    def _upgrade_when_ready(self):
+        """预热完成后补一张全质量帧；预热期间只轮询状态，不重复渲染。"""
+        if _raster_warming():
+            QtCore.QTimer.singleShot(150, self._upgrade_when_ready)
+            return
+        # 拖拽中先不打断：松手时本就会请求全质量重绘。
+        self._render_full()
 
     def paintEvent(self, event):
         painter = QtGui.QPainter(self)

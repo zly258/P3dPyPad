@@ -2570,7 +2570,7 @@ class Viewer3d:
         if not self._shapes:
             if ss > 1:
                 return _downscale2_image(bg, self._width, self._height)
-            return Image.fromarray(bg)
+            return _attach_rgb_buffer(Image.fromarray(bg), bg)
 
         r, u, v = self.get_projection_basis()
         v_list = [s.verts for s, _ in self._shapes if not s.IsNull()]
@@ -2911,7 +2911,7 @@ class Viewer3d:
 
         if ss > 1:
             return _downscale2_image(bg, self._width, self._height)
-        return Image.fromarray(bg)
+        return _attach_rgb_buffer(Image.fromarray(bg), bg)
 
 
 def _downscale2_image(arr: np.ndarray, width: int, height: int) -> Image.Image:
@@ -2926,8 +2926,15 @@ def _downscale2_image(arr: np.ndarray, width: int, height: int) -> Image.Image:
     ):
         out = np.empty((height, width, 3), dtype=np.uint8)
         _downsample2_bilinear_numba(arr, out)
-        return Image.fromarray(out)
-    return Image.fromarray(arr).resize((width, height), Image.Resampling.BILINEAR)
+        return _attach_rgb_buffer(Image.fromarray(out), out)
+    img = Image.fromarray(arr).resize((width, height), Image.Resampling.BILINEAR)
+    return img
+
+
+def _attach_rgb_buffer(img: Image.Image, arr: np.ndarray) -> Image.Image:
+    """Expose the backing RGB buffer so the Qt viewer can skip a tobytes() copy."""
+    img._p3d_rgb_array = arr
+    return img
 
 
 def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.ndarray) -> np.ndarray:
