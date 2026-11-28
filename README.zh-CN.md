@@ -131,6 +131,7 @@ pip install -r requirements.txt
 ```
 
 [requirements.txt](./requirements.txt) 中的核心依赖为 `numpy>=1.24.0`、`PySide6>=6.5.0`、`matplotlib>=3.7.0` 与 `Pillow>=9.5.0`。
+视口软件光栅器会优先使用可选的 `numba` 做 JIT 加速（大模型单帧约快 20~60 倍）；未安装时自动回退到纯 NumPy 路径，功能与画质完全一致。
 
 ### 3. AutoCAD Plant 3D 插件（Windows / .NET）
 

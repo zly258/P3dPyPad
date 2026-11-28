@@ -4,9 +4,17 @@ from PySide6 import QtCore, QtGui, QtWidgets
 class PropertyGridWidget(QtWidgets.QWidget):
     """类似 AutoCAD 特性面板 / Visual Studio 属性网格的紧凑双列参数编辑器。"""
 
+    # 用户改完参数后触发（停止输入 350ms 或回车/失焦时立即触发）
+    parameters_edited = QtCore.Signal()
+
     def __init__(self, parent=None):
         super(PropertyGridWidget, self).__init__(parent)
         self._param_rows = {} # {param_name: {'box': QLineEdit, 'default': str}}
+        self._last_emitted = None
+        self._edit_timer = QtCore.QTimer(self)
+        self._edit_timer.setSingleShot(True)
+        self._edit_timer.setInterval(350)
+        self._edit_timer.timeout.connect(self._emit_edited)
         self._setup_ui()
 
     def _setup_ui(self):
@@ -54,6 +62,8 @@ class PropertyGridWidget(QtWidgets.QWidget):
                 item.widget().deleteLater()
 
         self._param_rows.clear()
+        self._edit_timer.stop()
+        self._last_emitted = None
 
         if not param_list:
             empty_lbl = QtWidgets.QLabel("未定义任何参数 (@param)")
@@ -87,6 +97,8 @@ class PropertyGridWidget(QtWidgets.QWidget):
             edit_box = QtWidgets.QLineEdit(default_val, row_widget)
             edit_box.setFixedHeight(24)
             edit_box.setToolTip(tip_text)
+            edit_box.textEdited.connect(self._schedule_emit)
+            edit_box.editingFinished.connect(self._flush_emit)
             row_layout.addWidget(edit_box)
 
             self.container_layout.insertWidget(self.container_layout.count() - 1, row_widget)
@@ -107,6 +119,21 @@ class PropertyGridWidget(QtWidgets.QWidget):
     def get_values(self):
         """返回所有参数的当前输入值字典。"""
         return {name: row['box'].text().strip() for name, row in self._param_rows.items()}
+
+    def _schedule_emit(self, *_args):
+        self._edit_timer.start()
+
+    def _flush_emit(self):
+        if self._edit_timer.isActive():
+            self._edit_timer.stop()
+            self._emit_edited()
+
+    def _emit_edited(self):
+        values = self.get_values()
+        if values == self._last_emitted:
+            return
+        self._last_emitted = dict(values)
+        self.parameters_edited.emit()
 
     def set_values(self, values_dict):
         """更新填入匹配的参数值。"""

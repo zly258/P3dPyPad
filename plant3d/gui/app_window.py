@@ -104,6 +104,97 @@ def get_default_scripts_dir():
     return user_dir
 
 
+def _clean_script_arg(arg_val):
+    """把属性网格里的字符串转成脚本参数（M12/12mm/纯数字等）。"""
+    if not isinstance(arg_val, str):
+        return arg_val
+    s_val = arg_val.strip()
+    if not s_val:
+        return None
+    m_b = re.match(r'^[Mm](\d+(?:\.\d+)?)$', s_val)
+    if m_b:
+        return float(m_b.group(1))
+    m_n = re.match(r'^([+-]?\d+(?:\.\d+)?)\s*[\u4e00-\u9fa5a-zA-Z]*$', s_val)
+    if m_n:
+        return float(m_n.group(1))
+    return s_val
+
+
+def _resolve_call_args(entry_fn, values):
+    """按入口函数签名过滤属性网格参数，避免把无关字段塞进脚本。"""
+    import inspect
+
+    try:
+        sig = inspect.signature(entry_fn)
+        call_args = {}
+        has_var_kw = any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+        )
+        for k, v in values.items():
+            if has_var_kw or k in sig.parameters:
+                c_val = _clean_script_arg(v)
+                if c_val is not None:
+                    call_args[k] = c_val
+        return call_args
+    except Exception:
+        call_args = {}
+        for k, v in values.items():
+            c_val = _clean_script_arg(v)
+            if c_val is not None:
+                call_args[k] = c_val
+        return call_args
+
+
+class _ModelBuildSignals(QtCore.QObject):
+    """QRunnable 不能带信号，用一个轻量 QObject 转发回 GUI 线程。"""
+
+    finished = QtCore.Signal(object)
+    failed = QtCore.Signal(object)
+
+
+class _ModelBuildTask(QtCore.QRunnable):
+    """在线程池里执行脚本建模（CSG），避免 GUI 线程被 1~3 秒的建模阻塞。"""
+
+    def __init__(self, generation, signature, code, filename_base, values):
+        super(_ModelBuildTask, self).__init__()
+        self.setAutoDelete(True)
+        self.generation = generation
+        self.signature = signature
+        self.code = code
+        self.filename_base = filename_base
+        self.values = dict(values)
+        self.signals = _ModelBuildSignals()
+
+    def run(self):
+        try:
+            from ..runner.sandbox import execute_script_source
+
+            mod_globals, entry_name = execute_script_source(
+                self.code, filename_hint=self.filename_base, origin="<editor_script>"
+            )
+            if not entry_name:
+                self.signals.failed.emit(
+                    (self.generation, self.signature,
+                     "未在代码中找到可执行的自定义构件 def 函数入口。")
+                )
+                return
+            entry_fn = mod_globals[entry_name]
+            call_args = _resolve_call_args(entry_fn, self.values)
+
+            session = OccSession()
+            t0 = time.perf_counter()
+            entry_fn(session, **call_args)
+            elapsed = time.perf_counter() - t0
+            shapes = session.get_final_shapes()
+            self.signals.finished.emit(
+                (self.generation, self.signature, entry_name, shapes, session, elapsed)
+            )
+        except BaseException:
+            self.signals.failed.emit(
+                (self.generation, self.signature, traceback.format_exc())
+            )
+
+
 class Plant3dPadAppWindow(QtWidgets.QMainWindow):
     """Plant 3D 独立交互式 3D 构件设计工作台。"""
 
@@ -118,6 +209,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._display_style = DEFAULT_DISPLAY_STYLE
         self._current_view = DEFAULT_VIEW
         self._ais_objects = []
+        self._build_in_flight = False
+        self._build_queued = None
+        self._build_generation = 0
+        self._shape_cache = {}
+        self._shape_cache_order = []
+        self._build_tasks = set()
 
         self.setWindowTitle(tr("app_title"))
         icon = get_app_icon()
@@ -246,7 +343,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.btn_run = QtWidgets.QPushButton("运行建模 (F5)", toolbar_widget)
         self.btn_run.setFixedHeight(28)
         self.btn_run.setProperty("primary", "true")
-        self.btn_run.clicked.connect(self.run_and_render)
+        self.btn_run.clicked.connect(lambda: self.run_and_render(force=True))
         tb_layout.addWidget(self.btn_run)
 
         main_layout.addWidget(toolbar_widget)
@@ -295,6 +392,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.edit_splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical, edit_container)
         self.property_grid = PropertyGridWidget(self.edit_splitter)
+        self.property_grid.parameters_edited.connect(self.run_and_render)
         self.edit_splitter.addWidget(self.property_grid)
 
         code_box = QtWidgets.QWidget(self.edit_splitter)
@@ -477,6 +575,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
     def closeEvent(self, event):
         """关窗前先停止各页后台任务，避免 QThread 在窗口析构后仍在运行导致闪退。"""
+        self._closing = True
+        self._build_queued = None
+        if self._build_in_flight:
+            try:
+                QtCore.QThreadPool.globalInstance().waitForDone(2500)
+            except Exception:
+                pass
         preview_proc = getattr(self, "_preview_proc", None)
         if preview_proc is not None and preview_proc.state() != QtCore.QProcess.NotRunning:
             try:
@@ -504,7 +609,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         if text:
             self.lbl_status.setText(text)
 
-    def _begin_loading(self, message: str, done: int = None, total: int = None):
+    def _begin_loading(self, message: str, done: int = None, total: int = None,
+                       wait_cursor: bool = True):
         """开启底部任务状态栏与窗口 Loading；总量已知时显示确定进度百分比，未知时流动条。"""
         self.lbl_status.setText(message)
         if done is not None and total:
@@ -517,7 +623,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.loading_bar.setRange(0, 0)
             self.loading_bar.setVisible(True)
             self.setWindowTitle(f"[{message}] - {tr('app_title')}")
-        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+        if wait_cursor:
+            QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
 
     def _update_loading(self, message: str, done: int, total: int):
         """进行中更新：不重复压光标，只刷新进度。"""
@@ -1061,13 +1168,31 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.property_grid.load_parameters(param_list)
 
-    def run_and_render(self):
+    _SHAPE_CACHE_LIMIT = 4
+
+    @staticmethod
+    def _build_signature(script_path, code, values):
+        """参数签名：脚本 + 源码 + 参数值，任一变化才需要重新 CSG。"""
+        return (
+            script_path or "",
+            len(code),
+            hash(code),
+            tuple(sorted((str(k), str(v)) for k, v in values.items())),
+        )
+
+    def _cache_shape_result(self, signature, payload):
+        if signature in self._shape_cache:
+            self._shape_cache_order.remove(signature)
+        self._shape_cache[signature] = payload
+        self._shape_cache_order.append(signature)
+        while len(self._shape_cache_order) > self._SHAPE_CACHE_LIMIT:
+            oldest = self._shape_cache_order.pop(0)
+            self._shape_cache.pop(oldest, None)
+
+    def run_and_render(self, force=False):
         if not self._ensure_display():
             self._pending_render = True
             return
-
-        t0 = time.time()
-        self._begin_loading("正在运行模型并计算 CSG 几何拓扑...")
 
         code = self.code_editor.toPlainText()
         if not code.strip():
@@ -1076,63 +1201,91 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             return
 
         values = self.property_grid.get_values()
-        from ..runner.sandbox import execute_script_source
+        filename_base = ""
+        if self._current_script_path:
+            filename_base = os.path.splitext(os.path.basename(self._current_script_path))[0]
+        signature = self._build_signature(self._current_script_path, code, values)
 
+        # 参数没变时直接复用几何结果；F5 / “运行建模”仍可强制重建。
+        if not force and signature in self._shape_cache:
+            self._build_queued = None
+            self._begin_loading("命中几何缓存，正在重绘视口...")
+            self._apply_built_shapes(*self._shape_cache[signature], cached=True)
+            return
+
+        if self._build_in_flight:
+            # 已有构建在跑：只保留最新一次请求，避免排队堆积。
+            self._build_queued = (code, filename_base, values, signature)
+            self.lbl_status.setText("正在后台建模，参数变更已排队...")
+            return
+
+        self._start_model_build(code, filename_base, values, signature)
+
+    def _start_model_build(self, code, filename_base, values, signature):
+        self._build_generation += 1
+        generation = self._build_generation
+        self._build_in_flight = True
+        # 后台建模期间界面仍可交互，不抢占鼠标光标
+        self._begin_loading("正在后台运行模型并计算 CSG 几何拓扑...", wait_cursor=False)
+
+        task = _ModelBuildTask(generation, signature, code, filename_base, values)
+        task.signals.finished.connect(self._on_model_built)
+        task.signals.failed.connect(self._on_model_failed)
+        self._build_tasks.add(task)
+        QtCore.QThreadPool.globalInstance().start(task)
+
+    def _on_model_built(self, payload):
+        generation, signature, entry_name, shapes, session, elapsed = payload
+        self._build_tasks = {
+            t for t in self._build_tasks if getattr(t, "generation", None) != generation
+        }
+        if generation != self._build_generation or getattr(self, "_closing", False):
+            self._drain_build_queue()
+            return
+        self._build_in_flight = False
+        self._cache_shape_result(signature, (entry_name, shapes, session, elapsed))
+        self._apply_built_shapes(entry_name, shapes, session, elapsed, cached=False)
+        self._drain_build_queue()
+
+    def _on_model_failed(self, payload):
+        generation, _signature, err = payload
+        self._build_tasks = {
+            t for t in self._build_tasks if getattr(t, "generation", None) != generation
+        }
+        if generation != self._build_generation or getattr(self, "_closing", False):
+            self._drain_build_queue()
+            return
+        self._build_in_flight = False
+        self.log_box.setPlainText("执行失败:\n" + str(err))
+        self._end_loading("执行出错")
+        self._drain_build_queue()
+
+    def _drain_build_queue(self):
+        queued = self._build_queued
+        self._build_queued = None
+        if queued is None or getattr(self, "_closing", False):
+            return
+        code, filename_base, values, signature = queued
+        self._start_model_build(code, filename_base, values, signature)
+
+    def _wait_for_build_idle(self, timeout_ms: int = 15000) -> bool:
+        """阻塞等待后台建模完成（测试 / 导出前同步用）。"""
+        if not self._build_in_flight and self._build_queued is None:
+            return True
         try:
-            filename_base = ""
-            if self._current_script_path:
-                filename_base = os.path.splitext(os.path.basename(self._current_script_path))[0]
+            QtCore.QThreadPool.globalInstance().waitForDone(timeout_ms)
+        except Exception:
+            return False
+        QtWidgets.QApplication.processEvents()
+        return not self._build_in_flight and self._build_queued is None
 
-            mod_globals, entry_name = execute_script_source(
-                code, filename_hint=filename_base, origin="<editor_script>"
-            )
-            if not entry_name:
-                self.log_box.setPlainText("未在代码中找到可执行的自定义构件 def 函数入口。")
-                return
-
-            entry_fn = mod_globals[entry_name]
-
-            import inspect
-
-            def clean_arg(arg_val):
-                if not isinstance(arg_val, str):
-                    return arg_val
-                s_val = arg_val.strip()
-                if not s_val:
-                    return None
-                m_b = re.match(r'^[Mm](\d+(?:\.\d+)?)$', s_val)
-                if m_b:
-                    return float(m_b.group(1))
-                m_n = re.match(r'^([+-]?\d+(?:\.\d+)?)\s*[\u4e00-\u9fa5a-zA-Z]*$', s_val)
-                if m_n:
-                    return float(m_n.group(1))
-                return s_val
-
-            try:
-                sig = inspect.signature(entry_fn)
-                call_args = {}
-                has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
-                for k, v in values.items():
-                    if has_var_kw or k in sig.parameters:
-                        c_val = clean_arg(v)
-                        if c_val is not None:
-                            call_args[k] = c_val
-            except Exception:
-                call_args = {}
-                for k, v in values.items():
-                    c_val = clean_arg(v)
-                    if c_val is not None:
-                        call_args[k] = c_val
-
-            s = OccSession()
-            entry_fn(s, **call_args)
-
-            shapes = s.get_final_shapes()
+    def _apply_built_shapes(self, entry_name, shapes, session, elapsed, cached=False):
+        """把建模结果送到视口（只在 GUI 线程执行）。"""
+        try:
             self._shapes = list(shapes)
-            t_calc = time.time() - t0
-
             if not shapes:
                 self.log_box.setPlainText(f"脚本 {entry_name} 执行完毕，但未产生任何 3D 实体！")
+                self._end_loading("未产生实体")
                 return
 
             # 预先配置 Drawer（避免显示后再二次 Redisplay 触发重复网格剖分卡顿）
@@ -1173,17 +1326,18 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self._set_view(self._current_view, repaint=True)
             self._update_view_header()
 
+            tag = "（缓存）" if cached else ""
             msg = (
                 f"已成功生成 {len(shapes)} 个有效 3D 实体。\n"
-                f"入口函数: {entry_name}  |  端口数: {len(s.ports)}  |  标注尺寸数: {len(s.grips)}\n"
-                f"CSG 建模与平滑着色耗时: {t_calc*1000:.1f}ms"
+                f"入口函数: {entry_name}  |  端口数: {len(session.ports)}  |  标注尺寸数: {len(session.grips)}\n"
+                f"CSG 建模与平滑着色耗时{tag}: {elapsed*1000:.1f}ms"
             )
             self.log_box.setPlainText(msg)
-            self._end_loading(f"{entry_name} 渲染完成 ({t_calc*1000:.1f}ms)")
+            self._end_loading(f"{entry_name} 渲染完成 ({elapsed*1000:.1f}ms)")
         except Exception:
             err = traceback.format_exc()
-            self.log_box.setPlainText("执行失败:\n" + err)
-            self._end_loading("执行出错")
+            self.log_box.setPlainText("显示失败:\n" + err)
+            self._end_loading("显示出错")
 
     def _apply_edge_style(self, ais):
         drawer = ais.Attributes()

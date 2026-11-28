@@ -26,10 +26,16 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         self._display = None
         self._viewer = None
         self._inited = False
-        self._pending = False
         self._last_mouse = None
         self._last_button = None
         self._pixmap = None
+        self._fast_pending = False
+        self._render_timer = QtCore.QTimer(self)
+        self._render_timer.setSingleShot(True)
+        self._render_timer.timeout.connect(self._render_now)
+        self._idle_timer = QtCore.QTimer(self)
+        self._idle_timer.setSingleShot(True)
+        self._idle_timer.timeout.connect(self._render_full)
         self.setMouseTracking(True)
         self.setFocusPolicy(QtCore.Qt.StrongFocus)
         self.setMinimumSize(200, 160)
@@ -48,23 +54,38 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         self._viewer = viewer
         self._display = _QtFallbackDisplay(self, viewer)
         self._inited = True
-        self.request_render()
+        self.request_render(fast=False)
 
-    def request_render(self):
+    def request_render(self, fast=False):
         if not self._inited:
             return
-        if self._pending:
+        if fast:
+            self._fast_pending = True
+            self._idle_timer.start(180)
+        else:
+            self._fast_pending = False
+            self._idle_timer.stop()
+        if not self._render_timer.isActive():
+            self._render_timer.start(0)
+
+    def _render_full(self):
+        if self._last_mouse is not None:
             return
-        self._pending = True
-        QtCore.QTimer.singleShot(0, self._render_now)
+        self.request_render(fast=False)
 
     def _render_now(self):
-        self._pending = False
         if not self._inited or self._viewer is None:
             return
+        fast = self._fast_pending
+        self._fast_pending = False
         width = max(64, int(self.width()))
         height = max(64, int(self.height()))
-        self._viewer.SetSize(min(width, 1200), min(height, 1000))
+        if fast:
+            self._viewer.SetFastMode(True)
+            self._viewer.SetSize(min(width, 900), min(height, 700))
+        else:
+            self._viewer.SetFastMode(False)
+            self._viewer.SetSize(min(width, 1200), min(height, 1000))
         image = self._viewer._render_image(self._viewer.View._bg_top, self._viewer.View._bg_bot)
         data = image.convert("RGB").tobytes("raw", "RGB")
         qimage = QtGui.QImage(
@@ -76,6 +97,8 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         ).copy()
         self._pixmap = QtGui.QPixmap.fromImage(qimage)
         self.update()
+        if fast and not self._idle_timer.isActive() and self._last_mouse is None:
+            self._idle_timer.start(160)
 
     def paintEvent(self, event):
         painter = QtGui.QPainter(self)
@@ -85,11 +108,11 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
 
     def resizeEvent(self, event):
         super(FallbackQtViewer3d, self).resizeEvent(event)
-        self.request_render()
+        self.request_render(fast=False)
 
     def showEvent(self, event):
         super(FallbackQtViewer3d, self).showEvent(event)
-        self.request_render()
+        self.request_render(fast=False)
 
     def mousePressEvent(self, event):
         self._last_mouse = event.position()
@@ -108,18 +131,19 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
             self._viewer.Pan(dx, dy)
         self._last_mouse = event.position()
         if dx or dy:
-            self.request_render()
+            self.request_render(fast=True)
         event.accept()
 
     def mouseReleaseEvent(self, event):
         self._last_mouse = None
         self._last_button = None
+        self.request_render(fast=False)
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
         if self._viewer is not None:
             self._viewer.FitAll()
-            self.request_render()
+            self.request_render(fast=False)
         event.accept()
 
     def wheelEvent(self, event):
@@ -127,5 +151,5 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
             return
         steps = event.angleDelta().y() / 120.0
         self._viewer.Zoom(1.18 ** steps)
-        self.request_render()
+        self.request_render(fast=True)
         event.accept()
