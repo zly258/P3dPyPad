@@ -49,11 +49,10 @@ Write-Host '==================================================' -ForegroundColor
 
 Write-Host ''
 Write-Host '==================================================' -ForegroundColor Cyan
-Write-Host ' [2/3] 打包 PyOCC 独立桌面工作台 (绿色版 + 安装包)' -ForegroundColor Cyan
+Write-Host ' [2/3] 打包纯 Python 独立桌面工作台 (绿色版)' -ForegroundColor Cyan
 Write-Host '==================================================' -ForegroundColor Cyan
-& (Join-Path $scriptDir 'Publish-OccExe.ps1') `
-    -PythonExe $PythonExe `
-    -IsccPath $iscc
+& (Join-Path $scriptDir 'Publish-PadExe.ps1') `
+    -PythonExe $PythonExe
 
 Write-Host ''
 Write-Host '==================================================' -ForegroundColor Cyan

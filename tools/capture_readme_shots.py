@@ -53,9 +53,9 @@ def composite_viewport(win, shot_path):
 
 def main():
     from PySide6 import QtWidgets, QtCore
-    from plant3d_occ.main import _install_global_exception_hooks
-    from plant3d_occ.gui.app_window import Plant3dOccAppWindow
-    from plant3d_occ.gui.theme import apply_theme
+    from plant3d.main import _install_global_exception_hooks
+    from plant3d.gui.app_window import Plant3dPadAppWindow
+    from plant3d.gui.theme import apply_theme
 
     QtWidgets.QApplication.setHighDpiScaleFactorRoundingPolicy(
         QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
@@ -63,7 +63,7 @@ def main():
     _install_global_exception_hooks()
     apply_theme(app)
 
-    win = Plant3dOccAppWindow()
+    win = Plant3dPadAppWindow()
     win.resize(1600, 900)
     win.show()
     app.processEvents()

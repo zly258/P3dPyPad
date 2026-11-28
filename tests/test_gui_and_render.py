@@ -57,8 +57,8 @@ class TestAppWindow(unittest.TestCase):
         cls.app = _app()
 
     def _window(self, default_path=None):
-        from plant3d_occ.gui.app_window import Plant3dOccAppWindow
-        win = Plant3dOccAppWindow(default_path=default_path)
+        from plant3d.gui.app_window import Plant3dPadAppWindow
+        win = Plant3dPadAppWindow(default_path=default_path)
         self.addCleanup(self._dispose, win)
         return win
 
@@ -154,10 +154,10 @@ class TestDisplayStyleAndViews(unittest.TestCase):
         cls.app = _app()
 
     def setUp(self):
-        from plant3d_occ.gui.app_window import Plant3dOccAppWindow
+        from plant3d.gui.app_window import Plant3dPadAppWindow
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
-        self.win = Plant3dOccAppWindow(default_path=SAMPLE_SCRIPT)
+        self.win = Plant3dPadAppWindow(default_path=SAMPLE_SCRIPT)
         self.win.resize(900, 700)
         self.win.show()
         _pump(self.app)
@@ -184,7 +184,7 @@ class TestDisplayStyleAndViews(unittest.TestCase):
 
     def test_every_display_style_renders_differently(self):
         import tempfile
-        from plant3d_occ.gui.app_window import DISPLAY_STYLES
+        from plant3d.gui.app_window import DISPLAY_STYLES
 
         self.tmpdir = tempfile.mkdtemp(prefix="p3d_style_")
         self.addCleanup(__import__("shutil").rmtree, self.tmpdir, ignore_errors=True)
@@ -202,7 +202,7 @@ class TestDisplayStyleAndViews(unittest.TestCase):
     def test_every_standard_view_renders_differently(self):
         import shutil
         import tempfile
-        from plant3d_occ.gui.app_window import VIEW_MODES
+        from plant3d.gui.app_window import VIEW_MODES
 
         self.tmpdir = tempfile.mkdtemp(prefix="p3d_view_")
         self.addCleanup(shutil.rmtree, self.tmpdir, ignore_errors=True)
@@ -292,10 +292,10 @@ class TestEditorExecution(unittest.TestCase):
         cls.app = _app()
 
     def setUp(self):
-        from plant3d_occ.gui.app_window import Plant3dOccAppWindow
+        from plant3d.gui.app_window import Plant3dPadAppWindow
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
-        self.win = Plant3dOccAppWindow(default_path=SAMPLE_SCRIPT)
+        self.win = Plant3dPadAppWindow(default_path=SAMPLE_SCRIPT)
         self.win.resize(1000, 720)
         self.win.show()
         _pump(self.app)
@@ -338,8 +338,8 @@ class TestEditorExecution(unittest.TestCase):
 class TestRenderPipeline(unittest.TestCase):
 
     def test_mesh_and_bounds(self):
-        from plant3d_occ.renderer.mesher import extract_mesh_and_bounds
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d.renderer.mesher import extract_mesh_and_bounds
+        from plant3d.runner.sandbox import run_script_in_sandbox
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
@@ -359,8 +359,8 @@ class TestRenderPipeline(unittest.TestCase):
                 self.assertEqual(len(vertex), 3, "每个顶点应有 3 个坐标")
 
     def test_offscreen_render_writes_png(self):
-        from plant3d_occ.renderer.offscreen import render_occt_viewer
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d.renderer.offscreen import render_occt_viewer
+        from plant3d.runner.sandbox import run_script_in_sandbox
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
@@ -372,7 +372,7 @@ class TestRenderPipeline(unittest.TestCase):
             self.assertGreater(os.path.getsize(out), 1000, "渲染图不应为空")
 
     def test_visual_check_entry_point(self):
-        from plant3d_occ.runner.visual_check import visual_check
+        from plant3d.runner.visual_check import visual_check
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")

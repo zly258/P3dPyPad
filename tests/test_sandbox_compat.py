@@ -15,7 +15,7 @@ pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if pkg_root not in sys.path:
     sys.path.insert(0, pkg_root)
 
-from plant3d_occ.runner.sandbox import execute_script_source, run_script_in_sandbox
+from plant3d.runner.sandbox import execute_script_source, run_script_in_sandbox
 
 # 典型原厂脚本头：Python 2 才有的两行 + divsub 导入
 PY2_HEADER = textwrap.dedent(
@@ -123,9 +123,9 @@ class TestSandboxCompatibility(unittest.TestCase):
         """紧固件子库本身要能产出有效实体，而不是空壳。"""
         from OCC.Core.TopExp import TopExp_Explorer
         from OCC.Core.TopAbs import TopAbs_SOLID
-        from plant3d_occ.primitives.divsub import (
+        from plant3d.primitives.divsub import (
             NUT_BOLT_HEAD_6_001, CNUT6_001, CBOLT6_001, CBOLT_001)
-        from plant3d_occ.renderer.mesher import extract_mesh_and_bounds
+        from plant3d.renderer.mesher import extract_mesh_and_bounds
 
         cases = [
             (NUT_BOLT_HEAD_6_001, dict(W=20.0, H=10.0)),
@@ -148,8 +148,8 @@ class TestSandboxCompatibility(unittest.TestCase):
 
     def test_bolt_axis_follows_x_and_starts_at_origin(self):
         """文档约定：紧固件沿 +X 且占据 [0, H]。"""
-        from plant3d_occ.primitives.divsub import NUT_BOLT_HEAD_6_001
-        from plant3d_occ.renderer.mesher import extract_mesh_and_bounds
+        from plant3d.primitives.divsub import NUT_BOLT_HEAD_6_001
+        from plant3d.renderer.mesher import extract_mesh_and_bounds
 
         body = NUT_BOLT_HEAD_6_001(None, W=20.0, H=10.0)
         _triangles, (xmin, _ymin, _zmin, xmax, _ymax, _zmax) = extract_mesh_and_bounds([body])

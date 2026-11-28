@@ -1,7 +1,7 @@
 ﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
-; 支持三种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|occ|allinone 切换):
+; 支持三种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad|allinone 切换):
 ; 1. plugin:   AutoCAD 宿主进程内插件独立安装包 -> P3dPyPad-Plugin-Setup-v1.1.0.exe
-; 2. occ:      PyOCC 独立脱机 3D 工作台独立安装包 -> Plant3dOcc-Setup-v1.1.0.exe
+; 2. pad:      纯 Python 独立脱机 3D 工作台独立安装包 -> P3dPyPad-Setup-v1.1.0.exe
 ; 3. allinone: 双端全功能二合一安装包 -> P3dPyPad-AllInOne-Setup-v1.1.0.exe
 
 #ifndef PACKAGE_TYPE
@@ -20,18 +20,18 @@
   #define MyAppId "{{B6E2A1C4-8F0D-4C3A-9E21-7A5D4C2B10E8}"
   #define MyOutputBaseFilename "P3dPyPad-Plugin-Setup-v" + MyAppVersion
   #define MyDefaultDirName CanonicalBundleDir
-#elif PACKAGE_TYPE == "occ"
-  #define MyAppName "AutoCAD Plant 3D OCC 独立构件设计工作台 (Plant3dOcc)"
+#elif PACKAGE_TYPE == "pad"
+  #define MyAppName "AutoCAD Plant 3D 纯 Python 独立构件设计工作台 (P3dPyPad)"
   #define MyAppId "{{C7F3B2D5-9E1E-5D4B-AF32-8B6E5D3C21F9}"
-  #define MyOutputBaseFilename "Plant3dOcc-Setup-v" + MyAppVersion
-  #define MyDefaultDirName "{autopf}\Plant3dOcc"
+  #define MyOutputBaseFilename "P3dPyPad-Setup-v" + MyAppVersion
+  #define MyDefaultDirName "{autopf}\P3dPyPad"
 #elif PACKAGE_TYPE == "allinone"
   #define MyAppName "AutoCAD Plant 3D 参数化构件双端工具箱 (P3dPyPad All-in-One)"
   #define MyAppId "{{D8A4C3E6-AF2F-6E5C-B043-9C7F6E4D32A0}"
   #define MyOutputBaseFilename "P3dPyPad-AllInOne-Setup-v" + MyAppVersion
   #define MyDefaultDirName "{autopf}\P3dPyPad"
 #else
-  #error "未知 PACKAGE_TYPE: 仅支持 plugin, occ, allinone"
+  #error "未知 PACKAGE_TYPE: 仅支持 plugin, pad, allinone"
 #endif
 
 [Setup]
@@ -75,13 +75,13 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 #if PACKAGE_TYPE == "allinone"
 [Components]
 Name: "plugin"; Description: "AutoCAD Plant 3D 插件 (2019-2026 全版本自适应)"; Types: full compact custom; Flags: fixed
-Name: "occ"; Description: "PyOCC 独立构件设计工作台"; Types: full custom
+Name: "pad"; Description: "纯 Python 独立构件设计工作台"; Types: full custom
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式:"; Components: occ
+Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式:"; Components: pad
 #endif
 
-#if PACKAGE_TYPE == "occ"
+#if PACKAGE_TYPE == "pad"
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式:"
 #endif
@@ -124,8 +124,8 @@ Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\2025-202
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 
-#if PACKAGE_TYPE == "occ"
-Source: "output\Plant3dOcc\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#if PACKAGE_TYPE == "pad"
+Source: "output\P3dPyPad\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 #endif
 
@@ -145,21 +145,21 @@ Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{#Canoni
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
 
-; 部署 PyOCC 独立工作台到主目录的 Plant3dOcc 子目录
-Source: "output\Plant3dOcc\*"; DestDir: "{app}\Plant3dOcc"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: occ
-Source: "app_icon.ico"; DestDir: "{app}\Plant3dOcc"; Flags: ignoreversion; Components: occ
+; 部署 纯 Python 独立工作台到主目录的 P3dPyPad 子目录
+Source: "output\P3dPyPad\*"; DestDir: "{app}\P3dPyPad"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: pad
+Source: "app_icon.ico"; DestDir: "{app}\P3dPyPad"; Flags: ignoreversion; Components: pad
 #endif
 
 [Icons]
-#if PACKAGE_TYPE == "occ"
-Name: "{commondesktop}\Plant3dOcc"; Filename: "{app}\Plant3dOcc.exe"; Tasks: desktopicon
-Name: "{group}\Plant3dOcc"; Filename: "{app}\Plant3dOcc.exe"
-Name: "{group}\Uninstall Plant3dOcc"; Filename: "{uninstallexe}"
+#if PACKAGE_TYPE == "pad"
+Name: "{commondesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"; Tasks: desktopicon
+Name: "{group}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"
+Name: "{group}\Uninstall P3dPyPad"; Filename: "{uninstallexe}"
 #endif
 
 #if PACKAGE_TYPE == "allinone"
-Name: "{commondesktop}\Plant3dOcc"; Filename: "{app}\Plant3dOcc\Plant3dOcc.exe"; Tasks: desktopicon; Components: occ
-Name: "{group}\Plant3dOcc"; Filename: "{app}\Plant3dOcc\Plant3dOcc.exe"; Components: occ
+Name: "{commondesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Tasks: desktopicon; Components: pad
+Name: "{group}\P3dPyPad"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Components: pad
 Name: "{group}\Uninstall P3dPyPad"; Filename: "{uninstallexe}"
 #endif
 
@@ -177,7 +177,7 @@ Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPa
 Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
 #endif
 
-#if PACKAGE_TYPE == "occ"
+#if PACKAGE_TYPE == "pad"
 Type: filesandordirs; Name: "{app}"
 #endif
 

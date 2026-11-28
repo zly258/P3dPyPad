@@ -2,7 +2,7 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-- **构件总数**：`170` 套（全部通过 `plant3d_occ` 几何/端口校验 `170/170 PASS`，并通过 Plant 3D `inspect_script` 验证）
+- **构件总数**：`170` 套（全部通过 `plant3d` 几何/端口校验 `170/170 PASS`，并通过 Plant 3D `inspect_script` 验证）
 - **总规格行数**：`1,876` 档（其中逐行核实标准原表 `1,431` 档）
 - **Plant 3D 2026 成品包与使用说明**：[使用说明(AutoCAD Plant 3D 2026).md](../../docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) | [Release v1.1.0 下载](https://github.com/zly258/P3dPyPad/releases/tag/v1.1.0)
 - **在线三维工作台 / 报告地址**：[https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)

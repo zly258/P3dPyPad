@@ -2,7 +2,7 @@
 """Plant 3D Skill 自动化构建、脚本打包与多级分发同步工具 (Skill Packager & Sync Tool)。
 
 功能：
-1. 将项目内已验证的工具链 (autocad_runner、occ_verify) 自动打包同步至
+1. 将项目内已验证的工具链 (autocad_runner、shape_verify) 自动打包同步至
    `skills/plant3d-python-cad-generator/scripts/`，保证 Skill 纯自包含 (Self-contained)；
 2. 自动同步发布至当前项目 `.zcode/skills/`，使当前项目 ZCode 会话即时识别；
 3. 自动同步发布至用户全局 `~/.zcode/skills/` 与 `~/.agents/skills/`，
@@ -38,8 +38,8 @@ def ensure_skill_scripts_bundle(verbose: bool = True):
     mappings = [
         (os.path.join(REPO_ROOT, "tools", "autocad_runner", "modal_watchdog.py"), "modal_watchdog.py"),
         (os.path.join(REPO_ROOT, "tools", "autocad_runner", "unattended_runner.py"), "unattended_runner.py"),
-        (os.path.join(REPO_ROOT, "tools", "occ_verify", "verify_primitives.py"), "verify_primitives.py"),
-        (os.path.join(REPO_ROOT, "tools", "occ_verify", "verify_shapes.py"), "verify_shapes.py"),
+        (os.path.join(REPO_ROOT, "tools", "shape_verify", "verify_primitives.py"), "verify_primitives.py"),
+        (os.path.join(REPO_ROOT, "tools", "shape_verify", "verify_shapes.py"), "verify_shapes.py"),
     ]
 
     for src_path, dest_name in mappings:

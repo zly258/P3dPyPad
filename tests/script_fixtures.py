@@ -66,7 +66,7 @@ def first_publishable_script(group=None):
     传 group 时只接受该构件大类（如 "Support"）。发布链路是按 SUPPORTS 库
     走的，pyscripts 里又同时有弯头/阀门等类别，所以调用方需要显式指定类别。
     """
-    from plant3d_occ.catalog.model import inspect_script
+    from plant3d.catalog.model import inspect_script
 
     fallback = None
     for candidate in hg_scripts() + zd_scripts() + template_scripts():

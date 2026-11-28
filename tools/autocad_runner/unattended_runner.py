@@ -25,14 +25,14 @@ if CUR_DIR not in sys.path:
 
 
 def find_repo_root() -> str:
-    """自底向上动态探寻工程根目录 (包含 plant3d_occ 或 pyscripts 目录)。"""
+    """自底向上动态探寻工程根目录 (包含 plant3d 或 pyscripts 目录)。"""
     cur = os.path.abspath(__file__)
     for _ in range(6):
         cur = os.path.dirname(cur)
-        if os.path.isdir(os.path.join(cur, "plant3d_occ")) or os.path.isdir(os.path.join(cur, "pyscripts")):
+        if os.path.isdir(os.path.join(cur, "plant3d")) or os.path.isdir(os.path.join(cur, "pyscripts")):
             return cur
     cwd = os.getcwd()
-    if os.path.isdir(os.path.join(cwd, "plant3d_occ")):
+    if os.path.isdir(os.path.join(cwd, "plant3d")):
         return cwd
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

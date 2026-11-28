@@ -23,14 +23,14 @@ if _tests_dir not in sys.path:
     sys.path.insert(0, _tests_dir)
 
 import script_fixtures
-from plant3d_occ.catalog.model import (
+from plant3d.catalog.model import (
     inspect_script,
     iter_scripts,
     needs_dimension_annotation,
     stable_uuid,
 )
-from plant3d_occ.catalog.publish import publish_scripts
-from plant3d_occ.catalog.store import PLANT_CONTENT, preview_paths
+from plant3d.catalog.publish import publish_scripts
+from plant3d.catalog.store import PLANT_CONTENT, preview_paths
 
 SCRIPTS_ROOT = script_fixtures.SCRIPTS_ROOT
 HG_SCRIPTS = script_fixtures.hg_scripts()
@@ -100,7 +100,7 @@ class TestCatalogModel(unittest.TestCase):
     def test_dimension_labels_only_use_real_parameters_without_values(self):
         import numpy as np
         from unittest import mock
-        from plant3d_occ.catalog.preview import build_3d_dimension_specs
+        from plant3d.catalog.preview import build_3d_dimension_specs
 
         class FakeSession:
             grips = [{"name": "H=600", "pt1": (0, 0, 0), "pt2": (0, 0, -600)}]
@@ -108,7 +108,7 @@ class TestCatalogModel(unittest.TestCase):
 
         bounds = (np.array([-50.0, -50.0, -600.0]), np.array([50.0, 50.0, 0.0]))
         with mock.patch(
-            "plant3d_occ.catalog.preview._shapes_bounds",
+            "plant3d.catalog.preview._shapes_bounds",
             return_value=bounds,
         ):
             dims = build_3d_dimension_specs(
@@ -264,7 +264,7 @@ class TestFamilyPreview(unittest.TestCase):
         cls.display = None
         cls.reason = ""
         try:
-            from plant3d_occ.catalog.preview import open_offscreen_display
+            from plant3d.catalog.preview import open_offscreen_display
             cls.display = open_offscreen_display()
         except Exception as exc:  # 无 GL 的机器上跳过，不算失败
             cls.reason = str(exc)
@@ -272,7 +272,7 @@ class TestFamilyPreview(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         if cls.display is not None:
-            from plant3d_occ.catalog.preview import close_display
+            from plant3d.catalog.preview import close_display
             close_display(cls.display)
 
     def setUp(self):
@@ -281,7 +281,7 @@ class TestFamilyPreview(unittest.TestCase):
 
     def test_square_crop_centers_part(self):
         from PIL import Image
-        from plant3d_occ.catalog.preview import _square_around_part
+        from plant3d.catalog.preview import _square_around_part
 
         image = Image.new("RGB", (400, 300), (255, 255, 255))
         for x in range(20, 120):
@@ -294,15 +294,15 @@ class TestFamilyPreview(unittest.TestCase):
 
     def test_square_crop_handles_blank_image(self):
         from PIL import Image
-        from plant3d_occ.catalog.preview import _square_around_part
+        from plant3d.catalog.preview import _square_around_part
 
         square = _square_around_part(Image.new("RGB", (300, 200), (255, 255, 255)))
         self.assertEqual(square.width, square.height)
 
     def test_grab_writes_all_sizes(self):
         from PIL import Image
-        from plant3d_occ.catalog.preview import grab_family_pngs
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d.catalog.preview import grab_family_pngs
+        from plant3d.runner.sandbox import run_script_in_sandbox
 
         script = script_fixtures.first_publishable_script(group="Support")
         if not script:
@@ -330,7 +330,7 @@ class TestFamilyPreview(unittest.TestCase):
                                        "预览图是单色，零件没画上")
 
     def test_grab_rejects_empty_shapes(self):
-        from plant3d_occ.catalog.preview import grab_family_pngs
+        from plant3d.catalog.preview import grab_family_pngs
 
         with tempfile.TemporaryDirectory() as tmp:
             paths = preview_paths(tmp, "x.acat", "img", stable_uuid("x"))
