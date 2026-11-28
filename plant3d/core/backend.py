@@ -23,6 +23,7 @@ import math
 import os
 import sys
 import threading
+import time
 import types
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Tuple
@@ -577,6 +578,20 @@ def warmup_rasterizer_async() -> None:
         target=_warmup_rasterizer, name="plant3d-raster-warmup", daemon=True
     ).start()
 
+
+def wait_for_rasterizer(timeout: float = 5.0) -> bool:
+    """Block until the background JIT warmup settles; True when numba is usable.
+
+    Publish/preview workers render once and exit, so paying the warmup wait is
+    much cheaper than rendering that single frame through the NumPy fallback.
+    """
+    if _RASTER_NUMBA_STATE is not None:
+        return bool(_RASTER_NUMBA_STATE)
+    warmup_rasterizer_async()
+    deadline = time.monotonic() + max(0.0, float(timeout))
+    while _RASTER_NUMBA_STATE is None and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return _RASTER_NUMBA_STATE is True
 
 # ============================================================================
 # 1. OCC.Core.gp — Geometric Primitives & Transformations
