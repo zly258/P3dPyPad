@@ -37,13 +37,13 @@ _NUMBA_CACHE = not getattr(sys, "frozen", False)
 
 def _build_numba_kernel():
     """Import numba lazily and JIT-compile the rasterizer (never on the GUI thread)."""
-    from numba import njit as _njit
+    from numba import njit as _njit, prange as _prange
 
-    @_njit(cache=_NUMBA_CACHE)
-    def _rasterize_triangles_numba(
+    @_njit(cache=_NUMBA_CACHE, inline="always")
+    def _rasterize_tile(
         px, py, pz, tris, tri_int, face_int, base_rgb,
-        W, H, zbuf, bg, order, valid, facing, cull_faces,
-        hlr_col, hlr_mode, z_eps,
+        zbuf, bg, order, valid, facing, cull_faces,
+        hlr_col, hlr_mode, z_eps, x_lo, x_hi, y_lo, y_hi,
     ):
         for oi in range(len(order)):
             idx = order[oi]
@@ -72,17 +72,17 @@ def _build_numba_kernel():
             br2 = base_rgb[2]
 
             ix_min = int(np.floor(min(u0, min(u1, u2))))
-            if ix_min < 0:
-                ix_min = 0
+            if ix_min < x_lo:
+                ix_min = x_lo
             ix_max = int(np.ceil(max(u0, max(u1, u2))))
-            if ix_max > W - 1:
-                ix_max = W - 1
+            if ix_max > x_hi - 1:
+                ix_max = x_hi - 1
             iy_min = int(np.floor(min(v0, min(v1, v2))))
-            if iy_min < 0:
-                iy_min = 0
+            if iy_min < y_lo:
+                iy_min = y_lo
             iy_max = int(np.ceil(max(v0, max(v1, v2))))
-            if iy_max > H - 1:
-                iy_max = H - 1
+            if iy_max > y_hi - 1:
+                iy_max = y_hi - 1
             if ix_min > ix_max or iy_min > iy_max:
                 continue
 
@@ -91,7 +91,7 @@ def _build_numba_kernel():
                 mx = int(round((u0 + u1 + u2) / 3.0))
                 my = int(round((v0 + v1 + v2) / 3.0))
                 mz = (z0 + z1 + z2) / 3.0
-                if 0 <= mx < W and 0 <= my < H and mz >= zbuf[my, mx]:
+                if x_lo <= mx < x_hi and y_lo <= my < y_hi and mz >= zbuf[my, mx]:
                     zbuf[my, mx] = mz
                     if hlr_mode:
                         bg[my, mx, 0] = hlr_col[0]
@@ -155,6 +155,60 @@ def _build_numba_kernel():
                             elif val > 255.0:
                                 val = 255.0
                             bg[y, x, 2] = np.uint8(val)
+
+    @_njit(cache=_NUMBA_CACHE)
+    def _rasterize_serial(
+        px, py, pz, tris, tri_int, face_int, base_rgb,
+        W, H, zbuf, bg, order, valid, facing, cull_faces,
+        hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
+    ):
+        _rasterize_tile(
+            px, py, pz, tris, tri_int, face_int, base_rgb,
+            zbuf, bg, order, valid, facing, cull_faces,
+            hlr_col, hlr_mode, z_eps, 0, W, 0, H,
+        )
+
+    @_njit(cache=_NUMBA_CACHE, parallel=True)
+    def _rasterize_parallel(
+        px, py, pz, tris, tri_int, face_int, base_rgb,
+        W, H, zbuf, bg, order, valid, facing, cull_faces,
+        hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
+    ):
+        # Disjoint screen tiles -> bit-identical per-pixel results to the serial
+        # scanline, because each pixel still sees triangles in back-to-front order.
+        for tile in _prange(n_tiles):
+            ty = tile // tile_cols
+            tx = tile - ty * tile_cols
+            x_lo = tx * tile_w
+            x_hi = min(x_lo + tile_w, W)
+            y_lo = ty * tile_h
+            y_hi = min(y_lo + tile_h, H)
+            if x_lo >= x_hi or y_lo >= y_hi:
+                continue
+            _rasterize_tile(
+                px, py, pz, tris, tri_int, face_int, base_rgb,
+                zbuf, bg, order, valid, facing, cull_faces,
+                hlr_col, hlr_mode, z_eps, x_lo, x_hi, y_lo, y_hi,
+            )
+
+    def _rasterize_triangles_numba(
+        px, py, pz, tris, tri_int, face_int, base_rgb,
+        W, H, zbuf, bg, order, valid, facing, cull_faces,
+        hlr_col, hlr_mode, z_eps, tile_w=0, tile_h=0, tile_cols=1, n_tiles=1,
+    ):
+        if n_tiles > 1:
+            _rasterize_parallel(
+                px, py, pz, tris, tri_int, face_int, base_rgb,
+                W, H, zbuf, bg, order, valid, facing, cull_faces,
+                hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
+            )
+        else:
+            _rasterize_serial(
+                px, py, pz, tris, tri_int, face_int, base_rgb,
+                W, H, zbuf, bg, order, valid, facing, cull_faces,
+                hlr_col, hlr_mode, z_eps, 0, 0, 1, 1,
+            )
+
     return _rasterize_triangles_numba
 
 
@@ -168,12 +222,16 @@ _rasterize_triangles_numba = None
 _RASTER_NUMBA_STATE: Optional[bool] = None
 _RASTER_WARMUP_LOCK = threading.Lock()
 _RASTER_WARMUP_STARTED = False
+_RASTER_THREADS = 1
 
 
 def _warmup_rasterizer() -> None:
     """Compiles the numba kernel off the GUI thread so the first pan/zoom is fast."""
-    global _rasterize_triangles_numba, _RASTER_NUMBA_STATE
+    global _rasterize_triangles_numba, _RASTER_NUMBA_STATE, _RASTER_THREADS
     try:
+        import numba as _numba
+
+        _RASTER_THREADS = max(1, int(_numba.get_num_threads()))
         kernel = _build_numba_kernel()
         tris = np.array([[0, 1, 2]], dtype=np.int32)
         kernel(
@@ -1966,6 +2024,10 @@ class Viewer3d:
         self._fast_mode = False
         self._fast_edges = False
         self._cull_backfaces = True
+        # Frame buffers are reused across renders: a 2400x2000 z-buffer is 38 MB,
+        # and re-faulting it every pan/zoom frame costs more than the raster itself.
+        self._zbuf_cache: dict = {}
+        self._bg_cache: dict = {}
         self.Context = _AIS_InteractiveContext(self)
         self.View = _V3d_View(self)
         warmup_rasterizer_async()
@@ -2167,17 +2229,43 @@ class Viewer3d:
         depth = pts_3d @ v
         return np.column_stack([px, py]), depth
 
+    def _get_bg_gradient(self, W: int, H: int, bg_top, bg_bot) -> np.ndarray:
+        """Returns a cached vertical gradient; callers must copy before writing."""
+        key = (W, H, tuple(bg_top), tuple(bg_bot))
+        grad = self._bg_cache.get(key)
+        if grad is None:
+            if len(self._bg_cache) >= 4:
+                self._bg_cache.clear()
+            t = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
+            grad = np.empty((H, W, 3), dtype=np.uint8)
+            for c in range(3):
+                col = (1.0 - t) * bg_top[c] + t * bg_bot[c]
+                grad[:, :, c] = np.clip(col, 0, 255).astype(np.uint8)
+            self._bg_cache[key] = grad
+        return grad
+
+    def _get_zbuf(self, W: int, H: int) -> np.ndarray:
+        """Returns a reusable, cleared depth buffer."""
+        key = (W, H)
+        zbuf = self._zbuf_cache.get(key)
+        if zbuf is None:
+            if len(self._zbuf_cache) >= 3:
+                self._zbuf_cache.clear()
+            zbuf = np.empty((H, W), dtype=np.float64)
+            self._zbuf_cache[key] = zbuf
+        zbuf.fill(-1e18)
+        return zbuf
+
     def _render_image(self, bg_top: Tuple[int, int, int], bg_bot: Tuple[int, int, int]) -> Image.Image:
         ss = 1 if self._fast_mode else (2 if max(self._width, self._height) <= 1200 else 1)
         W = self._width * ss
         H = self._height * ss
 
-        # Vertical gradient background
-        t = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
-        bg = np.zeros((H, W, 3), dtype=np.uint8)
-        for c in range(3):
-            col = (1.0 - t) * bg_top[c] + t * bg_bot[c]
-            bg[:, :, c] = np.clip(col, 0, 255).astype(np.uint8)
+        # Vertical gradient background (cached, then copied so the returned image
+        # never aliases a buffer that the next frame will overwrite).
+        grad = self._get_bg_gradient(W, H, bg_top, bg_bot)
+        bg = np.empty_like(grad)
+        np.copyto(bg, grad)
 
         if not self._shapes:
             img_out = Image.fromarray(bg)
@@ -2208,7 +2296,7 @@ class Viewer3d:
         pan_y = self._pan_px[1] * ss
 
         # Depth buffer (larger depth = closer to camera)
-        zbuf = np.full((H, W), -1e18, dtype=np.float64)
+        zbuf = self._get_zbuf(W, H)
 
         light1 = np.array([0.35, -0.45, 0.82], dtype=np.float64)
         light1 /= np.linalg.norm(light1)
@@ -2216,6 +2304,24 @@ class Viewer3d:
         light2 /= np.linalg.norm(light2)
         xs_all = np.arange(W, dtype=np.float64) + 0.5
         ys_all = np.arange(H, dtype=np.float64) + 0.5
+
+        # Screen tiles for the parallel numba rasterizer. Tiles are disjoint, so
+        # every pixel still sees triangles in the same back-to-front order.
+        n_tiles = 1
+        tile_w, tile_h, tile_cols = W, H, 1
+        if (
+            _RASTER_NUMBA_STATE is True
+            and _rasterize_triangles_numba is not None
+            and _RASTER_THREADS > 1
+            and W * H >= 256 * 256
+        ):
+            n_tiles = min(_RASTER_THREADS, max(1, (W * H) // (192 * 192)))
+            tile_cols = max(1, int(round(math.sqrt(n_tiles * W / float(max(H, 1))))))
+            tile_cols = min(tile_cols, n_tiles)
+            tile_rows = (n_tiles + tile_cols - 1) // tile_cols
+            n_tiles = tile_cols * tile_rows
+            tile_w = (W + tile_cols - 1) // tile_cols
+            tile_h = (H + tile_rows - 1) // tile_rows
 
         if self._mode in ("shaded", "hlr"):
             for shape, base_rgb in self._shapes:
@@ -2227,28 +2333,43 @@ class Viewer3d:
                 py = H * 0.5 - (verts @ u - cy) * scale + pan_y
                 pz = verts @ v
 
-                tv3 = verts[tris]  # (M, 3, 3)
-                e1 = tv3[:, 1] - tv3[:, 0]
-                e2 = tv3[:, 2] - tv3[:, 0]
-                normals = np.cross(e1, e2)
-                n_len = np.linalg.norm(normals, axis=1, keepdims=True)
-                valid = (n_len[:, 0] > 1e-10)
-                normals[valid] /= n_len[valid]
+                # Face normals, flat intensity and facing are view-dependent but
+                # geometry-static, so pan/zoom reuses them across frames.
+                shading_key = (v.tobytes(), self._mode, self._cull_backfaces)
+                shading_cache = getattr(shape, "_face_shading_cache", None)
+                if shading_cache is None:
+                    shading_cache = {}
+                    shape._face_shading_cache = shading_cache
+                shading = shading_cache.get(shading_key)
+                if shading is None:
+                    tv3 = verts[tris]  # (M, 3, 3)
+                    e1 = tv3[:, 1] - tv3[:, 0]
+                    e2 = tv3[:, 2] - tv3[:, 0]
+                    normals = np.cross(e1, e2)
+                    n_len = np.linalg.norm(normals, axis=1, keepdims=True)
+                    valid = (n_len[:, 0] > 1e-10)
+                    normals[valid] /= n_len[valid]
 
-                # Compute smooth per-vertex normals across curved surfaces (creases < ~55 deg smoothed)
-                # so cylinders, cones, spheres, and elbows have continuous Gouraud shading without facet bands!
-                ndv = np.abs(normals @ v)
-                ndl1 = np.abs(normals @ light1)
-                ndl2 = np.abs(normals @ light2)
-                face_int = np.clip(0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv, 0.22, 1.06)
-
-                facing = normals @ v
-                cull_faces = (
-                    self._cull_backfaces
-                    and self._mode == "shaded"
-                    and len(tris) > 32
-                    and np.count_nonzero(facing > 0.0) >= max(16, int(0.15 * len(tris)))
-                )
+                    # |N.L| keeps back faces lit identically; smoothing is applied
+                    # per-vertex in the non-fast path below.
+                    ndv = np.abs(normals @ v)
+                    ndl1 = np.abs(normals @ light1)
+                    ndl2 = np.abs(normals @ light2)
+                    face_int = np.clip(
+                        0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv, 0.22, 1.06
+                    )
+                    facing = normals @ v
+                    cull_faces = (
+                        self._cull_backfaces
+                        and self._mode == "shaded"
+                        and len(tris) > 32
+                        and np.count_nonzero(facing > 0.0) >= max(16, int(0.15 * len(tris)))
+                    )
+                    if len(shading_cache) >= 8:
+                        shading_cache.clear()
+                    shading = (normals, face_int, facing, cull_faces, valid)
+                    shading_cache[shading_key] = shading
+                normals, face_int, facing, cull_faces, valid = shading
 
                 if self._fast_mode:
                     tri_v_int = np.repeat(face_int[:, None], 3, axis=1)
@@ -2314,6 +2435,7 @@ class Viewer3d:
                         tri_v_int, face_int, base_rgb_arr,
                         W, H, zbuf, bg, order, valid, facing, cull_faces,
                         hlr_col, self._mode == "hlr", 1e-4 * z_span,
+                        tile_w, tile_h, tile_cols, n_tiles,
                     )
                     continue
 
