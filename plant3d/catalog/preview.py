@@ -82,6 +82,14 @@ def open_offscreen_display(style: str = "pyocc_shaded"):
     display.Create()
     display.SetSize(800, 800)
     display.SetModeShaded()
+    # 发布/预览通常渲染一两帧就退出：等后台 JIT 预热完成，比整帧走 NumPy 回退快得多。
+    try:
+        from plant3d.core.backend import Viewer3d as _SoftwareViewer3d
+        from plant3d.core.backend import wait_for_rasterizer
+        if isinstance(display, _SoftwareViewer3d):
+            wait_for_rasterizer(5.0)
+    except Exception:
+        pass
     try:
         display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
     except Exception:
