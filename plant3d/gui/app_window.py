@@ -218,6 +218,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # Resolve the scripts root once: each lookup scans the Plant 3D content
         # registry and config on disk, and the tree + 4 publish pages all need it.
         self._initial_scripts_root = get_default_scripts_dir()
+        self._page_scripts_root = self._initial_scripts_root
 
         self.setWindowTitle(tr("app_title"))
         icon = get_app_icon()
@@ -545,38 +546,62 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # ---- 注册各 Tab ----
         self.main_tabs.addTab(design_page, tr("tab_design", "构件设计"))
 
-        scripts_root = self._initial_scripts_root
-        self.publish_page = ComponentPublishPage(self.main_tabs, scripts_root=scripts_root)
-        self.equipment_publish_page = EquipmentPublishPage(self.main_tabs, scripts_root=scripts_root)
-        self.catalog_page = CatalogManagerPage(self.main_tabs, scripts_root=scripts_root)
-        self.spec_page = SpecManagerPage(self.main_tabs, scripts_root=scripts_root)
-
-        self.main_tabs.addTab(self.publish_page, tr("tab_publish_component", "发布构件"))
-        self.main_tabs.addTab(self.equipment_publish_page, tr("tab_publish_equipment", "发布设备"))
-        self.main_tabs.addTab(self.catalog_page, tr("tab_manage_catalog", "元件库管理"))
-        self.main_tabs.addTab(self.spec_page, tr("tab_manage_spec", "等级库管理"))
+        # 发布/管理页等首次切到该 Tab 再构造：4 个页面合计约 30ms 的控件搭建
+        # 与磁盘探测，不必阻塞启动。占位容器保证 Tab 顺序与标题不变。
+        self._page_holders = {}
+        self._page_attrs = {}
+        for idx, (attr, label_key, label_default) in enumerate(
+            (
+                ("publish_page", "tab_publish_component", "发布构件"),
+                ("equipment_publish_page", "tab_publish_equipment", "发布设备"),
+                ("catalog_page", "tab_manage_catalog", "元件库管理"),
+                ("spec_page", "tab_manage_spec", "等级库管理"),
+            ),
+            start=1,
+        ):
+            holder = QtWidgets.QWidget(self.main_tabs)
+            holder_layout = QtWidgets.QVBoxLayout(holder)
+            holder_layout.setContentsMargins(0, 0, 0, 0)
+            holder_layout.setSpacing(0)
+            self.main_tabs.addTab(holder, tr(label_key, label_default))
+            self._page_holders[idx] = (attr, holder)
+            self._page_attrs[idx] = attr
         self.main_tabs.currentChanged.connect(self._on_tab_changed)
-        for page in (self.catalog_page, self.spec_page):
+
+    _PAGE_CLASSES = {
+        "publish_page": ComponentPublishPage,
+        "equipment_publish_page": EquipmentPublishPage,
+        "catalog_page": CatalogManagerPage,
+        "spec_page": SpecManagerPage,
+    }
+
+    def _ensure_page(self, idx: int):
+        """按需构造 Tab 页；返回已存在的页面（设计页或无此页时返回 None）。"""
+        spec = self._page_holders.pop(idx, None)
+        if spec is None:
+            attr = self._page_attrs.get(idx)
+            if attr is None:
+                return None
+            return getattr(self, attr, None)
+        attr, holder = spec
+        page = getattr(self, attr, None)
+        if page is None:
+            page = self._PAGE_CLASSES[attr](holder, scripts_root=self._page_scripts_root)
+            holder.layout().addWidget(page)
+            setattr(self, attr, page)
             if hasattr(page, "status_message"):
                 page.status_message.connect(self._on_page_status)
+        return page
 
     def _on_tab_changed(self, idx: int):
         """Tab 切换时按需惰性加载数据，切回 3D 视口时平滑同步尺寸，防止任何卡顿与闪退。"""
         if idx == 0:
             # 切回 3D 页：延后一拍，等 Qt 完成本帧布局/绘制后再同步视口
             QtCore.QTimer.singleShot(0, self._ensure_viewport_ready)
-        elif idx == 1:
-            if hasattr(self, "publish_page") and hasattr(self.publish_page, "ensure_loaded"):
-                self.publish_page.ensure_loaded()
-        elif idx == 2:
-            if hasattr(self, "equipment_publish_page") and hasattr(self.equipment_publish_page, "ensure_loaded"):
-                self.equipment_publish_page.ensure_loaded()
-        elif idx == 3:
-            if hasattr(self, "catalog_page") and hasattr(self.catalog_page, "ensure_loaded"):
-                self.catalog_page.ensure_loaded()
-        elif idx == 4:
-            if hasattr(self, "spec_page") and hasattr(self.spec_page, "ensure_loaded"):
-                self.spec_page.ensure_loaded()
+            return
+        page = self._ensure_page(idx)
+        if page is not None and hasattr(page, "ensure_loaded"):
+            page.ensure_loaded()
 
     def closeEvent(self, event):
         """关窗前先停止各页后台任务，避免 QThread 在窗口析构后仍在运行导致闪退。"""
@@ -782,6 +807,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
     def _on_tree_dir_changed(self, folder_path):
         """文件树切换根目录后，同步发布构件/发布设备两个 tab 的扫描目录。"""
+        self._page_scripts_root = folder_path
         for page_attr in ("publish_page", "equipment_publish_page"):
             page = getattr(self, page_attr, None)
             if page is not None and hasattr(page, "set_scripts_root"):
