@@ -263,10 +263,101 @@ def _build_numba_kernel():
                 hlr_col, hlr_mode, z_eps, 0, 0, 1, 1,
             )
 
-    return _rasterize_triangles_numba
+    @_njit(cache=_NUMBA_CACHE)
+    def _draw_edges_numba(
+        e0, e1, r, u, vv, cx, cy, scale, W, H, pan_x, pan_y,
+        zbuf, bg, edge_rgb, z_bias, check_depth, thicken,
+    ):
+        """Rasterizes projected feature edges in one pass.
+
+        Sampling, rounding and the 4-neighbour depth test mirror the NumPy
+        implementation exactly (same order, same expressions), so pixels match.
+        """
+        max_x = W - 1
+        max_y = H - 1
+        for i in range(len(e0)):
+            p0x = e0[i, 0]
+            p0y = e0[i, 1]
+            p0z = e0[i, 2]
+            p1x = e1[i, 0]
+            p1y = e1[i, 1]
+            p1z = e1[i, 2]
+            u0 = (p0x * r[0] + p0y * r[1] + p0z * r[2] - cx) * scale + W * 0.5 + pan_x
+            v0 = H * 0.5 - (p0x * u[0] + p0y * u[1] + p0z * u[2] - cy) * scale + pan_y
+            z0 = p0x * vv[0] + p0y * vv[1] + p0z * vv[2]
+            u1 = (p1x * r[0] + p1y * r[1] + p1z * r[2] - cx) * scale + W * 0.5 + pan_x
+            v1 = H * 0.5 - (p1x * u[0] + p1y * u[1] + p1z * u[2] - cy) * scale + pan_y
+            z1 = p1x * vv[0] + p1y * vv[1] + p1z * vv[2]
+
+            count = int(math.ceil(math.hypot(u1 - u0, v1 - v0))) + 1
+            if count < 2:
+                count = 2
+            elif count > 2000:
+                count = 2000
+            denom = count - 1
+            if denom < 1:
+                denom = 1
+            du = u1 - u0
+            dv = v1 - v0
+            dz = z1 - z0
+            for k in range(count):
+                t = k / denom
+                ux = int(np.rint(u0 + t * du))
+                vy = int(np.rint(v0 + t * dv))
+                zz = z0 + t * dz
+                if ux < 0 or ux > max_x or vy < 0 or vy > max_y:
+                    continue
+                if check_depth:
+                    xm = ux - 1
+                    if xm < 0:
+                        xm = 0
+                    xp = ux + 1
+                    if xp > max_x:
+                        xp = max_x
+                    ym = vy - 1
+                    if ym < 0:
+                        ym = 0
+                    yp = vy + 1
+                    if yp > max_y:
+                        yp = max_y
+                    zn = zbuf[vy, ux]
+                    t2 = zbuf[vy, xm]
+                    if t2 < zn:
+                        zn = t2
+                    t2 = zbuf[vy, xp]
+                    if t2 < zn:
+                        zn = t2
+                    t2 = zbuf[ym, ux]
+                    if t2 < zn:
+                        zn = t2
+                    t2 = zbuf[yp, ux]
+                    if t2 < zn:
+                        zn = t2
+                    if zz < zn - z_bias:
+                        continue
+                bg[vy, ux, 0] = edge_rgb[0]
+                bg[vy, ux, 1] = edge_rgb[1]
+                bg[vy, ux, 2] = edge_rgb[2]
+                if thicken:
+                    # 2x supersampled crisp 1px line thickness
+                    x1 = ux + 1
+                    if x1 > max_x:
+                        x1 = max_x
+                    y1 = vy + 1
+                    if y1 > max_y:
+                        y1 = max_y
+                    bg[vy, x1, 0] = edge_rgb[0]
+                    bg[vy, x1, 1] = edge_rgb[1]
+                    bg[vy, x1, 2] = edge_rgb[2]
+                    bg[y1, ux, 0] = edge_rgb[0]
+                    bg[y1, ux, 1] = edge_rgb[1]
+                    bg[y1, ux, 2] = edge_rgb[2]
+
+    return _rasterize_triangles_numba, _draw_edges_numba
 
 
 _rasterize_triangles_numba = None
+_draw_edges_numba = None
 
 
 # Rasterizer acceleration state:
@@ -281,12 +372,12 @@ _RASTER_THREADS = 1
 
 def _warmup_rasterizer() -> None:
     """Compiles the numba kernel off the GUI thread so the first pan/zoom is fast."""
-    global _rasterize_triangles_numba, _RASTER_NUMBA_STATE, _RASTER_THREADS
+    global _rasterize_triangles_numba, _draw_edges_numba, _RASTER_NUMBA_STATE, _RASTER_THREADS
     try:
         import numba as _numba
 
         _RASTER_THREADS = max(1, int(_numba.get_num_threads()))
-        kernel = _build_numba_kernel()
+        kernel, edge_kernel = _build_numba_kernel()
         tris = np.array([[0, 1, 2]], dtype=np.int32)
         kernel(
             np.array([0.0, 4.0, 0.0], dtype=np.float64),
@@ -308,6 +399,19 @@ def _warmup_rasterizer() -> None:
             1e-4,
         )
         _rasterize_triangles_numba = kernel
+        edge_kernel(
+            np.array([[0.0, 0.0, 0.0]]),
+            np.array([[4.0, 4.0, 0.0]]),
+            np.array([1.0, 0.0, 0.0]),
+            np.array([0.0, 1.0, 0.0]),
+            np.array([0.0, 0.0, 1.0]),
+            0.0, 0.0, 1.0, 8, 8, 0.0, 0.0,
+            np.full((8, 8), -1e18, dtype=np.float64),
+            np.zeros((8, 8, 3), dtype=np.uint8),
+            np.array([0, 0, 0], dtype=np.uint8),
+            0.1, True, False,
+        )
+        _draw_edges_numba = edge_kernel
         _RASTER_NUMBA_STATE = True
     except Exception:  # pragma: no cover - cache dir may be read-only
         _RASTER_NUMBA_STATE = False
@@ -2582,6 +2686,18 @@ class Viewer3d:
                 all_e = np.vstack(edge_list)
                 p0 = all_e[:, 0, :]
                 p1 = all_e[:, 1, :]
+
+                if _RASTER_NUMBA_STATE is True and _draw_edges_numba is not None:
+                    # Same sampling / rounding / depth test, but one JIT pass
+                    # instead of dozens of NumPy temporaries per edge chunk.
+                    _draw_edges_numba(
+                        p0, p1, r, u, v, cx, cy, scale, W, H, pan_x, pan_y,
+                        zbuf, bg, edge_rgb, z_bias,
+                        self._mode != "wireframe",
+                        ss > 1 and edge_width > 1.2,
+                    )
+                    continue
+
                 u0 = (p0 @ r - cx) * scale + W * 0.5 + pan_x
                 v0 = H * 0.5 - (p0 @ u - cy) * scale + pan_y
                 z0 = p0 @ v
