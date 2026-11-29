@@ -512,6 +512,7 @@ class SpecManagerPage(QtWidgets.QWidget):
                 continue
             rows.append({
                 "stem": stem,
+                "title": job.get("tooltip_short") or "",
                 "path": path,
                 "group": job.get("group") or "",
                 "catalog_rows": catalog_rows,
@@ -544,7 +545,9 @@ class SpecManagerPage(QtWidgets.QWidget):
         if q:
             rows = [
                 r for r in self._rows
-                if q in r["stem"].lower() or q in (r["group"] or "").lower()
+                if q in r["stem"].lower()
+                or q in (r.get("title") or "").lower()
+                or q in (r["group"] or "").lower()
             ]
         else:
             rows = list(self._rows)
@@ -568,7 +571,12 @@ class SpecManagerPage(QtWidgets.QWidget):
             self.table.setItem(
                 row, 1, make_thumbnail_item(thumb, item["stem"]))
 
-            name_item = QtWidgets.QTableWidgetItem(item["stem"])
+            title = (item.get("title") or "").strip()
+            display_name = f"{title} ({item['stem']})" if title and title != item["stem"] else item["stem"]
+            name_item = QtWidgets.QTableWidgetItem(display_name)
+            name_item.setToolTip(
+                f"{title}\n{item['stem']}\n{item.get('path', '')}" if title else item.get("path", "")
+            )
             font = name_item.font()
             font.setBold(True)
             name_item.setFont(font)

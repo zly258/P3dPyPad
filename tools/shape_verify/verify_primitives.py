@@ -22,6 +22,11 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 from plant3d_occ.core.backend import install_backend  # noqa: E402
 
 install_backend()
@@ -48,15 +53,13 @@ def bbox(shape):
 
 
 def volume(shape):
-    verts = np.asarray(shape.verts, dtype=np.float64)
-    tris = np.asarray(shape.tris, dtype=np.int64)
-    if len(tris) == 0:
-        return 0.0
-    a = verts[tris[:, 0]]
-    b = verts[tris[:, 1]]
-    c = verts[tris[:, 2]]
-    signed = np.einsum("ij,ij->i", a, np.cross(b, c)) / 6.0
-    return float(abs(signed.sum()))
+    """精确 B-Rep 体积（pythonocc-core 的 TopoDS_Shape 没有网格 verts/tris）。"""
+    from OCC.Core.GProp import GProp_GProps
+    from OCC.Core.BRepGProp import brepgprop
+
+    props = GProp_GProps()
+    brepgprop.VolumeProperties(shape, props)
+    return abs(float(props.Mass()))
 
 
 def check(name, shape, expect):
@@ -183,7 +186,7 @@ def main():
     b = bbox(rot.shape)
     # 旋转前 Y 跨度=10、Z 跨度=20；绕 X 转 90° 后 Y 跨度=20、Z 跨度=10
     ok = b is not None and abs((b[4] - b[1]) - 20.0) < TOL and abs((b[5] - b[2]) - 10.0) < TOL
-    results.append(("rotateX(90) 轴向正确（Y span↔Z span）", ok,
+    results.append(("rotateX(90) 轴向正确（Y/Z span 互换）", ok,
                     "Y span=%.1f(期望20) Z span=%.1f(期望10)" % (b[4] - b[1], b[5] - b[2]) if b else "包围盒为空"))
 
     # rotateY(90): 原 +Z 应转到 +X

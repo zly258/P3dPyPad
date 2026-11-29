@@ -332,7 +332,16 @@ class CatalogManagerPage(QtWidgets.QWidget):
             self.table_items.setItem(
                 row, 1, make_thumbnail_item(thumb, item.get("script_name") or ""))
 
-            name_item = QtWidgets.QTableWidgetItem(item.get("script_name") or "")
+            script_name = item.get("script_name") or ""
+            desc = (item.get("description") or "").strip()
+            display_name = (
+                f"{desc} ({script_name})"
+                if desc and desc != script_name and any("\u4e00" <= ch <= "\u9fff" for ch in desc)
+                else script_name
+            )
+            name_item = QtWidgets.QTableWidgetItem(display_name)
+            if desc:
+                name_item.setToolTip(f"{desc}\n{script_name}")
             font = name_item.font()
             font.setBold(True)
             name_item.setFont(font)

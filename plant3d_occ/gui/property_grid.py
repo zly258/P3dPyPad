@@ -85,7 +85,8 @@ class PropertyGridWidget(QtWidgets.QWidget):
             row_layout.setSpacing(0)
 
             # 左列：属性名 + 中文
-            left_lbl = QtWidgets.QLabel(f" {name}  {tooltip}", row_widget)
+            label_text = f" {name}  {tooltip}" if tooltip and tooltip != name else f" {name}"
+            left_lbl = QtWidgets.QLabel(label_text, row_widget)
             tip_text = f"{name} ({type_name})\n说明: {tooltip}"
             if long_desc:
                 tip_text += f"\n详细: {long_desc}"
