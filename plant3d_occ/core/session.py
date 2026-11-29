@@ -155,6 +155,64 @@ class OccSession:
             return shape
 
     @staticmethod
+    def _is_shape_valid(shape):
+        """实体级有效性校验：整体 + 每个 solid 都要通过。
+
+        `BRepCheck_Analyzer(compound).IsValid()` 只看复合体本身，
+        内部单个 solid 是坏壳时会漏判（AutoCAD 侧仍会报错），必须逐 solid 复核。
+        """
+        if shape is None:
+            return False
+        try:
+            from OCC.Core.BRepCheck import BRepCheck_Analyzer
+            from OCC.Core.TopExp import TopExp_Explorer
+            from OCC.Core.TopAbs import TopAbs_SOLID
+
+            if not BRepCheck_Analyzer(shape).IsValid():
+                return False
+            exp = TopExp_Explorer(shape, TopAbs_SOLID)
+            checked = 0
+            while exp.More():
+                checked += 1
+                if not BRepCheck_Analyzer(exp.Current()).IsValid():
+                    return False
+                exp.Next()
+            return checked > 0
+        except Exception:
+            return False
+
+    @staticmethod
+    def _repair_shape(shape):
+        """用 ShapeFix 修复无效实体；修不好返回 None（调用方自行兜底）。
+
+        只有 BRepCheck 已经判为无效时才会走到这里，正常实体不付这份开销。
+        少数构件的布尔结果会留下「缝合不上/微自交」的坏壳，ShapeFix 能以
+        1e-6 精度补齐，交付前修好即可，不必改动脚本建模逻辑。
+        """
+        try:
+            from OCC.Core.BRepCheck import BRepCheck_Analyzer
+            from OCC.Core.ShapeFix import ShapeFix_Shape
+            from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Copy
+
+            if OccSession._is_shape_valid(shape):
+                return shape
+            work = BRepBuilderAPI_Copy(shape).Shape()
+            fix = ShapeFix_Shape(work)
+            try:
+                fix.SetPrecision(1e-6)
+                fix.SetMaxTolerance(1e-2)
+                fix.SetMinTolerance(1e-7)
+            except Exception:
+                pass
+            fix.Perform()
+            repaired = fix.Shape()
+            if repaired is None or (hasattr(repaired, "IsNull") and repaired.IsNull()):
+                return None
+            return repaired if OccSession._is_shape_valid(repaired) else None
+        except Exception:
+            return None
+
+    @staticmethod
     def _unify_if_valid(shape):
         """共面合并；合并结果无效时退回原实体。
 
@@ -176,11 +234,11 @@ class OccSession:
             merged = unif.Shape()
             if merged is None or (hasattr(merged, "IsNull") and merged.IsNull()):
                 return shape
-            if not BRepCheck_Analyzer(merged).IsValid():
-                return shape
+            if not OccSession._is_shape_valid(merged):
+                return OccSession._repair_shape(shape) or shape
             return merged
         except Exception:
-            return shape
+            return OccSession._repair_shape(shape) or shape
 
     def add(self, body):
         return self.register_body(body)
