@@ -76,7 +76,7 @@ def FITTING_LINED_PTFE_ELBOW(
     # 贯通防腐内流道一次差集
     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
     o_ext0 = CYLINDER(s, R=r_in, H=f_flare + 6.0, O=0.0).rotateY(90.0).translate((p0.x() - f_flare - 3.0, p0.y(), p0.z()))
-    o_ext1 = CYLINDER(s, R=r_in, H=f_flare + 6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 3.0, p1.z()))
+    o_ext1 = CYLINDER(s, R=r_in, H=f_flare + 6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() + 0.5, p1.z()))
     o_in.uniteWith(o_ext0)
     o_ext0.erase()
     o_in.uniteWith(o_ext1)

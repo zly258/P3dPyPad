@@ -207,6 +207,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._shapes = []
         self._viewport_synced = False
         self._display_style = DEFAULT_DISPLAY_STYLE
+        self._two_sided = True
         self._current_view = DEFAULT_VIEW
         self._ais_objects = []
         self._build_in_flight = False
@@ -464,6 +465,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.combo_style.currentIndexChanged.connect(self._on_style_changed)
         view_layout.addWidget(self.combo_style)
 
+        self.chk_two_sided = QtWidgets.QCheckBox("双面", view_bar)
+        self.chk_two_sided.setFixedHeight(24)
+        self.chk_two_sided.setChecked(self._two_sided)
+        self.chk_two_sided.setToolTip("双面显示（不剔除背面）：非封闭网格的内孔不会透底；关闭后着色更快")
+        self.chk_two_sided.toggled.connect(self._on_two_sided_toggled)
+        view_layout.addWidget(self.chk_two_sided)
+
         self.lbl_view = QtWidgets.QLabel("视图:", view_bar)
         view_layout.addWidget(self.lbl_view)
 
@@ -715,6 +723,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             if self.display is None:
                 return False
             self.display.set_bg_gradient_color([245, 247, 250], [235, 238, 242])
+            self._apply_two_sided()
 
             # 纯 Python 渲染器固定使用平滑 Gouraud/Phong 近似着色。
             try:
@@ -927,6 +936,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.right_header.setText(tr("lbl_3d_model", "3D 视口"))
         self.lbl_style.setText(tr("lbl_style"))
+        self.chk_two_sided.setText(tr("two_sided", "双面"))
+        self.chk_two_sided.setToolTip(tr("two_sided_tip"))
         self.lbl_view.setText(tr("lbl_view"))
         self.btn_fit.setText(tr("btn_fit"))
         self.btn_dim_preview.setText(tr("btn_dim_preview"))
@@ -984,6 +995,20 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         view = self.combo_view.itemData(index)
         if view:
             self._set_view(view)
+
+    def _on_two_sided_toggled(self, checked):
+        self._two_sided = bool(checked)
+        self._apply_two_sided()
+
+    def _apply_two_sided(self):
+        viewer = getattr(self.display, "_viewer", None) if self.display else None
+        if viewer is None:
+            return
+        viewer._cull_backfaces = not self._two_sided
+        try:
+            self.display.Repaint()
+        except Exception:
+            pass
 
     def set_display_style(self, style):
         self._display_style = style

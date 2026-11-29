@@ -1372,6 +1372,21 @@ def _make_box_shape(p1: gp_Pnt, p2: gp_Pnt) -> TopoDS_Shape:
     return TopoDS_Shape(verts, tris, edges, box_sdf)
 
 
+def _tess_segments(radius: float, tol: float = 0.15, min_seg: int = 24, max_seg: int = 72) -> int:
+    """Segments per full turn so the chordal deviation stays below ``tol``.
+
+    Used for the tube cross-section of bends and rings: a 57 mm elbow tube gets
+    44 segments instead of the old 24 (which read as a polygon), while the
+    upper bound keeps very large tori from exploding the triangle budget.
+    """
+    r = max(1e-6, float(radius))
+    cos_half = 1.0 - min(1.0, max(1e-6, float(tol)) / r)
+    if cos_half <= -1.0:
+        return min_seg
+    n = math.pi / math.acos(cos_half)
+    return int(max(min_seg, min(max_seg, math.ceil(n))))
+
+
 def _make_cylinder_shape(ax2: gp_Ax2, r: float, h: float, n_seg: int = 36) -> TopoDS_Shape:
     r = max(1e-4, float(r))
     h = max(1e-4, float(h))
@@ -1499,11 +1514,16 @@ def _make_torus_shape(
     angle_sweep_rad: float = 2.0 * math.pi,
     r2_end: Optional[float] = None,
     n_u: int = 36,
-    n_v: int = 24,
+    n_v: int = 0,
 ) -> TopoDS_Shape:
     r1 = max(1e-4, float(r1))
     r2_start = max(1e-4, float(r2))
     r2_final = max(1e-4, float(r2_end)) if r2_end is not None else r2_start
+    if n_v <= 0:
+        # The tube cross-section drives the silhouette of a bend/ring; 24 was
+        # visibly polygonal on a 57 mm elbow, and a hard cap keeps huge rings
+        # from exploding the triangle budget.
+        n_v = _tess_segments(max(r2_start, r2_final), max_seg=56)
     full_circle = abs(angle_sweep_rad - 2.0 * math.pi) < 1e-5 and abs(r2_start - r2_final) < 1e-5
 
     u_vals = np.linspace(0.0, angle_sweep_rad, n_u, endpoint=not full_circle)
@@ -2338,7 +2358,13 @@ class Viewer3d:
         self._margin: float = 0.14
         self._fast_mode = False
         self._fast_edges = False
-        self._cull_backfaces = True
+        # Two-sided shading by default: mesh-CSG results are not guaranteed to
+        # be watertight or consistently wound, and back-face culling then
+        # punches see-through holes into bores (one in five shipped scripts
+        # are affected).  |N.L| lighting keeps the back side lit instead of
+        # black, and the GUI exposes a "two-sided" switch for users who prefer
+        # the faster single-sided raster.
+        self._cull_backfaces = False
         # Frame buffers are reused across renders: a 2400x2000 z-buffer is 38 MB,
         # and re-faulting it every pan/zoom frame costs more than the raster itself.
         self._zbuf_cache: dict = {}

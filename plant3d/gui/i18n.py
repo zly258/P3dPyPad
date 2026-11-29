@@ -203,6 +203,11 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "style_shaded_edges": {"zh": "着色带边", "en": "Shaded with Edges"},
     "style_hidden_line": {"zh": "隐藏线", "en": "Hidden Line"},
     "style_wireframe": {"zh": "线框", "en": "Wireframe"},
+    "two_sided": {"zh": "双面", "en": "Two-sided"},
+    "two_sided_tip": {
+        "zh": "双面显示（不剔除背面）：非封闭网格的内孔不会透底；关闭后着色更快",
+        "en": "Two-sided shading (no back-face culling): open shells stay closed-looking; turn off for faster shading",
+    },
 
     "view_iso": {"zh": "等轴测", "en": "Isometric"},
     "view_front": {"zh": "前视", "en": "Front"},
