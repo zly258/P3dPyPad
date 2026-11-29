@@ -22,11 +22,9 @@ if pkg_root not in sys.path:
 def _run_cli(argv):
     parser = argparse.ArgumentParser(description="Plant 3D CLI & Desktop Workbench")
     parser.add_argument("--render-preview", metavar="SCRIPT",
-                        help="使用 纯 Python 渲染指定脚本的轴测预览图（支吊架/设备含尺寸标注，其他仅着色）")
+                        help="使用 纯 Python 渲染指定脚本的轴测着色预览图")
     parser.add_argument("--output-dir", metavar="DIR", default="", help="预览图输出目录")
     parser.add_argument("--params-json", metavar="JSON", default="", help="参数 JSON 字符串")
-    parser.add_argument("--clean-preview", metavar="FILE", default="",
-                        help="额外输出一张无标注的着色+边线大图")
     parser.add_argument("--publish", metavar="TARGET", help="发布单个脚本或目录到元件库/等级库/设备包")
     parser.add_argument("--publish-json", metavar="FILE", default="",
                         help="GUI 子进程发布任务 JSON（含 paths/content_dir/include_equipment 等）")
@@ -60,7 +58,7 @@ def _run_cli(argv):
         return _run_publish_job(args.publish_json)
 
     if args.render_preview:
-        from plant3d.catalog.model import inspect_script, needs_dimension_annotation
+        from plant3d.catalog.model import inspect_script
         from plant3d.catalog.preview import close_display, open_offscreen_display, render_custom_script_previews
         from plant3d.runner.sandbox import run_script_in_sandbox
 
@@ -94,8 +92,6 @@ def _run_cli(argv):
                 session=session,
                 params_meta=job.get("params_meta") or job.get("params"),
                 call_values=params,
-                clean_path=(args.clean_preview or None),
-                annotate=needs_dimension_annotation(job),
             )
             print(json.dumps({"ok": True, "paths": {str(k): v for k, v in paths.items()}}, ensure_ascii=False))
         finally:

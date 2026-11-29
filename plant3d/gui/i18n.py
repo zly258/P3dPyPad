@@ -184,8 +184,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "lbl_no_preset": {"zh": "无预设表", "en": "No Preset Table"},
     "btn_quick_publish": {"zh": "一键发布当前", "en": "Quick Publish"},
     "btn_quick_publish_tip": {
-        "zh": "直接将当前脚本自动生成尺寸表与 纯 Python 3D 外形+标注图并发布入库",
-        "en": "Publish current script, auto-generating sizes and 纯 Python 3D shape + dimension diagrams",
+        "zh": "直接将当前脚本自动生成尺寸表、纯 Python 3D 轴测图并发布入库",
+        "en": "Publish current script, auto-generating sizes and a 3D isometric preview",
     },
     "btn_batch_publish": {"zh": "批量发布...", "en": "Batch Publish..."},
     "btn_run": {"zh": "运行建模 (F5)", "en": "Run Model (F5)"},
@@ -201,8 +201,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "btn_fit": {"zh": "适应窗口", "en": "Fit View"},
     "btn_dim_preview": {"zh": "轴测预览", "en": "Isometric Preview"},
     "btn_dim_preview_tip": {
-        "zh": "使用 纯 Python 生成当前构件的轴测预览图；支吊架和设备带尺寸标注，管件等仅着色",
-        "en": "Preview current component in isometric view; supports and equipment include dimensions, other parts are shaded only",
+        "zh": "使用 纯 Python 生成当前构件的轴测着色预览图",
+        "en": "Render the current component as a shaded isometric preview",
     },
     "lbl_language": {"zh": "语言:", "en": "Language:"},
     "lbl_log_title": {"zh": "执行与调试日志", "en": "Execution & Debug Logs"},
@@ -277,8 +277,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "en": "Auto-infer size matrix when CSV is missing (--auto-sizes)",
     },
     "cat_chk_preview": {
-        "zh": "自动生成 纯 Python 3D 外形 + 轴测尺寸标注图",
-        "en": "Auto-generate 纯 Python 3D Shape + CAD Dimension Diagrams",
+        "zh": "自动生成 纯 Python 3D 轴测着色图",
+        "en": "Auto-generate 纯 Python 3D isometric shaded previews",
     },
     "cat_lbl_domain": {"zh": "构件分类:", "en": "Category:"},
     "cat_opt_all": {"zh": "全部类别 (ALL)", "en": "All Categories (ALL)"},
@@ -366,13 +366,13 @@ STRINGS: Dict[str, Dict[str, str]] = {
             "• 支吊架元件库写入 SUPPORTS Catalog metric.acat；等级跟界面选择走（如 PipeSupports）。没选等级时才回退 PipeSupportsSpec\n"
             "• 管件/阀门/仪表可写入已有或新建的元件库（放在 CPak Common），等级可新建或加入已有\n"
             "• 设备与泵 (Equipment) → 自动打包生成 CPak Common/equipment/<脚本名>.peqx 模板包 + CustomScripts/<脚本名>.py\n"
-            "• 自动生成 纯 Python 3D 外形 + 轴测字母尺寸标注图 (640/200/64/32px) 及 CustomScripts 注册 XML。"
+            "• 自动生成 纯 Python 3D 轴测着色图 (640/200/64/32px) 及 CustomScripts 注册 XML。"
         ),
         "en": (
             "• Support → Auto-written to SUPPORTS Catalog metric.acat\n"
             "• Piping / Fittings / Valves → Auto-written to CustomParts Metric Catalog.pcat  |  Instrumentation → Instrumentation Metric.pcat\n"
             "• Equipment & Pumps → Auto-packaged into CPak Common/equipment/<name>.peqx + CustomScripts/<name>.py\n"
-            "• Auto-generates 纯 Python 3D Shaded Shape + CAD Isometric Dimension Diagrams (640/200/64/32px) and CustomScripts XML."
+            "• Auto-generates 纯 Python 3D isometric shaded previews (640/200/64/32px) and CustomScripts XML."
         ),
     },
     # 构件真实类型

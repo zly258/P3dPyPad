@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """发布入口：自动写入元件库 (.acat/.pcat) 与等级库 (.pspc/.pspx) 或设备包 (.peqx)，
 自动复制脚本并生成 CustomScripts 注册元数据 (<Script>.xml, variants.map, ScriptGroup.xml)，
-自动通过 纯 Python 离屏渲染轴测预览图 (640/200/64/32)：支吊架和设备带参数尺寸标注，
-管件、阀门和仪表仅生成着色轴测图。
+自动通过 纯 Python 离屏渲染轴测着色预览图 (640/200/64/32)。
 """
 import os
 
 from . import custom_xml, equipment
-from .model import inspect_script, needs_dimension_annotation
+from .model import inspect_script
 from .preview import (
     close_display,
     grab_family_pngs,
@@ -131,7 +130,7 @@ def publish_scripts(
     project_spec=None,
     project_spec_dir=None,
 ):
-    """把若干脚本写入元件库和等级库（设备则生成 .peqx），并自动生成带字母标注的轴测预览图与注册元数据。
+    """把若干脚本写入元件库和等级库（设备则生成 .peqx），并自动生成轴测着色预览图与注册元数据。
 
     equipment_type：可选 (PartType, PartSubType) 二元组，只对设备脚本生效，
     用于在设备发布时由用户显式指定设备类型；传 None 时按脚本 Group 自动推断。
@@ -276,10 +275,7 @@ def publish_scripts(
                 if write_preview:
                     try:
                         _render(preview_display, job, content_dir, session.info["catalog_file"], family)
-                        if needs_dimension_annotation(job):
-                            note += "。预览图已生成（含轴测参数尺寸标注）"
-                        else:
-                            note += "。预览图已生成（轴测着色图）"
+                        note += "。预览图已生成（轴测着色图）"
                     except Exception as exc:
                         note += "。预览图失败: " + str(exc)
                 elif write_preview:
@@ -365,11 +361,10 @@ def _publish_extra_catalogs(job, content_dir, plant_root, on_progress=None):
 
 
 def _render_equipment_preview(display, job, custom_scripts_dir=None):
-    """设备模板的主显示图（200×200，带轴测参数尺寸标注），打包进 peqx 的 preview/ 目录。"""
+    """设备模板的主显示图（200×200 轴测着色图），打包进 peqx 的 preview/ 目录。"""
     import tempfile
     from ..runner.sandbox import run_script_in_sandbox
 
-    annotate = needs_dimension_annotation(job)
     size = (job.get("sizes") or [None])[0]
     params = dict(size.get("call") or {}) if size else dict(job.get("defaults") or {})
     session, _name, shapes = run_script_in_sandbox(job["path"], params)
@@ -382,7 +377,6 @@ def _render_equipment_preview(display, job, custom_scripts_dir=None):
         session=session,
         params_meta=job.get("params_meta") or job.get("params"),
         call_values=params,
-        annotate=annotate,
     )
     if not (os.path.isfile(path) and os.path.getsize(path) > 0):
         try:
@@ -399,14 +393,12 @@ def _render_equipment_preview(display, job, custom_scripts_dir=None):
             session=session,
             params_meta=job.get("params_meta") or job.get("params"),
             call_values=params,
-            annotate=annotate,
         )
     return path
 
 
 def _render(display, job, content_dir, catalog_file, family):
     from ..runner.sandbox import run_script_in_sandbox
-    annotate = needs_dimension_annotation(job)
     size = job["sizes"][len(job["sizes"]) // 2]
     session, _name, shapes = run_script_in_sandbox(job["path"], size["call"])
     paths = preview_paths(content_dir, catalog_file, job["image"], family)
@@ -417,7 +409,6 @@ def _render(display, job, content_dir, catalog_file, family):
         session=session,
         params_meta=job.get("params_meta") or job.get("params"),
         call_values=size["call"],
-        annotate=annotate,
     )
     custom_scripts_dir = os.path.join(content_dir, "CustomScripts")
     render_custom_script_previews(
@@ -428,7 +419,6 @@ def _render(display, job, content_dir, catalog_file, family):
         session=session,
         params_meta=job.get("params_meta") or job.get("params"),
         call_values=size["call"],
-        annotate=annotate,
     )
 
 
@@ -443,7 +433,7 @@ def _main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if root not in sys.path:
         sys.path.insert(0, root)
-    parser = argparse.ArgumentParser(description="把构件脚本发布到 Plant 3D 元件库和等级库（自动生成带参数标注轴测预览图）")
+    parser = argparse.ArgumentParser(description="把构件脚本发布到 Plant 3D 元件库和等级库（自动生成轴测着色预览图）")
     parser.add_argument("scripts", nargs="+")
     parser.add_argument("--content", default=None, help="CPak Common 目录")
     parser.add_argument("--plant-root", default=PLANT_CONTENT)

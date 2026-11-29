@@ -492,9 +492,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.btn_dim_preview = QtWidgets.QPushButton("轴测预览", view_bar)
         self.btn_dim_preview.setFixedHeight(24)
-        self.btn_dim_preview.setToolTip(
-            "生成当前构件的轴测预览图（支吊架/设备含尺寸标注，管件等仅着色）")
-        self.btn_dim_preview.clicked.connect(self._on_show_annotated_preview)
+        self.btn_dim_preview.setToolTip("生成当前构件的轴测着色预览图")
+        self.btn_dim_preview.clicked.connect(self._on_show_preview)
         view_layout.addWidget(self.btn_dim_preview)
 
         right_layout.addWidget(view_bar)
@@ -1449,20 +1448,14 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.retranslate_ui()
         self.lbl_status.setText(tr("status_blank_script"))
 
-    def _on_show_annotated_preview(self):
-        """异步生成当前构件的着色+边线轴测大图。
-
-        为保证界面不阻塞、渲染异常不影响主程序，这里用 QProcess 把整次渲染
-        放到独立子进程：界面不阻塞，子进程异常也不会带走主程序。
-
-        支吊架和设备生成带尺寸标注图；管件、阀门、仪表只生成轴测着色图。
-        """
+    def _on_show_preview(self):
+        """异步生成当前构件的着色+边线轴测大图（不生成尺寸标注图）。"""
         if not self._current_script_path or not os.path.isfile(self._current_script_path):
             QtWidgets.QMessageBox.information(self, "提示", "请先选择一个构件脚本。")
             return
         import json
         import tempfile
-        from ..catalog.model import inspect_script, needs_dimension_annotation
+        from ..catalog.model import inspect_script
 
         job = inspect_script(self._current_script_path, auto_generate_sizes=True)
         values = self.property_grid.get_values()
@@ -1475,20 +1468,17 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         out_dir = os.path.join(tempfile.gettempdir(), "p3d_occ_live_preview")
         os.makedirs(out_dir, exist_ok=True)
-        clean_path = os.path.join(out_dir, "%s_clean.png" % job["stem"])
         param_text = json.dumps(call_params, ensure_ascii=False)
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
         if getattr(sys, "frozen", False):
             program = sys.executable
             args = ["--render-preview", self._current_script_path,
-                    "--output-dir", out_dir, "--params-json", param_text,
-                    "--clean-preview", clean_path]
+                    "--output-dir", out_dir, "--params-json", param_text]
         else:
             program = sys.executable
             args = ["-u", "-m", "plant3d", "--render-preview", self._current_script_path,
-                    "--output-dir", out_dir, "--params-json", param_text,
-                    "--clean-preview", clean_path]
+                    "--output-dir", out_dir, "--params-json", param_text]
 
         proc = QtCore.QProcess(self)
         proc.setProcessChannelMode(QtCore.QProcess.SeparateChannels)
@@ -1501,23 +1491,19 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         proc.setProcessEnvironment(env)
         self._preview_proc = proc
         proc.finished.connect(
-            lambda code, _status: self._on_annotated_preview_finished(
-                proc, code, job, clean_path))
-        proc.errorOccurred.connect(lambda _err: self._on_annotated_preview_error(proc))
-        if needs_dimension_annotation(job):
-            self._begin_loading("正在异步生成着色+边线标注预览图...")
-        else:
-            self._begin_loading("正在异步生成轴测着色预览图...")
+            lambda code, _status: self._on_preview_finished(proc, code, job))
+        proc.errorOccurred.connect(lambda _err: self._on_preview_error(proc))
+        self._begin_loading("正在异步生成轴测着色预览图...")
         proc.start(program, args)
 
-    def _on_annotated_preview_error(self, proc):
+    def _on_preview_error(self, proc):
         if proc is not self._preview_proc or getattr(proc, "_p3d_error_reported", False):
             return
         proc._p3d_error_reported = True
         self._end_loading("预览生成失败")
         QtWidgets.QMessageBox.warning(self, "生成轴测预览图失败", "预览渲染子进程启动失败。")
 
-    def _on_annotated_preview_finished(self, proc, exit_code, job, clean_path):
+    def _on_preview_finished(self, proc, exit_code, job):
         if proc is not self._preview_proc or getattr(proc, "_p3d_error_reported", False):
             return
         import json
@@ -1549,26 +1535,15 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             return
 
         self._end_loading("已生成轴测预览图")
-        self._show_annotated_preview_dialog(job, paths, clean_path)
+        self._show_preview_dialog(job, paths)
 
-    def _show_annotated_preview_dialog(self, job, paths, clean_path):
-        from ..catalog.model import needs_dimension_annotation
-
-        annotate = needs_dimension_annotation(job)
+    def _show_preview_dialog(self, job, paths):
         dlg = QtWidgets.QDialog(self)
-        if annotate:
-            dlg.setWindowTitle(f"着色+边线 外形与轴测尺寸标注大图 — {job['stem']}")
-            dlg.resize(1200, 640)
-            images = (
-                ("1. 着色+边线 外形 + 轴测尺寸标注图 (发布图)", paths.get(640, ""), 560),
-                ("2. 着色+边线 3D 外形图 (无标注)", clean_path, 560),
-            )
-        else:
-            dlg.setWindowTitle(f"着色+边线 轴测图 — {job['stem']}")
-            dlg.resize(760, 700)
-            images = (
-                ("着色+边线 轴测图", paths.get(640, "") or clean_path, 680),
-            )
+        dlg.setWindowTitle(f"着色+边线 轴测图 — {job['stem']}")
+        dlg.resize(760, 700)
+        images = (
+            ("着色+边线 轴测图", paths.get(640, ""), 680),
+        )
         lay = QtWidgets.QHBoxLayout(dlg)
         for title_txt, img_file, max_px in images:
             box = QtWidgets.QGroupBox(title_txt, dlg)
