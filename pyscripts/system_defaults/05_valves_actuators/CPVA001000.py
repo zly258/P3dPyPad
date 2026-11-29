@@ -7,7 +7,7 @@ from varmain.flangesub.cpflo import *
 from varmain.valvsub.cpva001sub.cpva001_util import *
 
 
-@activate(Group="Valve", TooltipShort="Built-in CPVA001000", TooltipLong="Built-in CPVA001000 (Decompiled from varmain/valvsub/cpva001sub/cpva001000sub/cpva001000.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Valve", TooltipShort=u"内置阀门（CPVA001000）", TooltipLong=u"内置阀门（CPVA001000）（AutoCAD Plant 3D 系统内置脚本 CPVA001000）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

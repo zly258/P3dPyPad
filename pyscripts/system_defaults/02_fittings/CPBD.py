@@ -7,7 +7,7 @@ from varmain.arcsub.cpb_util import *
 from varmain.divsub.cste_t import *
 
 
-@activate(Group="Elbow", TooltipShort="Built-in CPBD", TooltipLong="Built-in CPBD (Decompiled from varmain/arcsub/cpbdsub/cpbd.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Elbow", TooltipShort=u"带支座变径弯头", TooltipLong=u"带支座变径弯头（AutoCAD Plant 3D 系统内置脚本 CPBD）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(D2=LENGTH, TooltipShort="D2")

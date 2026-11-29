@@ -24,7 +24,7 @@ def HG_G8(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"G8", **kw):
     R_ub = R1 + rod_r
     # 1. 顶部 U 形螺栓（半圆环 TORUS + 双竖腿 + 螺母）
     o1 = TORUS(s, R1=R_ub, R2=rod_r).rotateY(90.0)
-    o_cut = BOX(s, L=(R_ub + rod_r) * 3.0, W=(R_ub + rod_r) * 2.2, H=rod_r * 6.0).translate((0.0, 0.0, -(R_ub + rod_r)))
+    o_cut = BOX(s, L=(R_ub + rod_r) * 3.0, W=(R_ub + rod_r) * 2.2, H=rod_r * 6.0).translate((0.0, 0.0, -(R_ub + rod_r) * 1.1))
     o1.subtractFrom(o_cut); o_cut.erase()
     z_seat = -(R1 + ST / 2.0)
     for sy in (-1.0, 1.0):

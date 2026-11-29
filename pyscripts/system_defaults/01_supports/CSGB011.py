@@ -7,7 +7,7 @@ from varmain.supportssub.csgcsub.csgc002 import *
 from varmain.supportssub.csgbsub.csgb010 import *
 
 
-@activate(Group="Support", TooltipShort="CSGB011", TooltipLong="CSGB011", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"滑动管托（CSGB011）", TooltipLong=u"滑动管托（CSGB011）（AutoCAD Plant 3D 系统内置脚本 CSGB011）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

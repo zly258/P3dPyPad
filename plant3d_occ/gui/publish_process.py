@@ -101,7 +101,7 @@ class PublishProcess(QtCore.QObject):
             args = ["--publish-json", self._job_file]
         else:
             program = sys.executable
-            args = ["-u", "-m", "plant3d", "--publish-json", self._job_file]
+            args = ["-u", "-m", "plant3d_occ", "--publish-json", self._job_file]
 
         self._proc.readyReadStandardOutput.connect(self._on_stdout)
         self._proc.readyReadStandardError.connect(self._on_stderr)

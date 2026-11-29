@@ -19,32 +19,27 @@ from ..core.body import OccBody
 
 
 def _make_native_eccentric_cone(r1: float, r2: float, h: float, ecc_x: float):
-    """Builds an analytical B-Rep eccentric cone/frustum in native C++ OpenCASCADE
-    using `BRepOffsetAPI_ThruSections(True, True)` between two circular wires,
-    or falls back to `_make_cone_shape` when running in pure-Python fallback mode.
-    """
-    try:
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
-        from OCC.Core.gp import gp_Circ
-        from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    """Builds an analytical B-Rep eccentric cone/frustum with OpenCASCADE.
 
-        rb = max(0.05, float(r1))
-        rt = max(0.05, float(r2))
-        ax_b = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
-        ax_t = gp_Ax2(gp_Pnt(float(ecc_x), 0.0, float(h)), gp_Dir(0.0, 0.0, 1.0))
-        wb = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax_b, rb)).Edge()).Wire()
-        wt = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax_t, rt)).Edge()).Wire()
-        loft = BRepOffsetAPI_ThruSections(True, True)
-        loft.AddWire(wb)
-        loft.AddWire(wt)
-        loft.Build()
-        if loft.IsDone():
-            return loft.Shape()
-    except ImportError:
-        pass
-    from ..core.backend import _make_cone_shape
-    ax = gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1))
-    return _make_cone_shape(ax, r1, r2, h, ecc_x=ecc_x)
+    Uses `BRepOffsetAPI_ThruSections(True, True)` between two circular wires.
+    """
+    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+    from OCC.Core.gp import gp_Circ
+    from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+
+    rb = max(0.05, float(r1))
+    rt = max(0.05, float(r2))
+    ax_b = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
+    ax_t = gp_Ax2(gp_Pnt(float(ecc_x), 0.0, float(h)), gp_Dir(0.0, 0.0, 1.0))
+    wb = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax_b, rb)).Edge()).Wire()
+    wt = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax_t, rt)).Edge()).Wire()
+    loft = BRepOffsetAPI_ThruSections(True, True)
+    loft.AddWire(wb)
+    loft.AddWire(wt)
+    loft.Build()
+    if not loft.IsDone():
+        raise RuntimeError("偏心圆锥放样失败（BRepOffsetAPI_ThruSections 未完成）")
+    return loft.Shape()
 
 
 def BOX(s, L=100.0, W=100.0, H=100.0, **kw):
@@ -87,13 +82,16 @@ def CYLINDER(s, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
 
     if is_elliptical:
         try:
-            from OCC.Core.gp import gp_Trsf
-            from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
+            from OCC.Core.gp import gp_GTrsf
+            from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_GTransform
             ax_e = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(1.0, 0.0, 0.0))
             outer = BRepPrimAPI_MakeCylinder(ax_e, 1.0, H).Shape()
-            trsf = gp_Trsf()
-            trsf.SetScaleXYZ(R1, R2, 1.0)
-            outer = BRepBuilderAPI_Transform(outer, trsf, True).Shape()
+            # gp_Trsf 只支持等比缩放；椭圆柱必须用 gp_GTrsf + GTransform。
+            trsf = gp_GTrsf()
+            trsf.SetValue(1, 1, R1)
+            trsf.SetValue(2, 2, R2)
+            trsf.SetValue(3, 3, 1.0)
+            outer = BRepBuilderAPI_GTransform(outer, trsf, True).Shape()
         except Exception:
             ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
             outer = BRepPrimAPI_MakeCylinder(ax, R, H).Shape()

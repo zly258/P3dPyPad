@@ -4,8 +4,8 @@
 import os
 import unittest
 
-from plant3d.runner.sandbox import run_script_in_sandbox
-from plant3d.catalog.manager import (
+from plant3d_occ.runner.sandbox import run_script_in_sandbox
+from plant3d_occ.catalog.manager import (
     detect_default_content_dir,
     list_catalog_databases,
     query_published_items,

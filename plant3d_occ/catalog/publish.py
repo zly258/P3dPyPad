@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """发布入口：自动写入元件库 (.acat/.pcat) 与等级库 (.pspc/.pspx) 或设备包 (.peqx)，
 自动复制脚本并生成 CustomScripts 注册元数据 (<Script>.xml, variants.map, ScriptGroup.xml)，
-自动通过 纯 Python 离屏渲染轴测着色预览图 (640/200/64/32)。
+自动通过 OpenCASCADE 离屏渲染轴测着色预览图 (640/200/64/32)。
 """
 import os
 

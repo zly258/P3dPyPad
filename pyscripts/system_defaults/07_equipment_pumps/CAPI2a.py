@@ -7,7 +7,7 @@ from varmain.pumpsub.cap_subparts import *
 from varmain.pumpsub.cap_util import *
 
 
-@activate(Group="Equipment", TooltipShort="Built-in CAPI2a", TooltipLong="Built-in CAPI2a (Decompiled from varmain/pumpsub/capi2a.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Equipment", TooltipShort=u"内置泵设备（CAPI2a）", TooltipLong=u"内置泵设备（CAPI2a）（AutoCAD Plant 3D 系统内置脚本 CAPI2a）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(LC=LENGTH, TooltipShort="LC")
 @param(WC=LENGTH, TooltipShort="WC")

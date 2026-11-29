@@ -1,7 +1,7 @@
 {
   "name": "p3dpypad",
-  "version": "1.1.0",
-  "description": "AutoCAD Plant 3D 参数化构件设计与测试工具箱 (含 纯 Python 仿真与 Web 工作台)",
+  "version": "1.2.0",
+  "description": "AutoCAD Plant 3D 参数化构件设计与测试工具箱 (含 OpenCASCADE 离线引擎与 Web 工作台)",
   "private": true,
   "scripts": {
     "start": "npm start --prefix web",
@@ -10,7 +10,7 @@
   "keywords": [
     "autocad-plant3d",
     "parametric-cad",
-    "plant3d"
+    "plant3d_occ"
   ],
   "author": "zly258",
   "license": "GPL-3.0"

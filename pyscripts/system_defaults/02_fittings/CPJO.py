@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.arcsub.cpb_util import *
 
 
-@activate(Group="Adapter", TooltipShort="Built-in CPJO", TooltipLong="Built-in CPJO (Decompiled from varmain/offsetsub/cpjo.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Adapter", TooltipShort=u"内置偏置接头（CPJO）", TooltipLong=u"内置偏置接头（CPJO）（AutoCAD Plant 3D 系统内置脚本 CPJO）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

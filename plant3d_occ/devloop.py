@@ -9,10 +9,10 @@ Plant 3D 加载脚本后不会释放，改完必须 PLANTREGISTERCUSTOMSCRIPTS �
 
 用法：
 
-    python -m plant3d.devloop pyscripts/05_supports/SUPPORT_GATE_FRAME.py
-    python -m plant3d.devloop <脚本> --once            # 只跑一轮（可放进编辑器快捷键）
-    python -m plant3d.devloop <脚本> --no-validate     # 跳过模型校验直接发布
-    python -m plant3d.devloop <脚本> --restart-acad "C:\\...\\acad.exe"
+    python -m plant3d_occ.devloop pyscripts/05_supports/SUPPORT_GATE_FRAME.py
+    python -m plant3d_occ.devloop <脚本> --once            # 只跑一轮（可放进编辑器快捷键）
+    python -m plant3d_occ.devloop <脚本> --no-validate     # 跳过模型校验直接发布
+    python -m plant3d_occ.devloop <脚本> --restart-acad "C:\\...\\acad.exe"
 
 只监视，不发布（干跑）：--dry-run
 """

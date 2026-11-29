@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="ValveActuator", TooltipShort="Vert. Cylinder actuator w. Extension", TooltipLong="Vert. Cylinder actuator w. Extension (Decompiled from varmain/valvsub/cpvxsub/cpvx017.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="ValveActuator", TooltipShort=u"带延伸立式气缸执行机构", TooltipLong=u"带延伸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX017）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

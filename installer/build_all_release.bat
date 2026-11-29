@@ -5,7 +5,7 @@ color 0b
 
 echo ======================================================================
 echo   AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad)
-echo   全套发布构建: C# 插件 + Inno Setup 全机安装包 + 纯 Python 绿色免安装版
+echo   全套发布构建: C# 插件 + Inno Setup 全机安装包 + OCC 绿色免安装版
 echo ======================================================================
 echo.
 
@@ -52,13 +52,13 @@ if exist %ISCC% (
 )
 echo.
 
-:: 3. 打包生成纯 Python 独立便携免安装绿色版 (P3dPyPad ZIP)
-echo [3/3] 正在打包纯 Python 独立桌面工作台绿色便携版 ...
+:: 3. 打包生成 OCC 独立便携免安装绿色版 (P3dPyPad ZIP)
+echo [3/3] 正在打包 OCC 独立桌面工作台绿色便携版 ...
 set PYTHON_EXE=python.exe
 
 "%PYTHON_EXE%" installer\build_pad_exe.py
 if %ERRORLEVEL% EQU 0 (
-    echo [成功] 纯 Python 独立便携绿色免安装版打包完成！
+    echo [成功] OCC 独立便携绿色免安装版打包完成！
 ) else (
     echo [警告] 打包过程中出现问题。
 )

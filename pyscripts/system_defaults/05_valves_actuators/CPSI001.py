@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.filtersub.cpsisub.cpsi_util import *
 
 
-@activate(Group="Strainer", TooltipShort="Built-in CPSI001", TooltipLong="Built-in CPSI001 (Decompiled from varmain/filtersub/cpsisub/cpsi001sub/cpsi001.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Strainer", TooltipShort=u"内置过滤器（CPSI001）", TooltipLong=u"内置过滤器（CPSI001）（AutoCAD Plant 3D 系统内置脚本 CPSI001）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

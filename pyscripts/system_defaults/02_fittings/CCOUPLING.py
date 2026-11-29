@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Coupling", TooltipShort="CP METRIC Coupling", TooltipLong="CP METRIC Coupling (Decompiled from varmain/couplingsub/ccoupling.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Coupling", TooltipShort=u"公制联轴节", TooltipLong=u"公制联轴节（AutoCAD Plant 3D 系统内置脚本 CCOUPLING）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

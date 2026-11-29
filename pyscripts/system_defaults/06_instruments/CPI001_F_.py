@@ -7,7 +7,7 @@ from varmain.flangesub.cpfwo import *
 from varmain.instrsub.cpi001sub.cpi001 import *
 
 
-@activate(Group="Instrument", TooltipShort="PRESSURE GAUGE, CL 150, RF", TooltipLong="PRESSURE GAUGE, CL 150, RF (Decompiled from varmain/instrsub/cpi001sub/cpi001_f_.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Instrument", TooltipShort=u"法兰压力表（CL150 RF）", TooltipLong=u"法兰压力表（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI001_F_）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

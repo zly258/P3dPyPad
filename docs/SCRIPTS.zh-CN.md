@@ -2,7 +2,7 @@
 
 [English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [返回 README](../README.zh-CN.md)
 
-P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **494** 个 AutoCAD Plant 3D 参数化 Python 构件脚本（附带 **313** 份同目录 `.csv` 规格参数表）。全部脚本均已通过纯 Python 离屏三维建模验证，可在 AutoCAD Plant 3D 插件（Python 2.7）、纯 Python 离线桌面工作台（Python 3）以及 WebAssembly 浏览器三维工作台中直接运行。
+P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **494** 个 AutoCAD Plant 3D 参数化 Python 构件脚本（附带 **313** 份同目录 `.csv` 规格参数表）。全部脚本均已通过 OpenCASCADE 离屏三维实体验证，可在 AutoCAD Plant 3D 插件（Python 2.7/3.x）、OCC 离线桌面工作台（Python 3）以及 WebAssembly 浏览器三维工作台中直接运行。
 
 ![P3dPyPad 开源参数化构件脚本库总览](./images/scripts_showcase.png)
 
@@ -573,193 +573,193 @@ P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **494** 个 AutoCA
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CCLAMP`](../pyscripts/system_defaults/01_supports/CCLAMP.py) | `Support` | - | Support |
-| 2 | [`CCLAMPD`](../pyscripts/system_defaults/01_supports/CCLAMPD.py) | `Support` | - | Support |
-| 3 | [`CSGB000`](../pyscripts/system_defaults/01_supports/CSGB000.py) | `Support` | - | Support |
-| 4 | [`CSGB001`](../pyscripts/system_defaults/01_supports/CSGB001.py) | `Support` | - | Support |
-| 5 | [`CSGB002`](../pyscripts/system_defaults/01_supports/CSGB002.py) | `Support` | - | Support |
-| 6 | [`CSGB003`](../pyscripts/system_defaults/01_supports/CSGB003.py) | `Support` | - | Support |
-| 7 | [`CSGB004`](../pyscripts/system_defaults/01_supports/CSGB004.py) | `Support` | - | Support |
-| 8 | [`CSGB005`](../pyscripts/system_defaults/01_supports/CSGB005.py) | `Support` | - | Support |
-| 9 | [`CSGB006`](../pyscripts/system_defaults/01_supports/CSGB006.py) | `Support` | - | Support |
-| 10 | [`CSGB007`](../pyscripts/system_defaults/01_supports/CSGB007.py) | `Support` | - | Support |
-| 11 | [`CSGB008`](../pyscripts/system_defaults/01_supports/CSGB008.py) | `Support` | - | Support |
-| 12 | [`CSGB009`](../pyscripts/system_defaults/01_supports/CSGB009.py) | `Support` | - | Support |
-| 13 | [`CSGB010`](../pyscripts/system_defaults/01_supports/CSGB010.py) | `Support` | - | Support |
-| 14 | [`CSGB011`](../pyscripts/system_defaults/01_supports/CSGB011.py) | `Support` | - | Support |
-| 15 | [`CSGB012`](../pyscripts/system_defaults/01_supports/CSGB012.py) | `Support` | - | Support |
-| 16 | [`CSGB013`](../pyscripts/system_defaults/01_supports/CSGB013.py) | `Support` | - | Support |
-| 17 | [`CSGC000`](../pyscripts/system_defaults/01_supports/CSGC000.py) | `Support` | - | Support |
-| 18 | [`CSGC001`](../pyscripts/system_defaults/01_supports/CSGC001.py) | `Support` | - | Support |
-| 19 | [`CSGC002`](../pyscripts/system_defaults/01_supports/CSGC002.py) | `Support` | - | Support |
-| 20 | [`CSGC003`](../pyscripts/system_defaults/01_supports/CSGC003.py) | `Support` | - | Support |
-| 21 | [`CSGC004`](../pyscripts/system_defaults/01_supports/CSGC004.py) | `Support` | - | Support |
-| 22 | [`CSGC005`](../pyscripts/system_defaults/01_supports/CSGC005.py) | `Support` | - | Support |
-| 23 | [`CSGD001`](../pyscripts/system_defaults/01_supports/CSGD001.py) | `Support` | - | Support |
-| 24 | [`CSGE001`](../pyscripts/system_defaults/01_supports/CSGE001.py) | `Support` | - | Support |
-| 25 | [`CSGE002`](../pyscripts/system_defaults/01_supports/CSGE002.py) | `Support` | - | Support |
-| 26 | [`CSGE003`](../pyscripts/system_defaults/01_supports/CSGE003.py) | `Support` | - | Support |
-| 27 | [`CSGE004`](../pyscripts/system_defaults/01_supports/CSGE004.py) | `Support` | - | Support |
-| 28 | [`CSGF001`](../pyscripts/system_defaults/01_supports/CSGF001.py) | `Support` | - | Support |
-| 29 | [`CSGF002`](../pyscripts/system_defaults/01_supports/CSGF002.py) | `Support` | - | Support |
-| 30 | [`CSGF003`](../pyscripts/system_defaults/01_supports/CSGF003.py) | `Support` | - | Support |
-| 31 | [`CSGH001`](../pyscripts/system_defaults/01_supports/CSGH001.py) | `Support` | - | Support |
-| 32 | [`CSGH002`](../pyscripts/system_defaults/01_supports/CSGH002.py) | `Support` | - | Support |
-| 33 | [`CSGH003`](../pyscripts/system_defaults/01_supports/CSGH003.py) | `Support` | - | Support |
-| 34 | [`CSGH004`](../pyscripts/system_defaults/01_supports/CSGH004.py) | `Support` | - | Support |
-| 35 | [`CSGH005`](../pyscripts/system_defaults/01_supports/CSGH005.py) | `Support` | - | Support |
-| 36 | [`CSGH006`](../pyscripts/system_defaults/01_supports/CSGH006.py) | `Support` | - | Support |
-| 37 | [`CSGH007`](../pyscripts/system_defaults/01_supports/CSGH007.py) | `Support` | - | Support |
-| 38 | [`CSGH008`](../pyscripts/system_defaults/01_supports/CSGH008.py) | `Support` | - | Support |
-| 39 | [`CSGH009`](../pyscripts/system_defaults/01_supports/CSGH009.py) | `Support` | - | Support |
-| 40 | [`CSGPRIM`](../pyscripts/system_defaults/01_supports/CSGPRIM.py) | `Support` | - | Support |
-| 41 | [`CSGR001`](../pyscripts/system_defaults/01_supports/CSGR001.py) | `Support` | - | Support |
-| 42 | [`CSGR002`](../pyscripts/system_defaults/01_supports/CSGR002.py) | `Support` | - | Support |
-| 43 | [`CSGR004`](../pyscripts/system_defaults/01_supports/CSGR004.py) | `Support` | - | Support |
-| 44 | [`CSGR005`](../pyscripts/system_defaults/01_supports/CSGR005.py) | `Support` | - | Support |
-| 45 | [`CSGR006`](../pyscripts/system_defaults/01_supports/CSGR006.py) | `Support` | - | Support |
-| 46 | [`CSGR007`](../pyscripts/system_defaults/01_supports/CSGR007.py) | `Support` | - | Support |
-| 47 | [`CSGR008`](../pyscripts/system_defaults/01_supports/CSGR008.py) | `Support` | - | Support |
-| 48 | [`CSGT001`](../pyscripts/system_defaults/01_supports/CSGT001.py) | `Support` | - | Support |
-| 49 | [`CSGT002`](../pyscripts/system_defaults/01_supports/CSGT002.py) | `Support` | - | Support |
+| 1 | [`CCLAMP`](../pyscripts/system_defaults/01_supports/CCLAMP.py) | `Support` | - | 管夹Support
+| 2 | [`CCLAMPD`](../pyscripts/system_defaults/01_supports/CCLAMPD.py) | `Support` | - | 双孔管夹Support
+| 3 | [`CSGB000`](../pyscripts/system_defaults/01_supports/CSGB000.py) | `Support` | - | U 型螺栓管卡组件Support
+| 4 | [`CSGB001`](../pyscripts/system_defaults/01_supports/CSGB001.py) | `Support` | - | T 型滑动管托（双抱箍）Support
+| 5 | [`CSGB002`](../pyscripts/system_defaults/01_supports/CSGB002.py) | `Support` | - | 滑动管托（CSGB002）Support
+| 6 | [`CSGB003`](../pyscripts/system_defaults/01_supports/CSGB003.py) | `Support` | - | 滑动管托（CSGB003）Support
+| 7 | [`CSGB004`](../pyscripts/system_defaults/01_supports/CSGB004.py) | `Support` | - | 焊接鞍式管托Support
+| 8 | [`CSGB005`](../pyscripts/system_defaults/01_supports/CSGB005.py) | `Support` | - | 滑动管托（CSGB005）Support
+| 9 | [`CSGB006`](../pyscripts/system_defaults/01_supports/CSGB006.py) | `Support` | - | 滑动管托（CSGB006）Support
+| 10 | [`CSGB007`](../pyscripts/system_defaults/01_supports/CSGB007.py) | `Support` | - | 滑动管托（CSGB007）Support
+| 11 | [`CSGB008`](../pyscripts/system_defaults/01_supports/CSGB008.py) | `Support` | - | 滑动管托（CSGB008）Support
+| 12 | [`CSGB009`](../pyscripts/system_defaults/01_supports/CSGB009.py) | `Support` | - | 滑动管托（CSGB009）Support
+| 13 | [`CSGB010`](../pyscripts/system_defaults/01_supports/CSGB010.py) | `Support` | - | 滑动管托（CSGB010）Support
+| 14 | [`CSGB011`](../pyscripts/system_defaults/01_supports/CSGB011.py) | `Support` | - | 滑动管托（CSGB011）Support
+| 15 | [`CSGB012`](../pyscripts/system_defaults/01_supports/CSGB012.py) | `Support` | - | 四向抗剪导向滑托Support
+| 16 | [`CSGB013`](../pyscripts/system_defaults/01_supports/CSGB013.py) | `Support` | - | 滑动管托（CSGB013）Support
+| 17 | [`CSGC000`](../pyscripts/system_defaults/01_supports/CSGC000.py) | `Support` | - | U 型螺栓与鞍座垫块管卡Support
+| 18 | [`CSGC001`](../pyscripts/system_defaults/01_supports/CSGC001.py) | `Support` | - | 管卡（CSGC001）Support
+| 19 | [`CSGC002`](../pyscripts/system_defaults/01_supports/CSGC002.py) | `Support` | - | 管卡（CSGC002）Support
+| 20 | [`CSGC003`](../pyscripts/system_defaults/01_supports/CSGC003.py) | `Support` | - | 管卡（CSGC003）Support
+| 21 | [`CSGC004`](../pyscripts/system_defaults/01_supports/CSGC004.py) | `Support` | - | 六角轻量化管卡Support
+| 22 | [`CSGC005`](../pyscripts/system_defaults/01_supports/CSGC005.py) | `Support` | - | 管卡（CSGC005）Support
+| 23 | [`CSGD001`](../pyscripts/system_defaults/01_supports/CSGD001.py) | `Support` | - | 导向支座Support
+| 24 | [`CSGE001`](../pyscripts/system_defaults/01_supports/CSGE001.py) | `Support` | - | 角钢横梁与 T 型钢立柱悬臂支架Support
+| 25 | [`CSGE002`](../pyscripts/system_defaults/01_supports/CSGE002.py) | `Support` | - | T 型钢立柱角钢支架Support
+| 26 | [`CSGE003`](../pyscripts/system_defaults/01_supports/CSGE003.py) | `Support` | - | 型钢支架（CSGE003）Support
+| 27 | [`CSGE004`](../pyscripts/system_defaults/01_supports/CSGE004.py) | `Support` | - | 型钢支架（CSGE004）Support
+| 28 | [`CSGF001`](../pyscripts/system_defaults/01_supports/CSGF001.py) | `Support` | - | 耳轴支腿Support
+| 29 | [`CSGF002`](../pyscripts/system_defaults/01_supports/CSGF002.py) | `Support` | - | 耳轴支腿（CSGF002）Support
+| 30 | [`CSGF003`](../pyscripts/system_defaults/01_supports/CSGF003.py) | `Support` | - | 耳轴支腿（CSGF003）Support
+| 31 | [`CSGH001`](../pyscripts/system_defaults/01_supports/CSGH001.py) | `Support` | - | 恒力/可变弹簧吊架Support
+| 32 | [`CSGH002`](../pyscripts/system_defaults/01_supports/CSGH002.py) | `Support` | - | 带管孔切除弹簧吊架Support
+| 33 | [`CSGH003`](../pyscripts/system_defaults/01_supports/CSGH003.py) | `Support` | - | 弹簧吊架（CSGH003）Support
+| 34 | [`CSGH004`](../pyscripts/system_defaults/01_supports/CSGH004.py) | `Support` | - | 弹簧吊架（CSGH004）Support
+| 35 | [`CSGH005`](../pyscripts/system_defaults/01_supports/CSGH005.py) | `Support` | - | 弹簧吊架（CSGH005）Support
+| 36 | [`CSGH006`](../pyscripts/system_defaults/01_supports/CSGH006.py) | `Support` | - | 弹簧吊架（CSGH006）Support
+| 37 | [`CSGH007`](../pyscripts/system_defaults/01_supports/CSGH007.py) | `Support` | - | 弹簧吊架（CSGH007）Support
+| 38 | [`CSGH008`](../pyscripts/system_defaults/01_supports/CSGH008.py) | `Support` | - | 弹簧吊架（CSGH008）Support
+| 39 | [`CSGH009`](../pyscripts/system_defaults/01_supports/CSGH009.py) | `Support` | - | 弹簧吊架（CSGH009）Support
+| 40 | [`CSGPRIM`](../pyscripts/system_defaults/01_supports/CSGPRIM.py) | `Support` | - | 基础支吊架构件Support
+| 41 | [`CSGR001`](../pyscripts/system_defaults/01_supports/CSGR001.py) | `Support` | - | 滚轮支座（CSGR001）Support
+| 42 | [`CSGR002`](../pyscripts/system_defaults/01_supports/CSGR002.py) | `Support` | - | 滚轮支座（CSGR002）Support
+| 43 | [`CSGR004`](../pyscripts/system_defaults/01_supports/CSGR004.py) | `Support` | - | 滚轮支座（CSGR004）Support
+| 44 | [`CSGR005`](../pyscripts/system_defaults/01_supports/CSGR005.py) | `Support` | - | 可调双螺杆滚轮架Support
+| 45 | [`CSGR006`](../pyscripts/system_defaults/01_supports/CSGR006.py) | `Support` | - | 滚轮支座（CSGR006）Support
+| 46 | [`CSGR007`](../pyscripts/system_defaults/01_supports/CSGR007.py) | `Support` | - | 滚轮支座（CSGR007）Support
+| 47 | [`CSGR008`](../pyscripts/system_defaults/01_supports/CSGR008.py) | `Support` | - | 滚轮支座（CSGR008）Support
+| 48 | [`CSGT001`](../pyscripts/system_defaults/01_supports/CSGT001.py) | `Support` | - | 门式横担吊架Support
+| 49 | [`CSGT002`](../pyscripts/system_defaults/01_supports/CSGT002.py) | `Support` | - | 门式吊架（CSGT002）Support
 
 ### 02 系统默认管件 (`02_fittings`, 36)
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CCOUPLING`](../pyscripts/system_defaults/02_fittings/CCOUPLING.py) | `Coupling` | - | CP METRIC Coupling (Decompiled from varmain/couplingsub/ccoupling.pyc) |
-| 2 | [`CDBBEND`](../pyscripts/system_defaults/02_fittings/CDBBEND.py) | `Elbow` | - | Built-in CDBBEND (Decompiled from varmain/dummy_var.pyc) |
-| 3 | [`CDBCROSS`](../pyscripts/system_defaults/02_fittings/CDBCROSS.py) | `Cross` | - | Built-in CDBCROSS (Decompiled from varmain/dummy_var.pyc) |
-| 4 | [`CDBOX`](../pyscripts/system_defaults/02_fittings/CDBOX.py) | `Support` | - | CP METRIC Coupling (BOX) (Decompiled from varmain/dummy_var.pyc) |
-| 5 | [`CDBTEE`](../pyscripts/system_defaults/02_fittings/CDBTEE.py) | `Tee` | - | Built-in CDBTEE (Decompiled from varmain/dummy_var.pyc) |
-| 6 | [`CDCBEND`](../pyscripts/system_defaults/02_fittings/CDCBEND.py) | `Elbow` | - | Built-in CDCBEND (Decompiled from varmain/dummy_var.pyc) |
-| 7 | [`CDCCROSS`](../pyscripts/system_defaults/02_fittings/CDCCROSS.py) | `Cross` | - | Built-in CDCCROSS (Decompiled from varmain/dummy_var.pyc) |
-| 8 | [`CDCTEE`](../pyscripts/system_defaults/02_fittings/CDCTEE.py) | `Tee` | - | Built-in CDCTEE (Decompiled from varmain/dummy_var.pyc) |
-| 9 | [`CDCYLINDER`](../pyscripts/system_defaults/02_fittings/CDCYLINDER.py) | `Support` | - | CP METRIC Bleed Ring (Decompiled from varmain/dummy_var.pyc) |
-| 10 | [`CPB`](../pyscripts/system_defaults/02_fittings/CPB.py) | `Elbow` | - | CP METRIC Elbow 90.0° (Decompiled from varmain/arcsub/cpbsub/cpb.pyc) |
-| 11 | [`CPBD`](../pyscripts/system_defaults/02_fittings/CPBD.py) | `Elbow` | - | Built-in CPBD (Decompiled from varmain/arcsub/cpbdsub/cpbd.pyc) |
-| 12 | [`CPBE`](../pyscripts/system_defaults/02_fittings/CPBE.py) | `Elbow` | - | Built-in CPBE (Decompiled from varmain/arcsub/cpbesub/cpbe.pyc) |
-| 13 | [`CPBN`](../pyscripts/system_defaults/02_fittings/CPBN.py) | `Elbow` | - | Built-in CPBN (Decompiled from varmain/arcsub/cpbnsub/cpbn.pyc) |
-| 14 | [`CPBS`](../pyscripts/system_defaults/02_fittings/CPBS.py) | `Elbow` | - | Built-in CPBS (Decompiled from varmain/arcsub/cpbssub/cpbs.pyc) |
-| 15 | [`CPBT`](../pyscripts/system_defaults/02_fittings/CPBT.py) | `Elbow` | - | Built-in CPBT (Decompiled from varmain/arcsub/cpbtsub/cpbt.pyc) |
-| 16 | [`CPB_F_F_`](../pyscripts/system_defaults/02_fittings/CPB_F_F_.py) | `Elbow` | - | Nozzle, angle (45°, ASME B16.9), flanged, FF, 150, ASME B16.47 (Decompiled from varmain/arcsub/cpbsub/cpb_f_f_.pyc) |
-| 17 | [`CPC`](../pyscripts/system_defaults/02_fittings/CPC.py) | `Endcap` | - | CP METRIC Cap (Decompiled from varmain/capsub/cpc.pyc) |
-| 18 | [`CPJB`](../pyscripts/system_defaults/02_fittings/CPJB.py) | `Coupling` | - | Built-in CPJB (Decompiled from varmain/couplingsub/cpjb.pyc) |
-| 19 | [`CPJC`](../pyscripts/system_defaults/02_fittings/CPJC.py) | `Crossover` | - | Built-in CPJC (Decompiled from varmain/crossoversub/cpjc.pyc) |
-| 20 | [`CPJO`](../pyscripts/system_defaults/02_fittings/CPJO.py) | `Adapter` | - | Built-in CPJO (Decompiled from varmain/offsetsub/cpjo.pyc) |
-| 21 | [`CPJRC`](../pyscripts/system_defaults/02_fittings/CPJRC.py) | `Reducer` | - | CP METRIC Reducer conc. (Decompiled from varmain/reducersub/cpjrcsub/cpjrc.pyc) |
-| 22 | [`CPJRCL`](../pyscripts/system_defaults/02_fittings/CPJRCL.py) | `Reducer` | - | Built-in CPJRCL (Decompiled from varmain/reducersub/cpjrclsub/cpjrcl.pyc) |
-| 23 | [`CPJRE`](../pyscripts/system_defaults/02_fittings/CPJRE.py) | `Reducer` | - | CP METRIC Reducer ecc. (Decompiled from varmain/reducersub/cpjresub/cpjre.pyc) |
-| 24 | [`CPJREL`](../pyscripts/system_defaults/02_fittings/CPJREL.py) | `Reducer` | - | Built-in CPJREL (Decompiled from varmain/reducersub/cpjrelsub/cpjrel.pyc) |
-| 25 | [`CPR5V`](../pyscripts/system_defaults/02_fittings/CPR5V.py) | `MultiPort` | - | Built-in CPR5V (Decompiled from varmain/multisub/cpr5vsub/cpr5v.pyc) |
-| 26 | [`CPT2`](../pyscripts/system_defaults/02_fittings/CPT2.py) | `Tee` | - | Built-in CPT2 (Decompiled from varmain/teesub/cpt2sub/cpt2.pyc) |
-| 27 | [`CPTC`](../pyscripts/system_defaults/02_fittings/CPTC.py) | `Tee` | - | Built-in CPTC (Decompiled from varmain/teesub/cptcsub/cptc.pyc) |
-| 28 | [`CPTE`](../pyscripts/system_defaults/02_fittings/CPTE.py) | `Tee` | - | Built-in CPTE (Decompiled from varmain/teesub/cptesub/cpte.pyc) |
-| 29 | [`CPTS`](../pyscripts/system_defaults/02_fittings/CPTS.py) | `Tee` | - | CP METRIC Lateral (Decompiled from varmain/teesub/cptssub/cpts.pyc) |
-| 30 | [`CPTW`](../pyscripts/system_defaults/02_fittings/CPTW.py) | `Tee` | - | CP METRIC Elbow Side Outlet (Decompiled from varmain/teesub/cptwsub/cptw.pyc) |
-| 31 | [`CPTY`](../pyscripts/system_defaults/02_fittings/CPTY.py) | `Wye` | - | CP METRIC Wye (Decompiled from varmain/teesub/cptysub/cpty.pyc) |
-| 32 | [`CPXL`](../pyscripts/system_defaults/02_fittings/CPXL.py) | `Cross` | - | Built-in CPXL (Decompiled from varmain/crosssub/cpxlsub/cpxl.pyc) |
-| 33 | [`CPXT`](../pyscripts/system_defaults/02_fittings/CPXT.py) | `Cross` | - | CP METRIC Tee Side Outlet (Decompiled from varmain/crosssub/cpxtsub/cpxt.pyc) |
-| 34 | [`CPXX`](../pyscripts/system_defaults/02_fittings/CPXX.py) | `Cross` | - | CP METRIC Cross (Decompiled from varmain/crosssub/cpxxsub/cpxx.pyc) |
-| 35 | [`CYLSTACK002`](../pyscripts/system_defaults/02_fittings/CYLSTACK002.py) | `Coupling` | - | Built-in CYLSTACK002 (Decompiled from varmain/cylinderstacksub/cylstack002.pyc) |
-| 36 | [`CYLSTACK003`](../pyscripts/system_defaults/02_fittings/CYLSTACK003.py) | `Coupling` | - | Built-in CYLSTACK003 (Decompiled from varmain/cylinderstacksub/cylstack003.pyc) |
+| 1 | [`CCOUPLING`](../pyscripts/system_defaults/02_fittings/CCOUPLING.py) | `Coupling` | - | 公制联轴节CP METRIC Coupling (Decompiled from varmain/couplingsub/ccoupling.pyc)
+| 2 | [`CDBBEND`](../pyscripts/system_defaults/02_fittings/CDBBEND.py) | `Elbow` | - | 内置变径弯头Built-in CDBBEND (Decompiled from varmain/dummy_var.pyc)
+| 3 | [`CDBCROSS`](../pyscripts/system_defaults/02_fittings/CDBCROSS.py) | `Cross` | - | 内置变径四通Built-in CDBCROSS (Decompiled from varmain/dummy_var.pyc)
+| 4 | [`CDBOX`](../pyscripts/system_defaults/02_fittings/CDBOX.py) | `Support` | - | 内置方箱接头CP METRIC Coupling (BOX) (Decompiled from varmain/dummy_var.pyc)
+| 5 | [`CDBTEE`](../pyscripts/system_defaults/02_fittings/CDBTEE.py) | `Tee` | - | 内置变径三通Built-in CDBTEE (Decompiled from varmain/dummy_var.pyc)
+| 6 | [`CDCBEND`](../pyscripts/system_defaults/02_fittings/CDCBEND.py) | `Elbow` | - | 内置承插弯头Built-in CDCBEND (Decompiled from varmain/dummy_var.pyc)
+| 7 | [`CDCCROSS`](../pyscripts/system_defaults/02_fittings/CDCCROSS.py) | `Cross` | - | 内置承插四通Built-in CDCCROSS (Decompiled from varmain/dummy_var.pyc)
+| 8 | [`CDCTEE`](../pyscripts/system_defaults/02_fittings/CDCTEE.py) | `Tee` | - | 内置承插三通Built-in CDCTEE (Decompiled from varmain/dummy_var.pyc)
+| 9 | [`CDCYLINDER`](../pyscripts/system_defaults/02_fittings/CDCYLINDER.py) | `Support` | - | 内置放空环CP METRIC Bleed Ring (Decompiled from varmain/dummy_var.pyc)
+| 10 | [`CPB`](../pyscripts/system_defaults/02_fittings/CPB.py) | `Elbow` | - | 公制 90° 弯头CP METRIC Elbow 90.0° (Decompiled from varmain/arcsub/cpbsub/cpb.pyc)
+| 11 | [`CPBD`](../pyscripts/system_defaults/02_fittings/CPBD.py) | `Elbow` | - | 带支座变径弯头Built-in CPBD (Decompiled from varmain/arcsub/cpbdsub/cpbd.pyc)
+| 12 | [`CPBE`](../pyscripts/system_defaults/02_fittings/CPBE.py) | `Elbow` | - | 内置弯头（CPBE）Built-in CPBE (Decompiled from varmain/arcsub/cpbesub/cpbe.pyc)
+| 13 | [`CPBN`](../pyscripts/system_defaults/02_fittings/CPBN.py) | `Elbow` | - | 内置弯头（CPBN）Built-in CPBN (Decompiled from varmain/arcsub/cpbnsub/cpbn.pyc)
+| 14 | [`CPBS`](../pyscripts/system_defaults/02_fittings/CPBS.py) | `Elbow` | - | 内置弯头（CPBS）Built-in CPBS (Decompiled from varmain/arcsub/cpbssub/cpbs.pyc)
+| 15 | [`CPBT`](../pyscripts/system_defaults/02_fittings/CPBT.py) | `Elbow` | - | 内置弯头（CPBT）Built-in CPBT (Decompiled from varmain/arcsub/cpbtsub/cpbt.pyc)
+| 16 | [`CPB_F_F_`](../pyscripts/system_defaults/02_fittings/CPB_F_F_.py) | `Elbow` | - | 45° 对焊法兰弯头（ASME B16.9）Nozzle, angle (45°, ASME B16.9), flanged, FF, 150, ASME B16.47 (Decompiled from varmain/arcsub/cpbsub/cpb_f_f_.pyc)
+| 17 | [`CPC`](../pyscripts/system_defaults/02_fittings/CPC.py) | `Endcap` | - | 公制管帽CP METRIC Cap (Decompiled from varmain/capsub/cpc.pyc)
+| 18 | [`CPJB`](../pyscripts/system_defaults/02_fittings/CPJB.py) | `Coupling` | - | 内置管接头（CPJB）Built-in CPJB (Decompiled from varmain/couplingsub/cpjb.pyc)
+| 19 | [`CPJC`](../pyscripts/system_defaults/02_fittings/CPJC.py) | `Crossover` | - | 内置跨越管（CPJC）Built-in CPJC (Decompiled from varmain/crossoversub/cpjc.pyc)
+| 20 | [`CPJO`](../pyscripts/system_defaults/02_fittings/CPJO.py) | `Adapter` | - | 内置偏置接头（CPJO）Built-in CPJO (Decompiled from varmain/offsetsub/cpjo.pyc)
+| 21 | [`CPJRC`](../pyscripts/system_defaults/02_fittings/CPJRC.py) | `Reducer` | - | 公制同心异径管CP METRIC Reducer conc. (Decompiled from varmain/reducersub/cpjrcsub/cpjrc.pyc)
+| 22 | [`CPJRCL`](../pyscripts/system_defaults/02_fittings/CPJRCL.py) | `Reducer` | - | 内置同心异径管Built-in CPJRCL (Decompiled from varmain/reducersub/cpjrclsub/cpjrcl.pyc)
+| 23 | [`CPJRE`](../pyscripts/system_defaults/02_fittings/CPJRE.py) | `Reducer` | - | 公制偏心异径管CP METRIC Reducer ecc. (Decompiled from varmain/reducersub/cpjresub/cpjre.pyc)
+| 24 | [`CPJREL`](../pyscripts/system_defaults/02_fittings/CPJREL.py) | `Reducer` | - | 内置偏心异径管Built-in CPJREL (Decompiled from varmain/reducersub/cpjrelsub/cpjrel.pyc)
+| 25 | [`CPR5V`](../pyscripts/system_defaults/02_fittings/CPR5V.py) | `MultiPort` | - | 内置五通接头Built-in CPR5V (Decompiled from varmain/multisub/cpr5vsub/cpr5v.pyc)
+| 26 | [`CPT2`](../pyscripts/system_defaults/02_fittings/CPT2.py) | `Tee` | - | 内置三通（CPT2）Built-in CPT2 (Decompiled from varmain/teesub/cpt2sub/cpt2.pyc)
+| 27 | [`CPTC`](../pyscripts/system_defaults/02_fittings/CPTC.py) | `Tee` | - | 内置三通（CPTC）Built-in CPTC (Decompiled from varmain/teesub/cptcsub/cptc.pyc)
+| 28 | [`CPTE`](../pyscripts/system_defaults/02_fittings/CPTE.py) | `Tee` | - | 内置三通（CPTE）Built-in CPTE (Decompiled from varmain/teesub/cptesub/cpte.pyc)
+| 29 | [`CPTS`](../pyscripts/system_defaults/02_fittings/CPTS.py) | `Tee` | - | 公制斜三通CP METRIC Lateral (Decompiled from varmain/teesub/cptssub/cpts.pyc)
+| 30 | [`CPTW`](../pyscripts/system_defaults/02_fittings/CPTW.py) | `Tee` | - | 公制侧出弯头三通CP METRIC Elbow Side Outlet (Decompiled from varmain/teesub/cptwsub/cptw.pyc)
+| 31 | [`CPTY`](../pyscripts/system_defaults/02_fittings/CPTY.py) | `Wye` | - | 公制 Y 型三通CP METRIC Wye (Decompiled from varmain/teesub/cptysub/cpty.pyc)
+| 32 | [`CPXL`](../pyscripts/system_defaults/02_fittings/CPXL.py) | `Cross` | - | 内置四通（CPXL）Built-in CPXL (Decompiled from varmain/crosssub/cpxlsub/cpxl.pyc)
+| 33 | [`CPXT`](../pyscripts/system_defaults/02_fittings/CPXT.py) | `Cross` | - | 公制侧出四通CP METRIC Tee Side Outlet (Decompiled from varmain/crosssub/cpxtsub/cpxt.pyc)
+| 34 | [`CPXX`](../pyscripts/system_defaults/02_fittings/CPXX.py) | `Cross` | - | 公制四通CP METRIC Cross (Decompiled from varmain/crosssub/cpxxsub/cpxx.pyc)
+| 35 | [`CYLSTACK002`](../pyscripts/system_defaults/02_fittings/CYLSTACK002.py) | `Coupling` | - | 内置圆柱叠接接头（002）Built-in CYLSTACK002 (Decompiled from varmain/cylinderstacksub/cylstack002.pyc)
+| 36 | [`CYLSTACK003`](../pyscripts/system_defaults/02_fittings/CYLSTACK003.py) | `Coupling` | - | 内置圆柱叠接接头（003）Built-in CYLSTACK003 (Decompiled from varmain/cylinderstacksub/cylstack003.pyc)
 
 ### 03 系统默认法兰、垫片与盲板 (`03_flanges_gaskets_blinds`, 15)
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CGLAND`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CGLAND.py) | `Gland` | - | Built-in CGLAND (Decompiled from varmain/divsub/cgland.pyc) |
-| 2 | [`CPFBO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBO.py) | `Flange` | - | Built-in CPFBO (Decompiled from varmain/flangesub/cpfbo.pyc) |
-| 3 | [`CPFBR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBR.py) | `Flange` | - | CP METRIC Flange blind (Decompiled from varmain/flangesub/cpfbr.pyc) |
-| 4 | [`CPFLO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLO.py) | `Flange` | - | Built-in CPFLO (Decompiled from varmain/flangesub/cpflo.pyc) |
-| 5 | [`CPFLR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLR.py) | `Flange` | - | Built-in CPFLR (Decompiled from varmain/flangesub/cpflr.pyc) |
-| 6 | [`CPFWO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWO.py) | `Flange` | - | Built-in CPFWO (Decompiled from varmain/flangesub/cpfwo.pyc) |
-| 7 | [`CPFWR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWR.py) | `Flange` | - | CP METRIC Flange (Decompiled from varmain/flangesub/cpfwr.pyc) |
-| 8 | [`CPFWRI`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWRI.py) | `Flange` | - | Built-in CPFWRI (Decompiled from varmain/flangesub/cpfwri.pyc) |
-| 9 | [`CPIBL`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBL.py) | `BlindDisk` | - | Built-in CPIBL (Decompiled from varmain/blindsub/cpibl.pyc) |
-| 10 | [`CPIBP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBP.py) | `BlindDisk` | - | CP METRIC Spectacle Blind (Decompiled from varmain/blindsub/cpibp.pyc) |
-| 11 | [`CPMB`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMB.py) | `StubEnd` | - | Built-in CPMB (Decompiled from varmain/miscellaneoussub/cpmb.pyc) |
-| 12 | [`CPMGO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGO.py) | `Gasket` | - | Built-in CPMGO (Decompiled from varmain/gasketsub/cpmgo.pyc) |
-| 13 | [`CPMGP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGP.py) | `Gasket` | - | CP METRIC Gasket (Decompiled from varmain/gasketsub/cpmgp.pyc) |
-| 14 | [`CPMGR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGR.py) | `Gasket` | - | Built-in CPMGR (Decompiled from varmain/gasketsub/cpmgr.pyc) |
-| 15 | [`CPMU_`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMU_.py) | `Collar` | - | CP METRIC Collar (Decompiled from varmain/miscellaneoussub/cpmu_.pyc) |
+| 1 | [`CGLAND`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CGLAND.py) | `Gland` | - | 内置填料压盖Built-in CGLAND (Decompiled from varmain/divsub/cgland.pyc)
+| 2 | [`CPFBO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBO.py) | `Flange` | - | 内置对焊法兰Built-in CPFBO (Decompiled from varmain/flangesub/cpfbo.pyc)
+| 3 | [`CPFBR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBR.py) | `Flange` | - | 公制法兰盖CP METRIC Flange blind (Decompiled from varmain/flangesub/cpfbr.pyc)
+| 4 | [`CPFLO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLO.py) | `Flange` | - | 内置松套法兰Built-in CPFLO (Decompiled from varmain/flangesub/cpflo.pyc)
+| 5 | [`CPFLR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLR.py) | `Flange` | - | 内置法兰（CPFLR）Built-in CPFLR (Decompiled from varmain/flangesub/cpflr.pyc)
+| 6 | [`CPFWO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWO.py) | `Flange` | - | 内置对焊法兰（CPFWO）Built-in CPFWO (Decompiled from varmain/flangesub/cpfwo.pyc)
+| 7 | [`CPFWR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWR.py) | `Flange` | - | 公制对焊法兰CP METRIC Flange (Decompiled from varmain/flangesub/cpfwr.pyc)
+| 8 | [`CPFWRI`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWRI.py) | `Flange` | - | 内置整体法兰Built-in CPFWRI (Decompiled from varmain/flangesub/cpfwri.pyc)
+| 9 | [`CPIBL`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBL.py) | `BlindDisk` | - | 内置盲板Built-in CPIBL (Decompiled from varmain/blindsub/cpibl.pyc)
+| 10 | [`CPIBP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBP.py) | `BlindDisk` | - | 公制八字盲板CP METRIC Spectacle Blind (Decompiled from varmain/blindsub/cpibp.pyc)
+| 11 | [`CPMB`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMB.py) | `StubEnd` | - | 内置翻边短节Built-in CPMB (Decompiled from varmain/miscellaneoussub/cpmb.pyc)
+| 12 | [`CPMGO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGO.py) | `Gasket` | - | 内置垫片（CPMGO）Built-in CPMGO (Decompiled from varmain/gasketsub/cpmgo.pyc)
+| 13 | [`CPMGP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGP.py) | `Gasket` | - | 公制垫片CP METRIC Gasket (Decompiled from varmain/gasketsub/cpmgp.pyc)
+| 14 | [`CPMGR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGR.py) | `Gasket` | - | 内置垫片（CPMGR）Built-in CPMGR (Decompiled from varmain/gasketsub/cpmgr.pyc)
+| 15 | [`CPMU_`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMU_.py) | `Collar` | - | 公制管箍CP METRIC Collar (Decompiled from varmain/miscellaneoussub/cpmu_.pyc)
 
 ### 04 系统默认直管、管嘴与支管台 (`04_pipes_nozzles_olets`, 10)
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CMANHOLE`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CMANHOLE.py) | `ManHandWay` | - | Nozzle, handway (Decompiled from varmain/flangesub/manhole.pyc) |
-| 2 | [`CPBP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPBP.py) | `Elbow` | - | Nozzle, vent, ASME B16.9 (Decompiled from varmain/arcsub/cpbpsub/cpbp.pyc) |
-| 3 | [`CPMH`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMH.py) | `BleedRing` | - | Built-in CPMH (Decompiled from varmain/miscellaneoussub/cpmh.pyc) |
-| 4 | [`CPMV`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMV.py) | `ReinforcementRing` | - | Built-in CPMV (Decompiled from varmain/weldentsub/cpmvsub/cpmv.pyc) |
-| 5 | [`CPMW`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMW.py) | `-` | - | - |
-| 6 | [`CPNS`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPNS.py) | `Olet` | - | CP METRIC Olet (Decompiled from varmain/weldentsub/cpnssub/cpns.pyc) |
-| 7 | [`CPP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP.py) | `Pipe` | - | CP METRIC Pipe (Decompiled from varmain/pipesub/cpp.pyc) |
-| 8 | [`CPP_F_F_`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_F_F_.py) | `Pipe` | - | Nozzle, flanged, C, 1, DIN 2630 (Decompiled from varmain/pipesub/cpp_f_f_.pyc) |
-| 9 | [`CPP_OFOF`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OFOF.py) | `Pipe` | - | Nozzle, threaded, ASME B16.11 (Decompiled from varmain/pipesub/cpp_ofof.pyc) |
-| 10 | [`CPP_OMOM`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OMOM.py) | `Pipe` | - | Nozzle, threaded (M), ASME IMPERIAL (Decompiled from varmain/pipesub/cpp_omom.pyc) |
+| 1 | [`CMANHOLE`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CMANHOLE.py) | `ManHandWay` | - | 手孔/人孔管嘴Nozzle, handway (Decompiled from varmain/flangesub/manhole.pyc)
+| 2 | [`CPBP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPBP.py) | `Elbow` | - | 放空管嘴（ASME B16.9）Nozzle, vent, ASME B16.9 (Decompiled from varmain/arcsub/cpbpsub/cpbp.pyc)
+| 3 | [`CPMH`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMH.py) | `BleedRing` | - | 内置放空环Built-in CPMH (Decompiled from varmain/miscellaneoussub/cpmh.pyc)
+| 4 | [`CPMV`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMV.py) | `ReinforcementRing` | - | 内置补强圈Built-in CPMV (Decompiled from varmain/weldentsub/cpmvsub/cpmv.pyc)
+| 5 | [`CPMW`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMW.py) | `-` | - | 系统内置构件（CPMW）-
+| 6 | [`CPNS`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPNS.py) | `Olet` | - | 公制支管台CP METRIC Olet (Decompiled from varmain/weldentsub/cpnssub/cpns.pyc)
+| 7 | [`CPP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP.py) | `Pipe` | - | 公制直管CP METRIC Pipe (Decompiled from varmain/pipesub/cpp.pyc)
+| 8 | [`CPP_F_F_`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_F_F_.py) | `Pipe` | - | 法兰管嘴（DIN 2630）Nozzle, flanged, C, 1, DIN 2630 (Decompiled from varmain/pipesub/cpp_f_f_.pyc)
+| 9 | [`CPP_OFOF`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OFOF.py) | `Pipe` | - | 螺纹管嘴（ASME B16.11）Nozzle, threaded, ASME B16.11 (Decompiled from varmain/pipesub/cpp_ofof.pyc)
+| 10 | [`CPP_OMOM`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OMOM.py) | `Pipe` | - | 外螺纹管嘴（ASME 英制）Nozzle, threaded (M), ASME IMPERIAL (Decompiled from varmain/pipesub/cpp_omom.pyc)
 
 ### 05 系统默认阀门与执行机构 (`05_valves_actuators`, 33)
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CPMDB`](../pyscripts/system_defaults/05_valves_actuators/CPMDB.py) | `Trap` | - | Built-in CPMDB (Decompiled from varmain/miscellaneoussub/cpmdsub/cpmdbsub/cpmdb.pyc) |
-| 2 | [`CPSA001`](../pyscripts/system_defaults/05_valves_actuators/CPSA001.py) | `Strainer` | - | Built-in CPSA001 (Decompiled from varmain/filtersub/cpsasub/cpsa001sub/cpsa001.pyc) |
-| 3 | [`CPSI001`](../pyscripts/system_defaults/05_valves_actuators/CPSI001.py) | `Strainer` | - | Built-in CPSI001 (Decompiled from varmain/filtersub/cpsisub/cpsi001sub/cpsi001.pyc) |
-| 4 | [`CPSY001`](../pyscripts/system_defaults/05_valves_actuators/CPSY001.py) | `Strainer` | - | CP METRIC Strainer (Decompiled from varmain/filtersub/cpsysub/cpsy001sub/cpsy001.pyc) |
-| 5 | [`CPV3000000`](../pyscripts/system_defaults/05_valves_actuators/CPV3000000.py) | `Valve` | - | Built-in CPV3000000 (Decompiled from varmain/valvsub/cpv3000sub/cpv3000000sub/cpv3000000.pyc) |
-| 6 | [`CPVA001000`](../pyscripts/system_defaults/05_valves_actuators/CPVA001000.py) | `Valve` | - | Built-in CPVA001000 (Decompiled from varmain/valvsub/cpva001sub/cpva001000sub/cpva001000.pyc) |
-| 7 | [`CPVI001000`](../pyscripts/system_defaults/05_valves_actuators/CPVI001000.py) | `Valve` | - | CP METRIC Inline Instrument (VALVE) (Decompiled from varmain/valvsub/cpvi001sub/cpvi001000sub/cpvi001000.pyc) |
-| 8 | [`CPVI064000`](../pyscripts/system_defaults/05_valves_actuators/CPVI064000.py) | `Valve` | - | MAGNETIC FLOW METER, CL 150, RF (Decompiled from varmain/valvsub/cpvi064sub/cpvi064000sub/cpvi064000.pyc) |
-| 9 | [`CPVR001000`](../pyscripts/system_defaults/05_valves_actuators/CPVR001000.py) | `Valve` | - | Built-in CPVR001000 (Decompiled from varmain/valvsub/cpvr001sub/cpvr001000sub/cpvr001000.pyc) |
-| 10 | [`CPVX001`](../pyscripts/system_defaults/05_valves_actuators/CPVX001.py) | `ValveActuator` | - | T-Crank (Decompiled from varmain/valvsub/cpvxsub/cpvx001.pyc) |
-| 11 | [`CPVX002`](../pyscripts/system_defaults/05_valves_actuators/CPVX002.py) | `ValveActuator` | - | Hand Wheel (Decompiled from varmain/valvsub/cpvxsub/cpvx002.pyc) |
-| 12 | [`CPVX003`](../pyscripts/system_defaults/05_valves_actuators/CPVX003.py) | `ValveActuator` | - | Actuator case (Decompiled from varmain/valvsub/cpvxsub/cpvx003.pyc) |
-| 13 | [`CPVX004`](../pyscripts/system_defaults/05_valves_actuators/CPVX004.py) | `ValveActuator` | - | T-Lever (Decompiled from varmain/valvsub/cpvxsub/cpvx004.pyc) |
-| 14 | [`CPVX005`](../pyscripts/system_defaults/05_valves_actuators/CPVX005.py) | `ValveActuator` | - | Actuator case w.Crank (Decompiled from varmain/valvsub/cpvxsub/cpvx005.pyc) |
-| 15 | [`CPVX006`](../pyscripts/system_defaults/05_valves_actuators/CPVX006.py) | `ValveActuator` | - | Detailed actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx006.pyc) |
-| 16 | [`CPVX007`](../pyscripts/system_defaults/05_valves_actuators/CPVX007.py) | `ValveActuator` | - | Actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx007.pyc) |
-| 17 | [`CPVX008`](../pyscripts/system_defaults/05_valves_actuators/CPVX008.py) | `ValveActuator` | - | L-Lever (Decompiled from varmain/valvsub/cpvxsub/cpvx008.pyc) |
-| 18 | [`CPVX016`](../pyscripts/system_defaults/05_valves_actuators/CPVX016.py) | `ValveActuator` | - | Vert. Cylinder actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx016.pyc) |
-| 19 | [`CPVX017`](../pyscripts/system_defaults/05_valves_actuators/CPVX017.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Extension (Decompiled from varmain/valvsub/cpvxsub/cpvx017.pyc) |
-| 20 | [`CPVX018`](../pyscripts/system_defaults/05_valves_actuators/CPVX018.py) | `ValveActuator` | - | Vertical cylinder actuator w. Extension and extra cylinder (Decompiled from varmain/valvsub/cpvxsub/cpvx018.pyc) |
-| 21 | [`CPVX019`](../pyscripts/system_defaults/05_valves_actuators/CPVX019.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx019.pyc) |
-| 22 | [`CPVX020`](../pyscripts/system_defaults/05_valves_actuators/CPVX020.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Extension and Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx020.pyc) |
-| 23 | [`CPVX021`](../pyscripts/system_defaults/05_valves_actuators/CPVX021.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Extension and extra Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx021.pyc) |
-| 24 | [`CPVX032`](../pyscripts/system_defaults/05_valves_actuators/CPVX032.py) | `ValveActuator` | - | Hor. Cylinder actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx032.pyc) |
-| 25 | [`CPVX033`](../pyscripts/system_defaults/05_valves_actuators/CPVX033.py) | `ValveActuator` | - | Hor. Cylinder actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx033.pyc) |
-| 26 | [`CPVX064`](../pyscripts/system_defaults/05_valves_actuators/CPVX064.py) | `ValveActuator` | - | Box actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx064.pyc) |
-| 27 | [`CPVX065`](../pyscripts/system_defaults/05_valves_actuators/CPVX065.py) | `ValveActuator` | - | Box actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx065.pyc) |
-| 28 | [`CPVX128`](../pyscripts/system_defaults/05_valves_actuators/CPVX128.py) | `ValveActuator` | - | Cone actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx128.pyc) |
-| 29 | [`CPVX129`](../pyscripts/system_defaults/05_valves_actuators/CPVX129.py) | `ValveActuator` | - | Cone actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx129.pyc) |
-| 30 | [`CPVX256`](../pyscripts/system_defaults/05_valves_actuators/CPVX256.py) | `ValveActuator` | - | Pyramid actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx256.pyc) |
-| 31 | [`CPVX257`](../pyscripts/system_defaults/05_valves_actuators/CPVX257.py) | `ValveActuator` | - | Pyramid actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx257.pyc) |
-| 32 | [`CPVX512`](../pyscripts/system_defaults/05_valves_actuators/CPVX512.py) | `ValveActuator` | - | Ice cone like actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx512.pyc) |
-| 33 | [`CPVX513`](../pyscripts/system_defaults/05_valves_actuators/CPVX513.py) | `ValveActuator` | - | Diaphragm With Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx513.pyc) |
+| 1 | [`CPMDB`](../pyscripts/system_defaults/05_valves_actuators/CPMDB.py) | `Trap` | - | 内置疏水阀Built-in CPMDB (Decompiled from varmain/miscellaneoussub/cpmdsub/cpmdbsub/cpmdb.pyc)
+| 2 | [`CPSA001`](../pyscripts/system_defaults/05_valves_actuators/CPSA001.py) | `Strainer` | - | 内置过滤器（CPSA001）Built-in CPSA001 (Decompiled from varmain/filtersub/cpsasub/cpsa001sub/cpsa001.pyc)
+| 3 | [`CPSI001`](../pyscripts/system_defaults/05_valves_actuators/CPSI001.py) | `Strainer` | - | 内置过滤器（CPSI001）Built-in CPSI001 (Decompiled from varmain/filtersub/cpsisub/cpsi001sub/cpsi001.pyc)
+| 4 | [`CPSY001`](../pyscripts/system_defaults/05_valves_actuators/CPSY001.py) | `Strainer` | - | 公制过滤器CP METRIC Strainer (Decompiled from varmain/filtersub/cpsysub/cpsy001sub/cpsy001.pyc)
+| 5 | [`CPV3000000`](../pyscripts/system_defaults/05_valves_actuators/CPV3000000.py) | `Valve` | - | 内置阀门（CPV3000000）Built-in CPV3000000 (Decompiled from varmain/valvsub/cpv3000sub/cpv3000000sub/cpv3000000.pyc)
+| 6 | [`CPVA001000`](../pyscripts/system_defaults/05_valves_actuators/CPVA001000.py) | `Valve` | - | 内置阀门（CPVA001000）Built-in CPVA001000 (Decompiled from varmain/valvsub/cpva001sub/cpva001000sub/cpva001000.pyc)
+| 7 | [`CPVI001000`](../pyscripts/system_defaults/05_valves_actuators/CPVI001000.py) | `Valve` | - | 公制在线仪表阀CP METRIC Inline Instrument (VALVE) (Decompiled from varmain/valvsub/cpvi001sub/cpvi001000sub/cpvi001000.pyc)
+| 8 | [`CPVI064000`](../pyscripts/system_defaults/05_valves_actuators/CPVI064000.py) | `Valve` | - | 电磁流量计（CL150 RF）MAGNETIC FLOW METER, CL 150, RF (Decompiled from varmain/valvsub/cpvi064sub/cpvi064000sub/cpvi064000.pyc)
+| 9 | [`CPVR001000`](../pyscripts/system_defaults/05_valves_actuators/CPVR001000.py) | `Valve` | - | 内置阀门（CPVR001000）Built-in CPVR001000 (Decompiled from varmain/valvsub/cpvr001sub/cpvr001000sub/cpvr001000.pyc)
+| 10 | [`CPVX001`](../pyscripts/system_defaults/05_valves_actuators/CPVX001.py) | `ValveActuator` | - | T 型曲柄T-Crank (Decompiled from varmain/valvsub/cpvxsub/cpvx001.pyc)
+| 11 | [`CPVX002`](../pyscripts/system_defaults/05_valves_actuators/CPVX002.py) | `ValveActuator` | - | 手轮Hand Wheel (Decompiled from varmain/valvsub/cpvxsub/cpvx002.pyc)
+| 12 | [`CPVX003`](../pyscripts/system_defaults/05_valves_actuators/CPVX003.py) | `ValveActuator` | - | 执行机构箱体Actuator case (Decompiled from varmain/valvsub/cpvxsub/cpvx003.pyc)
+| 13 | [`CPVX004`](../pyscripts/system_defaults/05_valves_actuators/CPVX004.py) | `ValveActuator` | - | T 型手柄T-Lever (Decompiled from varmain/valvsub/cpvxsub/cpvx004.pyc)
+| 14 | [`CPVX005`](../pyscripts/system_defaults/05_valves_actuators/CPVX005.py) | `ValveActuator` | - | 带曲柄执行机构箱体Actuator case w.Crank (Decompiled from varmain/valvsub/cpvxsub/cpvx005.pyc)
+| 15 | [`CPVX006`](../pyscripts/system_defaults/05_valves_actuators/CPVX006.py) | `ValveActuator` | - | 带手轮精细执行机构箱体Detailed actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx006.pyc)
+| 16 | [`CPVX007`](../pyscripts/system_defaults/05_valves_actuators/CPVX007.py) | `ValveActuator` | - | 带手轮执行机构箱体Actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx007.pyc)
+| 17 | [`CPVX008`](../pyscripts/system_defaults/05_valves_actuators/CPVX008.py) | `ValveActuator` | - | L 型手柄L-Lever (Decompiled from varmain/valvsub/cpvxsub/cpvx008.pyc)
+| 18 | [`CPVX016`](../pyscripts/system_defaults/05_valves_actuators/CPVX016.py) | `ValveActuator` | - | 立式气缸执行机构Vert. Cylinder actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx016.pyc)
+| 19 | [`CPVX017`](../pyscripts/system_defaults/05_valves_actuators/CPVX017.py) | `ValveActuator` | - | 带延伸立式气缸执行机构Vert. Cylinder actuator w. Extension (Decompiled from varmain/valvsub/cpvxsub/cpvx017.pyc)
+| 20 | [`CPVX018`](../pyscripts/system_defaults/05_valves_actuators/CPVX018.py) | `ValveActuator` | - | 带延伸及副缸立式气缸执行机构Vertical cylinder actuator w. Extension and extra cylinder (Decompiled from varmain/valvsub/cpvxsub/cpvx018.pyc)
+| 21 | [`CPVX019`](../pyscripts/system_defaults/05_valves_actuators/CPVX019.py) | `ValveActuator` | - | 带手轮立式气缸执行机构Vert. Cylinder actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx019.pyc)
+| 22 | [`CPVX020`](../pyscripts/system_defaults/05_valves_actuators/CPVX020.py) | `ValveActuator` | - | 带延伸及手轮立式气缸执行机构Vert. Cylinder actuator w. Extension and Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx020.pyc)
+| 23 | [`CPVX021`](../pyscripts/system_defaults/05_valves_actuators/CPVX021.py) | `ValveActuator` | - | 带延伸及副手轮立式气缸执行机构Vert. Cylinder actuator w. Extension and extra Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx021.pyc)
+| 24 | [`CPVX032`](../pyscripts/system_defaults/05_valves_actuators/CPVX032.py) | `ValveActuator` | - | 卧式气缸执行机构Hor. Cylinder actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx032.pyc)
+| 25 | [`CPVX033`](../pyscripts/system_defaults/05_valves_actuators/CPVX033.py) | `ValveActuator` | - | 带手轮卧式气缸执行机构Hor. Cylinder actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx033.pyc)
+| 26 | [`CPVX064`](../pyscripts/system_defaults/05_valves_actuators/CPVX064.py) | `ValveActuator` | - | 箱式执行机构Box actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx064.pyc)
+| 27 | [`CPVX065`](../pyscripts/system_defaults/05_valves_actuators/CPVX065.py) | `ValveActuator` | - | 带手轮箱式执行机构Box actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx065.pyc)
+| 28 | [`CPVX128`](../pyscripts/system_defaults/05_valves_actuators/CPVX128.py) | `ValveActuator` | - | 锥式执行机构Cone actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx128.pyc)
+| 29 | [`CPVX129`](../pyscripts/system_defaults/05_valves_actuators/CPVX129.py) | `ValveActuator` | - | 带手轮锥式执行机构Cone actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx129.pyc)
+| 30 | [`CPVX256`](../pyscripts/system_defaults/05_valves_actuators/CPVX256.py) | `ValveActuator` | - | 棱锥式执行机构Pyramid actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx256.pyc)
+| 31 | [`CPVX257`](../pyscripts/system_defaults/05_valves_actuators/CPVX257.py) | `ValveActuator` | - | 带手轮棱锥式执行机构Pyramid actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx257.pyc)
+| 32 | [`CPVX512`](../pyscripts/system_defaults/05_valves_actuators/CPVX512.py) | `ValveActuator` | - | 冰锥式执行机构Ice cone like actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx512.pyc)
+| 33 | [`CPVX513`](../pyscripts/system_defaults/05_valves_actuators/CPVX513.py) | `ValveActuator` | - | 带手轮隔膜执行机构Diaphragm With Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx513.pyc)
 
 ### 06 系统默认仪表 (`06_instruments`, 9)
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CPI001`](../pyscripts/system_defaults/06_instruments/CPI001.py) | `Instrument` | - | Built-in CPI001 (Decompiled from varmain/instrsub/cpi001sub/cpi001.pyc) |
-| 2 | [`CPI001_F_`](../pyscripts/system_defaults/06_instruments/CPI001_F_.py) | `Instrument` | - | PRESSURE GAUGE, CL 150, RF (Decompiled from varmain/instrsub/cpi001sub/cpi001_f_.pyc) |
-| 3 | [`CPI001_OF`](../pyscripts/system_defaults/06_instruments/CPI001_OF.py) | `Instrument` | - | PRESSURE GAUGE, FPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_of.pyc) |
-| 4 | [`CPI001_OM`](../pyscripts/system_defaults/06_instruments/CPI001_OM.py) | `Instrument` | - | PRESSURE GAUGE, MPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_om.pyc) |
-| 5 | [`CPI002`](../pyscripts/system_defaults/06_instruments/CPI002.py) | `Instrument` | - | Built-in CPI002 (Decompiled from varmain/instrsub/cpi002sub/cpi002.pyc) |
-| 6 | [`CPI002_F_`](../pyscripts/system_defaults/06_instruments/CPI002_F_.py) | `Instrument` | - | TEMPERATURE TRANSMITTER, CL 150, RF (Decompiled from varmain/instrsub/cpi002sub/cpi002_f_.pyc) |
-| 7 | [`CPI002_OF`](../pyscripts/system_defaults/06_instruments/CPI002_OF.py) | `Instrument` | - | TEMPERATURE TRANSMITTER, FPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_of.pyc) |
-| 8 | [`CPI002_OM`](../pyscripts/system_defaults/06_instruments/CPI002_OM.py) | `Instrument` | - | TEMPERATURE TRANSMITTER, MPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_om.pyc) |
-| 9 | [`CPI003`](../pyscripts/system_defaults/06_instruments/CPI003.py) | `Instrument` | - | Built-in CPI003 (Decompiled from varmain/instrsub/cpi003sub/cpi003.pyc) |
+| 1 | [`CPI001`](../pyscripts/system_defaults/06_instruments/CPI001.py) | `Instrument` | - | 内置压力表Built-in CPI001 (Decompiled from varmain/instrsub/cpi001sub/cpi001.pyc)
+| 2 | [`CPI001_F_`](../pyscripts/system_defaults/06_instruments/CPI001_F_.py) | `Instrument` | - | 法兰压力表（CL150 RF）PRESSURE GAUGE, CL 150, RF (Decompiled from varmain/instrsub/cpi001sub/cpi001_f_.pyc)
+| 3 | [`CPI001_OF`](../pyscripts/system_defaults/06_instruments/CPI001_OF.py) | `Instrument` | - | 内螺纹压力表（FPT）PRESSURE GAUGE, FPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_of.pyc)
+| 4 | [`CPI001_OM`](../pyscripts/system_defaults/06_instruments/CPI001_OM.py) | `Instrument` | - | 外螺纹压力表（MPT）PRESSURE GAUGE, MPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_om.pyc)
+| 5 | [`CPI002`](../pyscripts/system_defaults/06_instruments/CPI002.py) | `Instrument` | - | 内置温度变送器Built-in CPI002 (Decompiled from varmain/instrsub/cpi002sub/cpi002.pyc)
+| 6 | [`CPI002_F_`](../pyscripts/system_defaults/06_instruments/CPI002_F_.py) | `Instrument` | - | 法兰温度变送器（CL150 RF）TEMPERATURE TRANSMITTER, CL 150, RF (Decompiled from varmain/instrsub/cpi002sub/cpi002_f_.pyc)
+| 7 | [`CPI002_OF`](../pyscripts/system_defaults/06_instruments/CPI002_OF.py) | `Instrument` | - | 内螺纹温度变送器（FPT）TEMPERATURE TRANSMITTER, FPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_of.pyc)
+| 8 | [`CPI002_OM`](../pyscripts/system_defaults/06_instruments/CPI002_OM.py) | `Instrument` | - | 外螺纹温度变送器（MPT）TEMPERATURE TRANSMITTER, MPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_om.pyc)
+| 9 | [`CPI003`](../pyscripts/system_defaults/06_instruments/CPI003.py) | `Instrument` | - | 内置仪表（CPI003）Built-in CPI003 (Decompiled from varmain/instrsub/cpi003sub/cpi003.pyc)
 
 ### 07 系统默认设备与泵 (`07_equipment_pumps`, 8)
 
 | 序号 | 脚本名称 | 构件分组 | 规格表 CSV | 说明 |
 |---|---|---|---|---|
-| 1 | [`CAPD1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPD1a.py) | `Equipment` | - | Built-in CAPD1a (Decompiled from varmain/pumpsub/capd1a.pyc) |
-| 2 | [`CAPH1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH1a.py) | `Equipment` | - | Built-in CAPH1a (Decompiled from varmain/pumpsub/caph1a.pyc) |
-| 3 | [`CAPH3a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH3a.py) | `Equipment` | - | Built-in CAPH3a (Decompiled from varmain/pumpsub/caph3a.pyc) |
-| 4 | [`CAPH4a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH4a.py) | `Equipment` | - | Built-in CAPH4a (Decompiled from varmain/pumpsub/caph4a.pyc) |
-| 5 | [`CAPI1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI1a.py) | `Equipment` | - | Built-in CAPI1a (Decompiled from varmain/pumpsub/capi1a.pyc) |
-| 6 | [`CAPI2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI2a.py) | `Equipment` | - | Built-in CAPI2a (Decompiled from varmain/pumpsub/capi2a.pyc) |
-| 7 | [`CAPS1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS1a.py) | `Equipment` | - | Built-in CAPS1a (Decompiled from varmain/pumpsub/caps1a.pyc) |
-| 8 | [`CAPS2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS2a.py) | `Equipment` | - | Built-in CAPS2a (Decompiled from varmain/pumpsub/caps2a.pyc) |
+| 1 | [`CAPD1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPD1a.py) | `Equipment` | - | 内置泵设备（CAPD1a）Built-in CAPD1a (Decompiled from varmain/pumpsub/capd1a.pyc)
+| 2 | [`CAPH1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH1a.py) | `Equipment` | - | 内置泵设备（CAPH1a）Built-in CAPH1a (Decompiled from varmain/pumpsub/caph1a.pyc)
+| 3 | [`CAPH3a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH3a.py) | `Equipment` | - | 内置泵设备（CAPH3a）Built-in CAPH3a (Decompiled from varmain/pumpsub/caph3a.pyc)
+| 4 | [`CAPH4a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH4a.py) | `Equipment` | - | 内置泵设备（CAPH4a）Built-in CAPH4a (Decompiled from varmain/pumpsub/caph4a.pyc)
+| 5 | [`CAPI1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI1a.py) | `Equipment` | - | 内置泵设备（CAPI1a）Built-in CAPI1a (Decompiled from varmain/pumpsub/capi1a.pyc)
+| 6 | [`CAPI2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI2a.py) | `Equipment` | - | 内置泵设备（CAPI2a）Built-in CAPI2a (Decompiled from varmain/pumpsub/capi2a.pyc)
+| 7 | [`CAPS1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS1a.py) | `Equipment` | - | 内置泵设备（CAPS1a）Built-in CAPS1a (Decompiled from varmain/pumpsub/caps1a.pyc)
+| 8 | [`CAPS2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS2a.py) | `Equipment` | - | 内置泵设备（CAPS2a）Built-in CAPS2a (Decompiled from varmain/pumpsub/caps2a.pyc)

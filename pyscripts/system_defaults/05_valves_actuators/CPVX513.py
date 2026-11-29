@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.valvsub.cpvxsub.cpvx002 import *
 
 
-@activate(Group="ValveActuator", TooltipShort="Diaphragm With Handwheel", TooltipLong="Diaphragm With Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx513.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="ValveActuator", TooltipShort=u"带手轮隔膜执行机构", TooltipLong=u"带手轮隔膜执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX513）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

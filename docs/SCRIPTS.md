@@ -2,7 +2,7 @@
 
 [English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [Back to README](../README.md)
 
-P3dPyPad ships **494** open-source AutoCAD Plant 3D parametric Python component scripts (with **313** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script runs across the AutoCAD Plant 3D plugin (Python 2.7), the pure-Python offline workbench (Python 3), and the WebAssembly 3D browser studio.
+P3dPyPad ships **494** open-source AutoCAD Plant 3D parametric Python component scripts (with **313** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline workbench (Python 3), and the WebAssembly 3D browser studio.
 
 ![P3dPyPad Open-Source Parametric Script Library Showcase](./images/scripts_showcase.png)
 

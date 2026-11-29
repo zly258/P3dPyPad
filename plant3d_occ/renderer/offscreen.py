@@ -5,11 +5,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def _make_steel_color():
-    from OCC.Core.Quantity import Quantity_NOC_GRAY50, Quantity_Color
+    from OCC.Core.Quantity import Quantity_Color, Quantity_TOC_RGB
+    from ..core.backend import MODEL_FACE_RGB
+
     try:
-        return Quantity_Color(Quantity_NOC_GRAY50)
+        return Quantity_Color(
+            MODEL_FACE_RGB[0], MODEL_FACE_RGB[1], MODEL_FACE_RGB[2],
+            Quantity_TOC_RGB,
+        )
     except Exception:
-        return Quantity_Color((0.55, 0.62, 0.70))
+        return Quantity_Color(MODEL_FACE_RGB)
 
 
 def _disable_face_boundaries(display):
@@ -29,8 +34,12 @@ def _disable_face_boundaries(display):
 
 
 def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant 3D 3D Viewer", render_mode="shaded"):
-    """使用内置纯 Python 软件渲染器进行平滑着色渲染与交互式查看。"""
-    from OCC.Display.SimpleGui import init_display
+    """Renders shapes with the built-in software rasteriser.
+
+    The geometry is true B-Rep from pythonocc-core; rendering is done by the
+    in-repo Z-buffer rasteriser so it also works headless (no OpenGL context).
+    """
+    from ..core.backend import Viewer3d, wait_for_rasterizer
 
     valid_shapes = []
     for s in shapes:
@@ -42,29 +51,21 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         print("[Render] 警告: 未找到任何有效 3D 实体！")
         return False
 
-    display, start_display, _add_menu, _add_function_to_menu = init_display(backend_str="pyside6")
-    _disable_face_boundaries(display)
-
-    steel_gray = _make_steel_color()
-    for shape in valid_shapes:
-        display.DisplayShape(shape, update=False, color=steel_gray, transparency=0.0)
-
     try:
-        win = getattr(display, "parent", None)
-        if win:
-            win.setWindowTitle(title)
-            screen = win.screen().availableGeometry()
-            win_w = min(1180, screen.width() - 80)
-            win_h = min(780, screen.height() - 80)
-            win.resize(win_w, win_h)
-            pos_x = (screen.width() - win_w) // 2
-            pos_y = (screen.height() - win_h) // 2
-            win.move(max(0, pos_x), max(0, pos_y))
+        wait_for_rasterizer(5.0)
     except Exception:
         pass
 
+    display = Viewer3d()
+    display.Create()
+    display.SetSize(1200, 900)
     display.SetModeShaded()
-    _disable_face_boundaries(display)
+    display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+
+    steel_gray = (0.55, 0.58, 0.62)
+    for shape in valid_shapes:
+        display.DisplayShape(shape, color=steel_gray, transparency=0.0)
+
     display.View_Iso()
     display.FitAll()
 
@@ -74,7 +75,7 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         print(f"[Render] 标准四视图合成检验大图已生成: {output_png_path}")
 
     if show_gui:
-        start_display()
+        print("[Render] 当前为离屏软件渲染；交互式三维视口请使用桌面工作台。")
 
     return True
 

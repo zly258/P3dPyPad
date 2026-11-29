@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.crosssub.cpxtsub.cpxt_util import *
 
 
-@activate(Group="Cross", TooltipShort="CP METRIC Tee Side Outlet", TooltipLong="CP METRIC Tee Side Outlet (Decompiled from varmain/crosssub/cpxtsub/cpxt.pyc)", LengthUnit="mm", Ports=4)
+@activate(Group="Cross", TooltipShort=u"公制侧出四通", TooltipLong=u"公制侧出四通（AutoCAD Plant 3D 系统内置脚本 CPXT）", LengthUnit="mm", Ports=4)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

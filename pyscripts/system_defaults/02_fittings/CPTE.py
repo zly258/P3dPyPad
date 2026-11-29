@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Tee", TooltipShort="Built-in CPTE", TooltipLong="Built-in CPTE (Decompiled from varmain/teesub/cptesub/cpte.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Tee", TooltipShort=u"内置三通（CPTE）", TooltipLong=u"内置三通（CPTE）（AutoCAD Plant 3D 系统内置脚本 CPTE）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

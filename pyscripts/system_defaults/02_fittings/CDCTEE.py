@@ -8,7 +8,7 @@ from varmain.crosssub.cpxxsub.cpxx import *
 from varmain.arcsub.cpbsub.cpb import *
 
 
-@activate(Group="Tee", TooltipShort="Built-in CDCTEE", TooltipLong="Built-in CDCTEE (Decompiled from varmain/dummy_var.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Tee", TooltipShort=u"内置承插三通", TooltipLong=u"内置承插三通（AutoCAD Plant 3D 系统内置脚本 CDCTEE）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(L=LENGTH, TooltipShort="L")

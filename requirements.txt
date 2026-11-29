@@ -1,4 +1,11 @@
-# AutoCAD Plant 3D 纯 Python 离线仿真与 3D 渲染引擎依赖清单
+# AutoCAD Plant 3D 离线仿真与 3D 渲染引擎依赖清单
+#
+# 几何内核：**只用 pythonocc-core（OpenCASCADE C++ 绑定）**。
+# 没有自定义建模兜底内核，缺 pythonocc-core 时导入即报错。
+#   conda install -c conda-forge pythonocc-core
+#   pip install pythonocc-core
+
+pythonocc-core>=7.7.0
 
 # 几何计算与纯 Python 软件光栅渲染
 numpy>=1.24.0

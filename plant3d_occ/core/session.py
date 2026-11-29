@@ -69,17 +69,90 @@ class OccSession:
     def get_final_shapes(self):
         """提取所有未被 .erase() 销毁的最终保留三维实体，并自动统一共面与共线几何，消除多余内部棱线。
 
-        注意：ShapeUpgrade_UnifySameDomain 会把"接缝"合并掉，但它本身不保证结果仍然有效。
-        在同时存在贴合面 / 相切圆角的装配体上（典型如阀门阀体），合并会产出
-        BRepCheck_Analyzer 判定无效的壳，后续渲染、包围盒、布尔都会跟着出问题——
-        表现为"模型外形莫名其妙不对"。因此这里必须校验合并结果：
-        无效就退回合并前的原始实体，宁可多几条内部棱线，也不能交付坏几何。
+        处理顺序：
+        1. `_merge_solids`：把同一个构件里彼此贴合的多个 solid 融合成一个
+           （精确布尔不会把「面贴面」的零件真正并成一个实体，构件会被拆成 2~5 块）。
+        2. `_unify_if_valid`：共面/共线合并；若结果被 BRepCheck 判为无效就退回原实体——
+           宁可多几条内部棱线，也不能交付坏几何。
         """
         valid_shapes = [b.shape for b in self.bodies if not b.erased and b.shape is not None and (not hasattr(b.shape, "IsNull") or not b.shape.IsNull())]
         cleaned = []
         for sh in valid_shapes:
-            cleaned.append(self._unify_if_valid(sh))
+            cleaned.append(self._unify_if_valid(self._merge_solids(sh)))
         return cleaned
+
+    @staticmethod
+    def _merge_solids(shape):
+        """把同一构件中彼此接触的多个 solid 融合成一个实体，并丢弃退化种子体。
+
+        - 精确布尔（`BRepAlgoAPI_Fuse` 不带 fuzzy）对「面贴面 / 相切」的零件只会得到
+          一个包含多个 solid 的复合体，构件就被拆成了几块。这里在**最终交付前**统一
+          融合一次：fuzzy 容差只在这里用一次（而不是每刀都用）。
+        - 脚本里常见的「微小的隐藏圆柱种子」（R=H=0.1mm，只为给布尔当宿主）在精确
+          B-Rep 下会残留成一个 0.2mm 的独立实体，必须剔除，否则构件会被判成悬浮件。
+        """
+        try:
+            from OCC.Core.TopExp import TopExp_Explorer
+            from OCC.Core.TopAbs import TopAbs_SOLID
+            from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse
+            from OCC.Core.Bnd import Bnd_Box
+            from OCC.Core.BRepBndLib import brepbndlib
+            from OCC.Core.BRep import BRep_Builder
+            from OCC.Core.TopoDS import TopoDS_Compound
+
+            solids = []
+            exp = TopExp_Explorer(shape, TopAbs_SOLID)
+            while exp.More():
+                solids.append(exp.Current())
+                exp.Next()
+            if not solids:
+                return shape
+
+            # 1) 剔除退化种子体（包围盒对角线 < 1mm 的独立实体）
+            kept = []
+            for sol in solids:
+                box = Bnd_Box()
+                brepbndlib.Add(sol, box)
+                if box.IsVoid():
+                    continue
+                xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+                diag = ((xmax - xmin) ** 2 + (ymax - ymin) ** 2 + (zmax - zmin) ** 2) ** 0.5
+                if diag < 1.0:
+                    continue
+                kept.append(sol)
+            if not kept:
+                return shape
+            if len(kept) != len(solids):
+                comp = TopoDS_Compound()
+                builder = BRep_Builder()
+                builder.MakeCompound(comp)
+                for sol in kept:
+                    builder.Add(comp, sol)
+                shape = comp
+                solids = kept
+
+            if len(solids) <= 1:
+                return shape
+
+            # 2) 融合彼此接触的 solid（只在最终交付这一步用一次 fuzzy 容差）
+            result = solids[0]
+            for other in solids[1:]:
+                try:
+                    op = BRepAlgoAPI_Fuse(result, other)
+                    if hasattr(op, "SetFuzzyValue"):
+                        op.SetFuzzyValue(1e-4)
+                    op.Build()
+                    if not op.IsDone():
+                        continue
+                    fused = op.Shape()
+                    if fused is None or (hasattr(fused, "IsNull") and fused.IsNull()):
+                        continue
+                    result = fused
+                except Exception:
+                    continue
+            return result
+        except Exception:
+            return shape
 
     @staticmethod
     def _unify_if_valid(shape):

@@ -2,7 +2,7 @@
 """Plant 3D 原语契约校验。
 
 基准来自 skills/plant3d-python-cad-generator/references/api/01_primitives_and_transforms.md
-（即 PD1746 / PD4214-L 与 variants.zip 反编译结论），逐项比对 plant3d 的实现。
+（即 PD1746 / PD4214-L 与 variants.zip 反编译结论），逐项比对 plant3d_occ 的实现。
 
 校验项：
   * 基准点与各轴向包络（包围盒）
@@ -22,15 +22,15 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from plant3d.core.backend import install_backend  # noqa: E402
+from plant3d_occ.core.backend import install_backend  # noqa: E402
 
 install_backend()
 
 from OCC.Core.Bnd import Bnd_Box                      # noqa: E402
 from OCC.Core.BRepBndLib import brepbndlib           # noqa: E402
 
-from plant3d.core.session import OccSession       # noqa: E402
-from plant3d import primitives as P               # noqa: E402
+from plant3d_occ.core.session import OccSession       # noqa: E402
+from plant3d_occ import primitives as P               # noqa: E402
 
 TOL = 0.35  # 包围盒容差（mm），B-Rep 离散化与浮点误差
 

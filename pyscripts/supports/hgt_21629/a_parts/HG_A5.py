@@ -21,7 +21,7 @@ def HG_A5(s, D=114.3, H=120.7, B=140.3, d=12.0, ID=u"A5", **kw):
     if H < (D / 2.0 + d * 2.5): H = D / 2.0 + d * 3.5
     R = B / 2.0; rod = d / 2.0
     o1 = TORUS(s, R1=R, R2=rod).rotateY(90.0)
-    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod)))
+    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod) * 1.1))
     o1.subtractFrom(o_cut); o_cut.erase()
     z_base = -(D / 2.0 + d * 0.8)
     for sy in (-1.0, 1.0):

@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="StubEnd", TooltipShort="Built-in CPMB", TooltipLong="Built-in CPMB (Decompiled from varmain/miscellaneoussub/cpmb.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="StubEnd", TooltipShort=u"内置翻边短节", TooltipLong=u"内置翻边短节（AutoCAD Plant 3D 系统内置脚本 CPMB）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(B=LENGTH, TooltipShort="B")

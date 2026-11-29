@@ -9,6 +9,8 @@ install_backend()
 from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
 from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform, BRepBuilderAPI_Copy
 from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common
+from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
 from .math3d import mPoint, mVector
 from .session import OccSession
 
@@ -150,40 +152,114 @@ class OccBody(object):
 
     @staticmethod
     def _is_valid_shape(shape):
-        """极速且安全的 B-Rep 有效性与非空几何判定。"""
+        """Cheap non-empty check used after a boolean.
+
+        这里**不再**做逐刀的 `BRepCheck_Analyzer` 与包围盒计算：
+        一次 BRepCheck 在装配体上可达数百毫秒，包围盒 `Add` 也要遍历整张面，
+        而它们只是用来挡「OCCT 返回了空/退化体」这一种情况。
+        `IsNull()` + 拓扑非空判定已经足够挡住空 Compound（耗时 < 0.01 ms）。
+        真正的有效性校验保留在 `OccSession._unify_if_valid`（每个实体最终只跑一次）。
+        """
         if shape is None:
             return False
         try:
             if hasattr(shape, "IsNull") and shape.IsNull():
                 return False
-
-            # 1. 极速拓扑检查：确认至少包含有效面(Face)或线(Edge)，避免空 Compound 误判，耗时 < 0.01ms
-            from OCC.Core.TopExp import TopExp_Explorer
-            from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
+            # 极速拓扑检查：确认至少包含有效面(Face)或线(Edge)，避免空 Compound 误判
             if not TopExp_Explorer(shape, TopAbs_FACE).More() and not TopExp_Explorer(shape, TopAbs_EDGE).More():
                 return False
+            return True
+        except Exception:
+            return True
 
-            # 2. BRep 拓扑校验器
-            from OCC.Core.BRepCheck import BRepCheck_Analyzer
-            if not BRepCheck_Analyzer(shape).IsValid():
-                return False
-
-            # 3. 快速轻量包围盒判定（使用 brepbndlib.Add 而非极度耗时的 AddOptimal 求导计算）
+    @staticmethod
+    def _bbox_of(shape):
+        """Returns (xmin, ymin, zmin, xmax, ymax, zmax) or None."""
+        try:
             from OCC.Core.Bnd import Bnd_Box
             from OCC.Core.BRepBndLib import brepbndlib
             box = Bnd_Box()
             brepbndlib.Add(shape, box, False)
-            return not box.IsVoid()
+            if box.IsVoid():
+                return None
+            return box.Get()
         except Exception:
-            return True
+            return None
 
-    def _run_boolean(self, other, factory):
-        """跑一次布尔运算并返回可用的结果形状；都不可用则返回 None。
+    @staticmethod
+    def _bbox_covers(shape, boxes) -> bool:
+        """True when `shape`'s bounding box still contains every box in `boxes`."""
+        outer = OccBody._bbox_of(shape)
+        if outer is None:
+            return False
+        ox0, oy0, oz0, ox1, oy1, oz1 = outer
+        tol = 1e-6
+        for b in boxes:
+            if b is None:
+                continue
+            x0, y0, z0, x1, y1, z1 = b
+            if x0 < ox0 - tol or y0 < oy0 - tol or z0 < oz0 - tol or x1 > ox1 + tol or y1 > oy1 + tol or z1 > oz1 + tol:
+                return False
+        return True
 
-        实测 `SetFuzzyValue(1e-4)` 会让部分装配体产出无效壳（CPBD 就是典型：
-        带 fuzzy 无效、不带 fuzzy 有效），而 OCCT 对这种情况仍然 IsDone=True，
-        不会报错。所以先用精确参数算，只有结果无效/未完成时才带 fuzzy 重试，
-        并以 BRepCheck 的结论为准，绝不把坏几何当成功交出去。
+    @staticmethod
+    def _shell_count(shape):
+        """Counts the shells (lumps) of a shape."""
+        try:
+            from OCC.Core.TopExp import TopExp_Explorer
+            from OCC.Core.TopAbs import TopAbs_SHELL
+            n = 0
+            exp = TopExp_Explorer(shape, TopAbs_SHELL)
+            while exp.More():
+                n += 1
+                exp.Next()
+            return n
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _bbox_disjoint(a, b) -> bool:
+        """True when the two bounding boxes do not overlap (=> the parts are disjoint)."""
+        try:
+            from OCC.Core.Bnd import Bnd_Box
+            from OCC.Core.BRepBndLib import brepbndlib
+            ba = Bnd_Box()
+            bb = Bnd_Box()
+            brepbndlib.Add(a, ba, False)
+            brepbndlib.Add(b, bb, False)
+            if ba.IsVoid() or bb.IsVoid():
+                return False
+            ax0, ay0, az0, ax1, ay1, az1 = ba.Get()
+            bx0, by0, bz0, bx1, by1, bz1 = bb.Get()
+            return ax1 < bx0 or bx1 < ax0 or ay1 < by0 or by1 < ay0 or az1 < bz0 or bz1 < az0
+        except Exception:
+            return False
+
+    @staticmethod
+    def _compound(a, b):
+        """Packs two shapes into a compound (used when no boolean is needed)."""
+        from OCC.Core.TopoDS import TopoDS_Compound
+        from OCC.Core.BRep import BRep_Builder
+        comp = TopoDS_Compound()
+        builder = BRep_Builder()
+        builder.MakeCompound(comp)
+        builder.Add(comp, a)
+        builder.Add(comp, b)
+        return comp
+
+    def _run_boolean(self, other, factory, keep_shells: bool = False):
+        """跑一次布尔运算并返回结果形状，失败返回 None。
+
+        策略：**单趟精确布尔**，不做 fuzzy 重试、不做逐刀 BRepCheck。
+
+        - 以前这里对每一刀都跑 `BRepCheck_Analyzer` + `BRepBndLib.Add`，并在失败时
+          用 `SetFuzzyValue(1e-4)` 重算一遍；实测 fuzzy 会让部分装配体产出无效壳，
+          而代价是布尔耗时成倍上升（最坏 3 倍）。
+        - 现在只保留 OCCT 自身的 `IsDone()` 判定：算法没跑完就当作失败，
+          结果几何的正确性由调用方的最终有效性校验兜底。
+        - `keep_shells=True` 时额外检查「结果壳数不得少于原形状」：OCCT 在把一个
+          多壳复合体与新实体做布尔时，偶尔会**丢掉**若干壳（几何凭空消失），
+          这时宁可退回「两个实体打包」也不能丢件。
         """
         if (other is None
                 or getattr(other, "erased", False)
@@ -196,47 +272,57 @@ class OccBody(object):
         except Exception:
             return None
 
-        for use_fuzzy in (False, True):
-            try:
-                op = factory(self.shape, other.shape)
-                if hasattr(op, "SetRunParallel"):
-                    op.SetRunParallel(True)
-                if use_fuzzy and hasattr(op, "SetFuzzyValue"):
-                    op.SetFuzzyValue(1e-4)
-                if hasattr(op, "Build"):
-                    op.Build()
-                if hasattr(op, "IsDone") and not op.IsDone():
-                    continue
-                res = op.Shape()
-                if self._is_valid_shape(res):
-                    return res
-            except Exception:
-                continue
-        return None
+        shells_before = self._shell_count(self.shape) if keep_shells else 0
+        boxes_before = [self._bbox_of(self.shape), self._bbox_of(other.shape)] if keep_shells else []
+        try:
+            op = factory(self.shape, other.shape)
+            if hasattr(op, "SetRunParallel"):
+                op.SetRunParallel(True)
+            if hasattr(op, "Build"):
+                op.Build()
+            if hasattr(op, "IsDone") and not op.IsDone():
+                return None
+            res = op.Shape()
+            if res is None:
+                return None
+            if keep_shells and self._shell_count(res) < shells_before:
+                # 布尔把几何弄丢了 —— 退回「保留两件」的打包路径。
+                return None
+            if keep_shells and not self._bbox_covers(res, boxes_before):
+                # 并集只会增加材料：结果包围盒必须仍然包住两个输入。
+                # OCCT 在处理「互不相交的复合体 + 新实体」时偶尔会返回
+                # 一个丢失了部分壳的结果（几何凭空消失），必须挡下来。
+                return None
+            if self._is_valid_shape(res):
+                return res
+            return None
+        except Exception:
+            return None
 
     def uniteWith(self, other):
         """Boolean union (self = self U other)."""
-        res = self._run_boolean(
-            other, lambda a, b: BRepAlgoAPI_Fuse(a, b))
-        if res is not None:
-            self.shape = res
+        if other is None or getattr(other, "erased", False) or getattr(other, "shape", None) is None:
             return self
         if self.shape is None:
             # 自身还没实体时，直接接管对方
-            if other is not None and getattr(other, "shape", None) is not None:
-                self.shape = BRepBuilderAPI_Copy(other.shape).Shape()
+            self.shape = BRepBuilderAPI_Copy(other.shape).Shape()
+            return self
+        # 包围盒完全不相交 => 两件几何互不影响，没必要跑布尔（更快也更稳）。
+        if self._bbox_disjoint(self.shape, other.shape):
+            try:
+                self.shape = self._compound(self.shape, other.shape)
+            except Exception:
+                pass
+            return self
+        res = self._run_boolean(
+            other, lambda a, b: BRepAlgoAPI_Fuse(a, b), keep_shells=True)
+        if res is not None:
+            self.shape = res
             return self
         # 极端情况（例如面贴合到无法布尔）才退回打包，保留双方几何不至于丢件；
         # 这是"能看见但不够正确"的兜底，不是正常路径。
         try:
-            from OCC.Core.TopoDS import TopoDS_Compound
-            from OCC.Core.BRep import BRep_Builder
-            comp = TopoDS_Compound()
-            builder = BRep_Builder()
-            builder.MakeCompound(comp)
-            builder.Add(comp, self.shape)
-            builder.Add(comp, other.shape)
-            self.shape = comp
+            self.shape = self._compound(self.shape, other.shape)
         except Exception:
             pass
         return self
