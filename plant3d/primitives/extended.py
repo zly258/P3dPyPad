@@ -75,7 +75,7 @@ def _make_b_rep_elbow(ax2: gp_Ax2, r_major: float, r_start: float, r_end: float,
         pass
 
     from ..core.backend import _make_torus_shape
-    n_u = max(3, n_seg * 2 + 1) if n_seg > 0 else 28
+    n_u = max(3, n_seg * 2 + 1) if n_seg > 0 else 32
     return _make_torus_shape(ax2, r_major, r_start, angle_sweep_rad=angle_sweep_rad, r2_end=r_end, n_u=n_u)
 
 

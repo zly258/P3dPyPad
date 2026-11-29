@@ -102,7 +102,10 @@ def CLAMP_TRICLAMP_ISO(
     o_main.uniteWith(o_wing); o_wing.erase()
 
     # 6. 贯通卫生级内孔
-    o_bore = CYLINDER(s, R=r_in, H=l_tot + 10.0, O=0.0).rotateY(90.0).translate((-5.0, 0.0, 0.0))
+    # 各零件内壁已经是 r_in，切刀若也用 r_in 会与它们完全重合，布尔在重合面上
+    # 会把内壁绕序判反（视口按背面剔除后内孔透出背景）。切刀略小于名义内径，
+    # 只清理可能残留的实心余料，内壁仍由零件自身保持正确朝向。
+    o_bore = CYLINDER(s, R=r_in - 0.02, H=l_tot + 10.0, O=0.0).rotateY(90.0).translate((-5.0, 0.0, 0.0))
     o_main.subtractFrom(o_bore); o_bore.erase()
 
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))

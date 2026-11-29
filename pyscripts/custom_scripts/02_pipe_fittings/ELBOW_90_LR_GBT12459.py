@@ -45,8 +45,8 @@ def ELBOW_90_LR_GBT12459(
     p1 = o_out.pointAt(1)
     v1 = o_out.directionAt(1)
 
-    o_ext0 = CYLINDER(s, R=r_in, H=6.0, O=0.0).rotateY(90.0).translate((p0.x() - 3.0, p0.y(), p0.z()))
-    o_ext1 = CYLINDER(s, R=r_in, H=6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 3.0, p1.z()))
+    o_ext0 = CYLINDER(s, R=r_in, H=6.0, O=0.0).rotateY(90.0).translate((p0.x() + 0.5, p0.y(), p0.z()))
+    o_ext1 = CYLINDER(s, R=r_in, H=6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() + 0.5, p1.z()))
     o_in.uniteWith(o_ext0)
     o_ext0.erase()
     o_in.uniteWith(o_ext1)
