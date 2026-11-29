@@ -227,8 +227,11 @@ def _install_global_exception_hooks():
 
     - sys.excepthook：主线程未捕获异常（main() 之外的顶层）。
     - threading.excepthook：工作线程未捕获异常。
-    - QApplication.notify 覆写：Qt 事件循环里槽函数抛出的异常默认会打印后
-      继续运行甚至中止，这里统一拦截 → 记日志 + 弹错误对话框（仅 GUI 已就绪时）。
+    - QApplication.notify 的覆写在 `_safe_application_class()` 里通过子类完成：
+      PySide6 的 `notify` 是 C++ 虚函数，直接给 `QApplication.notify` 赋值
+      会让 Qt 在部分事件（如 QEvent::StyleChange）上报
+      "QApplication.notify(...) is wrong (missing signature)"，
+      必须用 Python 子类覆写才是合法签名。
     """
     sys.excepthook = _log_exception
     try:
@@ -238,33 +241,46 @@ def _install_global_exception_hooks():
     except Exception:
         pass
 
-    from PySide6 import QtWidgets, QtCore
 
-    _app = QtWidgets.QApplication.instance()
-    if _app is None:
-        return
+_SAFE_APP_CLASS = None
 
-    _base_notify = QtWidgets.QApplication.notify
 
-    def _safe_notify(obj, receiver, event):
-        try:
-            return _base_notify(obj, receiver, event)
-        except SystemExit:
-            raise
-        except BaseException:
-            _log_exception(*sys.exc_info())
-            # 尽量弹窗提示，但弹窗本身出错绝不能二次崩溃
+def _safe_application_class():
+    """返回带异常兜底的 QApplication 子类（只构建一次）。"""
+    global _SAFE_APP_CLASS
+    if _SAFE_APP_CLASS is not None:
+        return _SAFE_APP_CLASS
+
+    from PySide6 import QtWidgets
+
+    class _SafeApplication(QtWidgets.QApplication):
+        """Qt 事件循环里槽函数抛出的异常默认会终止事件循环，这里统一拦截。"""
+
+        _showing_error = False
+
+        def notify(self, receiver, event):  # noqa: N802 - Qt 虚函数命名
             try:
-                QtWidgets.QMessageBox.critical(
-                    None, "程序内部错误",
-                    "发生未处理的异常，详情已记录到:\n%s\n\n%s" % (
-                        os.path.join(tempfile.gettempdir(), "p3dpypad_crash.log"),
-                        str(sys.exc_info()[1])[:500]))
-            except Exception:
-                pass
-            return True  # 吞掉异常，保持事件循环存活
+                return super().notify(receiver, event)
+            except SystemExit:
+                raise
+            except BaseException:
+                _log_exception(*sys.exc_info())
+                if not _SafeApplication._showing_error:
+                    _SafeApplication._showing_error = True
+                    try:
+                        QtWidgets.QMessageBox.critical(
+                            None, "程序内部错误",
+                            "发生未处理的异常，详情已记录到:\n%s\n\n%s" % (
+                                os.path.join(tempfile.gettempdir(), "p3dpypad_crash.log"),
+                                str(sys.exc_info()[1])[:500]))
+                    except Exception:
+                        pass
+                    finally:
+                        _SafeApplication._showing_error = False
+                return True  # 吞掉异常，保持事件循环存活
 
-    QtWidgets.QApplication.notify = _safe_notify
+    _SAFE_APP_CLASS = _SafeApplication
+    return _SAFE_APP_CLASS
 
 
 def main():
@@ -303,7 +319,7 @@ def main():
 
     app = QtWidgets.QApplication.instance()
     if app is None:
-        app = QtWidgets.QApplication(sys.argv)
+        app = _safe_application_class()(sys.argv)
 
     # 全局异常兜底：未捕获异常记入崩溃日志并弹窗提示，避免直接闪退
     _install_global_exception_hooks()
