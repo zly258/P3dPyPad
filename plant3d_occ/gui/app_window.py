@@ -6,12 +6,37 @@ import re
 import traceback
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from ..core.backend import Quantity_NOC_GRAY50, Quantity_NOC_BLACK, Quantity_Color, Aspect_TOL_SOLID
-from .fallback_viewer import FallbackQtViewer3d
+from ..core.backend import (
+    VIEWPORT_FACE_RGB, Quantity_NOC_BLACK, Quantity_Color, Aspect_TOL_SOLID,
+)
+from .occ_viewer import SafeQtViewer3d
 
 
-class SafeQtViewer3d(FallbackQtViewer3d):
-    """Pure-Python Qt viewport with the same safety surface as the previous native widget."""
+def _solid_color(rgb):
+    """构造原生 OCC 颜色；没有原生内核时退回内置颜色对象。"""
+    try:
+        from OCC.Core.Quantity import Quantity_Color as NativeColor, Quantity_TOC_RGB
+        return NativeColor(float(rgb[0]), float(rgb[1]), float(rgb[2]), Quantity_TOC_RGB)
+    except Exception:
+        return Quantity_Color(rgb)
+
+
+def _set_view_background(display, top, bottom):
+    """兼容原生 OCCViewer 与内置软件渲染器的背景设置。"""
+    if display is None:
+        return
+    try:
+        if hasattr(display, "set_bg_gradient_color"):
+            display.set_bg_gradient_color(top, bottom)
+            return
+        from OCC.Core.Quantity import Quantity_Color as NativeColor, Quantity_TOC_RGB
+
+        def _c(rgb):
+            return NativeColor(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0, Quantity_TOC_RGB)
+
+        display.View.SetBgGradientColors(_c(top), _c(bottom), 2, True)
+    except Exception:
+        pass
 
 from .property_grid import PropertyGridWidget
 from .file_tree import FileTreeWidget
@@ -695,7 +720,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     drawer.SetFaceBoundaryDraw(bool(show_edges))
                 if show_edges and hasattr(drawer, "FaceBoundaryAspect"):
                     aspect = drawer.FaceBoundaryAspect()
-                    aspect.SetColor(Quantity_Color(Quantity_NOC_BLACK))
+                    aspect.SetColor(_solid_color(Quantity_NOC_BLACK))
                     aspect.SetWidth(EDGE_LINE_WIDTH)
                     aspect.SetTypeOfLine(Aspect_TOL_SOLID)
                 if hasattr(drawer, "SetDeviationCoefficient"):
@@ -719,7 +744,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.display = getattr(self.viewer_widget, "_display", None)
             if self.display is None:
                 return False
-            self.display.set_bg_gradient_color([245, 247, 250], [235, 238, 242])
+            _set_view_background(self.display, [245, 247, 250], [235, 238, 242])
+            self._configure_lights()
 
             # 纯 Python 渲染器固定使用平滑 Gouraud/Phong 近似着色。
             try:
@@ -734,6 +760,27 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             return True
         except Exception:
             return False
+
+    def _configure_lights(self):
+        """原生 OCC 视口光路：默认头灯过平，补一盏左上前方主光形成灰面明暗。"""
+        try:
+            from OCC.Core.Graphic3d import (
+                Graphic3d_CLight,
+                Graphic3d_TypeOfLightSource_Directional,
+            )
+            from OCC.Core.gp import gp_Dir
+            from OCC.Core.Quantity import Quantity_Color as _QC, Quantity_TOC_RGB as _RGB
+
+            viewer = self.display.Viewer
+            viewer.SetDefaultLights()
+            light = Graphic3d_CLight(Graphic3d_TypeOfLightSource_Directional)
+            light.SetDirection(gp_Dir(-1.0, -1.0, -1.6))
+            light.SetIntensity(1.0)
+            viewer.AddLight(light)
+            viewer.SetLightOn()
+            viewer.SetAmbientLightColor(_QC(0.28, 0.28, 0.30, _RGB))
+        except Exception:
+            pass
 
     def showEvent(self, event):
         super(Plant3dPadAppWindow, self).showEvent(event)
@@ -1025,6 +1072,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 if context is not None:
                     for ais in self._ais_objects:
                         try:
+                            if show_edges:
+                                self._apply_edge_style(ais)
+                                continue
+                            drawer = ais.Attributes()
+                            drawer.SetFaceBoundaryDraw(False)
+                            ais.SetAttributes(drawer)
                             context.Redisplay(ais, False)
                         except Exception:
                             pass
@@ -1348,15 +1401,25 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             except Exception:
                 pass
             self._ais_objects = []
-            steel_gray = Quantity_Color(Quantity_NOC_GRAY50)
+            steel_gray = _solid_color(VIEWPORT_FACE_RGB)
+            try:
+                from OCC.Core.Graphic3d import Graphic3d_NOM_PLASTIC as _MAT
+            except Exception:
+                _MAT = None
 
             for sp in shapes:
                 shape = sp.shape if hasattr(sp, 'shape') else sp
                 if shape and not shape.IsNull():
-                    ais_list = self.display.DisplayShape(shape, update=False, color=steel_gray, transparency=0.0)
+                    ais_list = self.display.DisplayShape(
+                        shape, material=_MAT, update=False,
+                        color=steel_gray, transparency=0.0,
+                    )
                     if ais_list is None:
                         continue
                     self._ais_objects.extend(ais_list)
+                    if show_edges:
+                        for ais in ais_list:
+                            self._apply_edge_style(ais)
 
             if self._display_style == "wireframe":
                 self.display.SetModeWireFrame()
@@ -1385,7 +1448,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         drawer = ais.Attributes()
         drawer.SetFaceBoundaryDraw(True)
         aspect = drawer.FaceBoundaryAspect()
-        aspect.SetColor(Quantity_Color(Quantity_NOC_BLACK))
+        aspect.SetColor(_solid_color(Quantity_NOC_BLACK))
         aspect.SetWidth(EDGE_LINE_WIDTH)
         aspect.SetTypeOfLine(Aspect_TOL_SOLID)
         ais.SetAttributes(drawer)
@@ -1477,7 +1540,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     "--output-dir", out_dir, "--params-json", param_text]
         else:
             program = sys.executable
-            args = ["-u", "-m", "plant3d", "--render-preview", self._current_script_path,
+            args = ["-u", "-m", "plant3d_occ", "--render-preview", self._current_script_path,
                     "--output-dir", out_dir, "--params-json", param_text]
 
         proc = QtCore.QProcess(self)

@@ -1,7 +1,7 @@
 // -*- coding: utf-8 -*-
 /**
  * AutoCAD Plant 3D 轴测尺寸标注生成与渲染管线
- * 严格对齐 plant3d/catalog/preview.py 与 plant3d/core/session.py 原生标准：
+ * 严格对齐 plant3d_occ/catalog/preview.py 与 plant3d_occ/core/session.py 原生标准：
  * - 提取真实脚本注册的 setLinearDimension 标注点与端口 Pipe Diameter (D)
  * - 自动计算外伸引导方向 (ext_dir)、阶梯分层避让 (tier_step) 与尺寸界线过冲量 (overshoot)
  * - 45° CAD 工程斜短划线 (Architectural Tick) 消除箭头歧义

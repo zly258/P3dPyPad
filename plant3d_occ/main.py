@@ -2,9 +2,9 @@
 """Plant 3D 独立交互式桌面开发视窗主入口 (脱离 AutoCAD 的轻量级 PyPad)。
 
 用法：
-    python plant3d/main.py                          # 默认打开 pyscripts/ 根目录
-    python plant3d/main.py pyscripts/05_supports    # 打开指定构件目录，树形列出所有子脚本
-    python plant3d/main.py .../SUPPORT_PIPE_CLAMP.py # 打开指定单件脚本并渲染
+    python plant3d_occ/main.py                          # 默认打开 pyscripts/ 根目录
+    python plant3d_occ/main.py pyscripts/05_supports    # 打开指定构件目录，树形列出所有子脚本
+    python plant3d_occ/main.py .../SUPPORT_PIPE_CLAMP.py # 打开指定单件脚本并渲染
 """
 
 import argparse
@@ -22,7 +22,7 @@ if pkg_root not in sys.path:
 def _run_cli(argv):
     parser = argparse.ArgumentParser(description="Plant 3D CLI & Desktop Workbench")
     parser.add_argument("--render-preview", metavar="SCRIPT",
-                        help="使用 纯 Python 渲染指定脚本的轴测着色预览图")
+                        help="使用 OpenCASCADE 渲染指定脚本的轴测着色预览图")
     parser.add_argument("--output-dir", metavar="DIR", default="", help="预览图输出目录")
     parser.add_argument("--params-json", metavar="JSON", default="", help="参数 JSON 字符串")
     parser.add_argument("--publish", metavar="TARGET", help="发布单个脚本或目录到元件库/等级库/设备包")
@@ -49,7 +49,7 @@ def _run_cli(argv):
     # 单次轴测预览可省掉约 0.7s 的纯等待。
     if args.render_preview or args.publish or args.publish_json:
         try:
-            from plant3d.core.backend import warmup_rasterizer_async
+            from plant3d_occ.core.backend import warmup_rasterizer_async
             warmup_rasterizer_async()
         except Exception:
             pass
@@ -58,9 +58,9 @@ def _run_cli(argv):
         return _run_publish_job(args.publish_json)
 
     if args.render_preview:
-        from plant3d.catalog.model import inspect_script
-        from plant3d.catalog.preview import close_display, open_offscreen_display, render_custom_script_previews
-        from plant3d.runner.sandbox import run_script_in_sandbox
+        from plant3d_occ.catalog.model import inspect_script
+        from plant3d_occ.catalog.preview import close_display, open_offscreen_display, render_custom_script_previews
+        from plant3d_occ.runner.sandbox import run_script_in_sandbox
 
         script_path = os.path.abspath(args.render_preview)
         job = inspect_script(script_path, auto_generate_sizes=True)
@@ -99,9 +99,9 @@ def _run_cli(argv):
         return 0
 
     if args.publish:
-        from plant3d.catalog.manager import load_catalog_config
-        from plant3d.catalog.model import iter_scripts
-        from plant3d.catalog.publish import publish_scripts
+        from plant3d_occ.catalog.manager import load_catalog_config
+        from plant3d_occ.catalog.model import iter_scripts
+        from plant3d_occ.catalog.publish import publish_scripts
 
         target = os.path.abspath(args.publish)
         scripts = list(iter_scripts(target)) if os.path.isdir(target) else [target]
@@ -130,19 +130,19 @@ def _run_cli(argv):
         return 0
 
     if args.add_to_spec:
-        from plant3d.catalog.manager import add_catalog_item_to_spec
+        from plant3d_occ.catalog.manager import add_catalog_item_to_spec
         res = add_catalog_item_to_spec(args.catalog, args.spec, args.script_name)
         print(json.dumps(res, ensure_ascii=False))
         return 0
 
     if args.remove_from_spec:
-        from plant3d.catalog.manager import remove_item_from_spec
+        from plant3d_occ.catalog.manager import remove_item_from_spec
         res = remove_item_from_spec(args.spec, args.script_name)
         print(json.dumps(res, ensure_ascii=False))
         return 0
 
     if args.delete_published:
-        from plant3d.catalog.manager import delete_published_item, load_catalog_config
+        from plant3d_occ.catalog.manager import delete_published_item, load_catalog_config
         cfg = load_catalog_config()
         cdir = args.content_dir or cfg.get("content_dir")
         res = delete_published_item(
@@ -163,7 +163,7 @@ def _run_publish_job(job_file):
     GUI 通过 QProcess 调用这里，渲染与数据库写入都在子进程主线程完成，
     避免阻塞界面；即使渲染异常也只影响子进程。
     """
-    from plant3d.catalog.publish import publish_scripts
+    from plant3d_occ.catalog.publish import publish_scripts
 
     with open(job_file, "r", encoding="utf-8") as fp:
         job = json.load(fp)
@@ -294,8 +294,8 @@ def main():
             pass
 
     from PySide6 import QtWidgets, QtCore
-    from plant3d.gui.app_window import Plant3dPadAppWindow
-    from plant3d.gui.theme import apply_theme, get_app_icon
+    from plant3d_occ.gui.app_window import Plant3dPadAppWindow
+    from plant3d_occ.gui.theme import apply_theme, get_app_icon
 
     QtWidgets.QApplication.setHighDpiScaleFactorRoundingPolicy(
         QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough

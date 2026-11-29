@@ -15,12 +15,12 @@ if __package__ is None or __package__ == "":
     pkg_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if pkg_root not in sys.path:
         sys.path.insert(0, pkg_root)
-    from plant3d.core.session import OccSession
-    from plant3d.core.body import OccBody
-    from plant3d.core import math3d
-    from plant3d import primitives
-    from plant3d.primitives import divsub
-    from plant3d.decompiler import decompile_pyc_bytes
+    from plant3d_occ.core.session import OccSession
+    from plant3d_occ.core.body import OccBody
+    from plant3d_occ.core import math3d
+    from plant3d_occ import primitives
+    from plant3d_occ.primitives import divsub
+    from plant3d_occ.decompiler import decompile_pyc_bytes
 else:
     from ..core.session import OccSession
     from ..core.body import OccBody

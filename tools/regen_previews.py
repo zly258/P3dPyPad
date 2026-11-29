@@ -28,7 +28,7 @@ _DISPLAY = None
 def _get_display():
     global _DISPLAY
     if _DISPLAY is None:
-        from plant3d.catalog.preview import open_offscreen_display
+        from plant3d_occ.catalog.preview import open_offscreen_display
 
         _DISPLAY = open_offscreen_display()
     return _DISPLAY
@@ -66,9 +66,9 @@ def _run_one(job):
         "traceback": "",
     }
     try:
-        from plant3d.catalog.model import inspect_script, needs_dimension_annotation
-        from plant3d.catalog.preview import render_custom_script_previews
-        from plant3d.runner.sandbox import run_script_in_sandbox
+        from plant3d_occ.catalog.model import inspect_script, needs_dimension_annotation
+        from plant3d_occ.catalog.preview import render_custom_script_previews
+        from plant3d_occ.runner.sandbox import run_script_in_sandbox
 
         info = inspect_script(path, auto_generate_sizes=True)
         if info.get("skip_reason"):

@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.instrsub.cpi002sub.cpi002 import *
 
 
-@activate(Group="Instrument", TooltipShort="TEMPERATURE TRANSMITTER, FPT", TooltipLong="TEMPERATURE TRANSMITTER, FPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_of.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Instrument", TooltipShort=u"内螺纹温度变送器（FPT）", TooltipLong=u"内螺纹温度变送器（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OF）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(L=LENGTH, TooltipShort="L")

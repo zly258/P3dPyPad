@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
 """Plant 3D Extended Primitives (`varmain.primitiv` curved, head, transition & elbow primitives).
 
-100% compatible with both native C++ `pythonocc-core` (true analytical & lofted B-Rep solids,
-zero triangle mesh mixing) and `backend` (when running in headless environments).
+Built on `pythonocc-core` only: every primitive is a true analytical or lofted
+B-Rep solid produced by OpenCASCADE - no mesh approximation anywhere.
 """
 
 import math
-import numpy as np
 from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
 from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus
 from ..core.body import OccBody
@@ -14,69 +13,56 @@ from .native import HALFSPHERE, CONE
 
 
 def _make_b_rep_sphere_segment(center: gp_Pnt, r: float, theta_min: float, theta_max: float, phi_sweep: float = 2.0 * math.pi):
-    """Builds a true analytical B-Rep sphere segment on native C++ pythonocc-core
-    (`BRepPrimAPI_MakeSphere`), or falls back to `_make_sphere_shape` in headless fallback mode.
-    """
-    try:
-        from OCC.Core.TopoDS import TopoDS_Shape as _NativeShape  # noqa: F401
-        ax = gp_Ax2(center, gp_Dir(0.0, 0.0, 1.0))
-        if phi_sweep >= 2.0 * math.pi - 1e-4:
-            return BRepPrimAPI_MakeSphere(ax, float(r), float(theta_min), float(theta_max)).Shape()
-        return BRepPrimAPI_MakeSphere(ax, float(r), float(theta_min), float(theta_max), float(phi_sweep)).Shape()
-    except ImportError:
-        from ..core.backend import _make_sphere_shape
-        return _make_sphere_shape(center, r, theta_min, theta_max, phi_sweep=phi_sweep)
+    """Builds a true analytical B-Rep sphere segment (`BRepPrimAPI_MakeSphere`)."""
+    ax = gp_Ax2(center, gp_Dir(0.0, 0.0, 1.0))
+    if phi_sweep >= 2.0 * math.pi - 1e-4:
+        return BRepPrimAPI_MakeSphere(ax, float(r), float(theta_min), float(theta_max)).Shape()
+    return BRepPrimAPI_MakeSphere(ax, float(r), float(theta_min), float(theta_max), float(phi_sweep)).Shape()
 
 
 def _make_b_rep_elbow(ax2: gp_Ax2, r_major: float, r_start: float, r_end: float, angle_sweep_rad: float, n_seg: int = 0):
-    """Builds a true smooth B-Rep elbow/torus segment on native C++ pythonocc-core:
+    """Builds a true smooth B-Rep elbow/torus segment:
     - Equal-radius smooth elbow (`r_start == r_end`, `n_seg == 0`): single analytical `BRepPrimAPI_MakeTorus(ax2, r_major, r_start, angle_sweep_rad)`!
     - Reducing smooth elbow (`r_start != r_end`): smooth `BRepOffsetAPI_ThruSections(True, False)` across circular wires!
     - Segmented miter elbow (`n_seg > 0`): ruled `BRepOffsetAPI_ThruSections(True, True)` across `n_seg` segments!
     """
-    try:
-        from OCC.Core.gp import gp_Circ, gp_Vec
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
-        from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    from OCC.Core.gp import gp_Circ, gp_Vec
+    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+    from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 
-        steps = max(2, n_seg) if n_seg > 0 else 16
-        ruled = bool(n_seg > 0)
-        loft = BRepOffsetAPI_ThruSections(True, ruled)
-        loc = ax2.Location()
-        vz = ax2.Direction()
-        vx = ax2.XDirection()
-        vy_vec = gp_Vec(vz.Y() * vx.Z() - vz.Z() * vx.Y(), vz.Z() * vx.X() - vz.X() * vx.Z(), vz.X() * vx.Y() - vz.Y() * vx.X())
-        vy = gp_Dir(vy_vec.X(), vy_vec.Y(), vy_vec.Z())
+    steps = max(2, n_seg) if n_seg > 0 else 16
+    ruled = bool(n_seg > 0)
+    loft = BRepOffsetAPI_ThruSections(True, ruled)
+    loc = ax2.Location()
+    vz = ax2.Direction()
+    vx = ax2.XDirection()
+    vy_vec = gp_Vec(vz.Y() * vx.Z() - vz.Z() * vx.Y(), vz.Z() * vx.X() - vz.X() * vx.Z(), vz.X() * vx.Y() - vz.Y() * vx.X())
+    vy = gp_Dir(vy_vec.X(), vy_vec.Y(), vy_vec.Z())
 
-        for i in range(steps + 1):
-            t = i / float(steps)
-            u = t * angle_sweep_rad
-            ru = r_start + t * (r_end - r_start)
-            cu, su = math.cos(u), math.sin(u)
-            radial_x = cu * vx.X() + su * vy.X()
-            radial_y = cu * vx.Y() + su * vy.Y()
-            radial_z = cu * vx.Z() + su * vy.Z()
-            tang_x = -su * vx.X() + cu * vy.X()
-            tang_y = -su * vx.Y() + cu * vy.Y()
-            tang_z = -su * vx.Z() + cu * vy.Z()
+    for i in range(steps + 1):
+        t = i / float(steps)
+        u = t * angle_sweep_rad
+        ru = r_start + t * (r_end - r_start)
+        cu, su = math.cos(u), math.sin(u)
+        radial_x = cu * vx.X() + su * vy.X()
+        radial_y = cu * vx.Y() + su * vy.Y()
+        radial_z = cu * vx.Z() + su * vy.Z()
+        tang_x = -su * vx.X() + cu * vy.X()
+        tang_y = -su * vx.Y() + cu * vy.Y()
+        tang_z = -su * vx.Z() + cu * vy.Z()
 
-            c_pt = gp_Pnt(
-                loc.X() + r_major * radial_x,
-                loc.Y() + r_major * radial_y,
-                loc.Z() + r_major * radial_z,
-            )
-            c_ax = gp_Ax2(c_pt, gp_Dir(tang_x, tang_y, tang_z), gp_Dir(radial_x, radial_y, radial_z))
-            wire = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(c_ax, max(0.1, ru))).Edge()).Wire()
-            loft.AddWire(wire)
-        loft.Build()
-        if loft.IsDone():
-            return loft.Shape()
-    except ImportError:
-        pass
-
-    from ..core.backend import _make_torus_shape
-    n_u = max(3, n_seg * 2 + 1) if n_seg > 0 else 32
-    return _make_torus_shape(ax2, r_major, r_start, angle_sweep_rad=angle_sweep_rad, r2_end=r_end, n_u=n_u)
+        c_pt = gp_Pnt(
+            loc.X() + r_major * radial_x,
+            loc.Y() + r_major * radial_y,
+            loc.Z() + r_major * radial_z,
+        )
+        c_ax = gp_Ax2(c_pt, gp_Dir(tang_x, tang_y, tang_z), gp_Dir(radial_x, radial_y, radial_z))
+        wire = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(c_ax, max(0.1, ru))).Edge()).Wire()
+        loft.AddWire(wire)
+    loft.Build()
+    if not loft.IsDone():
+        raise RuntimeError("弯管放样失败（BRepOffsetAPI_ThruSections 未完成）")
+    return loft.Shape()
 
 
 def SPHERE(s, R=50.0, **kw):
@@ -277,61 +263,26 @@ def PYRAMID(s, L=100.0, W=100.0, H=100.0, HT=0.0, **kw):
     hx0, hy0 = 0.5 * L, 0.5 * W
     hx1, hy1 = max(0.05, hx0 * ratio), max(0.05, hy0 * ratio)
 
-    try:
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon
-        from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon
+    from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 
-        poly0 = BRepBuilderAPI_MakePolygon()
-        for x, y in ((-hx0, -hy0), (hx0, -hy0), (hx0, hy0), (-hx0, hy0)):
-            poly0.Add(gp_Pnt(x, y, 0.0))
-        poly0.Close()
+    poly0 = BRepBuilderAPI_MakePolygon()
+    for x, y in ((-hx0, -hy0), (hx0, -hy0), (hx0, hy0), (-hx0, hy0)):
+        poly0.Add(gp_Pnt(x, y, 0.0))
+    poly0.Close()
 
-        poly1 = BRepBuilderAPI_MakePolygon()
-        for x, y in ((-hx1, -hy1), (hx1, -hy1), (hx1, hy1), (-hx1, hy1)):
-            poly1.Add(gp_Pnt(x, y, H))
-        poly1.Close()
+    poly1 = BRepBuilderAPI_MakePolygon()
+    for x, y in ((-hx1, -hy1), (hx1, -hy1), (hx1, hy1), (-hx1, hy1)):
+        poly1.Add(gp_Pnt(x, y, H))
+    poly1.Close()
 
-        loft = BRepOffsetAPI_ThruSections(True, True)
-        loft.AddWire(poly0.Wire())
-        loft.AddWire(poly1.Wire())
-        loft.Build()
-        if loft.IsDone():
-            return OccBody(s, loft.Shape(), params={"L": L, "W": W, "H": H, "HT": HT if HT > 0 else H})
-    except ImportError:
-        pass
-
-    from ..core.backend import TopoDS_Shape
-    verts = np.array([
-        [-hx0, -hy0, 0.0], [hx0, -hy0, 0.0], [hx0, hy0, 0.0], [-hx0, hy0, 0.0],
-        [-hx1, -hy1, H],   [hx1, -hy1, H],   [hx1, hy1, H],   [-hx1, hy1, H],
-    ], dtype=np.float64)
-    tris = np.array([
-        [0, 2, 1], [0, 3, 2],
-        [4, 5, 6], [4, 6, 7],
-        [0, 1, 5], [0, 5, 4],
-        [1, 2, 6], [1, 6, 5],
-        [2, 3, 7], [2, 7, 6],
-        [3, 0, 4], [3, 4, 7],
-    ], dtype=np.int32)
-    edge_idx = [
-        (0, 1), (1, 2), (2, 3), (3, 0),
-        (4, 5), (5, 6), (6, 7), (7, 4),
-        (0, 4), (1, 5), (2, 6), (3, 7),
-    ]
-    edges = np.array([[verts[a], verts[b]] for a, b in edge_idx], dtype=np.float64)
-
-    def pyr_sdf(pts: np.ndarray) -> np.ndarray:
-        t = np.clip(pts[:, 2] / H, 0.0, 1.0)
-        hxt = hx0 + t * (hx1 - hx0)
-        hyt = hy0 + t * (hy1 - hy0)
-        dx = np.abs(pts[:, 0]) - hxt
-        dy = np.abs(pts[:, 1]) - hyt
-        dz = np.abs(pts[:, 2] - 0.5 * H) - 0.5 * H
-        q = np.column_stack([dx, dy, dz])
-        return np.linalg.norm(np.maximum(q, 0.0), axis=1) + np.minimum(np.max(q, axis=1), 0.0)
-
-    shape = TopoDS_Shape(verts, tris, edges, pyr_sdf)
-    return OccBody(s, shape, params={"L": L, "W": W, "H": H, "HT": HT if HT > 0 else H})
+    loft = BRepOffsetAPI_ThruSections(True, True)
+    loft.AddWire(poly0.Wire())
+    loft.AddWire(poly1.Wire())
+    loft.Build()
+    if not loft.IsDone():
+        raise RuntimeError("棱台放样失败（BRepOffsetAPI_ThruSections 未完成）")
+    return OccBody(s, loft.Shape(), params={"L": L, "W": W, "H": H, "HT": HT if HT > 0 else H})
 
 
 def ROUNDRECT(s, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
@@ -346,87 +297,29 @@ def ROUNDRECT(s, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
     E = float(E or 0.0)
     hx, hy = 0.5 * L, 0.5 * W
 
-    try:
-        from OCC.Core.gp import gp_Circ
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
-        from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    from OCC.Core.gp import gp_Circ
+    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+    from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 
-        poly0 = BRepBuilderAPI_MakePolygon()
-        for x, y in ((hx, hy), (-hx, hy), (-hx, -hy), (hx, -hy)):
-            poly0.Add(gp_Pnt(x, y, 0.0))
-        poly0.Close()
+    poly0 = BRepBuilderAPI_MakePolygon()
+    for x, y in ((hx, hy), (-hx, hy), (-hx, -hy), (hx, -hy)):
+        poly0.Add(gp_Pnt(x, y, 0.0))
+    poly0.Close()
 
-        ax_top = gp_Ax2(gp_Pnt(E, 0.0, H), gp_Dir(0.0, 0.0, 1.0))
-        w_top = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax_top, R2)).Edge()).Wire()
+    ax_top = gp_Ax2(gp_Pnt(E, 0.0, H), gp_Dir(0.0, 0.0, 1.0))
+    w_top = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax_top, R2)).Edge()).Wire()
 
-        loft = BRepOffsetAPI_ThruSections(True, True)
-        loft.AddWire(poly0.Wire())
-        loft.AddWire(w_top)
-        loft.Build()
-        if loft.IsDone():
-            body = OccBody(s, loft.Shape(), params={"L": L, "W": W, "H": H, "R2": R2, "E": E})
-            body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
-            body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
-            return body
-    except ImportError:
-        pass
-
-    from ..core.backend import TopoDS_Shape
-    corners = np.array([[hx, hy, 0.0], [-hx, hy, 0.0], [-hx, -hy, 0.0], [hx, -hy, 0.0]], dtype=np.float64)
-    n_per_quad = 9
-    angles = np.linspace(0.0, 2.0 * math.pi, 4 * n_per_quad, endpoint=False)
-    n_top = len(angles)
-    top_ring = np.column_stack([E + R2 * np.cos(angles), R2 * np.sin(angles), np.full(n_top, H)])
-    bot_center = np.array([[0.0, 0.0, 0.0]])
-    top_center = np.array([[E, 0.0, H]])
-    verts = np.vstack([corners, top_ring, bot_center, top_center])
-    ic_top = 4 + n_top
-
-    tris = [[0, 2, 1], [0, 3, 2]]
-    edges = [
-        [corners[0], corners[1]],
-        [corners[1], corners[2]],
-        [corners[2], corners[3]],
-        [corners[3], corners[0]],
-    ]
-    for q in range(4):
-        q_next = (q + 1) % 4
-        i_start = q * n_per_quad
-        i_end = ((q + 1) * n_per_quad) % n_top
-        for k in range(n_per_quad):
-            t_cur = 4 + (i_start + k) % n_top
-            t_nxt = 4 + (i_start + k + 1) % n_top
-            tris.append([q, t_cur, t_nxt])
-            edges.append([top_ring[(i_start + k) % n_top], top_ring[(i_start + k + 1) % n_top]])
-        tris.append([q, 4 + i_end, q_next])
-        edges.append([corners[q], top_ring[i_start]])
-        edges.append([corners[q], top_ring[i_end]])
-    for i in range(n_top):
-        j = (i + 1) % n_top
-        tris.append([ic_top, 4 + i, 4 + j])
-
-    def rr_sdf(pts: np.ndarray) -> np.ndarray:
-        t = np.clip(pts[:, 2] / H, 0.0, 1.0)
-        cx = t * E
-        px = pts[:, 0] - cx
-        py = pts[:, 1]
-        d_rect = np.maximum(np.abs(px) - hx * (1.0 - t), np.abs(py) - hy * (1.0 - t))
-        d_circ = np.hypot(px, py) - R2 * t
-        d_xy = (1.0 - t) * d_rect + t * d_circ
-        d_z = np.abs(pts[:, 2] - 0.5 * H) - 0.5 * H
-        q = np.column_stack([d_xy, d_z])
-        return np.linalg.norm(np.maximum(q, 0.0), axis=1) + np.minimum(np.max(q, axis=1), 0.0)
-
-    shape = TopoDS_Shape(
-        np.array(verts, dtype=np.float64),
-        np.array(tris, dtype=np.int32),
-        np.array(edges, dtype=np.float64),
-        rr_sdf,
-    )
-    body = OccBody(s, shape, params={"L": L, "W": W, "H": H, "R2": R2, "E": E})
+    loft = BRepOffsetAPI_ThruSections(True, True)
+    loft.AddWire(poly0.Wire())
+    loft.AddWire(w_top)
+    loft.Build()
+    if not loft.IsDone():
+        raise RuntimeError("圆角矩形放样失败（BRepOffsetAPI_ThruSections 未完成）")
+    body = OccBody(s, loft.Shape(), params={"L": L, "W": W, "H": H, "R2": R2, "E": E})
     body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
     return body
+
 
 
 def ELLIPSE(s, R1=50.0, R2=30.0, H=1.0, **kw):

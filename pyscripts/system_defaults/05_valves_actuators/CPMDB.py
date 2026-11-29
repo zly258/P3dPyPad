@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 
 
-@activate(Group="Trap", TooltipShort="Built-in CPMDB", TooltipLong="Built-in CPMDB (Decompiled from varmain/miscellaneoussub/cpmdsub/cpmdbsub/cpmdb.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Trap", TooltipShort=u"内置疏水阀", TooltipLong=u"内置疏水阀（AutoCAD Plant 3D 系统内置脚本 CPMDB）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

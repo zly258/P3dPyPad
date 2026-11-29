@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.flangesub.cpf_util import *
 
 
-@activate(Group="Flange", TooltipShort="Built-in CPFWO", TooltipLong="Built-in CPFWO (Decompiled from varmain/flangesub/cpfwo.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Flange", TooltipShort=u"内置对焊法兰（CPFWO）", TooltipLong=u"内置对焊法兰（CPFWO）（AutoCAD Plant 3D 系统内置脚本 CPFWO）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(B=LENGTH, TooltipShort="B")

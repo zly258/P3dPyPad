@@ -1,7 +1,7 @@
 ﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
 ; 支持三种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad|allinone 切换):
 ; 1. plugin:   AutoCAD 宿主进程内插件独立安装包 -> P3dPyPad-Plugin-Setup-v1.2.0.exe
-; 2. pad:      纯 Python 独立脱机 3D 工作台独立安装包 -> P3dPyPad-Setup-v1.2.0.exe
+; 2. pad:      OCC 引擎独立脱机 3D 工作台独立安装包 -> P3dPyPad-Setup-v1.2.0.exe
 ; 3. allinone: 双端全功能二合一安装包 -> P3dPyPad-AllInOne-Setup-v1.2.0.exe
 
 #ifndef PACKAGE_TYPE
@@ -21,7 +21,7 @@
   #define MyOutputBaseFilename "P3dPyPad-Plugin-Setup-v" + MyAppVersion
   #define MyDefaultDirName CanonicalBundleDir
 #elif PACKAGE_TYPE == "pad"
-  #define MyAppName "AutoCAD Plant 3D 纯 Python 独立构件设计工作台 (P3dPyPad)"
+  #define MyAppName "AutoCAD Plant 3D OCC 独立构件设计工作台 (P3dPyPad)"
   #define MyAppId "{{C7F3B2D5-9E1E-5D4B-AF32-8B6E5D3C21F9}"
   #define MyOutputBaseFilename "P3dPyPad-Setup-v" + MyAppVersion
   #define MyDefaultDirName "{autopf}\P3dPyPad"
@@ -75,7 +75,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 #if PACKAGE_TYPE == "allinone"
 [Components]
 Name: "plugin"; Description: "AutoCAD Plant 3D 插件 (2019-2026 全版本自适应)"; Types: full compact custom; Flags: fixed
-Name: "pad"; Description: "纯 Python 独立构件设计工作台"; Types: full custom
+Name: "pad"; Description: "OCC 独立构件设计工作台"; Types: full custom
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式:"; Components: pad
@@ -145,7 +145,7 @@ Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{#Canoni
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
 
-; 部署 纯 Python 独立工作台到主目录的 P3dPyPad 子目录
+; 部署 OCC 独立工作台到主目录的 P3dPyPad 子目录
 Source: "output\P3dPyPad\*"; DestDir: "{app}\P3dPyPad"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: pad
 Source: "app_icon.ico"; DestDir: "{app}\P3dPyPad"; Flags: ignoreversion; Components: pad
 #endif

@@ -10,7 +10,7 @@ from varmain.valvsub.cpvxsub.cpvx201 import *
 from varmain.valvsub.cpvxsub.cpvx202 import *
 
 
-@activate(Group="Valve", TooltipShort="Built-in CPVR001000", TooltipLong="Built-in CPVR001000 (Decompiled from varmain/valvsub/cpvr001sub/cpvr001000sub/cpvr001000.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Valve", TooltipShort=u"内置阀门（CPVR001000）", TooltipLong=u"内置阀门（CPVR001000）（AutoCAD Plant 3D 系统内置脚本 CPVR001000）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

@@ -28,7 +28,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 PREVIEW_EDGE_RGB = (58, 66, 78)
-PREVIEW_EDGE_WIDTH = 1.0
+# 预览统一按 2x 超采样渲染再双线性降采样：线宽取 1.6 才会触发
+# 2x 空间的双像素加粗，降采样后仍保留整像素深灰线；取 1.0 会被稀释成
+# 与面色接近的浅灰，视觉上等于没有边线。
+PREVIEW_EDGE_WIDTH = 1.6
 
 
 def _load_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
@@ -76,18 +79,20 @@ def _make_occ_color(r: float, g: float, b: float):
 
 
 def open_offscreen_display(style: str = "pyocc_shaded"):
-    """Creates an offscreen 3D OCC viewer configured for PyOCC 3D Shaded + Edge + Dimension CAD preview."""
-    from OCC.Display.OCCViewer import Viewer3d
+    """Creates an offscreen 3D viewport for preview rendering.
+
+    Rendering uses the built-in software rasteriser (no OpenGL context needed),
+    while the geometry itself is true B-Rep produced by pythonocc-core.
+    """
+    from ..core.backend import Viewer3d, wait_for_rasterizer
+
     display = Viewer3d()
     display.Create()
     display.SetSize(800, 800)
     display.SetModeShaded()
     # 发布/预览通常渲染一两帧就退出：等后台 JIT 预热完成，比整帧走 NumPy 回退快得多。
     try:
-        from plant3d.core.backend import Viewer3d as _SoftwareViewer3d
-        from plant3d.core.backend import wait_for_rasterizer
-        if isinstance(display, _SoftwareViewer3d):
-            wait_for_rasterizer(5.0)
+        wait_for_rasterizer(5.0)
     except Exception:
         pass
     try:
@@ -1154,14 +1159,15 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
 
     try:
         from OCC.Core.Aspect import Aspect_TOL_SOLID
-        color = _make_occ_color(0.72, 0.75, 0.80)
+        from ..core.backend import MODEL_FACE_RGB
+        color = _make_occ_color(*MODEL_FACE_RGB)
         edge_color = _make_occ_color(
             PREVIEW_EDGE_RGB[0] / 255.0,
             PREVIEW_EDGE_RGB[1] / 255.0,
             PREVIEW_EDGE_RGB[2] / 255.0,
         )
     except Exception:
-        color = _make_occ_color(0.72, 0.75, 0.80)
+        color = _make_occ_color(0.55, 0.58, 0.62)
         edge_color = None
         Aspect_TOL_SOLID = None
 

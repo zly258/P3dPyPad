@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.flangesub.cpf_util import *
 
 
-@activate(Group="Flange", TooltipShort="Built-in CPFLR", TooltipLong="Built-in CPFLR (Decompiled from varmain/flangesub/cpflr.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Flange", TooltipShort=u"内置法兰（CPFLR）", TooltipLong=u"内置法兰（CPFLR）（AutoCAD Plant 3D 系统内置脚本 CPFLR）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(D1=LENGTH, TooltipShort="D1")

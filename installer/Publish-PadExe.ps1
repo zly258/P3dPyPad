@@ -15,7 +15,9 @@ $outputDir = Join-Path $scriptDir 'output'
 
 function Resolve-Python {
     param([string]$ExplicitPath)
-    $candidates = @($ExplicitPath, $env:P3D_PYTHON_EXE) |
+    # 优先使用专用的瘦身构建环境（pip 版 numpy 走 OpenBLAS，不拖 conda 的整套 MKL）。
+    $slimVenv = Join-Path $scriptDir '.venv-slim\Scripts\python.exe'
+    $candidates = @($ExplicitPath, $env:P3D_PYTHON_EXE, $(if (Test-Path -LiteralPath $slimVenv) { $slimVenv })) |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
     foreach ($candidate in $candidates) {
         if (Test-Path -LiteralPath $candidate) {
@@ -26,7 +28,7 @@ function Resolve-Python {
     if ($command) {
         return $command.Source
     }
-    throw '未找到 Python 解释器。请用 -PythonExe 显式指定安装了 PySide6、numpy、Pillow 的 python.exe。'
+    throw '未找到专用构建环境。请先运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定安装了 PySide6、numpy、Pillow 的 python.exe。'
 }
 
 $python = Resolve-Python -ExplicitPath $PythonExe

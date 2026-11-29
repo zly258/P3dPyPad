@@ -7,7 +7,7 @@ from varmain.flangesub.cpfwo import *
 from varmain.pipesub.cpp_util import *
 
 
-@activate(Group="Pipe", TooltipShort="Nozzle, flanged, C, 1, DIN 2630", TooltipLong="Nozzle, flanged, C, 1, DIN 2630 (Decompiled from varmain/pipesub/cpp_f_f_.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Pipe", TooltipShort=u"法兰管嘴（DIN 2630）", TooltipLong=u"法兰管嘴（DIN 2630）（AutoCAD Plant 3D 系统内置脚本 CPP_F_F_）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

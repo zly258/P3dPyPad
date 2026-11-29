@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.reducersub.cpjrcsub.cpjrc import *
 
 
-@activate(Group="Reducer", TooltipShort="Built-in CPJRCL", TooltipLong="Built-in CPJRCL (Decompiled from varmain/reducersub/cpjrclsub/cpjrcl.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Reducer", TooltipShort=u"内置同心异径管", TooltipLong=u"内置同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRCL）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Instrument", TooltipShort="Built-in CPI001", TooltipLong="Built-in CPI001 (Decompiled from varmain/instrsub/cpi001sub/cpi001.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Instrument", TooltipShort=u"内置压力表", TooltipLong=u"内置压力表（AutoCAD Plant 3D 系统内置脚本 CPI001）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

@@ -49,7 +49,7 @@ Write-Host '==================================================' -ForegroundColor
 
 Write-Host ''
 Write-Host '==================================================' -ForegroundColor Cyan
-Write-Host ' [2/3] 打包纯 Python 独立桌面工作台 (绿色版)' -ForegroundColor Cyan
+Write-Host ' [2/3] 打包 OCC 独立桌面工作台 (绿色版)' -ForegroundColor Cyan
 Write-Host '==================================================' -ForegroundColor Cyan
 & (Join-Path $scriptDir 'Publish-PadExe.ps1') `
     -PythonExe $PythonExe

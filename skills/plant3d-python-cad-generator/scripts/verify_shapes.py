@@ -3,7 +3,7 @@
 
 检查项：
   1. 能否解析出 def 入口
-  2. 能否在纯 Python 沙箱里执行成功
+  2. 能否在 OCC 离线沙箱里执行成功
   3. 是否生成了至少一个有效实体
   4. 实体包围盒是否有意义（非零体积、无 NaN/Inf）
   5. 记录失败脚本的真实异常
@@ -19,9 +19,14 @@ import os
 import sys
 import traceback
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+_here = os.path.abspath(__file__)
+for _ in range(6):
+    _here = os.path.dirname(_here)
+    if os.path.isdir(os.path.join(_here, "plant3d_occ")):
+        sys.path.insert(0, _here)
+        break
 
-from plant3d.runner.sandbox import run_script_in_sandbox  # noqa: E402
+from plant3d_occ.runner.sandbox import run_script_in_sandbox  # noqa: E402
 
 
 def iter_scripts(root):
@@ -83,7 +88,7 @@ def check_one(path):
         lines = traceback.format_exc().strip().splitlines()
         # 取指向脚本自身的那一帧，便于定位
         for ln in reversed(lines):
-            if ".py\"" in ln and "plant3d" not in ln:
+            if ".py\"" in ln and "plant3d_occ" not in ln:
                 res["detail"] += " | " + ln.strip()
                 break
         return res

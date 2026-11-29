@@ -13,9 +13,9 @@
 
 用法：
 
-    python -m plant3d.catalog.validate pyscripts/05_supports/SUPPORT_GATE_FRAME.py
-    python -m plant3d.catalog.validate <脚本> --params D=168.3 H=1500
-    python -m plant3d.catalog.validate <目录或脚本...> --json
+    python -m plant3d_occ.catalog.validate pyscripts/05_supports/SUPPORT_GATE_FRAME.py
+    python -m plant3d_occ.catalog.validate <脚本> --params D=168.3 H=1500
+    python -m plant3d_occ.catalog.validate <目录或脚本...> --json
 """
 
 from __future__ import print_function
@@ -32,11 +32,6 @@ PORT_TOLERANCE = 1.0
 # 两个实体包围盒间距超过这个值就算"悬空"（漏位移 / 并集顺序错）。
 # 小于阈值视为相切焊合件（螺母端面贴钢板这类），只提示不拦发布。
 FLOATING_GAP = 2.0
-
-# 纯 Python 网格内核的布尔/包围盒有少量离散误差，阈值放宽 1 mm；
-# 仍然能抓到真正的悬空件（例如 CSGE002 的 5 mm 间隙）。
-FALLBACK_FLOATING_GAP = 3.0
-
 
 def _iter_solids(shape):
     components = getattr(shape, "solids", None)
@@ -110,10 +105,6 @@ def _bbox(shapes):
 
 
 def _floating_gap(shapes):
-    for body in shapes:
-        shape = body.shape if hasattr(body, "shape") else body
-        if getattr(shape, "solids", None) is not None:
-            return FALLBACK_FLOATING_GAP
     return FLOATING_GAP
 
 

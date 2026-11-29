@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.arcsub.cpb_util import *
 
 
-@activate(Group="Elbow", TooltipShort="Nozzle, vent, ASME B16.9", TooltipLong="Nozzle, vent, ASME B16.9 (Decompiled from varmain/arcsub/cpbpsub/cpbp.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Elbow", TooltipShort=u"放空管嘴（ASME B16.9）", TooltipLong=u"放空管嘴（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPBP）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(D2=LENGTH, TooltipShort="D2")

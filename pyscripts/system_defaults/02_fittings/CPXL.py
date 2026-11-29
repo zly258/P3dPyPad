@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.crosssub.cpxlsub.cpxl_util import *
 
 
-@activate(Group="Cross", TooltipShort="Built-in CPXL", TooltipLong="Built-in CPXL (Decompiled from varmain/crosssub/cpxlsub/cpxl.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Cross", TooltipShort=u"内置四通（CPXL）", TooltipLong=u"内置四通（CPXL）（AutoCAD Plant 3D 系统内置脚本 CPXL）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

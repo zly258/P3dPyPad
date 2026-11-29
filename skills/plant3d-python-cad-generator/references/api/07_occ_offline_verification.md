@@ -1,13 +1,13 @@
-# 07 · `plant3d` 离线核验链路（沙箱 / 判定 / 出图 / 打包）
+# 07 · `plant3d_occ` 离线核验链路（沙箱 / 判定 / 出图 / 打包）
 
 本分册是**判定口径的唯一权威**。`skills/` 里的规范、模板、铁律都按这里的实现口径写；
-文档与代码冲突时，以 `plant3d/` 的源码为准。
+文档与代码冲突时，以 `plant3d_occ/` 的源码为准。
 
 适用范围：**不需要 AutoCAD**。装了 `pythonocc-core` + `numpy` + `Pillow` 就能跑几何与校验；
 装了 `PySide6` 才能跑 GUI（`main.py` 的界面）。
 
 ```
-plant3d/
+plant3d_occ/
 ├── primitives/      原生体素 + var_basic 子函数（与 Plant 3D 对齐的语义层）
 ├── core/            OccBody（链式 API）、OccSession（端口/握点/尺寸）、布尔与有效性判定
 ├── runner/sandbox.py 脱离 AutoCAD 执行脚本（py2.7 兼容垫片）
@@ -23,7 +23,7 @@ plant3d/
 ## 一、沙箱执行
 
 ```python
-from plant3d.runner.sandbox import run_script_in_sandbox
+from plant3d_occ.runner.sandbox import run_script_in_sandbox
 
 session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
 #   kwargs：覆盖脚本默认值的参数字典，如 {"D": 168.3, "H": 1200.0}
@@ -49,11 +49,11 @@ session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
 ## 二、发布判定 `catalog/validate.py`
 
 ```bash
-python -m plant3d.catalog.validate <脚本或目录> [--params D=168.3 H=1200] [--json]
+python -m plant3d_occ.catalog.validate <脚本或目录> [--params D=168.3 H=1200] [--json]
 ```
 
 ```python
-from plant3d.catalog import validate
+from plant3d_occ.catalog import validate
 result = validate.validate_script(path)      # dict
 result["ok"]        # bool：issues 为空才为 True
 result["issues"]    # 致命问题（必须修）
@@ -85,13 +85,13 @@ result["entry"]     # 入口函数名
 
 ```bash
 # 命令行
-python plant3d/main.py --render-preview <脚本> --output-dir out/
+python -m plant3d_occ --render-preview <脚本> --output-dir out/
 # stdout 输出 JSON：{"ok": true, "paths": {"640": "...", "200": "...", ...}}
 ```
 
 ```python
-from plant3d.catalog import preview
-from plant3d.catalog.model import inspect_script, needs_dimension_annotation
+from plant3d_occ.catalog import preview
+from plant3d_occ.catalog.model import inspect_script, needs_dimension_annotation
 
 display = preview.open_offscreen_display()                  # 离屏 OpenGl 上下文
 job = inspect_script(script_path)
@@ -127,7 +127,7 @@ Arial 没有中文字形会把中文标签渲染成方框。
 ## 四、CSV 尺寸表与元数据解析 `catalog/model.py`
 
 ```python
-from plant3d.catalog.model import inspect_script
+from plant3d_occ.catalog.model import inspect_script
 job = inspect_script(path)
 ```
 
@@ -150,7 +150,7 @@ job = inspect_script(path)
 ## 五、打包：`.acat`（构件）与 `.peqx`（设备）
 
 ```python
-from plant3d.catalog.publish import publish_scripts
+from plant3d_occ.catalog.publish import publish_scripts
 publish_scripts(paths, content_dir=…, validate=True, auto_generate_sizes=True,
                 equipment_type=("Pump", "HorizontalCentrifugalPump"))   # 仅对设备生效
 ```

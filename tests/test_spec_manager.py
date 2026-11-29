@@ -8,7 +8,7 @@ import tempfile
 import unittest
 import zipfile
 
-from plant3d.catalog.manager import (
+from plant3d_occ.catalog.manager import (
     add_catalog_item_to_spec,
     create_project_spec,
     detect_specs_editor_path,

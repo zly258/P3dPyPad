@@ -8,13 +8,13 @@ pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if pkg_root not in sys.path:
     sys.path.insert(0, pkg_root)
 
-from plant3d.catalog.destinations import (
+from plant3d_occ.catalog.destinations import (
     catalog_filename,
     locked_catalog_reason,
     locked_spec_reason,
     spec_filename,
 )
-from plant3d.catalog.publish import _support_spec_override
+from plant3d_occ.catalog.publish import _support_spec_override
 
 
 class TestDestinations(unittest.TestCase):

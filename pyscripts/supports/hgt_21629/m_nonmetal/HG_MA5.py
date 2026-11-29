@@ -22,7 +22,7 @@ def HG_MA5(s, D=42.4, H=65.0, B=56.4, d=10.0, ID=u"MA5", **kw):
     R = B / 2.0; rod = d / 2.0; slv_r = rod * 1.45
     # 1. U形圆钢与顶部非金属保护套管（TORUS 双层环）
     o1 = TORUS(s, R1=R, R2=slv_r).rotateY(90.0)
-    o_cut = BOX(s, L=(R + slv_r) * 3.0, W=(R + slv_r) * 2.2, H=slv_r * 4.0).translate((0.0, 0.0, -(R + slv_r)))
+    o_cut = BOX(s, L=(R + slv_r) * 3.0, W=(R + slv_r) * 2.2, H=slv_r * 4.0).translate((0.0, 0.0, -(R + slv_r) * 1.1))
     o1.subtractFrom(o_cut); o_cut.erase()
     for sy in (-1.0, 1.0):
         o_leg = CYLINDER(s, R=rod, H=H, O=0.0).translate((0.0, sy * R, -H))

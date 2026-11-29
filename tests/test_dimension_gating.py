@@ -9,7 +9,7 @@ pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if pkg_root not in sys.path:
     sys.path.insert(0, pkg_root)
 
-from plant3d.catalog.model import _script_declares_dimensions, needs_dimension_annotation
+from plant3d_occ.catalog.model import _script_declares_dimensions, needs_dimension_annotation
 
 
 class TestScriptDeclaresDimensions(unittest.TestCase):

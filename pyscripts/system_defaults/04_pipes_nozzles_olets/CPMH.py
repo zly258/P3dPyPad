@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="BleedRing", TooltipShort="Built-in CPMH", TooltipLong="Built-in CPMH (Decompiled from varmain/miscellaneoussub/cpmh.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="BleedRing", TooltipShort=u"内置放空环", TooltipLong=u"内置放空环（AutoCAD Plant 3D 系统内置脚本 CPMH）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(D1=LENGTH, TooltipShort="D1")
