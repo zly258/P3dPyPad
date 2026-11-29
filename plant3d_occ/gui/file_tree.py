@@ -94,7 +94,7 @@ class FileTreeWidget(QtWidgets.QWidget):
         else:
             self.lbl_count.setText(f"{cnt} scripts")
 
-    def _populate_tree(self, parent_item, dir_path, counter):
+    def _populate_tree(self, parent_item, dir_path, counter, parent_name=""):
         try:
             entries = sorted(os.listdir(dir_path))
         except Exception:
@@ -112,24 +112,14 @@ class FileTreeWidget(QtWidgets.QWidget):
                 files.append((name, full_path))
 
         # 添加子目录
-        dir_labels = {
-            "01_pipe_fittings": "管件",
-            "02_flanges_gaskets": "法兰垫片",
-            "03_valves": "阀门",
-            "04_instruments": "仪器仪表",
-            "05_supports": "支吊架",
-            "06_equipment": "工艺设备",
-            "custom_scripts": "自定义构件库",
-            "supports": "标准支吊架库",
-            "system_defaults": "原厂反编译脚本",
-        }
         for name, full_path in dirs:
             dir_item = QtWidgets.QTreeWidgetItem(parent_item)
-            zh_dir = dir_labels.get(name, "")
+            zh_dir = self._dir_label(name, parent_name)
             dir_item.setText(0, f"{zh_dir} ({name})" if zh_dir else name)
+            dir_item.setToolTip(0, f"{zh_dir}\n{full_path}" if zh_dir else full_path)
             dir_item.setData(0, QtCore.Qt.UserRole, "") # 空表示文件夹
             dir_item.setExpanded(True)
-            self._populate_tree(dir_item, full_path, counter)
+            self._populate_tree(dir_item, full_path, counter, name)
 
         # 添加脚本文件
         for name, full_path in files:
@@ -142,16 +132,81 @@ class FileTreeWidget(QtWidgets.QWidget):
             file_item.setToolTip(0, f"{short_title}\n{full_path}" if short_title else full_path)
             counter[0] += 1
 
+    _DIR_LABELS = {
+        "custom_scripts": "自定义构件库",
+        "supports": "标准支吊架库",
+        "system_defaults": "原厂反编译脚本",
+        "01_flanges": "法兰",
+        "02_pipe_fittings": "管件",
+        "03_valves": "阀门",
+        "04_instruments": "仪器仪表",
+        "05_supports": "支吊架",
+        "06_equipment": "工艺设备",
+        "07_specialty": "特种设备/专用件",
+        "cd_zd2010": "CD-ZD2010 电力管架图集",
+        "hgt_21629": "HG/T 21629 管架标准",
+        "vol1_non_integral_pipes": "第一卷 非整体式管架",
+        "vol2_integral_pipes": "第二卷 整体式管架",
+        "vol3_intermediate_connectors": "第三卷 中间连接件",
+        "vol4_structural_connectors": "第四卷 结构连接件",
+        "vol5_variable_springs": "第五卷 可变弹簧",
+        "vol6_constant_springs": "第六卷 恒力弹簧",
+        "vol7_dynamic_load": "第七卷 动荷载",
+        "vol8_structural_steel": "第八卷 钢结构",
+        "a_parts": "A 零部件",
+        "b_rigid_hangers": "B 刚性吊架",
+        "c_springs": "C 弹簧",
+        "d_steel_embed": "D 预埋钢结构",
+        "e_guides": "E 导向支架",
+        "f_trunnions": "F 耳轴",
+        "g_steel_grade": "G 钢结构等级",
+        "h_adjustable": "H 可调支架",
+        "j_shoes": "J 管托",
+        "k_limits": "K 限位装置",
+        "l_cold": "L 冷管架",
+        "m_nonmetal": "M 非金属支架",
+        "n_equipment_steel": "N 设备钢结构",
+        "p_ptfe": "P 聚四氟支架",
+        "q_branch": "Q 支管连接",
+        "r_struts": "R 支撑杆",
+        "s_snubbers": "S 缓冲器",
+        "t_hot": "T 热管架",
+        "u_ubolts": "U U 型螺栓",
+        "v_viscous": "V 粘滞阻尼器",
+        "w_disc_springs": "W 碟簧",
+        "x_spring_dampers": "X 弹簧阻尼器",
+        "y_misc": "Y 杂项",
+    }
+
+    _SYSTEM_SUB_LABELS = {
+        "01_supports": "原厂支吊架",
+        "02_fittings": "原厂管件",
+        "03_flanges_gaskets_blinds": "原厂法兰/垫片/盲板",
+        "04_pipes_nozzles_olets": "原厂管段/接管/支管台",
+        "05_valves_actuators": "原厂阀门/执行机构",
+        "06_instruments": "原厂仪表",
+        "07_equipment_pumps": "原厂设备/泵",
+    }
+
+    def _dir_label(self, name, parent_name=""):
+        if parent_name == "system_defaults":
+            return self._SYSTEM_SUB_LABELS.get(name, "")
+        return self._DIR_LABELS.get(name, "")
+
     def _quick_sniff_title(self, py_path):
         try:
             with open(py_path, 'r', encoding='utf-8', errors='ignore') as f:
-                # One buffered read instead of 40 readline() round-trips per file.
-                head = "".join(f.readlines(65536)[:40])
-            m = re.search(r'TooltipShort\s*=\s*[uU]?["\']([^"\']+)["\']', head)
+                # 构件脚本普遍小于 16 KB，整读一次即可；旧实现只取前 40 行，
+                # 导致 @activate 位于 40 行之后的设备脚本拿不到中文标题。
+                text = f.read(262144)
+            # 只在 @activate 块内取标题，避免误抓 @param 的参数提示。
+            start = text.find("@activate")
+            scope = text[start:start + 4096] if start >= 0 else text[:4096]
+            m = re.search(r'TooltipShort\s*=\s*[uU]?["\']([^"\']+)["\']', scope)
             if m:
                 return m.group(1).strip()
             # 兜底：匹配首部中文注释行（跳过 coding 声明）
-            for line in head.splitlines():
+            for line in text[:4096].splitlines():
                 s = line.strip()
                 if not s.startswith('#') or 'coding' in s:
                     continue
@@ -187,13 +242,23 @@ class FileTreeWidget(QtWidgets.QWidget):
                 if matches:
                     has_visible_child = True
             else:
-                # 文件夹递归过滤
+                # 文件夹自身命中（含中文别名/英文目录名）时整棵子树保留
+                if q and q in text:
+                    self._set_subtree_hidden(child, False)
+                    has_visible_child = True
+                    continue
+                # 否则按子项递归过滤
                 sub_visible = self._filter_tree(child, q)
                 child.setHidden(not sub_visible)
                 if sub_visible:
                     has_visible_child = True
 
         return has_visible_child
+
+    def _set_subtree_hidden(self, item, hidden):
+        item.setHidden(hidden)
+        for i in range(item.childCount()):
+            self._set_subtree_hidden(item.child(i), hidden)
 
     def _on_browse_dir(self):
         folder = QtWidgets.QFileDialog.getExistingDirectory(self, "选择脚本根目录", self._root_dir or "pyscripts")

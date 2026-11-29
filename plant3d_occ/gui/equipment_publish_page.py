@@ -167,8 +167,10 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         head = self.table.horizontalHeader()
-        for col in range(4):
+        for col in (0, 2, 3):
             head.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
+        head.setSectionResizeMode(1, QtWidgets.QHeaderView.Interactive)
+        self.table.setColumnWidth(1, 320)
         head.setSectionResizeMode(4, QtWidgets.QHeaderView.Stretch)
         box.addWidget(self.table, stretch=1)
 
@@ -323,7 +325,10 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             cell.setData(QtCore.Qt.UserRole, job["path"])
             self.table.setItem(i, 0, cell)
 
-            name_item = QtWidgets.QTableWidgetItem(stem_name)
+            title = (job.get("tooltip_short") or "").strip()
+            display_name = f"{title} ({stem_name})" if title and title != stem_name else stem_name
+            name_item = QtWidgets.QTableWidgetItem(display_name)
+            name_item.setToolTip(f"{title}\n{job.get('path', '')}" if title else job.get("path", ""))
             if is_pub:
                 name_item.setForeground(color_published)
             self.table.setItem(i, 1, name_item)

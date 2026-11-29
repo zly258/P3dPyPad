@@ -1235,10 +1235,10 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     p_name, p_type = m.group(1), m.group(2)
                     tooltip = ""
                     long_desc = ""
-                    m_tt = re.search(r'TooltipShort\s*=\s*["\']([^"\']+)["\']', inner)
+                    m_tt = re.search(r'TooltipShort\s*=\s*[uU]?["\']([^"\']+)["\']', inner)
                     if m_tt:
                         tooltip = m_tt.group(1)
-                    m_ttl = re.search(r'TooltipLong\s*=\s*["\']([^"\']+)["\']', inner)
+                    m_ttl = re.search(r'TooltipLong\s*=\s*[uU]?["\']([^"\']+)["\']', inner)
                     if m_ttl:
                         long_desc = m_ttl.group(1)
                     param_list.append({

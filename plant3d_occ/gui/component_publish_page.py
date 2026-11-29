@@ -419,7 +419,10 @@ class ComponentPublishPage(QtWidgets.QWidget):
             # 列 1：构件名称 (加粗宽幅)
             stem_name = job.get("stem", "")
             is_pub = stem_name.upper() in published_set
-            name_item = QtWidgets.QTableWidgetItem(stem_name)
+            title = (job.get("tooltip_short") or "").strip()
+            display_name = f"{title} ({stem_name})" if title and title != stem_name else stem_name
+            name_item = QtWidgets.QTableWidgetItem(display_name)
+            name_item.setToolTip(f"{title}\n{job.get('path', '')}" if title else job.get("path", ""))
             font = name_item.font()
             font.setBold(True)
             name_item.setFont(font)
