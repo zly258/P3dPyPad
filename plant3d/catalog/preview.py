@@ -1107,16 +1107,11 @@ def grab_family_pngs(
     clean_path: Optional[str] = None,
     draw_edges: bool = True,
 ) -> None:
-    """Renders preview PNGs in the requested sizes using shaded faces + edges only.
+    """Renders one shaded-with-edges isometric image at every requested size.
 
     所有尺寸统一走离屏视口着色渲染（白底 + 灰色着色面 + 细深灰面边界线），
-    不再生成 HLR 消隐线图：
-    - 32 / 64  ：无标注的着色带边缩略图
-    - 200 / 640：annotate=True 时为着色带边 + 轴测尺寸标注，否则为纯着色轴测图
-    - clean_path（可选）：无标注的着色带边图，供预览对话框展示
-
-    display 必须是已创建的离屏视口。离屏 OpenGL 上下文只能在进程主线程
-    创建，发布链路因此固定跑在独立发布子进程里。
+    只输出一张轴测图，不再生成轴测尺寸标注图。`annotate` 参数保留用于调用
+    兼容，但不再起作用。
     """
     if display is None:
         raise RuntimeError("着色+边线预览需要离屏视口 display")
@@ -1125,11 +1120,9 @@ def grab_family_pngs(
     if shaded_img is None:
         raise RuntimeError("预览渲染失败")
 
-    small_only = {k: v for k, v in size_paths.items() if int(k) in (32, 64)}
-    big_only = {k: v for k, v in size_paths.items() if int(k) not in (32, 64)}
     resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
 
-    for size, path in small_only.items():
+    for size, path in size_paths.items():
         folder = os.path.dirname(path)
         if folder and not os.path.isdir(folder):
             os.makedirs(folder, exist_ok=True)
@@ -1140,25 +1133,6 @@ def grab_family_pngs(
         if folder and not os.path.isdir(folder):
             os.makedirs(folder, exist_ok=True)
         shaded_img.save(clean_path, "PNG")
-
-    if big_only:
-        if not annotate:
-            for size, path in big_only.items():
-                folder = os.path.dirname(path)
-                if folder and not os.path.isdir(folder):
-                    os.makedirs(folder, exist_ok=True)
-                shaded_img.resize((int(size), int(size)), resample).save(path, "PNG")
-            return
-        _fallback_viewport_family(
-            display,
-            shapes,
-            big_only,
-            session=session,
-            params_meta=params_meta,
-            call_values=call_values,
-            annotate=annotate,
-            draw_edges=draw_edges,
-        )
 
 
 def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> Optional[Image.Image]:
@@ -1350,11 +1324,8 @@ def render_custom_script_previews(
     draw_edges: bool = True,
 ) -> Dict[int, str]:
     """生成 `<stem>_640.png`、`<stem>_200.png`、`<stem>_64.png` 与
-    `<stem>_32.png` 到 `CustomScripts/` 目录。不再生成 `_shape.png`。
-
-    annotate=True 时 640/200 带轴测尺寸标注，适用于支吊架和设备；
-    annotate=False 时所有尺寸均为纯着色轴测图，适用于管件、阀门和仪表。
-    clean_path 非空时额外写出无标注的着色带边图（发布流程不使用）。
+    `<stem>_32.png` 到 `CustomScripts/` 目录。四档都来自同一张轴测着色带边图，
+    不再生成轴测尺寸标注图。
     """
     os.makedirs(custom_scripts_dir, exist_ok=True)
     paths = {
