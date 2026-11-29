@@ -261,10 +261,12 @@ class TestDualCatalogAndDevloop(unittest.TestCase):
                                   write_preview=False)
         self.assertEqual(results[0].status, "published", results[0].message)
 
+        # 构件名取自脚本本身，避免脚本改名后断言还在查旧名（历史上真的发生过）。
+        stem = os.path.splitext(os.path.basename(GATE))[0]
         metric = os.path.join(self.content, "SUPPORTS Catalog metric.acat")
         imperial = os.path.join(self.content, "SUPPORTS Catalog.acat")
-        self.assertEqual(self._rows(metric, "SUPPORT_BEAM_BOLTED_HANGER"), 5)
-        self.assertEqual(self._rows(imperial, "SUPPORT_BEAM_BOLTED_HANGER"), 5,
+        self.assertEqual(self._rows(metric, stem), 5)
+        self.assertEqual(self._rows(imperial, stem), 5,
                          "英制/通用支吊架库也要写一份")
 
     def test_equipment_peqx_carries_a_preview_image(self):
