@@ -68,6 +68,21 @@ namespace P3dPyPad
             }
 
             // 切换脚本时立即删除上次显示的 3D 模型
+            EraseLastModel();
+
+            BeginLoading("正在加载脚本: " + Path.GetFileName(path) + " ...");
+            try
+            {
+                LoadScriptFile(path);
+            }
+            finally
+            {
+                EndLoading(StatusInfoText.Text);
+            }
+        }
+
+        private void EraseLastModel()
+        {
             var doc = AcadApp.DocumentManager.MdiActiveDocument;
             if (doc != null)
             {
@@ -81,16 +96,6 @@ namespace P3dPyPad
                 catch
                 {
                 }
-            }
-
-            BeginLoading("正在加载脚本: " + Path.GetFileName(path) + " ...");
-            try
-            {
-                LoadScriptFile(path);
-            }
-            finally
-            {
-                EndLoading(StatusInfoText.Text);
             }
         }
 
@@ -138,6 +143,11 @@ namespace P3dPyPad
                 SaveScript_Click(SaveScriptButton, new RoutedEventArgs());
                 e.Handled = true;
             }
+            else if (e.Key == Key.N && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                NewScript_Click(NewScriptButton, new RoutedEventArgs());
+                e.Handled = true;
+            }
         }
 
         private void CodeEditor_TextChanged(object sender, EventArgs e)
@@ -146,6 +156,48 @@ namespace P3dPyPad
         }
 
         #region 文件选择、同目录翻页与预设管理
+
+        private void NewScript_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrWhiteSpace(CodeEditor.Text))
+            {
+                var result = MessageBox.Show(
+                    this,
+                    LocalizationManager.T("ConfirmClearDraft"),
+                    Title,
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+
+            EraseLastModel();
+            ClearStateFiles();
+
+            _currentScriptPath = null;
+            ScriptPathText.Text = LocalizationManager.T("NoScriptSelected");
+            ScriptPathText.ToolTip = null;
+
+            _presetEventSuppressed = true;
+            try
+            {
+                PresetBox.Items.Clear();
+                PresetBox.Text = string.Empty;
+            }
+            finally
+            {
+                _presetEventSuppressed = false;
+            }
+            _presets.Clear();
+            PresetBar.Visibility = Visibility.Collapsed;
+
+            CodeEditor.Text = string.Empty;
+            ShowParsed(ScriptParser.Parse(CodeEditor.Text));
+            LogBox.Text = string.Empty;
+            StatusInfoText.Text = LocalizationManager.T("BlankScriptReady");
+        }
 
         private void SelectScript_Click(object sender, RoutedEventArgs e)
         {
@@ -609,6 +661,18 @@ namespace P3dPyPad
         {
             try
             {
+                var lastScriptFile = Path.Combine(StateDir, "last_script.txt");
+                if (File.Exists(lastScriptFile))
+                {
+                    var savedPath = File.ReadAllText(lastScriptFile, Encoding.UTF8).Trim();
+                    if (!string.IsNullOrEmpty(savedPath) && File.Exists(savedPath))
+                    {
+                        // 默认不自动打开上次脚本，保持空白起点；脚本内容以磁盘文件为准。
+                        return;
+                    }
+                    TryDeleteFile(lastScriptFile);
+                }
+
                 var scriptDraft = Path.Combine(StateDir, "draft.py");
                 if (File.Exists(scriptDraft))
                 {
@@ -616,19 +680,6 @@ namespace P3dPyPad
                     if (!string.IsNullOrWhiteSpace(text))
                     {
                         CodeEditor.Text = text;
-                    }
-                }
-
-                var lastScriptFile = Path.Combine(StateDir, "last_script.txt");
-                if (File.Exists(lastScriptFile))
-                {
-                    var savedPath = File.ReadAllText(lastScriptFile, Encoding.UTF8).Trim();
-                    if (File.Exists(savedPath))
-                    {
-                        _currentScriptPath = savedPath;
-                        ScriptPathText.Text = Path.GetFileName(savedPath);
-                        ScriptPathText.ToolTip = savedPath;
-                        LoadMatchingCsvForScript(savedPath);
                     }
                 }
             }
@@ -640,10 +691,38 @@ namespace P3dPyPad
         private void SaveState()
         {
             Directory.CreateDirectory(StateDir);
-            File.WriteAllText(Path.Combine(StateDir, "draft.py"), CodeEditor.Text ?? string.Empty, new UTF8Encoding(false));
-            if (!string.IsNullOrEmpty(_currentScriptPath))
+            var draftPath = Path.Combine(StateDir, "draft.py");
+            var lastScriptPath = Path.Combine(StateDir, "last_script.txt");
+            if (string.IsNullOrEmpty(_currentScriptPath))
             {
-                File.WriteAllText(Path.Combine(StateDir, "last_script.txt"), _currentScriptPath, new UTF8Encoding(false));
+                File.WriteAllText(draftPath, CodeEditor.Text ?? string.Empty, new UTF8Encoding(false));
+                TryDeleteFile(lastScriptPath);
+            }
+            else
+            {
+                // 脚本模式不保留草稿，避免下次启动把脚本内容当成粘贴草稿恢复。
+                File.WriteAllText(lastScriptPath, _currentScriptPath, new UTF8Encoding(false));
+                TryDeleteFile(draftPath);
+            }
+        }
+
+        private static void ClearStateFiles()
+        {
+            TryDeleteFile(Path.Combine(StateDir, "draft.py"));
+            TryDeleteFile(Path.Combine(StateDir, "last_script.txt"));
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch
+            {
             }
         }
 
@@ -652,6 +731,7 @@ namespace P3dPyPad
             // 仅使用 Windows 原生内置单一等宽字体 Consolas，避免复合字体列表
             // (如 Cascadia Mono) 在 DirectWrite 枚举字体回退时抛出 UnauthorizedAccessException 导致窗口打不开。
             CodeEditor.FontFamily = new FontFamily("Consolas");
+            LogBox.FontFamily = new FontFamily("Consolas");
             CodeEditor.Background = SystemColors.WindowBrush;
             CodeEditor.Foreground = SystemColors.WindowTextBrush;
             CodeEditor.LineNumbersForeground = SystemColors.GrayTextBrush;

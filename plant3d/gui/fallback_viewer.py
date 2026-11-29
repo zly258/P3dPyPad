@@ -90,12 +90,15 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         # 后台 JIT 预热完成前，NumPy 全质量一帧约 0.5s；先出快帧保交互，
         # 预热结束再自动补一张全质量图。
         warming = (not fast) and _raster_warming()
+        dpr = max(1.0, float(self.devicePixelRatioF() or 1.0))
         if fast or warming:
+            render_w, render_h = self._fit_render_size(width, height, 900, 700, dpr)
             self._viewer.SetFastMode(True)
-            self._viewer.SetSize(min(width, 900), min(height, 700))
+            self._viewer.SetSize(render_w, render_h)
         else:
+            render_w, render_h = self._fit_render_size(width, height, 1200, 1000, dpr)
             self._viewer.SetFastMode(False)
-            self._viewer.SetSize(min(width, 1200), min(height, 1000))
+            self._viewer.SetSize(render_w, render_h)
         image = self._viewer._render_image(self._viewer.View._bg_top, self._viewer.View._bg_bot)
         buf = getattr(image, "_p3d_rgb_array", None)
         if buf is not None:
@@ -124,6 +127,22 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
             QtCore.QTimer.singleShot(150, self._upgrade_when_ready)
         elif fast and not self._idle_timer.isActive() and self._last_mouse is None:
             self._idle_timer.start(160)
+
+    @staticmethod
+    def _fit_render_size(width, height, max_w, max_h, dpr=1.0):
+        """Clamp to the render budget without ever changing the widget aspect ratio.
+
+        The pixmap is stretched to the widget rect in paintEvent; clamping width and
+        height independently used to squash/stretch the model while orbiting. Also
+        render at the device pixel ratio so high-DPI screens do not upscale a
+        logical-resolution frame (which looks blurry).
+        """
+        target_w = max(64.0, float(width) * dpr)
+        target_h = max(64.0, float(height) * dpr)
+        budget_w = float(max_w) * dpr
+        budget_h = float(max_h) * dpr
+        scale = min(1.0, budget_w / target_w, budget_h / target_h)
+        return max(64, int(round(target_w * scale))), max(64, int(round(target_h * scale)))
 
     def _upgrade_when_ready(self):
         """预热完成后补一张全质量帧；预热期间只轮询状态，不重复渲染。"""

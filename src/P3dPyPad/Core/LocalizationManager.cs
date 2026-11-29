@@ -224,6 +224,10 @@ namespace P3dPyPad
 
             // ScriptPadWindow
             { "PadWindowTitle", "Plant 3D 参数化构件单件测试器 (PYPAD)" },
+            { "NewScript", "新建" },
+            { "NewScriptTip", "新建空白脚本，可直接粘贴代码测试 (Ctrl+N)" },
+            { "ConfirmClearDraft", "当前编辑器有未保存内容，确定要新建空白脚本吗？" },
+            { "BlankScriptReady", "已新建空白脚本" },
             { "SelectScript", "选择脚本..." },
             { "NoScriptSelected", "未选择脚本" },
             { "PresetTable", "规格表..." },
@@ -285,6 +289,10 @@ namespace P3dPyPad
 
             // ScriptPadWindow
             { "PadWindowTitle", "Plant 3D Parametric Script Single Test Bench (PYPAD)" },
+            { "NewScript", "New" },
+            { "NewScriptTip", "Start a blank script and paste code to test (Ctrl+N)" },
+            { "ConfirmClearDraft", "The editor has unsaved content. Start a blank script anyway?" },
+            { "BlankScriptReady", "Blank script ready" },
             { "SelectScript", "Select Script..." },
             { "NoScriptSelected", "No Script Selected" },
             { "PresetTable", "Presets..." },

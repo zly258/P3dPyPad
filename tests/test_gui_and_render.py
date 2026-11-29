@@ -72,8 +72,7 @@ class TestAppWindow(unittest.TestCase):
     def test_construction_does_not_create_viewport(self):
         """构造阶段视口必须是 None：此时 Qt 还没布局，按占位尺寸建 GL 视口会错。
 
-        构造时可能会排队一次首次渲染（目录模式自动选中第一个脚本），
-        但绝不能真的去建视口——渲染必须推迟到 showEvent。
+        目录模式不再自动打开任何脚本，构造阶段更不能建视口——渲染推迟到 showEvent。
         """
         win = self._window()
         self.assertIsNone(win.display, "构造阶段不应创建 OCCT 视口")
@@ -87,6 +86,25 @@ class TestAppWindow(unittest.TestCase):
         self.assertTrue(win._viewport_synced, "showEvent 应把视口标记为已同步")
         self.assertGreater(win.viewer_widget.width(), 100,
                            "控件不应仍是占位宽度")
+
+    def test_interactive_render_size_keeps_widget_aspect(self):
+        """拖拽快帧/全质量帧都只能等比缩放，否则旋转时模型会被拉伸变形。"""
+        from plant3d.gui.fallback_viewer import FallbackQtViewer3d
+
+        cases = [
+            (1100, 800, 900, 700, 1.0),
+            (800, 1000, 900, 700, 1.0),
+            (1400, 900, 1200, 1000, 1.0),
+            (1100, 800, 1200, 1000, 1.5),
+        ]
+        for width, height, max_w, max_h, dpr in cases:
+            render_w, render_h = FallbackQtViewer3d._fit_render_size(
+                width, height, max_w, max_h, dpr)
+            self.assertLessEqual(render_w, int(max_w * dpr) + 1)
+            self.assertLessEqual(render_h, int(max_h * dpr) + 1)
+            self.assertAlmostEqual(
+                render_w / float(render_h), width / float(height), delta=0.02,
+                msg="render buffer aspect must match the widget aspect")
 
     def test_switch_mode(self):
         win = self._window()
@@ -104,6 +122,32 @@ class TestAppWindow(unittest.TestCase):
         _pump(self.app)
         self.assertGreater(win.file_tree.tree.topLevelItemCount(), 0,
                            "目录模式下文件树应有条目")
+        self.assertIsNone(win._current_script_path,
+                          "目录模式默认不应自动打开任何脚本")
+        self.assertIsNone(win.file_tree.tree.currentItem(),
+                          "目录模式默认不应选中任何脚本")
+        self.assertEqual(win.code_editor.toPlainText().strip(), "",
+                         "目录模式默认编辑器应为空白，便于直接粘贴测试")
+
+    def test_new_blank_clears_editor_and_path(self):
+        win = self._window()
+        win.code_editor.setPlainText("# 临时粘贴的测试代码\n")
+        win._current_script_path = "dummy_script.py"
+
+        original = QtWidgets.QMessageBox.question
+        QtWidgets.QMessageBox.question = staticmethod(
+            lambda *args, **kwargs: QtWidgets.QMessageBox.Yes)
+        try:
+            win._on_new_script()
+        finally:
+            QtWidgets.QMessageBox.question = original
+        _pump(self.app)
+
+        self.assertIsNone(win._current_script_path, "新建空白后不应保留脚本路径")
+        self.assertEqual(win.code_editor.toPlainText().strip(), "",
+                         "新建空白后编辑器应为空")
+        self.assertEqual(win.property_grid.get_values(), {},
+                         "新建空白后参数网格应为空")
 
     def test_opens_on_single_script(self):
         if not SAMPLE_SCRIPT:
