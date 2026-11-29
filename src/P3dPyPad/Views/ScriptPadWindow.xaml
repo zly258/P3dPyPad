@@ -33,31 +33,39 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" MinWidth="140" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <Button Grid.Column="0"
+                        x:Name="NewScriptButton"
+                        Content="{DynamicResource Loc.NewScript}"
+                        ToolTip="{DynamicResource Loc.NewScriptTip}"
+                        Margin="0,0,8,0"
+                        Click="NewScript_Click" />
+
+                <Button Grid.Column="1"
                         x:Name="SelectScriptButton"
                         Content="{DynamicResource Loc.SelectScript}"
                         Margin="0,0,8,0"
                         Click="SelectScript_Click" />
 
-                <Border Grid.Column="1" Style="{StaticResource Panel.InfoBar}" Margin="0,0,8,0">
+                <Border Grid.Column="2" Style="{StaticResource Panel.InfoBar}" Margin="0,0,8,0">
                     <TextBlock x:Name="ScriptPathText"
                                Text="未选择脚本"
                                TextTrimming="CharacterEllipsis"
                                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                 </Border>
 
-                <Button Grid.Column="2"
+                <Button Grid.Column="3"
                         x:Name="SaveScriptButton"
                         Content="{DynamicResource Loc.SaveScript}"
                         Margin="0,0,6,0"
                         Click="SaveScript_Click" />
 
-                <Button Grid.Column="3"
+                <Button Grid.Column="4"
                         x:Name="RunButton"
                         Content="{DynamicResource Loc.RunModelF5}"
                         FontWeight="SemiBold"
@@ -108,7 +116,7 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,8,0" />
-                                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}" Foreground="{x:Static SystemColors.GrayTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}" Foreground="{x:Static SystemColors.GrayTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
                                     </Grid>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
@@ -146,6 +154,7 @@
                                                Text="def"
                                                Foreground="{x:Static SystemColors.GrayTextBrush}"
                                                TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                                HorizontalAlignment="Right"
                                                Margin="6,0,0,0" />
                                 </DockPanel>
@@ -183,7 +192,8 @@
                         <TextBlock x:Name="CodeGroupTitle"
                                    Text="Python 脚本源码"
                                    FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                     </Border>
 
                     <avalonedit:TextEditor Grid.Row="1"
@@ -219,6 +229,7 @@
                                Text="就绪"
                                Foreground="{x:Static SystemColors.GrayTextBrush}"
                                TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                HorizontalAlignment="Right"
                                Margin="8,0,0,0" />
                 </DockPanel>
@@ -226,7 +237,6 @@
                 <TextBox x:Name="LogBox"
                          Grid.Row="1"
                          Height="86"
-                         FontFamily="Consolas"
                          IsReadOnly="True"
                          VerticalScrollBarVisibility="Auto"
                          HorizontalScrollBarVisibility="Auto"

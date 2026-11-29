@@ -207,7 +207,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._shapes = []
         self._viewport_synced = False
         self._display_style = DEFAULT_DISPLAY_STYLE
-        self._two_sided = True
         self._current_view = DEFAULT_VIEW
         self._ais_objects = []
         self._build_in_flight = False
@@ -277,6 +276,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # 左上角不显示节点名称（窗口标题栏和左侧目录树已有清晰指示），保留对象兼容
         self.lbl_script_path = QtWidgets.QLabel("", toolbar_widget)
         self.lbl_script_path.setVisible(False)
+
+        self.btn_new_script = QtWidgets.QPushButton("新建空白", toolbar_widget)
+        self.btn_new_script.setFixedHeight(26)
+        self.btn_new_script.setToolTip("清空编辑器与视口，新建空白脚本，可直接粘贴代码测试 (Ctrl+N)")
+        self.btn_new_script.clicked.connect(self._on_new_script)
+        tb_layout.addWidget(self.btn_new_script)
 
         self.btn_save_code = QtWidgets.QPushButton("保存源码 (Ctrl+S)", toolbar_widget)
         self.btn_save_code.setFixedHeight(26)
@@ -464,13 +469,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.combo_style.setToolTip("显示样式，快捷键 S 着色(无边线) / E 着色带边 / H 隐藏线 / W 线框")
         self.combo_style.currentIndexChanged.connect(self._on_style_changed)
         view_layout.addWidget(self.combo_style)
-
-        self.chk_two_sided = QtWidgets.QCheckBox("双面", view_bar)
-        self.chk_two_sided.setFixedHeight(24)
-        self.chk_two_sided.setChecked(self._two_sided)
-        self.chk_two_sided.setToolTip("双面显示（不剔除背面）：非封闭网格的内孔不会透底；关闭后着色更快")
-        self.chk_two_sided.toggled.connect(self._on_two_sided_toggled)
-        view_layout.addWidget(self.chk_two_sided)
 
         self.lbl_view = QtWidgets.QLabel("视图:", view_bar)
         view_layout.addWidget(self.lbl_view)
@@ -723,7 +721,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             if self.display is None:
                 return False
             self.display.set_bg_gradient_color([245, 247, 250], [235, 238, 242])
-            self._apply_two_sided()
 
             # 纯 Python 渲染器固定使用平滑 Gouraud/Phong 近似着色。
             try:
@@ -838,6 +835,10 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self._on_save_script()
             event.accept()
             return
+        if (event.modifiers() & QtCore.Qt.ControlModifier) and event.key() == QtCore.Qt.Key_N:
+            self._on_new_script()
+            event.accept()
+            return
 
         focus = QtWidgets.QApplication.focusWidget()
         editing = isinstance(focus, (QtWidgets.QPlainTextEdit, QtWidgets.QLineEdit, QtWidgets.QTextEdit))
@@ -923,6 +924,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.lbl_script_path.setText(f"📄 {os.path.basename(self._current_script_path)}")
 
         self.btn_save_code.setText(tr("btn_save_code"))
+        self.btn_new_script.setText(tr("btn_new_script"))
+        self.btn_new_script.setToolTip(tr("btn_new_script_tip"))
         self.btn_reload.setText(tr("btn_reload"))
         self.btn_csv.setText(tr("btn_preset"))
         self.btn_run.setText(tr("btn_run"))
@@ -936,8 +939,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.right_header.setText(tr("lbl_3d_model", "3D 视口"))
         self.lbl_style.setText(tr("lbl_style"))
-        self.chk_two_sided.setText(tr("two_sided", "双面"))
-        self.chk_two_sided.setToolTip(tr("two_sided_tip"))
         self.lbl_view.setText(tr("lbl_view"))
         self.btn_fit.setText(tr("btn_fit"))
         self.btn_dim_preview.setText(tr("btn_dim_preview"))
@@ -995,20 +996,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         view = self.combo_view.itemData(index)
         if view:
             self._set_view(view)
-
-    def _on_two_sided_toggled(self, checked):
-        self._two_sided = bool(checked)
-        self._apply_two_sided()
-
-    def _apply_two_sided(self):
-        viewer = getattr(self.display, "_viewer", None) if self.display else None
-        if viewer is None:
-            return
-        viewer._cull_backfaces = not self._two_sided
-        try:
-            self.display.Repaint()
-        except Exception:
-            pass
 
     def set_display_style(self, style):
         self._display_style = style
@@ -1422,6 +1409,45 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.lbl_status.setText(f"已保存: {os.path.basename(self._current_script_path)}")
         except Exception as exc:
             self.log_box.appendPlainText("保存失败: " + str(exc))
+
+    def _on_new_script(self):
+        """新建空白脚本：清空脚本路径、参数、源码、日志与视口，便于直接粘贴测试。"""
+        from .i18n import tr
+        if self.code_editor.toPlainText().strip():
+            answer = QtWidgets.QMessageBox.question(
+                self,
+                tr("new_script_title"),
+                tr("new_script_confirm"),
+                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+                QtWidgets.QMessageBox.No,
+            )
+            if answer != QtWidgets.QMessageBox.Yes:
+                return
+
+        self._build_queued = None
+        self._build_generation += 1
+        self._current_script_path = None
+        self._current_csv_path = None
+        self._presets.clear()
+
+        self.preset_combo.blockSignals(True)
+        self.preset_combo.clear()
+        self.preset_combo.blockSignals(False)
+        self.lbl_csv_path.setText(tr("lbl_no_preset"))
+        self.lbl_csv_path.setToolTip(None)
+
+        self.code_editor.setPlainText("")
+        self.property_grid.load_parameters([])
+        self.log_box.clear()
+        self._clear_viewport()
+
+        self.file_tree.tree.blockSignals(True)
+        self.file_tree.tree.clearSelection()
+        self.file_tree.tree.setCurrentItem(None)
+        self.file_tree.tree.blockSignals(False)
+
+        self.retranslate_ui()
+        self.lbl_status.setText(tr("status_blank_script"))
 
     def _on_show_annotated_preview(self):
         """异步生成当前构件的着色+边线轴测大图。

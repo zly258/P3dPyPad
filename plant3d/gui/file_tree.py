@@ -80,10 +80,7 @@ class FileTreeWidget(QtWidgets.QWidget):
         self._total_count = total_py_count[0]
         self.retranslate_ui()
 
-        # 默认选中第一个脚本
-        first_item = self._find_first_script_item(self.tree.invisibleRootItem())
-        if first_item:
-            self.tree.setCurrentItem(first_item)
+        # 默认不自动打开任何脚本，保持空白起点，方便直接粘贴代码测试。
 
     def retranslate_ui(self):
         from .i18n import tr, current_language
@@ -166,17 +163,6 @@ class FileTreeWidget(QtWidgets.QWidget):
         except Exception:
             pass
         return ""
-
-    def _find_first_script_item(self, item):
-        for i in range(item.childCount()):
-            child = item.child(i)
-            path = child.data(0, QtCore.Qt.UserRole)
-            if path and path.endswith('.py'):
-                return child
-            res = self._find_first_script_item(child)
-            if res:
-                return res
-        return None
 
     def _on_item_changed(self, current, previous):
         if not current: return

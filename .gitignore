@@ -16,6 +16,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+p3dpypad_crash.log
 
 # ---- 打包与安装发布产物 ----
 dist/

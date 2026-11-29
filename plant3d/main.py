@@ -47,6 +47,15 @@ def _run_cli(argv):
 
     args, unknown = parser.parse_known_args(argv)
 
+    # 预览/发布都要等光栅器 JIT 预热；提前在后台启动，让预热与脚本执行重叠，
+    # 单次轴测预览可省掉约 0.7s 的纯等待。
+    if args.render_preview or args.publish or args.publish_json:
+        try:
+            from plant3d.core.backend import warmup_rasterizer_async
+            warmup_rasterizer_async()
+        except Exception:
+            pass
+
     if args.publish_json:
         return _run_publish_job(args.publish_json)
 

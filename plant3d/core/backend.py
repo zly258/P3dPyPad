@@ -2358,13 +2358,10 @@ class Viewer3d:
         self._margin: float = 0.14
         self._fast_mode = False
         self._fast_edges = False
-        # Two-sided shading by default: mesh-CSG results are not guaranteed to
-        # be watertight or consistently wound, and back-face culling then
-        # punches see-through holes into bores (one in five shipped scripts
-        # are affected).  |N.L| lighting keeps the back side lit instead of
-        # black, and the GUI exposes a "two-sided" switch for users who prefer
-        # the faster single-sided raster.
-        self._cull_backfaces = False
+        # Always two-sided: mesh-CSG results are not guaranteed to be watertight
+        # or consistently wound, and back-face culling would punch see-through
+        # holes into bores (one in five shipped scripts are affected).  |N.L|
+        # lighting keeps the back side lit instead of black.
         # Frame buffers are reused across renders: a 2400x2000 z-buffer is 38 MB,
         # and re-faulting it every pan/zoom frame costs more than the raster itself.
         self._zbuf_cache: dict = {}
@@ -2675,7 +2672,7 @@ class Viewer3d:
 
                 # Face normals, flat intensity and facing are view-dependent but
                 # geometry-static, so pan/zoom reuses them across frames.
-                shading_key = (v.tobytes(), self._mode, self._cull_backfaces)
+                shading_key = (v.tobytes(), self._mode)
                 shading_cache = getattr(shape, "_face_shading_cache", None)
                 if shading_cache is None:
                     shading_cache = {}
@@ -2699,12 +2696,7 @@ class Viewer3d:
                         0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv, 0.22, 1.06
                     )
                     facing = normals @ v
-                    cull_faces = (
-                        self._cull_backfaces
-                        and self._mode == "shaded"
-                        and len(tris) > 32
-                        and np.count_nonzero(facing > 0.0) >= max(16, int(0.15 * len(tris)))
-                    )
+                    cull_faces = False
                     if len(shading_cache) >= 8:
                         shading_cache.clear()
                     shading = (normals, face_int, facing, cull_faces, valid)

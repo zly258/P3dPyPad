@@ -167,6 +167,17 @@ STRINGS: Dict[str, Dict[str, str]] = {
     },
     "lbl_view_mode": {"zh": "工作台页面:", "en": "Workbench View:"},
     "lbl_no_script": {"zh": "未选脚本", "en": "No Script"},
+    "btn_new_script": {"zh": "新建空白", "en": "New Blank"},
+    "btn_new_script_tip": {
+        "zh": "清空编辑器与视口，新建空白脚本，可直接粘贴代码测试 (Ctrl+N)",
+        "en": "Clear the editor and viewport and start a blank script for pasting code (Ctrl+N)",
+    },
+    "new_script_title": {"zh": "新建空白脚本", "en": "New Blank Script"},
+    "new_script_confirm": {
+        "zh": "当前编辑器有未保存内容，确定要新建空白脚本吗？",
+        "en": "The editor has unsaved content. Start a blank script anyway?",
+    },
+    "status_blank_script": {"zh": "已新建空白脚本", "en": "Blank script ready"},
     "btn_save_code": {"zh": "保存源码 (Ctrl+S)", "en": "Save (Ctrl+S)"},
     "btn_reload": {"zh": "重载", "en": "Reload"},
     "btn_preset": {"zh": "预设...", "en": "Presets..."},
@@ -203,12 +214,6 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "style_shaded_edges": {"zh": "着色带边", "en": "Shaded with Edges"},
     "style_hidden_line": {"zh": "隐藏线", "en": "Hidden Line"},
     "style_wireframe": {"zh": "线框", "en": "Wireframe"},
-    "two_sided": {"zh": "双面", "en": "Two-sided"},
-    "two_sided_tip": {
-        "zh": "双面显示（不剔除背面）：非封闭网格的内孔不会透底；关闭后着色更快",
-        "en": "Two-sided shading (no back-face culling): open shells stay closed-looking; turn off for faster shading",
-    },
-
     "view_iso": {"zh": "等轴测", "en": "Isometric"},
     "view_front": {"zh": "前视", "en": "Front"},
     "view_rear": {"zh": "后视", "en": "Rear"},

@@ -636,20 +636,6 @@ def _draw_rotated_cad_text(
     tx = pad - bbox[0]
     ty = pad - bbox[1]
 
-    # Opaque white plate behind the rotated glyphs keeps labels crisp on shaded
-    # solids and masks dimension/witness lines that pass through the text box.
-    plate = 3 * ss
-    tdraw.rounded_rectangle(
-        [tx - plate, ty - plate, tx + tw + plate, ty + th + plate],
-        radius=4 * ss,
-        fill=(255, 255, 255, 244),
-    )
-
-    # Subtle 3px white halo under glyph strokes so larger letters remain crisp and never merge with witness lines
-    for ox in (-3, -2, 0, 2, 3):
-        for oy in (-3, -2, 0, 2, 3):
-            if ox != 0 or oy != 0:
-                tdraw.text((tx + ox, ty + oy), text, font=font, fill=(255, 255, 255, 235))
     # Draw bold stroke (with slight 1px reinforcement at 2x supersampling for extra clarity)
     tdraw.text((tx, ty), text, font=font, fill=(0, 0, 0, 255))
     tdraw.text((tx + 1, ty), text, font=font, fill=(0, 0, 0, 255))
@@ -740,9 +726,9 @@ def annotate_isometric_dimensions(
     margin: float = 0.12,
     font_scale: float = 1.0,
 ) -> Image.Image:
-    """Overlays AutoCAD Plant 3D witness lines, 45-degree ticks, origin marker and
-    rotated parameter labels. Labels are placed greedily in 2D so parallel or
-    crossing dimensions never cover each other.
+    """Overlays plain dimension lines (no slanted witness/leader lines or ticks),
+    origin marker and rotated parameter labels. Labels are placed greedily in 2D
+    so parallel or crossing dimensions never cover each other.
     """
     out = image.copy().convert("RGB")
     W, H = out.size
@@ -801,7 +787,7 @@ def annotate_isometric_dimensions(
         if len(label) > 4:
             lbl_font_size = max(13, int(round(font_size * (4.0 / len(label)) ** 0.45)))
 
-        # Very short dimensions still get a readable label with a leader.
+        # Very short dimensions get a readable label beside the midpoint.
         if seg_len < 2.5:
             mid = 0.5 * (p1 + p2)
             n_perp = np.array([-u_dir[1], u_dir[0]])
@@ -809,8 +795,6 @@ def annotate_isometric_dimensions(
                 n_perp = -n_perp
             label_w, label_h = _rotated_text_extent(label, lbl_font_size, dim_angle_deg)
             base_center = mid + n_perp * (16.0 * scale_ui)
-            draw.line([(float(mid[0]), float(mid[1])), (float(base_center[0]), float(base_center[1]))],
-                      fill=(0, 0, 0), width=line_w)
             label_items.append({
                 "label": label, "font_size": lbl_font_size, "text_angle": dim_angle_deg,
                 "base_center": base_center, "offset_dir": n_perp, "line_dir": u_dir,
@@ -820,31 +804,10 @@ def annotate_isometric_dimensions(
 
         mid = 0.5 * (d1 + d2)
 
-        # Witness lines.
-        for p_src, d_dst, elen in ((p1, d1, el1), (p2, d2, el2)):
-            if elen > gap_px + 1.0:
-                eu = (d_dst - p_src) / elen
-                extra_over = overshoot_px
-                if style == "leader_ext" and d_dst is d2:
-                    extra_over = overshoot_px + (len(label) * 13.0 * font_scale + 16.0) * scale_ui
-                w_end = d_dst + eu * extra_over
-                draw.line(
-                    [(float((p_src + eu * gap_px)[0]), float((p_src + eu * gap_px)[1])),
-                     (float(w_end[0]), float(w_end[1]))],
-                    fill=(0, 0, 0),
-                    width=line_w,
-                )
-
-        # Dimension line, ticks, and the preferred label position.
+        # Plain dimension line (no arrowheads/ticks) plus the label position.
         if seg_len >= wide_threshold and style != "leader_ext":
-            line_start = d1 + u_dir * arrow_len
-            line_end = d2 - u_dir * arrow_len
-            draw.line([(float(line_start[0]), float(line_start[1])), (float(line_end[0]), float(line_end[1]))],
+            draw.line([(float(d1[0]), float(d1[1])), (float(d2[0]), float(d2[1]))],
                       fill=(0, 0, 0), width=line_w)
-            _draw_hollow_cad_arrow(draw, (float(d1[0]), float(d1[1])), (-float(u_dir[0]), -float(u_dir[1])),
-                                   length=arrow_len, half_width=arrow_hw, line_width=line_w)
-            _draw_hollow_cad_arrow(draw, (float(d2[0]), float(d2[1])), (float(u_dir[0]), float(u_dir[1])),
-                                   length=arrow_len, half_width=arrow_hw, line_width=line_w)
             n_perp = np.array([-u_dir[1], u_dir[0]])
             if np.dot(n_perp, -ext_u) < 0:
                 n_perp = -n_perp
@@ -855,18 +818,6 @@ def annotate_isometric_dimensions(
         else:
             draw.line([(float(d1[0]), float(d1[1])), (float(d2[0]), float(d2[1]))],
                       fill=(0, 0, 0), width=line_w)
-            tail_1 = d1 - u_dir * (arrow_len + 10.0 * scale_ui)
-            tail_2 = d2 + u_dir * (arrow_len + 10.0 * scale_ui)
-            if style == "tail_text":
-                tail_2 = d2 + u_dir * (arrow_len + (len(label) * 13.0 * font_scale + 16.0) * scale_ui)
-            draw.line([(float(d1[0]), float(d1[1])), (float(tail_1[0]), float(tail_1[1]))],
-                      fill=(0, 0, 0), width=line_w)
-            draw.line([(float(d2[0]), float(d2[1])), (float(tail_2[0]), float(tail_2[1]))],
-                      fill=(0, 0, 0), width=line_w)
-            _draw_hollow_cad_arrow(draw, (float(d1[0]), float(d1[1])), (float(u_dir[0]), float(u_dir[1])),
-                                   length=arrow_len, half_width=arrow_hw, line_width=line_w)
-            _draw_hollow_cad_arrow(draw, (float(d2[0]), float(d2[1])), (-float(u_dir[0]), -float(u_dir[1])),
-                                   length=arrow_len, half_width=arrow_hw, line_width=line_w)
 
             if style == "leader_ext":
                 w_perp = np.array([-ext_u[1], ext_u[0]])
@@ -908,11 +859,7 @@ def annotate_isometric_dimensions(
         placed_rects.append(rect)
 
     for item in label_items:
-        base = item["base_center"]
         center = item["center"]
-        if float(np.linalg.norm(center - base)) > max(14.0, 0.45 * item["label_h"]):
-            draw.line([(float(base[0]), float(base[1])), (float(center[0]), float(center[1]))],
-                      fill=(0, 0, 0), width=max(1, line_w - 1))
         _draw_rotated_cad_text(out, item["label"], (float(center[0]), float(center[1])),
                                item["text_angle"], font_size=item["font_size"])
 
@@ -1232,16 +1179,15 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
         pass
 
     try:
-        from OCC.Core.Quantity import Quantity_NOC_GRAY50, Quantity_Color
         from OCC.Core.Aspect import Aspect_TOL_SOLID
-        color = Quantity_Color(Quantity_NOC_GRAY50)
+        color = _make_occ_color(0.72, 0.75, 0.80)
         edge_color = _make_occ_color(
             PREVIEW_EDGE_RGB[0] / 255.0,
             PREVIEW_EDGE_RGB[1] / 255.0,
             PREVIEW_EDGE_RGB[2] / 255.0,
         )
     except Exception:
-        color = _make_occ_color(0.55, 0.60, 0.66)
+        color = _make_occ_color(0.72, 0.75, 0.80)
         edge_color = None
         Aspect_TOL_SOLID = None
 
