@@ -103,7 +103,8 @@ class FileTreeWidget(QtWidgets.QWidget):
         dirs = []
         files = []
         for name in entries:
-            if name.startswith('.') or name.startswith('__') or name.startswith('_'):
+            # 下划线目录（如 _benchmarks）是内核基准/测试夹具，不进构件树。
+            if name.startswith(('.', '__', '_')):
                 continue
             full_path = os.path.join(dir_path, name)
             if os.path.isdir(full_path):

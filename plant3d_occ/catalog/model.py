@@ -196,7 +196,8 @@ def iter_scripts(root):
     if not root or not os.path.isdir(root):
         return
     for dirpath, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d != "__pycache__" and not d.startswith(".")]
+        # 下划线目录是内核基准/测试夹具，不进元件库，也不出现在构件树里。
+        dirs[:] = [d for d in dirs if d != "__pycache__" and not d.startswith((".", "_"))]
         for name in sorted(files):
             if name.endswith(".py") and not name.startswith("_"):
                 yield os.path.join(dirpath, name)

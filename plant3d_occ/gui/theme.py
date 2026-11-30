@@ -13,6 +13,10 @@ import os
 from PySide6 import QtGui, QtWidgets
 
 
+#: 全局唯一字体族：所有 GUI 文本统一走 QApplication 字体，不再逐控件指定。
+GLOBAL_FONT_FAMILY = "Microsoft YaHei"
+
+
 def get_app_icon() -> QtGui.QIcon:
     """获取程序标准矢量/高清图标。"""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -80,9 +84,8 @@ def get_qss_style() -> str:
     _ensure_icons(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons"))
 
     return f"""
-/* 全局基础重置与字体设置 */
+/* 全局基础重置（字体族由 QApplication 统一设置，控件不再单独指定） */
 QWidget {{
-    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
     font-size: 12px;
     color: #1F2933;
     outline: none;
@@ -431,7 +434,6 @@ QPlainTextEdit {{
     color: #1F2933;
     border: 1px solid #D0D5DB;
     border-radius: 3px;
-    font-family: Consolas, "Courier New", monospace;
     font-size: 11.5px;
     selection-background-color: #E4EEF5;
     selection-color: #1F2933;
@@ -541,6 +543,10 @@ def apply_theme(app_or_widget: QtWidgets.QWidget = None):
     style_sheet = get_qss_style()
     app = QtWidgets.QApplication.instance()
     if app is not None:
+        # 全局统一微软雅黑：只在这里设置一次，各控件/QSS 不再单独指定字体族。
+        base_font = app.font()
+        base_font.setFamily(GLOBAL_FONT_FAMILY)
+        app.setFont(base_font)
         icon = get_app_icon()
         if not icon.isNull():
             app.setWindowIcon(icon)
