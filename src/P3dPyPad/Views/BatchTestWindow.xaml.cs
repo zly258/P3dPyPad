@@ -215,8 +215,8 @@ namespace P3dPyPad
                             }
 
                             StatusText.Text = string.Format(
-                                "进度: {0} / {1} (成功: {2}, 失败: {3}) - 正在处理: {4}",
-                                current, total, successCount, failCount, item.ScriptName);
+                                "进度: {0} / {1} (成功: {2}, 失败: {3}) - 已完成: {4} ({5})",
+                                current, total, successCount, failCount, item.ScriptName, item.StatusDisplay);
 
                             if (ResultGrid.Items.Count > 0)
                             {
@@ -226,7 +226,24 @@ namespace P3dPyPad
 
                         System.Windows.Forms.Application.DoEvents();
                     },
-                    () => _isCancelled
+                    () => _isCancelled,
+                    (scriptName, current, total) =>
+                    {
+                        Dispatcher.Invoke(() =>
+                        {
+                            BatchProgress.Maximum = total;
+                            if (current == 1)
+                            {
+                                UpdateProgressText(0, total);
+                            }
+
+                            StatusText.Text = string.Format(
+                                "进度: {0} / {1} (成功: {2}, 失败: {3}) - 正在处理: {4}",
+                                current, total, successCount, failCount, scriptName);
+                        });
+
+                        System.Windows.Forms.Application.DoEvents();
+                    }
                 );
             }
             finally

@@ -60,13 +60,31 @@ namespace P3dPyPad
 
     internal static class BatchRunner
     {
+        /// <summary>
+        /// 判断是否为插件内部脚本、辅助脚本或 Python 运行时钩子（不区分大小写），批测时应跳过。
+        /// </summary>
+        internal static bool IsInternalScriptFile(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName))
+            {
+                return true;
+            }
+
+            return fileName.StartsWith("_", StringComparison.Ordinal) ||
+                   fileName.StartsWith("dev_", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(fileName, ScriptRunner.ShellName + ".py", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(fileName, "sitecustomize.py", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(fileName, "usercustomize.py", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static List<BatchItemResult> RunDirectory(
             Document doc,
             string folderPath,
             string outputDir,
             bool recursive,
             Action<BatchItemResult, int, int> onProgress,
-            Func<bool> isCancelled)
+            Func<bool> isCancelled,
+            Action<string, int, int> onStarting = null)
         {
             var results = new List<BatchItemResult>();
             if (doc == null || string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath))
@@ -81,7 +99,16 @@ namespace P3dPyPad
             Directory.CreateDirectory(outputDir);
 
             var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            var pyFiles = Directory.GetFiles(folderPath, "*.py", option);
+            var allPyFiles = Directory.GetFiles(folderPath, "*.py", option);
+            var targetFiles = new List<string>(allPyFiles.Length);
+            for (var i = 0; i < allPyFiles.Length; i++)
+            {
+                var name = Path.GetFileName(allPyFiles[i]);
+                if (!IsInternalScriptFile(name))
+                {
+                    targetFiles.Add(allPyFiles[i]);
+                }
+            }
 
             var db = doc.Database;
 
@@ -91,18 +118,24 @@ namespace P3dPyPad
                 ScriptRunner.ClearModelSpace(db);
             }
 
-            for (var idx = 0; idx < pyFiles.Length; idx++)
+            for (var idx = 0; idx < targetFiles.Count; idx++)
             {
                 if (isCancelled != null && isCancelled())
                 {
                     break;
                 }
 
-                var pyPath = pyFiles[idx];
+                var pyPath = targetFiles[idx];
                 var fileName = Path.GetFileName(pyPath);
-                if (fileName.StartsWith("_") || fileName.StartsWith("dev_"))
+
+                if (onStarting != null)
                 {
-                    continue;
+                    onStarting(fileName, idx + 1, targetFiles.Count);
+                }
+
+                if (isCancelled != null && isCancelled())
+                {
+                    break;
                 }
 
                 var item = new BatchItemResult
@@ -205,7 +238,7 @@ namespace P3dPyPad
 
                     if (onProgress != null)
                     {
-                        onProgress(item, idx + 1, pyFiles.Length);
+                        onProgress(item, idx + 1, targetFiles.Count);
                     }
                 }
             }
