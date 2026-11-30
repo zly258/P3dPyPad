@@ -66,6 +66,11 @@ def DEV_PROXY(s, REV=0.0, **kw):
         except Exception:
             pass
 
+    # 防止 DEV_PROXY 被误当成目标脚本写入 dev_core.pyinc 触发无限递归
+    if getattr(sys, "_p3dpypad_proxy_active", False):
+        raise RuntimeError("DEV_PROXY recursive invocation blocked")
+
+    setattr(sys, "_p3dpypad_proxy_active", True)
     try:
         f = open(core_path, "rb")
         try:
@@ -88,3 +93,5 @@ def DEV_PROXY(s, REV=0.0, **kw):
         err = traceback.format_exc()
         _log(err)
         raise
+    finally:
+        setattr(sys, "_p3dpypad_proxy_active", False)

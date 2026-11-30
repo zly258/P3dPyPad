@@ -127,7 +127,7 @@ namespace P3dPyPad
                 return @"C:\Program Files\Autodesk\AutoCAD 2019\PLNT3D\PnP3dACPAdapter.arx";
             }
         }
-        private const string ShellName = "DEV_PROXY";
+        internal const string ShellName = "DEV_PROXY";
         public const string RegAppName = "P3DPYPAD_META";
 
         public static readonly List<ObjectId> LastIds = new List<ObjectId>();
@@ -176,6 +176,16 @@ namespace P3dPyPad
             if (string.IsNullOrEmpty(parsed.EntryName))
             {
                 return Fail("没有找到 def 函数。请粘贴完整脚本。");
+            }
+
+            // 禁止将插件自身的热更新代理脚本作为目标脚本执行，防止 DEV_PROXY 递归调用自身导致卡死
+            var scriptFileName = !string.IsNullOrEmpty(request.ScriptPath)
+                ? Path.GetFileName(request.ScriptPath)
+                : string.Empty;
+            if (string.Equals(parsed.EntryName, ShellName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(scriptFileName, ShellName + ".py", StringComparison.OrdinalIgnoreCase))
+            {
+                return Fail("不能直接运行插件内部热更新代理脚本 " + ShellName + "，否则会触发递归调用。");
             }
 
             Directory.CreateDirectory(ScriptsDir);
