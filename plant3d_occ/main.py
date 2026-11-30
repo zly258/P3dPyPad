@@ -251,33 +251,47 @@ def _safe_application_class():
     if _SAFE_APP_CLASS is not None:
         return _SAFE_APP_CLASS
 
-    from PySide6 import QtWidgets
+    from PySide6 import QtCore, QtWidgets
 
     class _SafeApplication(QtWidgets.QApplication):
         """Qt 事件循环里槽函数抛出的异常默认会终止事件循环，这里统一拦截。"""
 
         _showing_error = False
+        _last_error = ""
 
         def notify(self, receiver, event):  # noqa: N802 - Qt 虚函数命名
+            # PySide6 会把布局项（QWidgetItem/QSpacerItem 等，非 QObject）当成
+            # 事件接收者传进来；这些对象没有 QObject 指针，再交给
+            # super().notify() 会抛 "called with wrong argument types"。
+            # 它们本来就不接收 Qt 事件，直接按“未处理”返回即可。
+            if not isinstance(receiver, QtCore.QObject):
+                return False
             try:
                 return super().notify(receiver, event)
             except SystemExit:
                 raise
             except BaseException:
                 _log_exception(*sys.exc_info())
+                _SafeApplication._last_error = str(sys.exc_info()[1])[:500]
                 if not _SafeApplication._showing_error:
                     _SafeApplication._showing_error = True
-                    try:
-                        QtWidgets.QMessageBox.critical(
-                            None, "程序内部错误",
-                            "发生未处理的异常，详情已记录到:\n%s\n\n%s" % (
-                                os.path.join(tempfile.gettempdir(), "p3dpypad_crash.log"),
-                                str(sys.exc_info()[1])[:500]))
-                    except Exception:
-                        pass
-                    finally:
-                        _SafeApplication._showing_error = False
+                    # 不能在 notify 里直接开模态框：QMessageBox 会再次进入事件
+                    # 循环，一旦异常复现就会无限递归。延后到本轮事件结束再弹。
+                    QtCore.QTimer.singleShot(0, _SafeApplication._show_error_dialog)
                 return True  # 吞掉异常，保持事件循环存活
+
+        @classmethod
+        def _show_error_dialog(cls):
+            try:
+                QtWidgets.QMessageBox.critical(
+                    None, "程序内部错误",
+                    "发生未处理的异常，详情已记录到:\n%s\n\n%s" % (
+                        os.path.join(tempfile.gettempdir(), "p3dpypad_crash.log"),
+                        cls._last_error))
+            except Exception:
+                pass
+            finally:
+                cls._showing_error = False
 
     _SAFE_APP_CLASS = _SafeApplication
     return _SAFE_APP_CLASS
