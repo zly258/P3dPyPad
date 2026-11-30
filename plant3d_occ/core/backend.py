@@ -741,8 +741,9 @@ class _Prs3d_LineAspect:
 
 
 class _Prs3d_Drawer:
-    def __init__(self):
-        self.face_boundary_draw = False
+    def __init__(self, inherit: bool = False):
+        # None = 跟随视口全局 drawer；True/False = 该实体显式开关边线。
+        self.face_boundary_draw = None if inherit else False
         self.shading_model = Graphic3d_TypeOfShadingModel_Unlit
         self.line_aspect = _Prs3d_LineAspect()
 
@@ -756,6 +757,59 @@ class _Prs3d_Drawer:
         self.shading_model = model
 
 
+class _AIS_Shape:
+    """AIS_Shape 的轻量替身，供无 OpenGL 时的软件光栅视口使用。
+
+    Qt 窗口层用 `_ais_objects` 记录每个已显示实体，并按实体切换边线样式。
+    原生 OCC 视口返回真正的 AIS_Shape，后备视口过去恒返回空列表，
+    导致 `_ais_objects` 永远为空、按实体开关边线全部空转。
+    这里只实现窗口层用到的那部分接口（属性抽屉 / 颜色 / 透明度）。
+    """
+
+    def __init__(self, viewer: "Viewer3d", mesh: "_MeshData", rgb):
+        self._viewer = viewer
+        self.mesh = mesh
+        self.color = rgb
+        self._drawer = _Prs3d_Drawer(inherit=True)
+        mesh.ais = self
+
+    def Attributes(self) -> _Prs3d_Drawer:
+        drawer = _Prs3d_Drawer(inherit=True)
+        drawer.face_boundary_draw = self._drawer.face_boundary_draw
+        drawer.shading_model = self._drawer.shading_model
+        drawer.line_aspect.color = self._drawer.line_aspect.color
+        drawer.line_aspect.width = self._drawer.line_aspect.width
+        return drawer
+
+    def SetAttributes(self, drawer) -> None:
+        self._drawer = drawer
+
+    def SetColor(self, color) -> None:
+        rgb = _as_rgb(color)
+        if rgb is None:
+            return
+        self.color = rgb
+        for index, (mesh, _old) in enumerate(self._viewer._shapes):
+            if mesh is self.mesh:
+                self._viewer._shapes[index] = (mesh, rgb)
+                break
+
+    def SetTransparency(self, *args, **kwargs) -> None:
+        pass
+
+    def SetMaterial(self, *args, **kwargs) -> None:
+        pass
+
+    def SetDisplayMode(self, *args, **kwargs) -> None:
+        pass
+
+    def IsNull(self) -> bool:
+        return self.mesh.IsNull()
+
+    def Shape(self):
+        return self.mesh
+
+
 class _AIS_InteractiveContext:
     def __init__(self, viewer=None):
         self._viewer = viewer
@@ -764,8 +818,13 @@ class _AIS_InteractiveContext:
     def DefaultDrawer(self) -> _Prs3d_Drawer:
         return self.drawer
 
-    def Remove(self, *args, **kwargs) -> None:
-        pass
+    def Remove(self, ais=None, *args, **kwargs) -> None:
+        mesh = getattr(ais, "mesh", None)
+        if self._viewer is None or mesh is None:
+            return
+        self._viewer._shapes = [
+            entry for entry in self._viewer._shapes if entry[0] is not mesh
+        ]
 
     def Redisplay(self, *args, **kwargs) -> None:
         pass
@@ -872,6 +931,7 @@ class Viewer3d:
         if rgb is None:
             rgb = MODEL_FACE_RGB
 
+        ais_objects = []
         items = shape if isinstance(shape, (list, tuple)) else [shape]
         for item in items:
             occ_shape = getattr(item, "shape", item)
@@ -882,8 +942,10 @@ class Viewer3d:
                     continue
             except Exception:
                 continue
-            self._shapes.append((_mesh_from_shape(occ_shape), rgb))
-        return []
+            mesh = _mesh_from_shape(occ_shape)
+            self._shapes.append((mesh, rgb))
+            ais_objects.append(_AIS_Shape(self, mesh, rgb))
+        return ais_objects
 
     def FitAll(self) -> None:
         self._zoom = 1.0
@@ -1295,25 +1357,39 @@ class Viewer3d:
                             g_int = w0[vis] * i0 + w1[vis] * i1 + w2[vis] * i2
                             sub_img[vis] = np.clip(g_int[:, None] * base_rgb_arr[None, :], 0, 255).astype(np.uint8)
 
-        # Draw sharp feature edges + silhouette edges
-        draw_edges = (
-            self._mode in ("wireframe", "hlr")
-            or self.Context.DefaultDrawer().face_boundary_draw
-        ) and not (self._fast_mode and not self._fast_edges)
-        if draw_edges:
-            edge_width = 1.0
-            if self._mode in ("wireframe", "hlr"):
-                edge_rgb = np.array([235, 240, 248], dtype=np.uint8) if sum(bg_top) < 380 else np.array([20, 24, 30], dtype=np.uint8)
-            else:
-                aspect = self.Context.DefaultDrawer().FaceBoundaryAspect()
-                ec = _as_rgb(aspect.color)
-                edge_width = float(getattr(aspect, "width", 1.0))
-                edge_rgb = np.array([int(ec[0] * 255), int(ec[1] * 255), int(ec[2] * 255)], dtype=np.uint8)
+        # Draw sharp feature edges + silhouette edges. Each solid may override the
+        # global boundary switch through its own AIS attributes drawer.
+        default_drawer = self.Context.DefaultDrawer()
+        mode_edges = self._mode in ("wireframe", "hlr")
+        edges_enabled = not (self._fast_mode and not self._fast_edges)
+        if edges_enabled and mode_edges:
+            mode_edge_rgb = np.array([235, 240, 248], dtype=np.uint8) if sum(bg_top) < 380 else np.array([20, 24, 30], dtype=np.uint8)
 
+        if edges_enabled:
             z_bias = max(0.35, 0.0022 * z_span)
             for shape, _ in self._shapes:
                 if shape.IsNull():
                     continue
+                drawer = None
+                ais = getattr(shape, "ais", None)
+                if ais is not None:
+                    drawer = ais._drawer
+                if not mode_edges:
+                    want_edges = (
+                        drawer.face_boundary_draw
+                        if drawer is not None and drawer.face_boundary_draw is not None
+                        else default_drawer.face_boundary_draw
+                    )
+                    if not want_edges:
+                        continue
+                edge_width = 1.0
+                if mode_edges:
+                    edge_rgb = mode_edge_rgb
+                else:
+                    aspect = (drawer or default_drawer).FaceBoundaryAspect()
+                    ec = _as_rgb(aspect.color)
+                    edge_width = float(getattr(aspect, "width", 1.0))
+                    edge_rgb = np.array([int(ec[0] * 255), int(ec[1] * 255), int(ec[2] * 255)], dtype=np.uint8)
                 edge_list = []
                 if len(shape.edges) > 0:
                     edge_list.append(shape.edges)
