@@ -14,7 +14,6 @@ param(
     [string]$SevenZipPath = '',
     [string]$Content2026 = 'C:\AutoCAD Plant 3D 2026 Content\CPak Common',
     [string]$SpecDir2026 = 'D:\zTEMP\Project 1\等级库工作表',
-    [string]$Content2019 = 'C:\AutoCAD Plant 3D 2019 Content\CPak Common',
     [switch]$SkipPlugin,
     [switch]$SkipPadExe,
     [switch]$OpenOutput
@@ -68,19 +67,19 @@ Push-Location $repoRoot
 try {
     # 1. 插件独立安装包 (C# Release 2019-2024 + 2025-2026 + Inno Setup)
     if (-not $SkipPlugin) {
-        Write-Host "`n[1/5] 打包 AutoCAD Plant 3D 插件安装程序..." -ForegroundColor Cyan
+        Write-Host "`n[1/4] 打包 AutoCAD Plant 3D 插件安装程序..." -ForegroundColor Cyan
         if (-not $iscc) { throw '未找到 Inno Setup 6 (ISCC.exe)。' }
         & (Join-Path $scriptDir 'Publish-PluginExe.ps1') -IsccPath $iscc
     } else {
-        Write-Host "`n[1/5] 跳过插件安装程序 (-SkipPlugin)" -ForegroundColor Yellow
+        Write-Host "`n[1/4] 跳过插件安装程序 (-SkipPlugin)" -ForegroundColor Yellow
     }
 
     # 2. OCC 独立桌面工作台 (Portable EXE + ZIP + 7z)
     if (-not $SkipPadExe) {
-        Write-Host "`n[2/5] 打包 OCC 独立桌面工作台 (Portable EXE / ZIP / 7z)..." -ForegroundColor Cyan
+        Write-Host "`n[2/4] 打包 OCC 独立桌面工作台 (Portable EXE / ZIP / 7z)..." -ForegroundColor Cyan
         & (Join-Path $scriptDir 'Publish-PadExe.ps1') -PythonExe $pyExe
     } else {
-        Write-Host "`n[2/5] 跳过 OCC 桌面工作台重新编译 (-SkipPadExe)" -ForegroundColor Yellow
+        Write-Host "`n[2/4] 跳过 OCC 桌面工作台重新编译 (-SkipPadExe)" -ForegroundColor Yellow
     }
 
     $appDir = Join-Path $outputDir 'P3dPyPad'
@@ -98,7 +97,7 @@ try {
     }
 
     # 3. 打包 Scripts 与 Skills ZIP
-    Write-Host "`n[3/5] 打包自定义构件脚本包 (Scripts) 与 AI 技能包 (Skills)..." -ForegroundColor Cyan
+    Write-Host "`n[3/4] 打包自定义构件脚本包 (Scripts) 与 AI 技能包 (Skills)..." -ForegroundColor Cyan
     & $pyExe -c @"
 import os, pathlib, zipfile
 out = pathlib.Path(r'$outputDir')
@@ -128,7 +127,7 @@ zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.z
     if ($LASTEXITCODE -ne 0) { throw 'Scripts/Skills 打包失败。' }
 
     # 4. 打包化工元件库与等级库 (Plant 3D 2024/2025/2026)
-    Write-Host "`n[4/5] 打包化工元件库与等级库 (ChemicalPlant170 Plant 3D 2026)..." -ForegroundColor Cyan
+    Write-Host "`n[4/4] 打包化工元件库与等级库 (ChemicalPlant170 Plant 3D 2026)..." -ForegroundColor Cyan
     & $pyExe -c @"
 import os, pathlib, shutil, sqlite3, tempfile, uuid, zipfile
 
@@ -255,22 +254,6 @@ os.replace(tmp_zip, dst_zip)
 print(f'  OK {dst_zip.name}: {cnt} files ({dst_zip.stat().st_size/1024/1024:.2f} MB)')
 "@
     if ($LASTEXITCODE -ne 0) { throw 'ChemicalPlant170 2026 打包失败。' }
-
-    # 5. 打包化工元件库与等级库 (Plant 3D 2019)
-    Write-Host "`n[5/5] 打包化工元件库与等级库 (ChemicalPlant170 Plant 3D 2019)..." -ForegroundColor Cyan
-    $builder2019 = Join-Path $repoRoot 'tools\build_chem170_2019_bundle.py'
-    if ((Test-Path -LiteralPath $builder2019) -and (Test-Path -LiteralPath $Content2019)) {
-        & $pyExe $builder2019
-        if ($LASTEXITCODE -ne 0) { throw 'ChemicalPlant170 2019 打包失败。' }
-        $zip2019 = Join-Path $repoRoot 'dist\ChemicalPlant170_2019.zip'
-        if (Test-Path -LiteralPath $zip2019) {
-            $dst2019 = Join-Path $outputDir "ChemicalPlant170-Plant3D2019-v$Version.zip"
-            Copy-Item -LiteralPath $zip2019 -Destination $dst2019 -Force
-            Write-Host "  OK $dst2019" -ForegroundColor Green
-        }
-    } else {
-        Write-Host '  [跳过] 未找到 2019 构建脚本或 2019 Content 目录' -ForegroundColor Yellow
-    }
 
     Write-Host "`n=====================================================================" -ForegroundColor Green
     Write-Host "  全部 v$Version 发布包构建完成！产物清单 ($outputDir):" -ForegroundColor Green

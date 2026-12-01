@@ -1291,17 +1291,15 @@ def _seed_metric_pipes(spec_path: str):
 
 
 def create_user_catalog(content_dir: str, catalog_name: str, kind: str = "piping") -> dict:
-    """在 CPak Common 里新建元件库。固定库名拒绝覆盖。
-
-    配管/阀门用 CustomParts Metric Catalog 做表结构；仪表用 Instrumentation Metric。
-    新建库是空的，内部 Name 等于文件名（不含扩展名），等级行的 CatalogId 就写这个名字。
-    """
-    from .destinations import catalog_filename
+    """在 CPak Common 里新建空元件库（.pcat 或 .acat），不做固定库名拦截（仅防止覆盖已存在文件）。"""
+    from .destinations import clean_library_stem
     from .store import CATALOG_TYPE, _stamp, _wipe_parts
 
     if not content_dir or not os.path.isdir(content_dir):
         raise ValueError("请先指定 CPak Common 目录。")
-    filename, stem = catalog_filename(catalog_name, kind=kind)
+    stem = clean_library_stem(catalog_name)
+    ext = ".acat" if kind in ("support", "actuator", "nozzle") else ".pcat"
+    filename = stem + ext
     target = os.path.join(content_dir, filename)
     if os.path.isfile(target):
         raise RuntimeError("元件库已存在: " + filename)
@@ -1309,9 +1307,6 @@ def create_user_catalog(content_dir: str, catalog_name: str, kind: str = "piping
     if kind == "support":
         donor_names = ("SUPPORTS Catalog metric.acat", "SUPPORTS Catalog.acat", "CustomParts Metric Catalog.pcat")
         content_type = "Pipe Supports"
-    elif kind == "instrumentation":
-        donor_names = ("Instrumentation Metric.pcat", "CustomParts Metric Catalog.pcat")
-        content_type = "Standard"
     else:
         donor_names = ("CustomParts Metric Catalog.pcat", "Instrumentation Metric.pcat", "SUPPORTS Catalog metric.acat")
         content_type = "Custom Parts"

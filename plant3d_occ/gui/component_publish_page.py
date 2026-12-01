@@ -63,15 +63,14 @@ def _ask_new_catalog(parent):
     form.addRow("元件库名称:", txt_name)
 
     combo_kind = QtWidgets.QComboBox(dlg)
-    combo_kind.addItem("管件 / 通用元件库 (.pcat)", "piping")
-    combo_kind.addItem("支吊架元件库 (.acat)", "support")
-    combo_kind.addItem("仪表元件库 (.pcat)", "instrumentation")
-    form.addRow("库文件格式:", combo_kind)
+    combo_kind.addItem(".pcat（元件库）", "piping")
+    combo_kind.addItem(".acat（支吊架 / 辅助元件库）", "support")
+    form.addRow("文件格式:", combo_kind)
 
     lay.addLayout(form)
 
     hint = QtWidgets.QLabel(
-        "新建后将保存在 CPak Common 目录中，任意构件均可发布加入。", dlg)
+        "新建后保存在 CPak Common 目录，不限定构件类型，任意构件均可发布加入。", dlg)
     hint.setWordWrap(True)
     hint.setObjectName("actionHint")
     lay.addWidget(hint)
@@ -111,6 +110,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
     def __init__(self, parent=None, scripts_root="", content_dir=None, lazy_load=True):
         super(ComponentPublishPage, self).__init__(parent)
         self._scripts_root = scripts_root
+        self._extra_script_paths: List[str] = []  # 用户通过“添加脚本...”临时加入的独立脚本
         self._cfg = load_catalog_config()
         if content_dir:
             self._cfg["content_dir"] = content_dir
@@ -144,6 +144,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if not root_dir or root_dir == self._scripts_root:
             return
         self._scripts_root = root_dir
+        if hasattr(self, "txt_scripts_dir"):
+            self.txt_scripts_dir.setText(root_dir)
         if self._loaded:
             self.reload_scripts()
 
@@ -168,6 +170,32 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.btn_browse.clicked.connect(self._browse_content)
         row.addWidget(self.btn_browse)
         box.addLayout(row)
+
+        # 1b. 脚本来源目录行（支持切换任意本地脚本目录，或直接添加单个/多个 .py 脚本）
+        src_row = QtWidgets.QHBoxLayout()
+        src_row.setSpacing(6)
+        self.lbl_scripts_dir = QtWidgets.QLabel("构件脚本目录:", self)
+        self.lbl_scripts_dir.setFixedWidth(120)
+        self.lbl_scripts_dir.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+        src_row.addWidget(self.lbl_scripts_dir)
+
+        self.txt_scripts_dir = QtWidgets.QLineEdit(self._scripts_root or "", self)
+        self.txt_scripts_dir.setFixedHeight(26)
+        self.txt_scripts_dir.setPlaceholderText("选择包含自定义构件 .py 脚本的目录...")
+        self.txt_scripts_dir.editingFinished.connect(self._on_scripts_dir_edited)
+        src_row.addWidget(self.txt_scripts_dir, stretch=1)
+
+        self.btn_browse_scripts = QtWidgets.QPushButton("浏览...", self)
+        self.btn_browse_scripts.setFixedSize(65, 26)
+        self.btn_browse_scripts.clicked.connect(self._browse_scripts_dir)
+        src_row.addWidget(self.btn_browse_scripts)
+
+        self.btn_add_scripts = QtWidgets.QPushButton("添加脚本...", self)
+        self.btn_add_scripts.setFixedHeight(26)
+        self.btn_add_scripts.setToolTip("从任意位置选择单个或多个 .py 构件脚本加入发布列表")
+        self.btn_add_scripts.clicked.connect(self._add_extra_scripts)
+        src_row.addWidget(self.btn_add_scripts)
+        box.addLayout(src_row)
 
         # 2. 检索范围 + 目标元件库 + 新建元件库（不再包含等级库）
         dest = QtWidgets.QHBoxLayout()
@@ -230,10 +258,9 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.btn_check_invert.clicked.connect(self._check_invert)
         tools.addWidget(self.btn_check_invert)
 
-        self.btn_check_unpublished = QtWidgets.QPushButton(
-            tr("pub_btn_check_unpublished", "勾选未入库"), self)
+        self.btn_check_unpublished = QtWidgets.QPushButton("勾选未加入目标库", self)
         self.btn_check_unpublished.setFixedHeight(26)
-        self.btn_check_unpublished.setToolTip("勾选当前列表中尚未加入任何元件库的构件")
+        self.btn_check_unpublished.setToolTip("勾选当前列表中尚未加入上方所选「目标元件库」的构件")
         self.btn_check_unpublished.clicked.connect(self._check_unpublished)
         tools.addWidget(self.btn_check_unpublished)
 
@@ -369,10 +396,12 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
         self.combo_scope.blockSignals(True)
         self.combo_scope.clear()
-        self.combo_scope.addItem("自动检索全部元件库", "")
-        self.combo_scope.addItem("仅显示未入库构件", "__UNPUBLISHED__")
+        self.combo_scope.addItem("全部构件（自动检索全部元件库）", "")
+        self.combo_scope.addItem("未加入当前目标元件库", "__NOT_IN_TARGET__")
+        self.combo_scope.addItem("已加入当前目标元件库", "__IN_TARGET__")
+        self.combo_scope.addItem("未加入任何元件库", "__UNPUBLISHED__")
         for fn, full in catalogs:
-            self.combo_scope.addItem(f"仅看: {fn}", full)
+            self.combo_scope.addItem(f"仅看指定库: {fn}", full)
         idx_scope = self.combo_scope.findData(prev_scope)
         self.combo_scope.setCurrentIndex(idx_scope if idx_scope >= 0 else 0)
         self.combo_scope.blockSignals(False)
@@ -393,6 +422,51 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     def _on_target_catalog_changed(self):
         self._update_action_hint()
+        if self._loaded:
+            self._fill_table()
+
+    def _is_in_target_catalog(self, stem_upper: str) -> bool:
+        target_path = self.combo_catalog.currentData() or ""
+        if not target_path:
+            return False
+        target_norm = os.path.normcase(os.path.abspath(target_path))
+        cats = self._catalog_index.get(stem_upper) or []
+        return any(
+            os.path.normcase(os.path.abspath(c["catalog_path"])) == target_norm
+            for c in cats
+        )
+
+    def _on_scripts_dir_edited(self):
+        folder = self.txt_scripts_dir.text().strip()
+        if folder and os.path.isdir(folder) and folder != self._scripts_root:
+            self._scripts_root = folder
+            self.reload_scripts()
+
+    def _browse_scripts_dir(self):
+        folder = QtWidgets.QFileDialog.getExistingDirectory(
+            self, "选择自定义构件脚本目录", self.txt_scripts_dir.text() or self._scripts_root)
+        if folder:
+            self.txt_scripts_dir.setText(folder)
+            self._scripts_root = folder
+            self.reload_scripts()
+
+    def _add_extra_scripts(self):
+        files, _ = QtWidgets.QFileDialog.getOpenFileNames(
+            self, "选择要添加的构件脚本", self._scripts_root or "",
+            "Python 构件脚本 (*.py);;所有文件 (*.*)")
+        if not files:
+            return
+        added = 0
+        existing = {os.path.normcase(os.path.abspath(p)) for p in self._extra_script_paths}
+        for fp in files:
+            norm = os.path.normcase(os.path.abspath(fp))
+            if norm not in existing:
+                self._extra_script_paths.append(fp)
+                existing.add(norm)
+                added += 1
+        if added:
+            self.log.appendPlainText(f"已添加 {added} 个独立脚本到发布列表。")
+            self.reload_scripts()
 
     def _update_action_hint(self):
         cat_name = self.combo_catalog.currentText().strip()
@@ -441,45 +515,51 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.lbl_count.setText(tr("pub_loading", "正在检索脚本与元件库..."))
         self.btn_reload.setEnabled(False)
         root = self._scripts_root
+        extra_paths = list(self._extra_script_paths)
         content = self._content_dir()
         self._scan_task = ThreadTask(
-            lambda progress, token: self._scan_worker(root, content, gen, progress, token),
+            lambda progress, token: self._scan_worker(root, extra_paths, content, gen, progress, token),
             parent=self, name="component-catalog-scan")
         self._scan_task.progress.connect(self._on_scan_progress)
         self._scan_task.finished.connect(self._on_scan_finished)
         self._scan_task.failed.connect(self._on_scan_failed)
         self._scan_task.start()
 
-    def _scan_worker(self, root, content, gen, progress, token):
-        # 1. 扫描工作区中的自定义构件脚本（排除 system_defaults 与 equipment）
+    def _scan_worker(self, root, extra_paths, content, gen, progress, token):
+        # 1. 扫描工作区中的自定义构件脚本 + 用户手动添加的独立脚本（排除 system_defaults 与 equipment）
         items_by_stem: Dict[str, dict] = {}
         count = 0
+        cand_paths = []
         if root and os.path.isdir(root):
-            for path in iter_scripts(root):
-                token.check()
-                if "system_defaults" in path.replace("\\", "/"):
-                    continue
-                job = inspect_script(path, auto_generate_sizes=True)
-                if (job.get("domain") or "") == "equipment":
-                    continue
-                if not (job.get("group") or "").strip():
-                    continue
-                stem = (job.get("stem") or os.path.splitext(os.path.basename(path))[0]).strip()
-                su = stem.upper()
-                items_by_stem[su] = {
-                    "stem": stem,
-                    "path": path,
-                    "display_name": job.get("display_name") or stem,
-                    "description": job.get("description") or job.get("display_name") or stem,
-                    "group": (job.get("group") or "").strip(),
-                    "domain": job.get("domain") or "piping",
-                    "script_sizes": len(job.get("sizes") or []),
-                    "error": job.get("error") or "",
-                    "source": "workspace",
-                }
-                count += 1
-                if count % 25 == 0:
-                    progress((f"正在扫描脚本... 已解析 {count} 个", 0, 0))
+            cand_paths.extend(iter_scripts(root))
+        for ep in extra_paths or []:
+            if ep and os.path.isfile(ep):
+                cand_paths.append(ep)
+        for path in cand_paths:
+            token.check()
+            if "system_defaults" in path.replace("\\", "/"):
+                continue
+            job = inspect_script(path, auto_generate_sizes=True)
+            if (job.get("domain") or "") == "equipment":
+                continue
+            if not (job.get("group") or "").strip():
+                continue
+            stem = (job.get("stem") or os.path.splitext(os.path.basename(path))[0]).strip()
+            su = stem.upper()
+            items_by_stem[su] = {
+                "stem": stem,
+                "path": path,
+                "display_name": job.get("display_name") or stem,
+                "description": job.get("description") or job.get("display_name") or stem,
+                "group": (job.get("group") or "").strip(),
+                "domain": job.get("domain") or "piping",
+                "script_sizes": len(job.get("sizes") or []),
+                "error": job.get("error") or "",
+                "source": "workspace",
+            }
+            count += 1
+            if count % 25 == 0:
+                progress((f"正在扫描脚本... 已解析 {count} 个", 0, 0))
 
         token.check()
 
@@ -596,7 +676,13 @@ class ComponentPublishPage(QtWidgets.QWidget):
             cats = self._catalog_index.get(su) or []
 
             # 检索范围过滤
-            if scope == "__UNPUBLISHED__":
+            if scope == "__NOT_IN_TARGET__":
+                if self._is_in_target_catalog(su):
+                    continue
+            elif scope == "__IN_TARGET__":
+                if not self._is_in_target_catalog(su):
+                    continue
+            elif scope == "__UNPUBLISHED__":
                 if cats:
                     continue
             elif scope:
@@ -677,7 +763,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
             self.table.setItem(row, 3, QtWidgets.QTableWidgetItem(item.get("group") or ""))
 
             # Col 4: 规格数（若按指定元件库查看，显示该库内真实规格数；否则优先显示库内最大规格数或脚本规格数）
-            if scope and scope != "__UNPUBLISHED__":
+            if scope and not scope.startswith("__"):
                 scope_norm = os.path.normcase(os.path.abspath(scope))
                 matched = [c for c in cats if os.path.normcase(os.path.abspath(c["catalog_path"])) == scope_norm]
                 sz_cnt = matched[0]["size_count"] if matched else item.get("script_sizes", 0)
@@ -788,6 +874,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self._update_checked_label()
 
     def _check_unpublished(self):
+        """勾选当前列表中尚未加入所选「目标元件库」的构件（若未选目标库则勾选未入任何库的构件）。"""
+        has_target = bool(self.combo_catalog.currentData())
         self._filling_table = True
         self.table.blockSignals(True)
         for row, item in enumerate(self._visible_items):
@@ -795,8 +883,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
             if not cell or not (cell.flags() & QtCore.Qt.ItemIsUserCheckable):
                 continue
             su = item["stem"].upper()
-            in_cat = bool(self._catalog_index.get(su))
-            if not in_cat and not item.get("error"):
+            already_in = self._is_in_target_catalog(su) if has_target else bool(self._catalog_index.get(su))
+            if not already_in and not item.get("error"):
                 cell.setCheckState(QtCore.Qt.Checked)
                 self._checked_stems.add(su)
             else:
@@ -841,6 +929,10 @@ class ComponentPublishPage(QtWidgets.QWidget):
             QtWidgets.QMessageBox.warning(self, "新建元件库", str(exc))
             return
         self._refresh_catalog_combos(select_target_path=info["catalog_path"])
+        # 新建空元件库后，自动把检索范围切回「未加入当前目标元件库」，方便直接勾选添加到新库
+        idx_not_in = self.combo_scope.findData("__NOT_IN_TARGET__")
+        if idx_not_in >= 0:
+            self.combo_scope.setCurrentIndex(idx_not_in)
         self.log.appendPlainText(f"已新建元件库: {info['catalog_file']} ({info['catalog_path']})")
 
     def _on_content_changed(self):

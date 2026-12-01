@@ -11,14 +11,7 @@ from typing import List
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from ..catalog.destinations import (
-    LOCKED_SUPPORT_SPEC_FILE,
-    PREFERRED_SUPPORT_SPEC_FILE,
-    is_support_catalog,
-    locked_catalog_reason,
-    locked_spec_reason,
-    spec_filename,
-)
+from ..catalog.destinations import clean_library_stem
 from ..catalog.manager import (
     add_catalog_item_to_spec,
     create_project_spec,
@@ -368,10 +361,7 @@ class SpecManagerPage(QtWidgets.QWidget):
         self.combo_catalog.blockSignals(True)
         self.combo_catalog.clear()
         for item in catalogs:
-            label = item["file"]
-            if locked_catalog_reason(item["file"]):
-                label += "  （固定名）"
-            self.combo_catalog.addItem(label, item["path"])
+            self.combo_catalog.addItem(item["file"], item["path"])
         if prev_catalog:
             idx = self.combo_catalog.findData(prev_catalog)
             if idx >= 0:
@@ -386,46 +376,23 @@ class SpecManagerPage(QtWidgets.QWidget):
         self.combo_spec.blockSignals(True)
         self.combo_spec.clear()
         for item in specs:
-            label = item["file"]
-            if locked_spec_reason(item["file"]):
-                label += "  （固定）"
-            self.combo_spec.addItem(label, item["path"])
+            self.combo_spec.addItem(item["file"], item["path"])
         if prev_spec:
             idx = self.combo_spec.findData(prev_spec)
             if idx >= 0:
                 self.combo_spec.setCurrentIndex(idx)
-        elif self.combo_spec.count():
-            for prefer in (PREFERRED_SUPPORT_SPEC_FILE, LOCKED_SUPPORT_SPEC_FILE):
-                hit = -1
-                for i in range(self.combo_spec.count()):
-                    path = self.combo_spec.itemData(i) or ""
-                    if os.path.basename(path).lower() == prefer.lower():
-                        hit = i
-                        break
-                if hit >= 0:
-                    self.combo_spec.setCurrentIndex(hit)
-                    break
         self.combo_spec.blockSignals(False)
         self._apply_destination_lock()
 
     def _apply_destination_lock(self):
-        """不锁等级下拉。规格查看器能打开任意等级，包括 PipeSupports。"""
-        catalog = os.path.basename(self.combo_catalog.currentData() or "")
+        """不限制元件库与等级库的对应关系，由用户自由选择。"""
         self.combo_spec.setEnabled(True)
         if hasattr(self, "btn_new_spec"):
             self.btn_new_spec.setEnabled(True)
-        where = self._project_spec_dir or "还没指定项目"
-        extra = ""
-        if is_support_catalog(catalog):
-            extra = (
-                "功能区「添加支吊架」默认只自动打开 %s；"
-                "规格查看器里的 PipeSupports 等其他等级可以插入、也可以做成工具选项板。"
-                % LOCKED_SUPPORT_SPEC_FILE
-            )
+        where = self._project_spec_dir or "尚未指定项目目录"
         self.lbl_rule.setText(
-            "这里只选择已有元件库，新建元件库在「发布构件」页。"
-            "等级只放在项目等级表（%s）：可以新建，也可以加入已有。%s"
-            % (where, extra)
+            "选择任意元件库与项目等级库（%s），勾选构件即可加入或移出；新建元件库请到「发布与元件库」页。"
+            % where
         )
 
     def _note(self, message, to_log=True):
@@ -446,7 +413,7 @@ class SpecManagerPage(QtWidgets.QWidget):
             return
         name, include_pipe = asked
         try:
-            spec_filename(name)
+            clean_library_stem(name)
             info = create_project_spec(
                 self._project_spec_dir, name, include_pipe=include_pipe)
         except Exception as exc:
