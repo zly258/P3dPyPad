@@ -42,7 +42,6 @@ from .property_grid import PropertyGridWidget
 from .file_tree import FileTreeWidget
 from .component_publish_page import ComponentPublishPage
 from .equipment_publish_page import EquipmentPublishPage
-from .catalog_manager_page import CatalogManagerPage
 from .spec_manager_page import SpecManagerPage
 from .python_highlighter import PythonHighlighter
 from .theme import apply_theme, get_app_icon
@@ -220,6 +219,80 @@ class _ModelBuildTask(QtCore.QRunnable):
             )
 
 
+class _BatchTestSignals(QtCore.QObject):
+    """批量测试后台任务信号转发器。"""
+
+    item_started = QtCore.Signal(int, int, int, str)
+    item_finished = QtCore.Signal(int, int, int, str, bool, str, str)
+    batch_finished = QtCore.Signal(int, int, int, bool)
+
+
+class _BatchTestTask(QtCore.QRunnable):
+    """在线程池中顺序测试目录下的所有构件脚本，不阻塞 GUI 线程。"""
+
+    def __init__(self, run_id, script_paths, cancel_event):
+        super(_BatchTestTask, self).__init__()
+        self.setAutoDelete(True)
+        self.run_id = run_id
+        self.script_paths = list(script_paths)
+        self.cancel_event = cancel_event
+        self.signals = _BatchTestSignals()
+
+    def run(self):
+        from ..catalog.validate import _find_unsupported_primitive_calls
+        from ..runner.sandbox import run_script_in_sandbox
+
+        total = len(self.script_paths)
+        passed = 0
+        failed = 0
+        stopped = False
+
+        for idx, py_path in enumerate(self.script_paths, 1):
+            if self.cancel_event.is_set():
+                stopped = True
+                break
+            self.signals.item_started.emit(self.run_id, idx, total, py_path)
+            t0 = time.perf_counter()
+            try:
+                api_issues = _find_unsupported_primitive_calls(py_path)
+                if api_issues:
+                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                    failed += 1
+                    msg = "; ".join(api_issues)
+                    self.signals.item_finished.emit(
+                        self.run_id, idx, total, py_path, False,
+                        f"{elapsed_ms:.0f}ms | {msg}", msg,
+                    )
+                    continue
+
+                session, entry_name, shapes = run_script_in_sandbox(py_path)
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                if not shapes:
+                    failed += 1
+                    msg = f"脚本 {entry_name} 未生成任何有效 3D 实体"
+                    self.signals.item_finished.emit(
+                        self.run_id, idx, total, py_path, False,
+                        f"{elapsed_ms:.0f}ms | {msg}", msg,
+                    )
+                else:
+                    passed += 1
+                    summary = f"{entry_name} | 实体:{len(shapes)} 端口:{len(session.ports)} | {elapsed_ms:.0f}ms"
+                    self.signals.item_finished.emit(
+                        self.run_id, idx, total, py_path, True, summary, summary,
+                    )
+            except BaseException as exc:
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                failed += 1
+                tb = traceback.format_exc()
+                brief = f"{type(exc).__name__}: {exc}"
+                self.signals.item_finished.emit(
+                    self.run_id, idx, total, py_path, False,
+                    f"{elapsed_ms:.0f}ms | {brief}", tb,
+                )
+
+        self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
+
+
 class Plant3dPadAppWindow(QtWidgets.QMainWindow):
     """Plant 3D 独立交互式 3D 构件设计工作台。"""
 
@@ -240,6 +313,18 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._shape_cache = {}
         self._shape_cache_order = []
         self._build_tasks = set()
+        self._design_mode = 0  # 0=单个测试，1=批量测试
+        self._batch_run_id = 0
+        self._batch_running = False
+        self._batch_cancel_event = None
+        self._batch_tasks = set()
+        self._batch_passed = 0
+        self._batch_failed = 0
+        self._batch_total = 0
+        self._code_parse_timer = QtCore.QTimer(self)
+        self._code_parse_timer.setSingleShot(True)
+        self._code_parse_timer.setInterval(400)
+        self._code_parse_timer.timeout.connect(lambda: self._parse_and_update_grid(preserve_values=True))
         # Resolve the scripts root once: each lookup scans the Plant 3D content
         # registry and config on disk, and the tree + 4 publish pages all need it.
         self._initial_scripts_root = get_default_scripts_dir()
@@ -261,10 +346,15 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         init_target = default_path or self._initial_scripts_root
         if os.path.isdir(init_target):
             self.file_tree.load_directory(init_target)
+            # 显式传入目录时直接进入批量测试模式；默认启动进入单个测试模式（且目录树已预加载）
+            self._switch_mode(1 if default_path else 0)
         elif os.path.isfile(init_target):
             parent_dir = os.path.dirname(init_target)
             self.file_tree.load_directory(parent_dir)
+            self._switch_mode(0)
             self.load_script_file(init_target)
+        else:
+            self._switch_mode(0)
 
     def _center_on_screen(self):
         screen = QtGui.QGuiApplication.primaryScreen().availableGeometry()
@@ -302,11 +392,49 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.lbl_script_path = QtWidgets.QLabel("", toolbar_widget)
         self.lbl_script_path.setVisible(False)
 
+        # 模式切换：单个测试（输入代码/解析参数/预览） vs 批量测试（目录树/查看源码与参数/一键测试全部）
+        self.mode_group = QtWidgets.QButtonGroup(self)
+        self.mode_group.setExclusive(True)
+
+        self.btn_mode_single = QtWidgets.QPushButton(tr("mode_single", "单个测试"), toolbar_widget)
+        self.btn_mode_single.setCheckable(True)
+        self.btn_mode_single.setChecked(True)
+        self.btn_mode_single.setFixedHeight(26)
+        self.btn_mode_single.setToolTip(tr("mode_single_tip", "单个脚本模式：输入或粘贴代码、解析参数、实时 3D 预览"))
+        self.btn_mode_single.clicked.connect(lambda: self._switch_mode(0))
+        self.mode_group.addButton(self.btn_mode_single, 0)
+        tb_layout.addWidget(self.btn_mode_single)
+
+        self.btn_mode_batch = QtWidgets.QPushButton(tr("mode_batch", "批量测试"), toolbar_widget)
+        self.btn_mode_batch.setCheckable(True)
+        self.btn_mode_batch.setFixedHeight(26)
+        self.btn_mode_batch.setToolTip(tr("mode_batch_tip", "批量目录模式：打开目录树查看源码与参数，一键测试所有脚本"))
+        self.btn_mode_batch.clicked.connect(lambda: self._switch_mode(1))
+        self.mode_group.addButton(self.btn_mode_batch, 1)
+        tb_layout.addWidget(self.btn_mode_batch)
+
+        mode_sep = QtWidgets.QFrame(toolbar_widget)
+        mode_sep.setFrameShape(QtWidgets.QFrame.VLine)
+        mode_sep.setFrameShadow(QtWidgets.QFrame.Sunken)
+        mode_sep.setFixedHeight(20)
+        tb_layout.addWidget(mode_sep)
+
         self.btn_new_script = QtWidgets.QPushButton("新建空白", toolbar_widget)
         self.btn_new_script.setFixedHeight(26)
         self.btn_new_script.setToolTip("清空编辑器与视口，新建空白脚本，可直接粘贴代码测试 (Ctrl+N)")
         self.btn_new_script.clicked.connect(self._on_new_script)
         tb_layout.addWidget(self.btn_new_script)
+
+        self.btn_open_script = QtWidgets.QPushButton(tr("btn_open_script", "打开脚本..."), toolbar_widget)
+        self.btn_open_script.setFixedHeight(26)
+        self.btn_open_script.clicked.connect(self._on_open_script)
+        tb_layout.addWidget(self.btn_open_script)
+
+        self.btn_parse_params = QtWidgets.QPushButton(tr("btn_parse_params", "解析参数"), toolbar_widget)
+        self.btn_parse_params.setFixedHeight(26)
+        self.btn_parse_params.setToolTip(tr("btn_parse_params_tip", "从当前编辑器代码重新解析 @param 与函数默认参数"))
+        self.btn_parse_params.clicked.connect(self._on_parse_params)
+        tb_layout.addWidget(self.btn_parse_params)
 
         self.btn_save_code = QtWidgets.QPushButton("保存源码 (Ctrl+S)", toolbar_widget)
         self.btn_save_code.setFixedHeight(26)
@@ -392,6 +520,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.file_tree = FileTreeWidget(default_dir=None, parent=self.main_splitter)
         self.file_tree.script_selected.connect(self._on_tree_script_selected)
         self.file_tree.directory_changed.connect(self._on_tree_dir_changed)
+        self.file_tree.batch_run_requested.connect(self.start_batch_test)
+        self.file_tree.batch_stop_requested.connect(self.stop_batch_test)
         self.main_splitter.addWidget(self.file_tree)
 
         # 兼容性包装容器 (防止历史脚本调用报错)
@@ -458,6 +588,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.code_editor.setLineWrapMode(QtWidgets.QPlainTextEdit.NoWrap)
         # 语法高亮：挂在编辑器文档上，QPlainTextEdit 本身也能着色
         self._highlighter = PythonHighlighter(self.code_editor.document())
+        self.code_editor.textChanged.connect(self._on_code_text_changed)
         code_layout.addWidget(self.code_editor)
 
         self.edit_splitter.addWidget(code_box)
@@ -576,15 +707,14 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # ---- 注册各 Tab ----
         self.main_tabs.addTab(design_page, tr("tab_design", "构件设计"))
 
-        # 发布/管理页等首次切到该 Tab 再构造：4 个页面合计约 30ms 的控件搭建
-        # 与磁盘探测，不必阻塞启动。占位容器保证 Tab 顺序与标题不变。
+        # 发布/管理页等首次切到该 Tab 再构造：3 个页面合并发布与元件库管理，
+        # 不阻塞启动；占位容器保证 Tab 顺序与标题不变。
         self._page_holders = {}
         self._page_attrs = {}
         for idx, (attr, label_key, label_default) in enumerate(
             (
-                ("publish_page", "tab_publish_component", "发布构件"),
+                ("publish_page", "tab_publish_component", "发布与元件库"),
                 ("equipment_publish_page", "tab_publish_equipment", "发布设备"),
-                ("catalog_page", "tab_manage_catalog", "元件库管理"),
                 ("spec_page", "tab_manage_spec", "等级库管理"),
             ),
             start=1,
@@ -601,7 +731,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
     _PAGE_CLASSES = {
         "publish_page": ComponentPublishPage,
         "equipment_publish_page": EquipmentPublishPage,
-        "catalog_page": CatalogManagerPage,
         "spec_page": SpecManagerPage,
     }
 
@@ -637,7 +766,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         """关窗前先停止各页后台任务，避免 QThread 在窗口析构后仍在运行导致闪退。"""
         self._closing = True
         self._build_queued = None
-        if self._build_in_flight:
+        self.stop_batch_test()
+        if self._build_in_flight or self._batch_running:
             try:
                 QtCore.QThreadPool.globalInstance().waitForDone(2500)
             except Exception:
@@ -649,8 +779,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 preview_proc.waitForFinished(1500)
             except Exception:
                 pass
-        for attr in ("publish_page", "equipment_publish_page",
-                     "catalog_page", "spec_page"):
+        for attr in ("publish_page", "equipment_publish_page", "spec_page"):
             page = getattr(self, attr, None)
             if page is not None and hasattr(page, "shutdown"):
                 try:
@@ -807,7 +936,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 except Exception:
                     pass
 
-            self.main_splitter.setSizes([280, 380, 780])
+            self._apply_mode_splitter_sizes()
             # 关键：InitDriver / 首次渲染 / Repaint 都不能在 showEvent（Qt 正在
             # 处理显示与绘制）里同步执行——会与 GL 窗口的 backing store 冲突，
             # 触发 "QWidget::repaint: Recursive repaint detected" 与
@@ -864,14 +993,161 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         except Exception:
             pass
 
+    def _apply_mode_splitter_sizes(self):
+        """按当前模式分配主分隔条宽度：单个测试隐藏目录树，批量测试三栏均衡显示。"""
+        if self._design_mode == 0:
+            self.main_splitter.setSizes([0, 480, 960])
+        else:
+            self.main_splitter.setSizes([300, 380, 760])
+
     def _switch_mode(self, mode_idx=0):
-        """仅保留构件设计工作台单一视图 (保持接口兼容)。"""
-        pass
+        """切换构件设计模式：0=单个测试（输入代码/解析参数/预览），1=批量测试（目录树/查看源码与参数/一键测试全部）。"""
+        mode = 1 if int(mode_idx or 0) == 1 else 0
+        self._design_mode = mode
+        is_batch = (mode == 1)
+
+        if hasattr(self, "btn_mode_single"):
+            self.btn_mode_single.blockSignals(True)
+            self.btn_mode_single.setChecked(not is_batch)
+            self.btn_mode_single.blockSignals(False)
+        if hasattr(self, "btn_mode_batch"):
+            self.btn_mode_batch.blockSignals(True)
+            self.btn_mode_batch.setChecked(is_batch)
+            self.btn_mode_batch.blockSignals(False)
+
+        self.file_tree.setVisible(is_batch)
+        if hasattr(self, "btn_new_script"):
+            self.btn_new_script.setVisible(not is_batch)
+        if hasattr(self, "btn_open_script"):
+            self.btn_open_script.setVisible(not is_batch)
+
+        self._apply_mode_splitter_sizes()
+        QtCore.QTimer.singleShot(0, self._sync_viewport)
+
+    def _on_code_text_changed(self):
+        """编辑器内容变化时防抖自动解析参数，粘贴代码后即可在参数面板看到 @param。"""
+        if getattr(self, "_suppress_code_parse", False):
+            return
+        self._code_parse_timer.start()
+
+    def _on_parse_params(self):
+        """手动点击“解析参数”按钮，立即解析当前编辑器源码中的 @param 与默认值。"""
+        self._code_parse_timer.stop()
+        count = self._parse_and_update_grid(preserve_values=True)
+        if current_language() == "zh":
+            self.lbl_status.setText(f"已解析 {count} 个参数")
+        else:
+            self.lbl_status.setText(f"Parsed {count} parameters")
+
+    def _on_open_script(self):
+        """单个测试模式下直接打开单个 .py 构件脚本。"""
+        start_dir = (
+            os.path.dirname(self._current_script_path)
+            if self._current_script_path
+            else self._page_scripts_root
+        )
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            "打开 Python 构件脚本" if current_language() == "zh" else "Open Python Component Script",
+            start_dir,
+            "Python 脚本 (*.py);;所有文件 (*.*)",
+        )
+        if file_path:
+            self.load_script_file(file_path)
+
+    def start_batch_test(self, paths=None):
+        """一键批量测试目录树中所有（或当前过滤可见的）构件脚本。"""
+        import threading
+
+        if self._batch_running:
+            return
+        targets = list(paths) if paths is not None else self.file_tree.iter_script_paths(visible_only=True)
+        if not targets:
+            msg = "当前目录树中没有可测试的 .py 脚本。" if current_language() == "zh" else "No .py scripts to test."
+            self.log_box.setPlainText(msg)
+            self.lbl_status.setText(msg)
+            return
+
+        self._batch_run_id += 1
+        run_id = self._batch_run_id
+        self._batch_running = True
+        self._batch_passed = 0
+        self._batch_failed = 0
+        self._batch_total = len(targets)
+        self._batch_cancel_event = threading.Event()
+
+        self.file_tree.reset_test_statuses()
+        self.file_tree.set_batch_running(True)
+        self.file_tree.set_batch_summary(f"测试中: 0/{len(targets)} ...")
+        self.log_box.setPlainText(f"开始批量测试，共 {len(targets)} 个脚本...\n")
+        self._begin_loading(f"批量测试 0/{len(targets)}", done=0, total=len(targets), wait_cursor=False)
+
+        task = _BatchTestTask(run_id, targets, self._batch_cancel_event)
+        task.signals.item_started.connect(self._on_batch_item_started)
+        task.signals.item_finished.connect(self._on_batch_item_finished)
+        task.signals.batch_finished.connect(self._on_batch_finished)
+        self._batch_tasks.add(task)
+        QtCore.QThreadPool.globalInstance().start(task)
+
+    def stop_batch_test(self):
+        """请求停止正在进行的批量测试。"""
+        if self._batch_cancel_event is not None:
+            self._batch_cancel_event.set()
+
+    def _on_batch_item_started(self, run_id, idx, total, py_path):
+        if run_id != self._batch_run_id or getattr(self, "_closing", False):
+            return
+        self.file_tree.set_script_test_status(py_path, "running", f"测试中 ({idx}/{total})...")
+        self._update_loading(f"批量测试 ({idx}/{total}): {os.path.basename(py_path)}", idx - 1, total)
+
+    def _on_batch_item_finished(self, run_id, idx, total, py_path, ok, summary, detail):
+        if run_id != self._batch_run_id or getattr(self, "_closing", False):
+            return
+        if ok:
+            self._batch_passed += 1
+        else:
+            self._batch_failed += 1
+        self.file_tree.set_script_test_status(py_path, "pass" if ok else "fail", detail)
+        tag = "[通过]" if ok else "[失败]"
+        self.log_box.appendPlainText(f"{tag} ({idx}/{total}) {os.path.basename(py_path)} — {summary}")
+        self.file_tree.set_batch_summary(
+            f"已测 {idx}/{total} | 通过 {self._batch_passed} | 失败 {self._batch_failed}"
+        )
+        self._update_loading(
+            f"批量测试 {idx}/{total} (通过 {self._batch_passed} / 失败 {self._batch_failed})",
+            idx, total,
+        )
+
+    def _on_batch_finished(self, run_id, passed, failed, stopped):
+        self._batch_tasks = {t for t in self._batch_tasks if getattr(t, "run_id", None) != run_id}
+        if run_id != self._batch_run_id or getattr(self, "_closing", False):
+            return
+        self._batch_running = False
+        self.file_tree.set_batch_running(False)
+        prefix = "批量测试已中止" if stopped else "批量测试完成"
+        summary = f"{prefix}：共 {passed + failed}/{self._batch_total}，通过 {passed}，失败 {failed}"
+        self.file_tree.set_batch_summary(summary)
+        self.log_box.appendPlainText("\n" + summary)
+        self._end_loading(summary)
+
+    def _wait_for_batch_idle(self, timeout_ms: int = 30000) -> bool:
+        """阻塞等待批量测试后台任务完成（单测同步用）。"""
+        if not self._batch_running:
+            return True
+        deadline = time.time() + (timeout_ms / 1000.0)
+        while self._batch_running and time.time() < deadline:
+            QtWidgets.QApplication.processEvents()
+            time.sleep(0.02)
+        QtWidgets.QApplication.processEvents()
+        return not self._batch_running
 
     def _on_tree_script_selected(self, py_path):
         self._begin_loading(f"正在切换脚本: {os.path.basename(py_path)}...")
         try:
             self.load_script_file(py_path)
+            status, detail = self.file_tree.get_script_test_result(py_path)
+            if status == "fail" and detail:
+                self.log_box.setPlainText(f"[批量测试失败] {os.path.basename(py_path)}\n{detail}")
         finally:
             self._end_loading(self.lbl_status.text())
 
@@ -987,6 +1263,17 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         else:
             self.lbl_script_path.setText(f"📄 {os.path.basename(self._current_script_path)}")
 
+        if hasattr(self, "btn_mode_single"):
+            self.btn_mode_single.setText(tr("mode_single", "单个测试"))
+            self.btn_mode_single.setToolTip(tr("mode_single_tip", "单个脚本模式：输入或粘贴代码、解析参数、实时 3D 预览"))
+        if hasattr(self, "btn_mode_batch"):
+            self.btn_mode_batch.setText(tr("mode_batch", "批量测试"))
+            self.btn_mode_batch.setToolTip(tr("mode_batch_tip", "批量目录模式：打开目录树查看源码与参数，一键测试所有脚本"))
+        if hasattr(self, "btn_open_script"):
+            self.btn_open_script.setText(tr("btn_open_script", "打开脚本..."))
+        if hasattr(self, "btn_parse_params"):
+            self.btn_parse_params.setText(tr("btn_parse_params", "解析参数"))
+            self.btn_parse_params.setToolTip(tr("btn_parse_params_tip", "从当前编辑器代码重新解析 @param 与函数默认参数"))
         self.btn_save_code.setText(tr("btn_save_code"))
         self.btn_new_script.setText(tr("btn_new_script"))
         self.btn_new_script.setToolTip(tr("btn_new_script_tip"))
@@ -1038,7 +1325,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.property_grid.retranslate_ui()
 
         # 业务页各自刷新文案（未实现 retranslate_ui 的页跳过）
-        for attr in ("publish_page", "equipment_publish_page", "catalog_page", "spec_page"):
+        for attr in ("publish_page", "equipment_publish_page", "spec_page"):
             page = getattr(self, attr, None)
             if page is not None and hasattr(page, "retranslate_ui"):
                 page.retranslate_ui()
@@ -1046,10 +1333,9 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # Tab 标题
         if hasattr(self, "main_tabs"):
             self.main_tabs.setTabText(0, tr("tab_design", "构件设计"))
-            self.main_tabs.setTabText(1, tr("tab_publish_component", "发布构件"))
+            self.main_tabs.setTabText(1, tr("tab_publish_component", "发布与元件库"))
             self.main_tabs.setTabText(2, tr("tab_publish_equipment", "发布设备"))
-            self.main_tabs.setTabText(3, tr("tab_manage_catalog", "元件库管理"))
-            self.main_tabs.setTabText(4, tr("tab_manage_spec", "等级库管理"))
+            self.main_tabs.setTabText(3, tr("tab_manage_spec", "等级库管理"))
 
     def _on_style_changed(self, index):
         style = self.combo_style.itemData(index)
@@ -1186,7 +1472,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self._current_script_path = path
             self.lbl_script_path.setText(os.path.basename(path))
             self.lbl_script_path.setToolTip(path)
-            self.code_editor.setPlainText(code)
+            self._suppress_code_parse = True
+            try:
+                self.code_editor.setPlainText(code)
+            finally:
+                self._suppress_code_parse = False
+            self._code_parse_timer.stop()
 
             auto_csv = os.path.splitext(path)[0] + ".csv"
             if os.path.exists(auto_csv):
@@ -1241,45 +1532,166 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         except Exception as e:
             self.log_box.setPlainText("加载 CSV 失败: " + str(e))
 
-    def _parse_and_update_grid(self):
-        code = self.code_editor.toPlainText()
+    @staticmethod
+    def _parse_params_from_code(code):
+        """优先用 AST 解析 @activate 主函数的 @param 装饰器与默认值，语法未写完时回退正则。"""
+        import ast
+
         param_list = []
-        for line in code.split('\n'):
-            line = line.strip()
-            if line.startswith('@param(') and line.endswith(')'):
-                inner = line[7:-1]
-                m = re.match(r'([A-Za-z0-9_]+)\s*=\s*([A-Za-z0-9_]+)', inner)
-                if m:
-                    p_name, p_type = m.group(1), m.group(2)
+        if not code or not code.strip():
+            return param_list
+
+        meta_keys = {"TooltipShort", "TooltipLong", "Ask4Dist", "Value", "Type", "Name", "EnumValues"}
+
+        def _const_str(node):
+            if isinstance(node, ast.Constant):
+                return "" if node.value is None else str(node.value)
+            if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
+                return "-" + str(node.operand.value)
+            if isinstance(node, ast.Name):
+                return node.id
+            return ""
+
+        try:
+            tree = ast.parse(code)
+            entry_fn = None
+            fallback_fn = None
+            for node in tree.body:
+                if not isinstance(node, ast.FunctionDef):
+                    continue
+                has_activate = any(
+                    (isinstance(d, ast.Call) and isinstance(d.func, ast.Name) and d.func.id == "activate")
+                    or (isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr == "activate")
+                    or (isinstance(d, ast.Name) and d.id == "activate")
+                    for d in node.decorator_list
+                )
+                if has_activate:
+                    entry_fn = node
+                    break
+                if node.args.args and node.args.args[0].arg == "s" and not node.name.startswith("_"):
+                    fallback_fn = node
+            target_fn = entry_fn or fallback_fn
+
+            if target_fn is not None:
+                defaults_map = {}
+                args = target_fn.args.args
+                defaults = target_fn.args.defaults
+                offset = len(args) - len(defaults)
+                for idx, d_node in enumerate(defaults):
+                    arg_name = args[offset + idx].arg
+                    defaults_map[arg_name] = _const_str(d_node)
+
+                seen = set()
+                for dec in target_fn.decorator_list:
+                    if not isinstance(dec, ast.Call):
+                        continue
+                    dec_name = dec.func.id if isinstance(dec.func, ast.Name) else (
+                        dec.func.attr if isinstance(dec.func, ast.Attribute) else ""
+                    )
+                    if dec_name != "param":
+                        continue
+                    p_name = ""
+                    p_type = "LENGTH"
                     tooltip = ""
                     long_desc = ""
-                    m_tt = re.search(r'TooltipShort\s*=\s*[uU]?["\']([^"\']+)["\']', inner)
-                    if m_tt:
-                        tooltip = m_tt.group(1)
-                    m_ttl = re.search(r'TooltipLong\s*=\s*[uU]?["\']([^"\']+)["\']', inner)
-                    if m_ttl:
-                        long_desc = m_ttl.group(1)
-                    param_list.append({
-                        'name': p_name,
-                        'type': p_type,
-                        'tooltip': tooltip,
-                        'tooltip_long': long_desc,
-                        'default': '0.0'
-                    })
+                    explicit_val = None
+                    for kw in dec.keywords:
+                        if kw.arg is None:
+                            continue
+                        if kw.arg == "Name":
+                            p_name = _const_str(kw.value)
+                        elif kw.arg == "Type":
+                            p_type = _const_str(kw.value) or p_type
+                        elif kw.arg == "TooltipShort":
+                            tooltip = _const_str(kw.value)
+                        elif kw.arg == "TooltipLong":
+                            long_desc = _const_str(kw.value)
+                        elif kw.arg == "Value":
+                            explicit_val = _const_str(kw.value)
+                        elif kw.arg not in meta_keys and not p_name:
+                            p_name = kw.arg
+                            p_type = _const_str(kw.value) or "LENGTH"
+                    if p_name and p_name not in seen:
+                        seen.add(p_name)
+                        default_val = defaults_map.get(p_name, explicit_val if explicit_val is not None else "0.0")
+                        param_list.append({
+                            "name": p_name,
+                            "type": p_type,
+                            "tooltip": tooltip,
+                            "tooltip_long": long_desc,
+                            "default": default_val,
+                        })
 
-        m_def = re.search(r'def\s+([A-Za-z0-9_]+)\s*\((.*?)\):', code, re.S)
+                # 若脚本未写 @param，但入口函数有带默认值的参数，也自动解析出来便于直接调参预览
+                if not param_list:
+                    for arg in args[1:]:
+                        if arg.arg in defaults_map and arg.arg not in seen:
+                            seen.add(arg.arg)
+                            param_list.append({
+                                "name": arg.arg,
+                                "type": "LENGTH",
+                                "tooltip": "",
+                                "tooltip_long": "",
+                                "default": defaults_map[arg.arg],
+                            })
+                return param_list
+        except SyntaxError:
+            pass
+
+        # 语法不完整时的正则兜底
+        for m_param in re.finditer(r'@param\s*\((.*?)\)', code, re.S):
+            inner = m_param.group(1)
+            m = re.match(r'\s*([A-Za-z0-9_]+)\s*=\s*([A-Za-z0-9_]+)', inner)
+            if m:
+                p_name, p_type = m.group(1), m.group(2)
+                tooltip = ""
+                long_desc = ""
+                m_tt = re.search(r'TooltipShort\s*=\s*[uU]?["\']([^"\']+)["\']', inner)
+                if m_tt:
+                    tooltip = m_tt.group(1)
+                m_ttl = re.search(r'TooltipLong\s*=\s*[uU]?["\']([^"\']+)["\']', inner)
+                if m_ttl:
+                    long_desc = m_ttl.group(1)
+                param_list.append({
+                    'name': p_name,
+                    'type': p_type,
+                    'tooltip': tooltip,
+                    'tooltip_long': long_desc,
+                    'default': '0.0',
+                })
+
+        all_defs = list(re.finditer(r'def\s+([A-Za-z0-9_]+)\s*\((.*?)\):', code, re.S))
+        m_def = None
+        for cand in all_defs:
+            if not cand.group(1).startswith('_'):
+                m_def = cand
+        if m_def is None and all_defs:
+            m_def = all_defs[-1]
         if m_def:
             args_str = m_def.group(2)
             for part in args_str.split(','):
                 if '=' in part:
                     k, v = part.split('=', 1)
                     k = k.strip()
-                    v = v.strip().strip('"').strip("'")
+                    v = v.strip()
+                    if len(v) >= 2 and v[0] in ('u', 'U') and v[1] in ('"', "'"):
+                        v = v[1:]
+                    v = v.strip('"').strip("'")
                     for p in param_list:
                         if p['name'] == k:
                             p['default'] = v
+        return param_list
 
+    def _parse_and_update_grid(self, preserve_values=False):
+        code = self.code_editor.toPlainText()
+        old_values = self.property_grid.get_values() if preserve_values else {}
+        param_list = self._parse_params_from_code(code)
         self.property_grid.load_parameters(param_list)
+        if preserve_values and old_values:
+            kept = {k: v for k, v in old_values.items() if k in self.property_grid._param_rows and v != ""}
+            if kept:
+                self.property_grid.set_values(kept)
+        return len(param_list)
 
     _SHAPE_CACHE_LIMIT = 4
 
@@ -1312,6 +1724,10 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.log_box.setPlainText("编辑器中无代码。")
             self._end_loading("无代码")
             return
+
+        if self._code_parse_timer.isActive() or not self.property_grid.get_values():
+            self._code_parse_timer.stop()
+            self._parse_and_update_grid(preserve_values=True)
 
         values = self.property_grid.get_values()
         filename_base = ""
@@ -1516,7 +1932,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.lbl_csv_path.setText(tr("lbl_no_preset"))
         self.lbl_csv_path.setToolTip(None)
 
-        self.code_editor.setPlainText("")
+        self._suppress_code_parse = True
+        try:
+            self.code_editor.setPlainText("")
+        finally:
+            self._suppress_code_parse = False
+        self._code_parse_timer.stop()
         self.property_grid.load_parameters([])
         self.log_box.clear()
         self._clear_viewport()
@@ -1530,15 +1951,29 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.lbl_status.setText(tr("status_blank_script"))
 
     def _on_show_preview(self):
-        """异步生成当前构件的着色+边线轴测大图（不生成尺寸标注图）。"""
-        if not self._current_script_path or not os.path.isfile(self._current_script_path):
-            QtWidgets.QMessageBox.information(self, "提示", "请先选择一个构件脚本。")
-            return
+        """异步调用真实 OCCT 离屏视口生成当前构件的高清着色+边线轴测 PNG。"""
         import json
         import tempfile
         from ..catalog.model import inspect_script
 
-        job = inspect_script(self._current_script_path, auto_generate_sizes=True)
+        code_text = self.code_editor.toPlainText()
+        out_dir = os.path.join(tempfile.gettempdir(), "p3d_occ_live_preview")
+        os.makedirs(out_dir, exist_ok=True)
+
+        temp_script = None
+        if self._current_script_path and os.path.isfile(self._current_script_path):
+            target_script = self._current_script_path
+        elif code_text.strip():
+            # 单个测试模式下直接粘贴未保存的代码也允许一键生成高清轴测预览
+            temp_script = os.path.join(out_dir, "_unsaved_preview.py")
+            with open(temp_script, "w", encoding="utf-8") as fp:
+                fp.write(code_text)
+            target_script = temp_script
+        else:
+            QtWidgets.QMessageBox.information(self, "提示", "请先选择一个构件脚本或粘贴代码。")
+            return
+
+        job = inspect_script(target_script, auto_generate_sizes=True)
         values = self.property_grid.get_values()
         call_params = {}
         for k, v in values.items():
@@ -1547,18 +1982,16 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             except Exception:
                 call_params[k] = v
 
-        out_dir = os.path.join(tempfile.gettempdir(), "p3d_occ_live_preview")
-        os.makedirs(out_dir, exist_ok=True)
         param_text = json.dumps(call_params, ensure_ascii=False)
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
         if getattr(sys, "frozen", False):
             program = sys.executable
-            args = ["--render-preview", self._current_script_path,
+            args = ["--render-preview", target_script,
                     "--output-dir", out_dir, "--params-json", param_text]
         else:
             program = sys.executable
-            args = ["-u", "-m", "plant3d_occ", "--render-preview", self._current_script_path,
+            args = ["-u", "-m", "plant3d_occ", "--render-preview", target_script,
                     "--output-dir", out_dir, "--params-json", param_text]
 
         proc = QtCore.QProcess(self)
@@ -1574,7 +2007,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         proc.finished.connect(
             lambda code, _status: self._on_preview_finished(proc, code, job))
         proc.errorOccurred.connect(lambda _err: self._on_preview_error(proc))
-        self._begin_loading("正在异步生成轴测着色预览图...")
+        self._begin_loading("正在用原生 OCCT 视口生成高清轴测预览图...")
         proc.start(program, args)
 
     def _on_preview_error(self, proc):
@@ -1592,6 +2025,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         out_text = bytes(proc.readAllStandardOutput()).decode("utf-8", "replace")
         err_text = bytes(proc.readAllStandardError()).decode("utf-8", "replace")
         paths = {}
+        hd_path = ""
         for line in out_text.splitlines():
             line = line.strip()
             if not line.startswith("{"):
@@ -1600,44 +2034,81 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 data = json.loads(line)
             except Exception:
                 continue
-            raw_paths = data.get("paths") if isinstance(data, dict) else None
-            if isinstance(raw_paths, dict):
-                for key, value in raw_paths.items():
-                    try:
-                        paths[int(key)] = value
-                    except (TypeError, ValueError):
-                        pass
+            if isinstance(data, dict):
+                if data.get("hd"):
+                    hd_path = str(data["hd"])
+                raw_paths = data.get("paths")
+                if isinstance(raw_paths, dict):
+                    for key, value in raw_paths.items():
+                        try:
+                            paths[int(key)] = value
+                        except (TypeError, ValueError):
+                            pass
 
-        if exit_code != 0 or not paths.get(640):
+        best_img = hd_path if (hd_path and os.path.isfile(hd_path)) else paths.get(640, "")
+        if exit_code != 0 or not best_img or not os.path.isfile(best_img):
             self._end_loading("预览生成失败")
             detail = err_text.strip()[-1500:] or out_text.strip()[-1500:] \
                 or ("渲染子进程退出代码 %s" % exit_code)
             QtWidgets.QMessageBox.warning(self, "生成轴测预览图失败", detail)
             return
 
-        self._end_loading("已生成轴测预览图")
+        if hd_path and os.path.isfile(hd_path):
+            paths["hd"] = hd_path
+        self._end_loading("已生成高清轴测预览图")
         self._show_preview_dialog(job, paths)
 
     def _show_preview_dialog(self, job, paths):
+        import shutil
+
+        img_file = paths.get("hd") or paths.get(640, "")
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle(f"着色+边线 轴测图 — {job['stem']}")
-        dlg.resize(760, 700)
-        images = (
-            ("着色+边线 轴测图", paths.get(640, ""), 680),
-        )
-        lay = QtWidgets.QHBoxLayout(dlg)
-        for title_txt, img_file, max_px in images:
-            box = QtWidgets.QGroupBox(title_txt, dlg)
-            blay = QtWidgets.QVBoxLayout(box)
-            lbl = QtWidgets.QLabel(box)
-            lbl.setAlignment(QtCore.Qt.AlignCenter)
-            if img_file and os.path.isfile(img_file):
-                pix = QtGui.QPixmap(img_file).scaled(
-                    max_px, max_px, QtCore.Qt.KeepAspectRatio,
-                    QtCore.Qt.SmoothTransformation)
-                lbl.setPixmap(pix)
-            blay.addWidget(lbl)
-            lay.addWidget(box)
+        dlg.setWindowTitle(f"高清着色+边线 轴测图 — {job['stem']}")
+        dlg.resize(780, 760)
+        root_lay = QtWidgets.QVBoxLayout(dlg)
+
+        box = QtWidgets.QGroupBox("着色+边线 轴测图 (OCCT 高清渲染)", dlg)
+        blay = QtWidgets.QVBoxLayout(box)
+        lbl = QtWidgets.QLabel(box)
+        lbl.setAlignment(QtCore.Qt.AlignCenter)
+        if img_file and os.path.isfile(img_file):
+            raw_pix = QtGui.QPixmap(img_file)
+            dpr = max(1.0, float(dlg.devicePixelRatioF()))
+            target_px = int(680 * dpr)
+            pix = raw_pix.scaled(
+                target_px, target_px, QtCore.Qt.KeepAspectRatio,
+                QtCore.Qt.SmoothTransformation,
+            )
+            pix.setDevicePixelRatio(dpr)
+            lbl.setPixmap(pix)
+            box.setTitle(f"着色+边线 轴测图 (OCCT {raw_pix.width()}×{raw_pix.height()})")
+        blay.addWidget(lbl)
+        root_lay.addWidget(box, stretch=1)
+
+        btn_row = QtWidgets.QHBoxLayout()
+        btn_row.addStretch()
+        btn_save = QtWidgets.QPushButton("保存高清 PNG...", dlg)
+        btn_save.setFixedHeight(28)
+
+        def _save_hd():
+            if not img_file or not os.path.isfile(img_file):
+                return
+            default_name = f"{job['stem']}_preview.png"
+            dst, _ = QtWidgets.QFileDialog.getSaveFileName(
+                dlg, "保存高清轴测预览图", default_name, "PNG 图片 (*.png)"
+            )
+            if dst:
+                shutil.copy2(img_file, dst)
+
+        btn_save.clicked.connect(_save_hd)
+        btn_row.addWidget(btn_save)
+
+        btn_close = QtWidgets.QPushButton("关闭", dlg)
+        btn_close.setFixedHeight(28)
+        btn_close.clicked.connect(dlg.accept)
+        btn_row.addWidget(btn_close)
+        root_lay.addLayout(btn_row)
+
         dlg.exec()
 
     def _on_reload_script(self):

@@ -822,6 +822,178 @@ def query_item_sizes_detail(catalog_path: str, script_name: str) -> List[dict]:
     return rows
 
 
+def remove_item_from_catalog(
+    catalog_path: str,
+    script_name: str,
+) -> dict:
+    """仅从指定的单个元件库 (.acat/.pcat) 中移除指定构件的全部规格记录（不影响其他库与 CustomScripts）。"""
+    from .store import _delete_template
+
+    if not catalog_path or not os.path.isfile(catalog_path):
+        raise RuntimeError(f"找不到目标元件库: {catalog_path}")
+
+    con = sqlite3.connect(catalog_path, timeout=5, isolation_level=None)
+    con.execute("PRAGMA busy_timeout=5000")
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        rows = con.execute(
+            "SELECT DISTINCT ContentGeometryTemplate FROM EngineeringItems "
+            "WHERE UPPER(ContentGeometryTemplate)=UPPER(?)",
+            (script_name,),
+        ).fetchall()
+        cnt_row = con.execute(
+            "SELECT COUNT(*) FROM EngineeringItems WHERE UPPER(ContentGeometryTemplate)=UPPER(?)",
+            (script_name,),
+        ).fetchone()
+        cnt = int(cnt_row[0] or 0) if cnt_row else 0
+        for (exact_tpl,) in rows:
+            if exact_tpl:
+                _delete_template(con, exact_tpl)
+        con.execute("COMMIT")
+        clear_catalog_caches()
+        return {
+            "ok": cnt > 0,
+            "removed_rows": cnt,
+            "catalog_file": os.path.basename(catalog_path),
+            "catalog_path": catalog_path,
+            "script_name": script_name,
+        }
+    except Exception:
+        try:
+            con.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+    finally:
+        con.close()
+
+
+def remove_item_from_all_catalogs(
+    content_dir: str,
+    script_name: str,
+    remove_custom_script_files: bool = False,
+) -> dict:
+    """从 content_dir 下全部元件库 (.acat/.pcat) 中移除指定构件（不改动等级库 .pspc）。"""
+    scan_dirs = [content_dir]
+    nested = os.path.join(content_dir or "", "CPak Common")
+    if nested and os.path.isdir(nested) and os.path.normcase(os.path.abspath(nested)) != os.path.normcase(os.path.abspath(content_dir or "")):
+        scan_dirs.append(nested)
+
+    db_targets = []
+    seen = set()
+    for d in scan_dirs:
+        if not d or not os.path.isdir(d):
+            continue
+        for fn in sorted(os.listdir(d)):
+            if not fn.lower().endswith((".acat", ".pcat")):
+                continue
+            p = os.path.join(d, fn)
+            if not (os.path.isfile(p) and os.path.getsize(p) > 0):
+                continue
+            norm = os.path.normcase(os.path.abspath(p))
+            if norm not in seen:
+                seen.add(norm)
+                db_targets.append(p)
+
+    total_rows = 0
+    touched_files = []
+    errors = []
+    for db_p in db_targets:
+        try:
+            out = remove_item_from_catalog(db_p, script_name)
+            if out.get("ok"):
+                total_rows += int(out.get("removed_rows") or 0)
+                touched_files.append(os.path.basename(db_p))
+        except Exception as exc:
+            errors.append(f"{os.path.basename(db_p)}: {exc}")
+
+    if remove_custom_script_files:
+        for d in scan_dirs:
+            cs_dir = os.path.join(d, "CustomScripts")
+            if not os.path.isdir(cs_dir):
+                continue
+            for ext in (".py", ".xml", "_640.png", "_200.png", "_64.png", "_32.png"):
+                fp = os.path.join(cs_dir, f"{script_name}{ext}")
+                if os.path.isfile(fp):
+                    try:
+                        os.remove(fp)
+                    except Exception:
+                        pass
+
+    clear_catalog_caches()
+    return {
+        "ok": total_rows > 0,
+        "deleted_rows": total_rows,
+        "touched_files": touched_files,
+        "errors": errors,
+    }
+
+
+def build_catalog_membership_index(
+    content_dir: str,
+    catalog_files: Optional[List[str]] = None,
+    on_progress=None,
+) -> Dict[str, List[dict]]:
+    """一次性扫描 content_dir 下的全部（或指定）元件库 (.acat/.pcat)，建立真实入库索引。
+
+    返回 {template_upper: [{"script_name", "catalog_file", "catalog_path",
+                            "size_count", "description", "domain"}, ...]}。
+    同一个构件可能同时存在于多个元件库中，列表按元件库文件名排序。
+    """
+    index: Dict[str, List[dict]] = {}
+    if not content_dir or not os.path.isdir(content_dir):
+        return index
+
+    scan_dirs = [content_dir]
+    nested = os.path.join(content_dir, "CPak Common")
+    if os.path.isdir(nested) and os.path.normcase(os.path.abspath(nested)) != os.path.normcase(os.path.abspath(content_dir)):
+        scan_dirs.append(nested)
+
+    allow = None
+    if catalog_files:
+        allow = {os.path.normcase(os.path.abspath(p)) for p in catalog_files}
+        allow.update({os.path.normcase(os.path.basename(p)) for p in catalog_files})
+
+    targets = []
+    seen_paths = set()
+    for d in scan_dirs:
+        if not os.path.isdir(d):
+            continue
+        for fn in sorted(os.listdir(d)):
+            if not fn.lower().endswith((".acat", ".pcat")):
+                continue
+            p = os.path.join(d, fn)
+            if not (os.path.isfile(p) and os.path.getsize(p) > 0):
+                continue
+            norm = os.path.normcase(os.path.abspath(p))
+            if norm in seen_paths:
+                continue
+            if allow is not None and norm not in allow and os.path.normcase(fn) not in allow:
+                continue
+            seen_paths.add(norm)
+            targets.append((fn, p))
+
+    total = len(targets)
+    for done, (fn, cat_path) in enumerate(targets, 1):
+        if on_progress:
+            on_progress(done, total, fn)
+        rows = _read_catalog_family_rows(cat_path)
+        for tpl, cnt, fam_desc, short_desc, _min_nd, _max_nd, _unit, _param, _fam_blob in rows:
+            if not tpl:
+                continue
+            tu = str(tpl).upper()
+            bucket = index.setdefault(tu, [])
+            bucket.append({
+                "script_name": str(tpl),
+                "catalog_file": fn,
+                "catalog_path": cat_path,
+                "size_count": int(cnt or 0),
+                "description": fam_desc or short_desc or str(tpl),
+                "domain": _infer_domain(fn, str(tpl)),
+            })
+    return index
+
+
 def delete_published_item(
     content_dir: str,
     script_name: str,
@@ -1134,11 +1306,14 @@ def create_user_catalog(content_dir: str, catalog_name: str, kind: str = "piping
     if os.path.isfile(target):
         raise RuntimeError("元件库已存在: " + filename)
 
-    if kind == "instrumentation":
-        donor_names = ("Instrumentation Metric.pcat",)
+    if kind == "support":
+        donor_names = ("SUPPORTS Catalog metric.acat", "SUPPORTS Catalog.acat", "CustomParts Metric Catalog.pcat")
+        content_type = "Pipe Supports"
+    elif kind == "instrumentation":
+        donor_names = ("Instrumentation Metric.pcat", "CustomParts Metric Catalog.pcat")
         content_type = "Standard"
     else:
-        donor_names = ("CustomParts Metric Catalog.pcat", "Instrumentation Metric.pcat")
+        donor_names = ("CustomParts Metric Catalog.pcat", "Instrumentation Metric.pcat", "SUPPORTS Catalog metric.acat")
         content_type = "Custom Parts"
     donor = ""
     for cand in donor_names:
@@ -1147,7 +1322,15 @@ def create_user_catalog(content_dir: str, catalog_name: str, kind: str = "piping
             donor = path
             break
     if not donor:
-        raise RuntimeError("找不到用作表结构的原厂元件库（CustomParts Metric Catalog.pcat）。")
+        # 兜底：使用目录中任意一个可用的 .pcat 或 .acat 作为表结构模板
+        for fn in sorted(os.listdir(content_dir)):
+            if fn.lower().endswith((".pcat", ".acat")):
+                cand_p = os.path.join(content_dir, fn)
+                if os.path.isfile(cand_p) and os.path.getsize(cand_p) > 0:
+                    donor = cand_p
+                    break
+    if not donor:
+        raise RuntimeError("找不到用作表结构的模板元件库（.pcat / .acat）。")
 
     shutil.copy2(donor, target)
     con = sqlite3.connect(target)

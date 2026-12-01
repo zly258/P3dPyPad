@@ -256,10 +256,9 @@ def _factory_database(path):
 class LibrarySession(object):
     """一次发布里打开的一对元件库和等级库。
 
-    spec_file_override：可选，覆盖该领域的等级库文件名。支吊架不要改，
-    Plant 只打开 PipeSupportsSpec。
-    catalog_file_override：配管/仪表可写入用户自建元件库。支吊架忽略这个参数，
-    避免把支吊架写进没有 Support 表的管件库。
+    spec_file_override：可选，覆盖该领域的等级库文件名。
+    catalog_file_override：可选，任意领域（配管/阀门/仪表/支吊架）均可写入用户指定的元件库，
+    不强制锁定到固定原厂库；指定后只写该元件库，不改写等级库。
     """
 
     def __init__(self, content_dir, plant_root, domain, spec_file_override=None,
@@ -271,11 +270,11 @@ class LibrarySession(object):
         if spec_file_override:
             info["spec_file"] = spec_file_override
             info["pspx_file"] = os.path.splitext(spec_file_override)[0] + ".pspx"
-        if catalog_file_override and domain != "support":
+        if catalog_file_override:
             info["catalog_file"] = catalog_file_override
             info["catalog_name"] = catalog_name_override or os.path.splitext(catalog_file_override)[0]
             dest = os.path.join(content_dir or "", info["catalog_file"])
-            # 原厂库没有 P3dPyPad 印记，只能追加；新建或本工具建的库走复制/续写。
+            # 原厂库或外部库没有 P3dPyPad 印记，按追加模式写入；新建或本工具建的库直接续写。
             info["append"] = _factory_database(dest)
             info["catalog_only"] = True
         self.info = info

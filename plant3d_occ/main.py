@@ -82,6 +82,7 @@ def _run_cli(argv):
                 pass
         session, _entry, shapes = run_script_in_sandbox(script_path, params)
         out_dir = args.output_dir or os.path.dirname(script_path)
+        hd_path = os.path.join(out_dir, f"{job['stem']}_hd.png")
         disp = open_offscreen_display()
         try:
             paths = render_custom_script_previews(
@@ -92,8 +93,14 @@ def _run_cli(argv):
                 session=session,
                 params_meta=job.get("params_meta") or job.get("params"),
                 call_values=params,
+                clean_path=hd_path,
             )
-            print(json.dumps({"ok": True, "paths": {str(k): v for k, v in paths.items()}}, ensure_ascii=False))
+            payload = {
+                "ok": True,
+                "paths": {str(k): v for k, v in paths.items()},
+                "hd": hd_path if os.path.isfile(hd_path) else paths.get(640, ""),
+            }
+            print(json.dumps(payload, ensure_ascii=False))
         finally:
             close_display(disp)
         return 0
