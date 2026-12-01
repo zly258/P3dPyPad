@@ -10,7 +10,7 @@ def ask_new_spec(parent=None):
     dialog.setWindowTitle("新建等级库")
     layout = QtWidgets.QVBoxLayout(dialog)
     layout.addWidget(QtWidgets.QLabel(
-        "名称放在项目等级表。不要用 PipeSupportsSpec 等固定名。", dialog))
+        "请输入新建等级库名称（保存在项目等级库工作表目录）：", dialog))
     name_edit = QtWidgets.QLineEdit(dialog)
     name_edit.setPlaceholderText("例如 MySpec")
     layout.addWidget(name_edit)
