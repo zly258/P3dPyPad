@@ -20,6 +20,7 @@
 
 from __future__ import print_function
 
+import ast
 import glob
 import json
 import math
@@ -108,6 +109,30 @@ def _floating_gap(shapes):
     return FLOATING_GAP
 
 
+def _find_unsupported_primitive_calls(path):
+    """检查脚本是否调用了真实 Plant 3D `pyvariant.p3dprimitive` 不支持的方法（如 .clone()）。"""
+    issues = []
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as fp:
+            source = fp.read()
+        tree = ast.parse(source, filename=path)
+    except Exception:
+        return issues
+
+    seen_lines = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr == "clone":
+                line = getattr(node, "lineno", 0)
+                if line not in seen_lines:
+                    seen_lines.add(line)
+                    issues.append(
+                        u"第 %d 行调用了 .clone()：Plant 3D 宿主 pyvariant.p3dprimitive 没有 clone 方法，请重新构造几何体替代"
+                        % line
+                    )
+    return issues
+
+
 def validate_script(path, params=None, lib=None):
     """返回 dict(ok, script, issues, warnings, solids, ports, bbox)。"""
     result = {"script": os.path.abspath(path), "ok": False, "issues": [], "warnings": [],
@@ -115,6 +140,11 @@ def validate_script(path, params=None, lib=None):
 
     if not os.path.isfile(path):
         result["issues"].append(u"脚本不存在：%s" % path)
+        return result
+
+    api_issues = _find_unsupported_primitive_calls(path)
+    if api_issues:
+        result["issues"].extend(api_issues)
         return result
 
     try:

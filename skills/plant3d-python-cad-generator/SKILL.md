@@ -16,7 +16,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | 分册 | 查询内容 |
 | :--- | :--- |
 | `01_primitives_and_transforms.md` | 15 个原生体素与扩展体素（`BOX/CYLINDER/CONE/ARC3D/ARC3D2/TORUS/HALFSPHERE/SPHERESEGMENT/ELLIPSOIDHEAD/ELLIPSOIDSEGMENT/TORISPHERICHEAD/PYRAMID/ROUNDRECT/EXTRUSION/ROTATIONBODY`）的签名、基准点、生长轴向 |
-| `02_csg_memory_and_introspection.md` | `.translate/.rotateX/Y/Z/.scale/.clone`、`.uniteWith/.subtractFrom/.intersectWith`、`.erase()` 释放铁律、种子体 `oTMP` 模式、`.parameters()/.pointAt()/.directionAt()` |
+| `02_csg_memory_and_introspection.md` | `.translate/.rotateX/Y/Z`、`.uniteWith/.subtractFrom/.intersectWith`、`.erase()` 释放铁律、种子体 `oTMP` 模式、`.parameters()/.pointAt()/.directionAt()`（**禁止 `.clone()` / `.scale()`**） |
 | `03_var_basic_and_math_api.md` | `varmain/var_basic.py` 的 33 个公共造型与马鞍口迭代裁切函数、型钢/紧固件子函数（`CSTE_*`、`CNUT6_001`、`CBOLT_001`）、`aqa.math` 与 Inline 改写源码 |
 | `04_reusable_components_catalog.md` | `variants.zip` 22 个子包 680+ 原厂可复用组件的功能、参数与物理含义（`CSG*/CPB*/CPT*/CPJR*/CPF*/CPV*/EQ*`） |
 | `05_decorators_and_metadata.md` | `@activate/@group/@param/@enum` 语法、`varmain/custom.py` 逆序栈机理、合法 `Group` 枚举、参数类型映射、解析器死线规则 |

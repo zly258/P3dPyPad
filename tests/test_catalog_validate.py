@@ -128,6 +128,30 @@ class TestValidation(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_clone_call_is_rejected(self):
+        """真实 Plant 3D pyvariant.p3dprimitive 没有 .clone()，校验必须拦住。"""
+        tmp = tempfile.mkdtemp(prefix="clone_")
+        try:
+            src = (
+                u"# -*- coding: utf-8 -*-\n"
+                u"from varmain.primitiv import *\n"
+                u"from varmain.custom import *\n\n"
+                u"@activate(Group=\"Support\", TooltipShort=\"clone测试\", LengthUnit=\"mm\", Ports=1)\n"
+                u"@param(D=LENGTH, TooltipShort=\"外径\")\n"
+                u"def CLONE_PART(s, D=100.0, **kw):\n"
+                u"    a = BOX(s, L=50.0, W=50.0, H=50.0)\n"
+                u"    b = a.clone().rotateZ(60.0)\n"
+                u"    a.uniteWith(b)\n"
+                u"    b.erase()\n"
+                u"    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))\n"
+            )
+            path = write_script(tmp, "CLONE_PART", src)
+            result = validate.validate_script(path)
+            self.assertFalse(result["ok"])
+            self.assertTrue(any(".clone()" in issue for issue in result["issues"]), result["issues"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 class TestEquipmentPackaging(unittest.TestCase):
 

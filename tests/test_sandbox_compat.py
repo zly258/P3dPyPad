@@ -156,6 +156,50 @@ class TestSandboxCompatibility(unittest.TestCase):
         self.assertAlmostEqual(xmin, 0.0, delta=0.5)
         self.assertAlmostEqual(xmax, 10.0, delta=0.5)
 
+    def test_dev_proxy_py2_and_py3_compatible(self):
+        """DEV_PROXY.py 必须在 Python 2.7 与 Python 3 下都无语法/闭包 exec 冲突且可执行。"""
+        import ast
+        import shutil
+
+        proxy_path = os.path.join(pkg_root, "src", "P3dPyPad", "Resources", "DEV_PROXY.py")
+        with open(proxy_path, "r", encoding="utf-8") as fp:
+            source = fp.read()
+
+        tree = ast.parse(source, filename=proxy_path)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "DEV_PROXY":
+                nested_defs = [
+                    child for child in ast.walk(node)
+                    if child is not node and isinstance(child, ast.FunctionDef)
+                ]
+                self.assertEqual(
+                    nested_defs, [],
+                    "DEV_PROXY 内禁止嵌套函数，否则 Python 2.7 中会出现闭包/exec 冲突",
+                )
+
+        tmp = tempfile.mkdtemp(prefix="devproxy_")
+        try:
+            shutil.copy2(proxy_path, os.path.join(tmp, "DEV_PROXY.py"))
+            core_path = os.path.join(tmp, "dev_core.pyinc")
+            with open(core_path, "wb") as fp:
+                fp.write(
+                    b"# -*- coding: utf-8 -*-\r\n"
+                    b"def ACP_DEV_BUILD(s):\r\n"
+                    b"    s.append('built')\r\n"
+                )
+
+            ns, _ = execute_script_source(source, filename_hint="DEV_PROXY", origin=os.path.join(tmp, "DEV_PROXY.py"))
+            called = []
+            ns["__file__"] = os.path.join(tmp, "DEV_PROXY.py")
+            ns["DEV_PROXY"](called, REV=100001.0)
+            self.assertEqual(called, ["built"])
+            log_path = os.path.join(tmp, "dev_reload.log")
+            self.assertTrue(os.path.isfile(log_path))
+            with open(log_path, "r", encoding="utf-8") as fp:
+                self.assertIn("REV=100001.0", fp.read())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -16,8 +16,9 @@
 | **`.rotateX(angle_deg)`** | `float`（**角度制 Degrees**，非弧度！） | 绕 **X 轴**按**右手定则**旋转（拇指指向 `+X`，四指从 `+Y` 转向 `+Z` 为正角度） | `CONE(s, R1=20, R2=10, H=50).rotateX(-90)`（将 `+Z` 转至 `+Y`） |
 | **`.rotateY(angle_deg)`** | `float`（**角度制 Degrees**） | 绕 **Y 轴**按**右手定则**旋转（拇指指向 `+Y`，四指从 `+Z` 转向 `+X` 为正角度：`+90°` 将 `+Z` 转至 `+X`，将 `+X` 转至 `-Z`） | `CYLINDER(s, R=50, H=100).rotateY(90)`（将 `+Z` 圆柱转至 `+X` 管道轴向） |
 | **`.rotateZ(angle_deg)`** | `float`（**角度制 Degrees**） | 绕 **Z 轴**按**右手定则**旋转（拇指指向 `+Z`，四指从 `+X` 转向 `+Y` 为正角度） | `BOX(s, L=10, W=20, H=30).rotateZ(45)` |
-| **`.scale((sx, sy, sz))`** | 3元组 `(float, float, float)` | 沿 X, Y, Z 轴缩放（工程中极少使用，优先通过参数化尺寸建模） | `obj.scale((1.0, 1.0, 1.0))` |
-| **`.clone()`** | 无参数 | 深拷贝当前 ACIS 实体并返回新句柄（拷贝出的临时刀具体在布尔运算后同样必须 `.erase()`） | `o2 = o1.clone().rotateZ(180)` |
+
+> **禁止调用 `.clone()` / `.copy()` / `.scale()`**：
+> 经核验 AutoCAD Plant 3D 2019 与 2026 原生 `PnP3dACPUtilsRX.arx` 的 `pyvariant.p3dprimitive` 接口，**体素对象没有 `.clone()`、`.copy()` 或 `.scale()` 方法**（`.scale` 仅存在于 `mTransform` 矩阵上）。若需要多个相同或对称子体，必须封装辅助函数并重新构造体素（例如 `_part(s, ...).rotateZ(60.0)`），切勿调用 `.clone()`。
 
 > **旋转与平移顺序铁律**：
 > 链式调用 `.rotateY(90).translate((B, 0, 0))` 是**按从左到右的顺序依次围绕全局原点 `(0, 0, 0)` 执行**！
