@@ -202,8 +202,16 @@ namespace P3dPyPad
 
         public static string BuildExecutable(ParsedScript parsed, IDictionary<string, string> values)
         {
+            var futureImports = new List<string>();
+            var remainingBody = ExtractFutureImports(parsed.Body ?? string.Empty, futureImports);
+
             var builder = new StringBuilder();
             builder.AppendLine("# -*- coding: utf-8 -*-");
+            for (var i = 0; i < futureImports.Count; i++)
+            {
+                builder.AppendLine(futureImports[i]);
+            }
+
             builder.Append("ACP_ENTRY = ");
             builder.Append(PyString(parsed.EntryName ?? string.Empty));
             builder.AppendLine();
@@ -231,7 +239,7 @@ namespace P3dPyPad
             }
 
             builder.AppendLine("}");
-            builder.AppendLine(parsed.Body ?? string.Empty);
+            builder.AppendLine(remainingBody);
             builder.AppendLine("def ACP_DEV_BUILD(s, *args, **ignored):");
             builder.AppendLine("    fn = globals().get(ACP_ENTRY)");
             builder.AppendLine("    if fn is None:");
@@ -247,17 +255,77 @@ namespace P3dPyPad
             builder.AppendLine("    packed = ACP_ARGS or {}");
             builder.AppendLine("    call = {}");
             builder.AppendLine("    for i in range(1, len(names)):");
-            builder.AppendLine("        name = names[i]");
+            builder.AppendLine("        name = str(names[i])");
             builder.AppendLine("        if name in packed:");
             builder.AppendLine("            call[name] = packed[name]");
             builder.AppendLine("        elif i >= first:");
             builder.AppendLine("            call[name] = defaults[i - first]");
             builder.AppendLine("    if has_kw:");
             builder.AppendLine("        for key in packed:");
-            builder.AppendLine("            if key not in call:");
-            builder.AppendLine("                call[key] = packed[key]");
+            builder.AppendLine("            k = str(key)");
+            builder.AppendLine("            if k not in call:");
+            builder.AppendLine("                call[k] = packed[key]");
             builder.AppendLine("    return fn(s, **call)");
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// 将脚本顶部的 from __future__ import 语句提升至文件最前端，避免热重载拼接 ACP_ENTRY 后触发 SyntaxError。
+        /// </summary>
+        private static string ExtractFutureImports(string body, List<string> futureImports)
+        {
+            if (string.IsNullOrEmpty(body))
+            {
+                return string.Empty;
+            }
+
+            var lines = Normalize(body).Split('\n');
+            var kept = new List<string>(lines.Length);
+            var inMultilineFuture = false;
+            var parenDepth = 0;
+
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i];
+                if (inMultilineFuture)
+                {
+                    futureImports.Add(line);
+                    parenDepth += CountChar(line, '(') - CountChar(line, ')');
+                    if (parenDepth <= 0 && !line.TrimEnd().EndsWith("\\", StringComparison.Ordinal))
+                    {
+                        inMultilineFuture = false;
+                        parenDepth = 0;
+                    }
+                    continue;
+                }
+
+                var trimmed = line.TrimStart();
+                if (trimmed.Length == line.Length &&
+                    System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^from\s+__future__\s+import\b"))
+                {
+                    futureImports.Add(line);
+                    parenDepth = CountChar(line, '(') - CountChar(line, ')');
+                    if (parenDepth > 0 || line.TrimEnd().EndsWith("\\", StringComparison.Ordinal))
+                    {
+                        inMultilineFuture = true;
+                    }
+                    continue;
+                }
+
+                kept.Add(line);
+            }
+
+            return string.Join("\n", kept);
+        }
+
+        private static int CountChar(string text, char target)
+        {
+            var count = 0;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] == target) count++;
+            }
+            return count;
         }
 
         private static List<ScriptParameter> Merge(List<ScriptParameter> signature, List<ScriptParameter> declared)

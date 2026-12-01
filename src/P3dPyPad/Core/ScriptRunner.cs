@@ -151,10 +151,7 @@ namespace P3dPyPad
             }
 
             var proxy = Path.Combine(ScriptsDir, "DEV_PROXY.py");
-            if (!File.Exists(proxy))
-            {
-                TryDeployProxyScript(proxy);
-            }
+            TryDeployProxyScript(proxy);
             if (!File.Exists(proxy))
             {
                 return Fail("找不到 DEV_PROXY.py：" + proxy);
@@ -238,7 +235,7 @@ namespace P3dPyPad
                 }
 
                 var hint = log.StartsWith("(没有", StringComparison.Ordinal)
-                    ? "DEV_PROXY 没有写日志：外壳根本没执行（未注册到 variants.map，或注册后没重启 Plant 3D）。"
+                    ? "DEV_PROXY 没有写日志：外壳未能执行（可能是未注册到 variants.map、注册/更新后未重启 Plant 3D，或 DEV_PROXY.py 加载编译失败；目录：" + ScriptsDir + "）。"
                     : "DEV_PROXY 执行了，但日志里没有本次 REV：外壳读到的是旧脚本。";
                 return Fail("没有重新执行脚本，图面仍是旧图块。\n" + parsed.EntryName + "  REV=" + rev + "\n" + hint + "\n" + log);
             }
@@ -538,8 +535,20 @@ namespace P3dPyPad
                 {
                     if (File.Exists(c))
                     {
-                        Directory.CreateDirectory(Path.GetDirectoryName(targetProxyPath));
-                        File.Copy(c, targetProxyPath, true);
+                        if (string.Equals(Path.GetFullPath(c), Path.GetFullPath(targetProxyPath), StringComparison.OrdinalIgnoreCase))
+                        {
+                            return;
+                        }
+
+                        var sourceBytes = File.ReadAllBytes(c);
+                        var targetBytes = File.Exists(targetProxyPath)
+                            ? File.ReadAllBytes(targetProxyPath)
+                            : null;
+                        if (targetBytes == null || !ByteArraysEqual(sourceBytes, targetBytes))
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(targetProxyPath));
+                            File.Copy(c, targetProxyPath, true);
+                        }
                         return;
                     }
                 }
@@ -547,6 +556,17 @@ namespace P3dPyPad
             catch
             {
             }
+        }
+
+        private static bool ByteArraysEqual(byte[] left, byte[] right)
+        {
+            if (ReferenceEquals(left, right)) return true;
+            if (left == null || right == null || left.Length != right.Length) return false;
+            for (var i = 0; i < left.Length; i++)
+            {
+                if (left[i] != right[i]) return false;
+            }
+            return true;
         }
 
         public static void AttachEntityMetadata(

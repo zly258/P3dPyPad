@@ -287,7 +287,7 @@ begin
         if FileExists(SourceProxy) then
         begin
           TargetProxy := TargetDir + '\DEV_PROXY.py';
-          FileCopy(SourceProxy, TargetProxy, False);
+          FileCopy(SourceProxy, TargetProxy, True);
         end;
         RegisterShellInMap(TargetDir);
       end;
