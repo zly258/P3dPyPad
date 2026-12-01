@@ -106,20 +106,37 @@ def _find_variants_zip():
         except Exception:
             pass
 
-    candidates = [
+    from plant3d_occ.pyc_version import (
+        detect_zip_pyc_version,
+        is_supported_pyc_version,
+        iter_variants_zip_candidates,
+    )
+    # Collect extra local candidates before the full list.
+    extra = [
         "/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/variants.zip",
         "/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/CPak Common/variants.zip",
         os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "variants.zip")),
         os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "CPak_Common", "variants.zip")),
     ]
-    for year in ("2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019"):
-        for drive in ("C:", "D:", "E:"):
-            candidates.append(f"{drive}/AutoCAD Plant 3D {year} Content/CPak Common/variants.zip")
+    seen = set()
+    all_candidates = []
+    for c in extra + iter_variants_zip_candidates():
+        norm = os.path.normpath(c)
+        if norm not in seen:
+            seen.add(norm)
+            all_candidates.append(norm)
 
-    for c in candidates:
-        if os.path.isfile(c):
+    # Pass 1: prefer a zip we can decompile (Py2.7 or Py3.11).
+    fallback = None
+    for c in all_candidates:
+        if not os.path.isfile(c):
+            continue
+        if fallback is None:
+            fallback = c
+        if is_supported_pyc_version(detect_zip_pyc_version(c)):
             return c
-    return None
+    # Pass 2: return any existing zip so the caller can decide.
+    return fallback
 
 
 class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
@@ -133,6 +150,7 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         self._code_cache = {}
         self._module_cache = {}
         self._indexed = False
+        self._native_header = None  # set when the running interpreter can exec the zip directly
 
     def _ensure_index(self):
         if self._indexed:
@@ -155,6 +173,36 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
                     self._dirs.add(no_ext[:r_slash])
         except Exception:
             pass
+        self._detect_native_header()
+
+    def _detect_native_header(self):
+        """When the running interpreter's own magic matches the zip, exec bytecode natively.
+
+        The 3.11 linear decompiler is best-effort and silently emits ``NotImplementedError``
+        stubs for opcodes it cannot model (``MAP_ADD``, ``COPY``, exception tables, ...).
+        Running the original code object on a matching interpreter is exact, so prefer it
+        whenever possible and fall back to decompilation only for other versions.
+        """
+        import importlib.util as _ilu
+
+        self._native_header = None
+        if not self._zf:
+            return
+        expected_magic = _ilu.MAGIC_NUMBER
+        header = 16 if sys.version_info >= (3, 7) else 8
+        for name in self._zf.namelist():
+            if not name.endswith(".pyc"):
+                continue
+            raw = self._zf.read(name)
+            if raw[:4] != expected_magic:
+                return
+            self._native_header = header
+            return
+
+    def _native_code(self, entry_name):
+        import marshal
+
+        return marshal.loads(self._zf.read(entry_name)[self._native_header:])
 
     def find_spec(self, fullname, path=None, target=None):
         if not fullname.startswith(("varmain.", "aqa.")):
@@ -171,7 +219,31 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         if rel_slash in self._index or init_key in self._index or rel_slash in self._dirs:
             is_pkg = (init_key in self._index or rel_slash in self._dirs) and (rel_slash not in self._index)
             return importlib.machinery.ModuleSpec(fullname, self, is_package=is_pkg)
+        # Content packs differ between releases: e.g. 2026 dropped
+        # ``cpv3001000_plplof`` while a sibling module still does ``import *`` on it.
+        # Plant 3D's own ``import *`` of an absent optional variant yields nothing, so
+        # synthesize an empty module rather than failing the whole component.
+        if rel_slash in self._dirs:
+            return importlib.machinery.ModuleSpec(fullname, self, is_package=True)
+        parent_rel = rel_slash.rsplit("/", 1)[0] if "/" in rel_slash else ""
+        if parent_rel in self._dirs and self._is_optional_variant_module(fullname):
+            return importlib.machinery.ModuleSpec(fullname, self, is_package=False)
         return None
+
+    @staticmethod
+    def _is_optional_variant_module(fullname):
+        """True for ``...<base>_<endstyle>`` modules, which are per-endstyle variants.
+
+        Plant 3D names these ``<base>_ofofom``, ``<base>_plplplpl``, ``<base>_pofofofof``
+        and so on, where each two-letter group is a port end style. Some releases omit a
+        variant that a sibling still imports, so recognize the shape generically.
+        """
+        leaf = fullname.rsplit(".", 1)[-1].lower()
+        if "_" not in leaf:
+            return False
+        suffix = leaf.rsplit("_", 1)[-1]
+        # End-style suffixes are built only from these letters (of/ofom/plplof/pofofofof/n_n_n_).
+        return bool(suffix) and len(suffix) >= 2 and set(suffix) <= set("ofplmjn")
 
     def create_module(self, spec):
         if spec.name in self._module_cache:
@@ -197,12 +269,18 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
         if entry_name:
             if entry_name not in self._code_cache:
-                raw_pyc = self._zf.read(entry_name)
-                src = decompile_pyc_bytes(raw_pyc, use_p2_cmp=True)
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", SyntaxWarning)
-                    self._code_cache[entry_name] = compile(src, f"<variants.zip/{entry_name}>", "exec")
-            exec(self._code_cache[entry_name], module.__dict__)
+                if self._native_header is not None:
+                    try:
+                        self._code_cache[entry_name] = self._native_code(entry_name)
+                    except Exception:
+                        self._code_cache[entry_name] = None
+                if self._code_cache.get(entry_name) is None:
+                    raw_pyc = self._zf.read(entry_name)
+                    src = decompile_pyc_bytes(raw_pyc, use_p2_cmp=True)
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore", SyntaxWarning)
+                        self._code_cache[entry_name] = compile(src, f"<variants.zip/{entry_name}>", "exec")
+            exec(self._code_cache[entry_name], self._prepare_globals(module.__dict__))
             for k, v in list(module.__dict__.items()):
                 if callable(v) and isinstance(v, types.FunctionType) and not k.startswith("_"):
                     co_obj = getattr(v, "__code__", None)
@@ -214,9 +292,54 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
             setattr(sys.modules[parent_name], child_attr, module)
         self._module_cache[fullname] = module
 
+    def _prepare_globals(self, g):
+        """Inject the implicit Plant 3D runtime names native bytecode expects.
+
+        Native 3.11 modules call ``activate(...)`` and ``linkFuncToDbman(...)`` as bare
+        globals, relying on the host (AutoCAD's Python host) to provide them. The
+        decompiled 2.7 source instead writes ``from varmain.custom import *``, which
+        supplies them. Seed both spellings so a single code path handles either.
+        """
+        custom = sys.modules.get("varmain.custom")
+        for name in ("activate", "linkFuncToDbman", "group", "param", "enum",
+                     "LENGTH", "LENGTH0", "ANGLE", "INT", "BOOL", "ENUM", "STRING"):
+            if custom is not None and hasattr(custom, name):
+                g.setdefault(name, getattr(custom, name))
+        g.setdefault("activate", getattr(custom, "activate", None))
+        if g.get("activate") is None:
+            g["activate"] = lambda *a, **k: (a[0] if a and callable(a[0]) else (lambda f: f))
+        if g.get("linkFuncToDbman") is None:
+            g["linkFuncToDbman"] = lambda *a, **k: None
+        return g
+
 
 _VARIANTS_IMPORTER = None
 _MOCK_ENV_INITIALIZED = False
+
+
+def _parse_aqa_activate_meta(aqa_text):
+    """Extract activate() metadata from a native ``[Type AQA-Vxxx]`` block.
+
+    The 2.7 build stores this as decorator keywords; the 3.11 build passes the raw
+    block to ``activate`` positionally, so parse the fields the sandbox cares about.
+    """
+    import re as _re
+
+    meta = {}
+    if not isinstance(aqa_text, str):
+        return meta
+    m = _re.search(r"\[Type\s+AQA-V([^\]]+)\]", aqa_text)
+    if m:
+        meta["Group"] = "Support"
+        meta["AqaTypeTag"] = m.group(1).strip()
+    ports = _re.search(r"^Ports\s*=\s*(\d+)", aqa_text, _re.M)
+    if ports:
+        meta["Ports"] = int(ports.group(1))
+    for key in ("TooltipShort", "TooltipLong", "LengthUnit", "FirstPortEndtypes"):
+        hit = _re.search(r"^%s\s*=\s*(.+)$" % key, aqa_text, _re.M)
+        if hit:
+            meta[key] = hit.group(1).strip()
+    return meta
 
 
 def _ensure_variants_importer():
@@ -232,6 +355,19 @@ def _ensure_variants_importer():
         _VARIANTS_IMPORTER = VariantsZipImporter(zpath)
         sys.meta_path.append(_VARIANTS_IMPORTER)
     return _VARIANTS_IMPORTER
+
+
+def get_variants_zip_info():
+    """Return (path_or_None, version_str, label_str) for the active variants.zip.
+
+    ``version_str`` is '2.7', '3.11', 'unknown', etc.
+    ``label_str`` is a one-liner suitable for the GUI status bar.
+    """
+    from plant3d_occ.pyc_version import detect_zip_pyc_version, describe_variants_zip
+    zpath = _find_variants_zip()
+    version = detect_zip_pyc_version(zpath) if zpath else "unknown"
+    label = describe_variants_zip(zpath)
+    return zpath, version, label
 
 
 def build_mock_environment():
@@ -285,12 +421,21 @@ def build_mock_environment():
     varmain_custom = DummyModule("varmain.custom")
 
     def activate(*args, **kw):
-        def dec(f):
-            w = _wrap_activated_function(f, meta=kw)
+        # Native Plant 3D bytecode calls ``activate(fn, aqa_docstring, '@VarDataDefault0')``
+        # positionally (no decorator syntax survives compilation); the 2.7 source form is
+        # ``@activate(Group=..., Ports=...)``. Support both so either bytecode version works.
+        if args and callable(args[0]) and not isinstance(args[0], type):
+            meta = dict(kw)
+            if len(args) > 1 and isinstance(args[1], str):
+                meta.setdefault("AqaType", args[1])
+                parsed = _parse_aqa_activate_meta(args[1])
+                for key, value in parsed.items():
+                    meta.setdefault(key, value)
+            w = _wrap_activated_function(args[0], meta=meta)
             w._plant_activate = True
             return w
-        if len(args) == 1 and callable(args[0]):
-            w = _wrap_activated_function(args[0], meta=kw)
+        def dec(f):
+            w = _wrap_activated_function(f, meta=kw)
             w._plant_activate = True
             return w
         return dec

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Python 2.7 (.pyc) Bytecode Decompiler & AutoCAD Plant 3D Variants Loader.
+"""Plant 3D variants.zip Bytecode Decompiler (Python 2.7 + 3.11).
 
 Decompiles AutoCAD Plant 3D's built-in Python 2.7 `.pyc` component scripts and
 helper libraries (`variants.zip`) into clean, executable Python 3 `.py` source
@@ -1360,7 +1360,23 @@ def decompile_pyc_bytes(
     only_func: str = None,
     use_p2_cmp: bool = False,
 ) -> str:
-    """Decompiles a Python 2.7 `.pyc` payload into a complete Python 3 `.py` module."""
+    """Decompile a Plant 3D .pyc (Py2.7 or Py3.11) into Python 3 source."""
+    from .pyc_version import detect_pyc_version
+    _version = detect_pyc_version(raw_pyc)
+    if _version.startswith("3"):
+        from .decompiler_py311 import decompile_pyc311_bytes
+        return decompile_pyc311_bytes(
+            raw_pyc,
+            group_override=group_override,
+            tooltip_short=tooltip_short,
+            tooltip_long=tooltip_long,
+            ports=ports,
+            default_overrides=default_overrides,
+            only_func=only_func,
+            use_p2_cmp=use_p2_cmp,
+        )
+    if _version not in ("2.7", "unknown"):
+        raise ValueError("Unsupported pyc bytecode version: " + _version)
     co = loads_py27_marshal(raw_pyc[8:])
     insts = disassemble_py27(co)
 
@@ -1619,16 +1635,21 @@ def decompile_system_defaults(variants_zip_path: str = None, output_dir: str = N
     先输出到独立目录核对。
     """
     if variants_zip_path is None:
-        candidates = [
-            r"C:\AutoCAD Plant 3D 2019 Content\CPak Common\variants.zip",
-            r"C:\AutoCAD Plant 3D 2024 Content\CPak Common\variants.zip",
-            r"C:\AutoCAD Plant 3D 2022 Content\CPak Common\variants.zip",
-            r"C:\AutoCAD Plant 3D 2020 Content\CPak Common\variants.zip",
-        ]
+        from .pyc_version import detect_zip_pyc_version, is_supported_pyc_version, iter_variants_zip_candidates
+        # Prefer a zip whose bytecode version we can decompile (2.7 or 3.11).
+        candidates = iter_variants_zip_candidates()
+        chosen = None
+        fallback = None
         for c in candidates:
-            if os.path.isfile(c):
-                variants_zip_path = c
+            if not os.path.isfile(c):
+                continue
+            if fallback is None:
+                fallback = c
+            ver = detect_zip_pyc_version(c)
+            if is_supported_pyc_version(ver):
+                chosen = c
                 break
+        variants_zip_path = chosen or fallback
 
     if not variants_zip_path or not os.path.isfile(variants_zip_path):
         raise FileNotFoundError(f"未找到 variants.zip: {variants_zip_path}")
