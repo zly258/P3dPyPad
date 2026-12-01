@@ -8,10 +8,20 @@ class FileTreeWidget(QtWidgets.QWidget):
 
     script_selected = QtCore.Signal(str) # 发射当前选中的 .py 物理全路径
     directory_changed = QtCore.Signal(str) # 发射当前浏览的根目录物理全路径
+    batch_run_requested = QtCore.Signal() # 发射一键批量测试请求
+    batch_stop_requested = QtCore.Signal() # 发射停止批量测试请求
+
+    _ROLE_PATH = QtCore.Qt.UserRole
+    _ROLE_BASE_TEXT = QtCore.Qt.UserRole + 1
+    _ROLE_STATUS = QtCore.Qt.UserRole + 2
+    _ROLE_DETAIL = QtCore.Qt.UserRole + 3
 
     def __init__(self, default_dir=None, parent=None):
         super(FileTreeWidget, self).__init__(parent)
         self._root_dir = default_dir or ""
+        self._only_failed = False
+        self._batch_running = False
+        self._path_items = {}
         self._setup_ui()
 
         if self._root_dir and os.path.exists(self._root_dir):
@@ -42,23 +52,45 @@ class FileTreeWidget(QtWidgets.QWidget):
 
         layout.addWidget(dir_box)
 
-        # 2. 搜索过滤框
+        # 2. 批量测试操作条（一键测试全部 / 仅看失败）
+        batch_box = QtWidgets.QWidget(self)
+        batch_layout = QtWidgets.QHBoxLayout(batch_box)
+        batch_layout.setContentsMargins(0, 0, 0, 0)
+        batch_layout.setSpacing(4)
+
+        self.btn_batch_run = QtWidgets.QPushButton(tr("btn_batch_run", "一键测试全部"), batch_box)
+        self.btn_batch_run.setFixedHeight(26)
+        self.btn_batch_run.setProperty("primary", "true")
+        self.btn_batch_run.clicked.connect(self._on_batch_btn_clicked)
+        batch_layout.addWidget(self.btn_batch_run, stretch=1)
+
+        self.chk_only_failed = QtWidgets.QCheckBox(tr("chk_only_failed", "仅看失败"), batch_box)
+        self.chk_only_failed.toggled.connect(self._on_only_failed_toggled)
+        batch_layout.addWidget(self.chk_only_failed)
+
+        layout.addWidget(batch_box)
+
+        # 3. 搜索过滤框
         self.txt_search = QtWidgets.QLineEdit(self)
         self.txt_search.setFixedHeight(26)
         self.txt_search.setPlaceholderText(tr("tree_search_placeholder"))
         self.txt_search.textChanged.connect(self._on_search_changed)
         layout.addWidget(self.txt_search)
 
-        # 3. 目录树形控件
+        # 4. 目录树形控件
         self.tree = QtWidgets.QTreeWidget(self)
         self.tree.setHeaderHidden(True)
         self.tree.setAnimated(True)
         self.tree.currentItemChanged.connect(self._on_item_changed)
         layout.addWidget(self.tree, stretch=1)
 
-        # 4. 底部统计
+        # 5. 底部统计与批量测试结果摘要
         self.lbl_count = QtWidgets.QLabel("未加载目录", self)
         layout.addWidget(self.lbl_count)
+
+        self.lbl_batch_summary = QtWidgets.QLabel("", self)
+        self.lbl_batch_summary.setVisible(False)
+        layout.addWidget(self.lbl_batch_summary)
 
     def load_directory(self, folder_path):
         """递归加载指定目录中的所有 Python 构件脚本。"""
@@ -72,13 +104,18 @@ class FileTreeWidget(QtWidgets.QWidget):
 
         self.tree.blockSignals(True)
         self.tree.clear()
+        self._path_items.clear()
 
         total_py_count = [0]
         self._populate_tree(self.tree.invisibleRootItem(), folder_path, total_py_count)
         self.tree.blockSignals(False)
 
         self._total_count = total_py_count[0]
+        self.lbl_batch_summary.setVisible(False)
+        self.lbl_batch_summary.setText("")
         self.retranslate_ui()
+        if self.txt_search.text().strip() or self._only_failed:
+            self._apply_filters()
 
         # 默认不自动打开任何脚本，保持空白起点，方便直接粘贴代码测试。
 
@@ -88,11 +125,103 @@ class FileTreeWidget(QtWidgets.QWidget):
             self.btn_browse.setText(tr("tree_btn_browse"))
         if hasattr(self, "txt_search"):
             self.txt_search.setPlaceholderText(tr("tree_search_placeholder"))
+        if hasattr(self, "btn_batch_run"):
+            self.btn_batch_run.setText(
+                tr("btn_batch_stop", "停止测试") if self._batch_running else tr("btn_batch_run", "一键测试全部")
+            )
+        if hasattr(self, "chk_only_failed"):
+            self.chk_only_failed.setText(tr("chk_only_failed", "仅看失败"))
         cnt = getattr(self, "_total_count", 0)
         if current_language() == "zh":
             self.lbl_count.setText(f"共 {cnt} 个构件脚本")
         else:
             self.lbl_count.setText(f"{cnt} scripts")
+
+    def _on_batch_btn_clicked(self):
+        if self._batch_running:
+            self.batch_stop_requested.emit()
+        else:
+            self.batch_run_requested.emit()
+
+    def set_batch_running(self, running: bool):
+        """切换批量测试按钮状态（运行中显示“停止测试”）。"""
+        self._batch_running = bool(running)
+        self.retranslate_ui()
+
+    def set_batch_summary(self, text: str):
+        """在目录树底部展示批量测试统计摘要。"""
+        clean = (text or "").strip()
+        self.lbl_batch_summary.setText(clean)
+        self.lbl_batch_summary.setVisible(bool(clean))
+
+    def iter_script_paths(self, visible_only: bool = True):
+        """按树顺序返回当前目录下所有（或当前可见的）脚本路径。"""
+        result = []
+
+        def _walk(item):
+            for i in range(item.childCount()):
+                child = item.child(i)
+                if visible_only and child.isHidden():
+                    continue
+                path = child.data(0, self._ROLE_PATH)
+                if path and path.endswith(".py"):
+                    result.append(path)
+                else:
+                    _walk(child)
+
+        _walk(self.tree.invisibleRootItem())
+        return result
+
+    def reset_test_statuses(self):
+        """清除所有脚本项的批量测试状态标记。"""
+        for path in list(self._path_items.keys()):
+            self.set_script_test_status(path, "clear", "")
+
+    def set_script_test_status(self, py_path: str, status: str, detail: str = ""):
+        """更新目录树中指定脚本的测试状态图标、颜色与悬浮提示。"""
+        item = self._path_items.get(os.path.normcase(os.path.abspath(py_path)))
+        if item is None:
+            return
+        base_text = item.data(0, self._ROLE_BASE_TEXT) or item.text(0)
+        item.setData(0, self._ROLE_STATUS, status)
+        item.setData(0, self._ROLE_DETAIL, detail or "")
+
+        if status == "pass":
+            item.setText(0, f"✓ {base_text}")
+            item.setForeground(0, QtGui.QBrush(QtGui.QColor("#15803D")))
+        elif status == "fail":
+            item.setText(0, f"✗ {base_text}")
+            item.setForeground(0, QtGui.QBrush(QtGui.QColor("#B91C1C")))
+        elif status == "running":
+            item.setText(0, f"⏳ {base_text}")
+            item.setForeground(0, QtGui.QBrush(QtGui.QColor("#1D4ED8")))
+        else:
+            item.setText(0, base_text)
+            item.setData(0, QtCore.Qt.ForegroundRole, None)
+
+        tip = f"{base_text}\n{py_path}"
+        if detail:
+            tip += f"\n{detail}"
+        item.setToolTip(0, tip)
+
+        if self._only_failed:
+            self._apply_filters()
+
+    def get_script_test_result(self, py_path: str):
+        """读取某脚本最近一次批量测试的 (status, detail)。"""
+        if not py_path:
+            return "", ""
+        item = self._path_items.get(os.path.normcase(os.path.abspath(py_path)))
+        if item is None:
+            return "", ""
+        return (
+            item.data(0, self._ROLE_STATUS) or "",
+            item.data(0, self._ROLE_DETAIL) or "",
+        )
+
+    def _on_only_failed_toggled(self, checked: bool):
+        self._only_failed = bool(checked)
+        self._apply_filters()
 
     def _populate_tree(self, parent_item, dir_path, counter, parent_name=""):
         try:
@@ -129,8 +258,12 @@ class FileTreeWidget(QtWidgets.QWidget):
             short_title = self._quick_sniff_title(full_path)
             display_text = f"{short_title} ({name})" if short_title else name
             file_item.setText(0, display_text)
-            file_item.setData(0, QtCore.Qt.UserRole, full_path)
+            file_item.setData(0, self._ROLE_PATH, full_path)
+            file_item.setData(0, self._ROLE_BASE_TEXT, display_text)
+            file_item.setData(0, self._ROLE_STATUS, "")
+            file_item.setData(0, self._ROLE_DETAIL, "")
             file_item.setToolTip(0, f"{short_title}\n{full_path}" if short_title else full_path)
+            self._path_items[os.path.normcase(os.path.abspath(full_path))] = file_item
             counter[0] += 1
 
     _DIR_LABELS = {
@@ -226,25 +359,30 @@ class FileTreeWidget(QtWidgets.QWidget):
         if path and path.endswith('.py'):
             self.script_selected.emit(path)
 
-    def _on_search_changed(self, query):
-        q = query.strip().lower()
+    def _on_search_changed(self, _query):
+        self._apply_filters()
+
+    def _apply_filters(self):
+        q = self.txt_search.text().strip().lower()
         self._filter_tree(self.tree.invisibleRootItem(), q)
 
     def _filter_tree(self, item, q):
         has_visible_child = False
         for i in range(item.childCount()):
             child = item.child(i)
-            path = child.data(0, QtCore.Qt.UserRole)
+            path = child.data(0, self._ROLE_PATH)
             text = child.text(0).lower()
 
             if path and path.endswith('.py'):
                 matches = not q or (q in text) or (q in os.path.basename(path).lower())
+                if matches and self._only_failed:
+                    matches = (child.data(0, self._ROLE_STATUS) == "fail")
                 child.setHidden(not matches)
                 if matches:
                     has_visible_child = True
             else:
-                # 文件夹自身命中（含中文别名/英文目录名）时整棵子树保留
-                if q and q in text:
+                # 仅看失败开启时，文件夹必须按子项递归过滤，不能整棵放行
+                if q and q in text and not self._only_failed:
                     self._set_subtree_hidden(child, False)
                     has_visible_child = True
                     continue

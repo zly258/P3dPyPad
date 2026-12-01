@@ -136,11 +136,10 @@ def publish_scripts(
     用于在设备发布时由用户显式指定设备类型；传 None 时按脚本 Group 自动推断。
     include_equipment：是否允许处理设备脚本（生成 .peqx）。发布构件页传 False
     ——设备与构件分链路发布，设备脚本一律在「发布设备」页处理，绝不写元件库。
-    catalog_file：配管、阀门、仪表写入这个元件库（须在 content_dir 下）。空则用该领域原厂库。
-    支吊架忽略它，始终写入 SUPPORTS Catalog metric。
-    project_spec：发布成功后把零件加入这个项目等级（.pspc 全路径），支吊架也同样。
-    空则配管/仪表只写元件库；支吊架改写入项目里的 PipeSupportsSpec。
-    project_spec_dir：项目等级表目录，供上述回退复制 PipeSupportsSpec。
+    catalog_file：任意构件（配管、阀门、仪表、支吊架）写入这个元件库（须在 content_dir 下）。
+    空则按该领域默认原厂库写入。指定后只写入该元件库，不自动额外写入其他库。
+    project_spec：可选，发布成功后把零件加入这个项目等级（.pspc 全路径）。空则不写等级库。
+    project_spec_dir：可选，项目等级表目录，供未选等级时支吊架回退复制 PipeSupportsSpec。
     """
     plant_root = plant_root or PLANT_CONTENT
     if content_dir is None:
@@ -236,12 +235,15 @@ def publish_scripts(
                 continue
 
             try:
-                use_custom = bool(catalog_file) and job["domain"] != "support"
+                use_custom = bool(catalog_file)
                 session_key = (job["domain"], catalog_file if use_custom else "")
                 session = sessions.get(session_key)
                 if session is None:
-                    # 有项目等级可写时，支吊架只更新元件库，避免改写 CPak Common 里的等级母本。
-                    support_catalog_only = job["domain"] == "support" and bool(project_spec or project_spec_dir)
+                    # 显式指定目标元件库，或有项目等级可写时，只更新元件库，不改写 CPak Common 里的等级母本。
+                    support_catalog_only = (
+                        use_custom
+                        or (job["domain"] == "support" and bool(project_spec or project_spec_dir))
+                    )
                     session = LibrarySession(
                         content_dir, plant_root, job["domain"],
                         catalog_file_override=(catalog_file if use_custom else None),
@@ -264,7 +266,8 @@ def publish_scripts(
                     raise
                 copied = copy_script(content_dir, job["path"])
                 custom_xml.write_custom_script_metadata(custom_scripts_dir, job)
-                extra = _publish_extra_catalogs(job, content_dir, plant_root, on_progress)
+                # 仅在未指定具体目标元件库（默认兼容模式）时才追加写入额外默认库
+                extra = [] if use_custom else _publish_extra_catalogs(job, content_dir, plant_root, on_progress)
                 note = "已写入 %s，%d 个尺寸。脚本已复制到 %s" % (
                     session.info["catalog_name"], len(job["sizes"]), copied,
                 )

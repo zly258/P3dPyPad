@@ -157,7 +157,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "tab_catalog": {"zh": "3. 已发布库检索与管理", "en": "3. Published Catalogs"},
     # 主窗口五个 Tab：构件设计 / 发布构件 / 发布设备 / 元件库管理 / 等级库管理
     "tab_design": {"zh": "构件设计", "en": "Component Design"},
-    "tab_publish_component": {"zh": "发布构件", "en": "Publish Components"},
+    "tab_publish_component": {"zh": "发布与元件库", "en": "Publish & Catalogs"},
     "tab_publish_equipment": {"zh": "发布设备", "en": "Publish Equipment"},
     "tab_manage_catalog": {"zh": "元件库管理", "en": "Catalog Manager"},
     "tab_manage_spec": {"zh": "等级库管理", "en": "Spec Manager"},
@@ -171,6 +171,29 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "btn_new_script_tip": {
         "zh": "清空编辑器与视口，新建空白脚本，可直接粘贴代码测试 (Ctrl+N)",
         "en": "Clear the editor and viewport and start a blank script for pasting code (Ctrl+N)",
+    },
+    "mode_single": {"zh": "单个测试", "en": "Single Test"},
+    "mode_single_tip": {
+        "zh": "单个脚本模式：输入或粘贴代码、解析参数、实时 3D 预览",
+        "en": "Single script mode: paste code, parse parameters, and preview 3D model",
+    },
+    "mode_batch": {"zh": "批量测试", "en": "Batch Test"},
+    "mode_batch_tip": {
+        "zh": "批量目录模式：打开目录树查看源码与参数，一键测试所有脚本",
+        "en": "Batch directory mode: browse tree, inspect source & params, and test all scripts",
+    },
+    "btn_open_script": {"zh": "打开脚本...", "en": "Open Script..."},
+    "btn_parse_params": {"zh": "解析参数", "en": "Parse Params"},
+    "btn_parse_params_tip": {
+        "zh": "从当前编辑器代码重新解析 @param 与函数默认参数",
+        "en": "Parse @param metadata and default values from the editor code",
+    },
+    "btn_batch_run": {"zh": "一键测试全部", "en": "Test All Scripts"},
+    "btn_batch_stop": {"zh": "停止测试", "en": "Stop"},
+    "chk_only_failed": {"zh": "仅看失败", "en": "Failed Only"},
+    "batch_summary_idle": {
+        "zh": "未执行批量测试",
+        "en": "Batch test not run",
     },
     "new_script_title": {"zh": "新建空白脚本", "en": "New Blank Script"},
     "new_script_confirm": {

@@ -34,13 +34,7 @@ def _disable_face_boundaries(display):
 
 
 def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant 3D 3D Viewer", render_mode="shaded"):
-    """Renders shapes with the built-in software rasteriser.
-
-    The geometry is true B-Rep from pythonocc-core; rendering is done by the
-    in-repo Z-buffer rasteriser so it also works headless (no OpenGL context).
-    """
-    from ..core.backend import Viewer3d, wait_for_rasterizer
-
+    """优先使用原生 OCCT OpenGL 离屏视口渲染四视图高清 PNG，无 GL 环境时回退软件光栅器。"""
     valid_shapes = []
     for s in shapes:
         shape = s.shape if hasattr(s, "shape") else s
@@ -51,20 +45,56 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         print("[Render] 警告: 未找到任何有效 3D 实体！")
         return False
 
+    display = None
+    is_native = False
     try:
-        wait_for_rasterizer(5.0)
+        from OCC.Display.OCCViewer import Viewer3d as NativeViewer3d
+        from OCC.Core.Graphic3d import (
+            Graphic3d_CLight, Graphic3d_TypeOfLightSource_Directional, Graphic3d_NOM_PLASTIC,
+        )
+        from OCC.Core.gp import gp_Dir
+
+        display = NativeViewer3d()
+        display.Create()
+        display.SetSize(1280, 960)
+        display.SetModeShaded()
+        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+        try:
+            rp = display.View.ChangeRenderingParams()
+            rp.NbMsaaSamples = 8
+        except Exception:
+            pass
+        viewer = display.Viewer
+        viewer.SetDefaultLights()
+        light = Graphic3d_CLight(Graphic3d_TypeOfLightSource_Directional)
+        light.SetDirection(gp_Dir(-1.0, -1.0, -1.6))
+        light.SetIntensity(1.0)
+        viewer.AddLight(light)
+        viewer.SetLightOn()
+        steel_color = _make_steel_color()
+        for shape in valid_shapes:
+            display.DisplayShape(shape, material=Graphic3d_NOM_PLASTIC, color=steel_color, transparency=0.0, update=False)
+        is_native = True
     except Exception:
-        pass
+        display = None
 
-    display = Viewer3d()
-    display.Create()
-    display.SetSize(1200, 900)
-    display.SetModeShaded()
-    display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+    if display is None:
+        from ..core.backend import Viewer3d, wait_for_rasterizer
 
-    steel_gray = (0.55, 0.58, 0.62)
-    for shape in valid_shapes:
-        display.DisplayShape(shape, color=steel_gray, transparency=0.0)
+        try:
+            wait_for_rasterizer(5.0)
+        except Exception:
+            pass
+
+        display = Viewer3d()
+        display.Create()
+        display.SetSize(1200, 900)
+        display.SetModeShaded()
+        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+
+        steel_gray = (0.55, 0.58, 0.62)
+        for shape in valid_shapes:
+            display.DisplayShape(shape, color=steel_gray, transparency=0.0)
 
     display.View_Iso()
     display.FitAll()
@@ -72,10 +102,11 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
     if output_png_path:
         os.makedirs(os.path.dirname(os.path.abspath(output_png_path)), exist_ok=True)
         export_multiview_composite(display, output_png_path, title, render_mode)
-        print(f"[Render] 标准四视图合成检验大图已生成: {output_png_path}")
+        backend_tag = "OCCT OpenGL" if is_native else "软件光栅"
+        print(f"[Render] 标准四视图合成检验大图已生成 ({backend_tag}): {output_png_path}")
 
     if show_gui:
-        print("[Render] 当前为离屏软件渲染；交互式三维视口请使用桌面工作台。")
+        print("[Render] 当前为离屏渲染；交互式三维视口请使用桌面工作台。")
 
     return True
 

@@ -28,9 +28,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 PREVIEW_EDGE_RGB = (58, 66, 78)
-# 预览统一按 2x 超采样渲染再双线性降采样：线宽取 1.6 才会触发
-# 2x 空间的双像素加粗，降采样后仍保留整像素深灰线；取 1.0 会被稀释成
-# 与面色接近的浅灰，视觉上等于没有边线。
+PREVIEW_NATIVE_EDGE_RGB = (38, 43, 51)
+PREVIEW_NATIVE_EDGE_WIDTH = 1.2
+PREVIEW_RENDER_SIZE = 1280
+# 软件回退光栅器按 2x 超采样渲染再降采样，线宽取 1.6 保证深灰边线可见
 PREVIEW_EDGE_WIDTH = 1.6
 
 
@@ -78,18 +79,86 @@ def _make_occ_color(r: float, g: float, b: float):
         return Quantity_Color((float(r), float(g), float(b)))
 
 
-def open_offscreen_display(style: str = "pyocc_shaded"):
-    """Creates an offscreen 3D viewport for preview rendering.
+def _configure_native_occt_display(display, size: int = PREVIEW_RENDER_SIZE) -> None:
+    """配置原生 OCCT OpenGL 离屏视口：纯白背景、8x MSAA、主方向光与高精度面边界线。"""
+    display.SetSize(int(size), int(size))
+    display.SetModeShaded()
+    try:
+        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+    except Exception:
+        pass
+    try:
+        rp = display.View.ChangeRenderingParams()
+        rp.NbMsaaSamples = 8
+    except Exception:
+        pass
+    try:
+        from OCC.Core.Graphic3d import Graphic3d_TypeOfShadingModel_Phong
+        display.View.SetShadingModel(Graphic3d_TypeOfShadingModel_Phong)
+    except Exception:
+        pass
+    try:
+        if hasattr(display.View, "SetAntialiasingOn"):
+            display.View.SetAntialiasingOn()
+    except Exception:
+        pass
+    try:
+        from OCC.Core.Graphic3d import Graphic3d_CLight, Graphic3d_TypeOfLightSource_Directional
+        from OCC.Core.gp import gp_Dir
 
-    Rendering uses the built-in software rasteriser (no OpenGL context needed),
-    while the geometry itself is true B-Rep produced by pythonocc-core.
-    """
+        viewer = display.Viewer
+        viewer.SetDefaultLights()
+        light = Graphic3d_CLight(Graphic3d_TypeOfLightSource_Directional)
+        light.SetDirection(gp_Dir(-1.0, -1.0, -1.6))
+        light.SetIntensity(1.0)
+        viewer.AddLight(light)
+        viewer.SetLightOn()
+    except Exception:
+        pass
+    try:
+        ctx = getattr(display, "Context", None)
+        if ctx is not None and hasattr(ctx, "DefaultDrawer"):
+            drawer = ctx.DefaultDrawer()
+            if hasattr(drawer, "SetDeviationCoefficient"):
+                drawer.SetDeviationCoefficient(0.0008)
+            if hasattr(drawer, "SetDeviationAngle"):
+                drawer.SetDeviationAngle(0.12)
+            if hasattr(drawer, "SetFaceBoundaryDraw"):
+                drawer.SetFaceBoundaryDraw(True)
+            if hasattr(drawer, "FaceBoundaryAspect"):
+                from OCC.Core.Aspect import Aspect_TOL_SOLID
+                aspect = drawer.FaceBoundaryAspect()
+                aspect.SetColor(_make_occ_color(
+                    PREVIEW_NATIVE_EDGE_RGB[0] / 255.0,
+                    PREVIEW_NATIVE_EDGE_RGB[1] / 255.0,
+                    PREVIEW_NATIVE_EDGE_RGB[2] / 255.0,
+                ))
+                aspect.SetWidth(PREVIEW_NATIVE_EDGE_WIDTH)
+                aspect.SetTypeOfLine(Aspect_TOL_SOLID)
+    except Exception:
+        pass
+
+
+def open_offscreen_display(style: str = "pyocc_shaded"):
+    """创建高清离屏 3D 视口：优先使用原生 OCCT OpenGL Viewer3d，无 GL 环境自动回退软件光栅器。"""
+    try:
+        from OCC.Display.OCCViewer import Viewer3d as NativeViewer3d
+
+        display = NativeViewer3d()
+        display.Create()
+        _configure_native_occt_display(display, size=PREVIEW_RENDER_SIZE)
+        display._is_native_occt = True
+        return display
+    except Exception:
+        pass
+
     from ..core.backend import Viewer3d, wait_for_rasterizer
 
     display = Viewer3d()
     display.Create()
-    display.SetSize(800, 800)
+    display.SetSize(PREVIEW_RENDER_SIZE, PREVIEW_RENDER_SIZE)
     display.SetModeShaded()
+    display._is_native_occt = False
     # 发布/预览通常渲染一两帧就退出：等后台 JIT 预热完成，比整帧走 NumPy 回退快得多。
     try:
         wait_for_rasterizer(5.0)
@@ -1141,10 +1210,19 @@ def grab_family_pngs(
 
 
 def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> Optional[Image.Image]:
-    """视口渲染着色带边图：白底 + 灰色着色面 + 细深灰面边界线，返回方形的 PIL Image。"""
+    """高清视口渲染着色带边图：白底 + 灰色着色面 + 精准面边界线，返回方形高清 PIL Image。"""
     if display is None:
         return None
-    display.EraseAll()
+    is_native = bool(getattr(display, "_is_native_occt", False))
+    try:
+        ctx = getattr(display, "Context", None)
+        if is_native and ctx is not None:
+            ctx.RemoveAll(False)
+        else:
+            display.EraseAll()
+    except Exception:
+        display.EraseAll()
+
     display.SetModeShaded()
     _set_face_boundaries(display, draw_edges)
     try:
@@ -1157,26 +1235,41 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
     except Exception:
         pass
 
+    mat = None
     try:
         from OCC.Core.Aspect import Aspect_TOL_SOLID
-        from ..core.backend import MODEL_FACE_RGB
-        color = _make_occ_color(*MODEL_FACE_RGB)
+        from ..core.backend import MODEL_FACE_RGB, VIEWPORT_FACE_RGB
+        face_rgb = VIEWPORT_FACE_RGB if is_native else MODEL_FACE_RGB
+        edge_rgb = PREVIEW_NATIVE_EDGE_RGB if is_native else PREVIEW_EDGE_RGB
+        edge_w = PREVIEW_NATIVE_EDGE_WIDTH if is_native else PREVIEW_EDGE_WIDTH
+        color = _make_occ_color(*face_rgb)
         edge_color = _make_occ_color(
-            PREVIEW_EDGE_RGB[0] / 255.0,
-            PREVIEW_EDGE_RGB[1] / 255.0,
-            PREVIEW_EDGE_RGB[2] / 255.0,
+            edge_rgb[0] / 255.0,
+            edge_rgb[1] / 255.0,
+            edge_rgb[2] / 255.0,
         )
+        if is_native:
+            try:
+                from OCC.Core.Graphic3d import Graphic3d_NOM_PLASTIC
+                mat = Graphic3d_NOM_PLASTIC
+            except Exception:
+                mat = None
     except Exception:
-        color = _make_occ_color(0.55, 0.58, 0.62)
+        color = _make_occ_color(0.64, 0.67, 0.71)
         edge_color = None
+        edge_w = PREVIEW_EDGE_WIDTH
         Aspect_TOL_SOLID = None
 
+    ctx = getattr(display, "Context", None)
     drawn = 0
     for item in shapes:
         shape = item.shape if hasattr(item, "shape") else item
         if shape is None or shape.IsNull():
             continue
-        ais_list = display.DisplayShape(shape, update=False, color=color, transparency=0.0)
+        if mat is not None:
+            ais_list = display.DisplayShape(shape, material=mat, update=False, color=color, transparency=0.0)
+        else:
+            ais_list = display.DisplayShape(shape, update=False, color=color, transparency=0.0)
         if draw_edges and ais_list and edge_color is not None:
             for ais in ais_list:
                 try:
@@ -1184,10 +1277,12 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
                     drw.SetFaceBoundaryDraw(True)
                     asp = drw.FaceBoundaryAspect()
                     asp.SetColor(edge_color)
-                    asp.SetWidth(PREVIEW_EDGE_WIDTH)
+                    asp.SetWidth(edge_w)
                     if Aspect_TOL_SOLID is not None:
                         asp.SetTypeOfLine(Aspect_TOL_SOLID)
                     ais.SetAttributes(drw)
+                    if is_native and ctx is not None:
+                        ctx.Redisplay(ais, False)
                 except Exception:
                     pass
         drawn += 1
@@ -1196,7 +1291,7 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
 
     if hasattr(display, "SetExtraFramingPoints"):
         display.SetExtraFramingPoints(None, margin=0.14)
-    display.SetSize(640, 640)
+    display.SetSize(PREVIEW_RENDER_SIZE, PREVIEW_RENDER_SIZE)
     display.View_Iso()
     display.FitAll()
     if hasattr(display, "Repaint"):
@@ -1210,7 +1305,7 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
         img.load()
         if img.size[0] < 8 or img.size[1] < 8:
             raise RuntimeError("预览抓图失败")
-        return _square_around_part(img, pad=20)
+        return _square_around_part(img, pad=40)
     finally:
         try:
             os.remove(tmp)

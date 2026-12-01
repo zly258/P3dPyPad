@@ -112,8 +112,88 @@ class TestAppWindow(unittest.TestCase):
         _pump(self.app)
         win._switch_mode(0)
         _pump(self.app)
+        self.assertFalse(win.file_tree.isVisible(), "单个测试模式应隐藏左侧目录树")
+        self.assertTrue(win.btn_mode_single.isChecked())
         win._switch_mode(1)
         _pump(self.app)
+        self.assertTrue(win.file_tree.isVisible(), "批量测试模式应显示左侧目录树")
+        self.assertTrue(win.btn_mode_batch.isChecked())
+
+    def test_single_mode_parses_params_with_helper_functions(self):
+        """粘贴包含辅助函数的脚本时，应准确解析 @activate 主函数的 @param 与默认值。"""
+        win = self._window()
+        win._switch_mode(0)
+        code = textwrap.dedent(
+            """\
+            # -*- coding: utf-8 -*-
+            from varmain.primitiv import *
+            from varmain.custom import *
+
+            def _helper(s, x, y):
+                return BOX(s, L=x, W=y, H=10.0)
+
+            @activate(Group="Support", TooltipShort=u"测试管夹", Ports="1")
+            @param(D=LENGTH, TooltipShort=u"管道外径")
+            @param(B=LENGTH, TooltipShort=u"宽度")
+            @param(d=STRING, TooltipShort=u"螺栓规格")
+            def SAMPLE_CLAMP(s, D=17.0, B=30.0, d=u"M12", **kw):
+                _helper(s, D, B)
+                s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+            """
+        )
+        win.code_editor.setPlainText(code)
+        win._on_parse_params()
+        vals = win.property_grid.get_values()
+        self.assertEqual(vals.get("D"), "17.0")
+        self.assertEqual(vals.get("B"), "30.0")
+        self.assertEqual(vals.get("d"), "M12")
+
+    def test_batch_mode_runs_all_scripts_and_marks_results(self):
+        """批量测试模式应能扫描目录、一键测试全部脚本并区分通过/失败状态。"""
+        import shutil
+
+        tmp = tempfile.mkdtemp(prefix="p3d_batch_gui_")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        ok_py = os.path.join(tmp, "OK_PART.py")
+        bad_py = os.path.join(tmp, "BAD_CLONE.py")
+        with open(ok_py, "w", encoding="utf-8") as fp:
+            fp.write(
+                "# -*- coding: utf-8 -*-\n"
+                "from varmain.primitiv import *\n"
+                "from varmain.custom import *\n"
+                "@activate(Group='Support', TooltipShort=u'正常构件', Ports='1')\n"
+                "@param(D=LENGTH, TooltipShort=u'外径')\n"
+                "def OK_PART(s, D=50.0, **kw):\n"
+                "    BOX(s, L=D, W=D, H=D)\n"
+                "    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))\n"
+            )
+        with open(bad_py, "w", encoding="utf-8") as fp:
+            fp.write(
+                "# -*- coding: utf-8 -*-\n"
+                "from varmain.primitiv import *\n"
+                "from varmain.custom import *\n"
+                "@activate(Group='Support', TooltipShort=u'错误构件', Ports='1')\n"
+                "def BAD_CLONE(s, **kw):\n"
+                "    a = BOX(s, L=20.0, W=20.0, H=20.0)\n"
+                "    b = a.clone().rotateZ(60.0)\n"
+                "    a.uniteWith(b); b.erase()\n"
+                "    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))\n"
+            )
+
+        win = self._window(tmp)
+        win.show()
+        _pump(self.app)
+        self.assertTrue(win.file_tree.isVisible(), "传入目录应自动进入批量测试模式")
+        self.assertEqual(len(win.file_tree.iter_script_paths(visible_only=True)), 2)
+
+        win.start_batch_test()
+        self.assertTrue(win._wait_for_batch_idle(15000), "批量测试应在超时前完成")
+        self.assertEqual(win.file_tree.get_script_test_result(ok_py)[0], "pass")
+        self.assertEqual(win.file_tree.get_script_test_result(bad_py)[0], "fail")
+
+        win.file_tree.chk_only_failed.setChecked(True)
+        _pump(self.app)
+        self.assertEqual(win.file_tree.iter_script_paths(visible_only=True), [bad_py])
 
     def test_opens_on_directory(self):
         """目录浏览模式：main.py 的默认入口就是传一个目录。"""
@@ -466,6 +546,33 @@ class TestRenderPipeline(unittest.TestCase):
             np.array_equal(images[0], images[1]),
             "numba 与 NumPy 渲染结果必须逐像素一致",
         )
+
+
+class TestMergedPublishCatalogPage(unittest.TestCase):
+    """验证发布构件与元件库管理页已合并、移除等级库选择并具备多库检索/移除控件。"""
+
+    def test_merged_tabs_and_publish_page_controls(self):
+        from PySide6 import QtWidgets
+        from plant3d_occ.gui.app_window import Plant3dPadAppWindow
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        win = Plant3dPadAppWindow()
+        try:
+            self.assertEqual(win.main_tabs.count(), 4)
+            # 切到合并后的「发布与元件库」页，触发按需构造
+            page = win._ensure_page(1)
+            self.assertIsNotNone(page)
+            self.assertFalse(hasattr(page, "combo_spec"), "发布构件页不应再包含等级库下拉框")
+            self.assertFalse(hasattr(page, "btn_new_spec"), "发布构件页不应再包含新建等级库按钮")
+            self.assertTrue(hasattr(page, "combo_scope"))
+            self.assertTrue(hasattr(page, "combo_catalog"))
+            self.assertTrue(hasattr(page, "btn_new_catalog"))
+            self.assertTrue(hasattr(page, "btn_run"))
+            self.assertTrue(hasattr(page, "btn_remove_selected"))
+            self.assertTrue(hasattr(page, "btn_remove_all"))
+        finally:
+            win.close()
+            app.processEvents()
 
 
 if __name__ == "__main__":

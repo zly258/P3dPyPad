@@ -338,5 +338,100 @@ class TestFamilyPreview(unittest.TestCase):
                 grab_family_pngs(self.display, [], paths)
 
 
+class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
+    """验证任意目标元件库发布（不锁定库、不碰等级库）、多库真实检索、单库移除与全部移除。"""
+
+    def test_support_publish_to_multiple_custom_catalogs_and_remove(self):
+        import shutil
+        from plant3d_occ.catalog.manager import (
+            build_catalog_membership_index,
+            create_user_catalog,
+            remove_item_from_all_catalogs,
+            remove_item_from_catalog,
+        )
+        from plant3d_occ.catalog.store import PLANT_CONTENT
+
+        donor_pcat = os.path.join(PLANT_CONTENT, "CustomParts Metric Catalog.pcat")
+        donor_acat = os.path.join(PLANT_CONTENT, "SUPPORTS Catalog metric.acat")
+        if not (os.path.isfile(donor_pcat) and os.path.isfile(donor_acat)):
+            self.skipTest("缺少本机 Plant 3D 原厂模板库，跳过多库发布测试")
+
+        script = script_fixtures.first_publishable_script(group="Support")
+        if not script:
+            self.skipTest("缺少可发布支吊架脚本")
+        stem = os.path.splitext(os.path.basename(script))[0]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # 拷贝原厂模板到临时目录，确保测试完全隔离
+            shutil.copy2(donor_pcat, os.path.join(tmp, "CustomParts Metric Catalog.pcat"))
+            shutil.copy2(donor_acat, os.path.join(tmp, "SUPPORTS Catalog metric.acat"))
+
+            cat_a = create_user_catalog(tmp, "UserCatalogA", kind="piping")
+            cat_b = create_user_catalog(tmp, "UserSupportsB", kind="support")
+            self.assertTrue(cat_a["catalog_file"].endswith(".pcat"))
+            self.assertTrue(cat_b["catalog_file"].endswith(".acat"))
+
+            # 1. 发布支吊架到自定义 .pcat（不强制锁定到 SUPPORTS Catalog metric.acat，也不生成 .pspc）
+            res_a = publish_scripts(
+                [script],
+                content_dir=tmp,
+                plant_root=PLANT_CONTENT,
+                write_preview=False,
+                auto_generate_sizes=True,
+                include_equipment=False,
+                catalog_file=cat_a["catalog_file"],
+                catalog_name=cat_a["catalog_name"],
+                project_spec="",
+                project_spec_dir="",
+            )
+            self.assertEqual(len(res_a), 1)
+            self.assertEqual(res_a[0].status, "published", res_a[0].message)
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "CustomScripts", os.path.basename(script))))
+            # 确认未生成任何 .pspc 文件
+            self.assertEqual([f for f in os.listdir(tmp) if f.lower().endswith(".pspc")], [])
+
+            # 2. 再发布到自定义 .acat，验证多库归属真实检索
+            res_b = publish_scripts(
+                [script],
+                content_dir=tmp,
+                plant_root=PLANT_CONTENT,
+                write_preview=False,
+                auto_generate_sizes=True,
+                include_equipment=False,
+                catalog_file=cat_b["catalog_file"],
+                catalog_name=cat_b["catalog_name"],
+                project_spec="",
+                project_spec_dir="",
+            )
+            self.assertEqual(res_b[0].status, "published", res_b[0].message)
+
+            idx_all = build_catalog_membership_index(tmp)
+            cats = [c["catalog_file"] for c in idx_all.get(stem.upper(), [])]
+            self.assertIn(cat_a["catalog_file"], cats)
+            self.assertIn(cat_b["catalog_file"], cats)
+
+            # 指定单个元件库检索
+            idx_one = build_catalog_membership_index(tmp, catalog_files=[cat_a["catalog_path"]])
+            self.assertEqual(
+                [c["catalog_file"] for c in idx_one.get(stem.upper(), [])],
+                [cat_a["catalog_file"]],
+            )
+
+            # 3. 仅从 UserCatalogA 移除，UserSupportsB 必须保留
+            rem_one = remove_item_from_catalog(cat_a["catalog_path"], stem)
+            self.assertTrue(rem_one["ok"])
+            idx_after_one = build_catalog_membership_index(tmp)
+            cats_after_one = [c["catalog_file"] for c in idx_after_one.get(stem.upper(), [])]
+            self.assertNotIn(cat_a["catalog_file"], cats_after_one)
+            self.assertIn(cat_b["catalog_file"], cats_after_one)
+
+            # 4. 从全部元件库移除，CustomScripts 脚本保留
+            rem_all = remove_item_from_all_catalogs(tmp, stem, remove_custom_script_files=False)
+            self.assertTrue(rem_all["ok"])
+            idx_after_all = build_catalog_membership_index(tmp)
+            self.assertEqual(idx_after_all.get(stem.upper(), []), [])
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "CustomScripts", os.path.basename(script))))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
