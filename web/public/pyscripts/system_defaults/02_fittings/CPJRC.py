@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Reducer", TooltipShort="CP METRIC Reducer conc.", TooltipLong="CP METRIC Reducer conc. (Decompiled from varmain/reducersub/cpjrcsub/cpjrc.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Reducer", TooltipShort=u"公制同心异径管", TooltipLong=u"公制同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRC）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

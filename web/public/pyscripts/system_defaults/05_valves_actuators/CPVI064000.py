@@ -7,7 +7,7 @@ from varmain.flangesub.cpflo import *
 from varmain.valvsub.cpvi064sub.cpvi064_util import *
 
 
-@activate(Group="Valve", TooltipShort="MAGNETIC FLOW METER, CL 150, RF", TooltipLong="MAGNETIC FLOW METER, CL 150, RF (Decompiled from varmain/valvsub/cpvi064sub/cpvi064000sub/cpvi064000.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Valve", TooltipShort=u"电磁流量计（CL150 RF）", TooltipLong=u"电磁流量计（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPVI064000）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

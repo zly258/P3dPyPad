@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.flangesub.cpf_util import *
 
 
-@activate(Group="Flange", TooltipShort="Built-in CPFWRI", TooltipLong="Built-in CPFWRI (Decompiled from varmain/flangesub/cpfwri.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Flange", TooltipShort=u"内置整体法兰", TooltipLong=u"内置整体法兰（AutoCAD Plant 3D 系统内置脚本 CPFWRI）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(B=LENGTH, TooltipShort="B")

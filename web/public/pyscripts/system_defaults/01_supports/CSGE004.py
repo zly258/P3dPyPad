@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.divsub.cste_l import *
 
 
-@activate(Group="Support", TooltipShort="CSGE004", TooltipLong="CSGE004", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"型钢支架（CSGE004）", TooltipLong=u"型钢支架（CSGE004）（AutoCAD Plant 3D 系统内置脚本 CSGE004）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(B=LENGTH, TooltipShort="B")

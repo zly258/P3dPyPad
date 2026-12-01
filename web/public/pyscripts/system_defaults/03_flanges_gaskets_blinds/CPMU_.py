@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Collar", TooltipShort="CP METRIC Collar", TooltipLong="CP METRIC Collar (Decompiled from varmain/miscellaneoussub/cpmu_.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Collar", TooltipShort=u"公制管箍", TooltipLong=u"公制管箍（AutoCAD Plant 3D 系统内置脚本 CPMU_）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(B=LENGTH, TooltipShort="B")
 @param(D1=LENGTH, TooltipShort="D1")

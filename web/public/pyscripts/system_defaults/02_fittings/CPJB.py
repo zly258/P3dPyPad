@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Coupling", TooltipShort="Built-in CPJB", TooltipLong="Built-in CPJB (Decompiled from varmain/couplingsub/cpjb.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Coupling", TooltipShort=u"内置管接头（CPJB）", TooltipLong=u"内置管接头（CPJB）（AutoCAD Plant 3D 系统内置脚本 CPJB）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

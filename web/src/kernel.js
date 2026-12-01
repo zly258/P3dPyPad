@@ -21,7 +21,12 @@ export async function initOpenCascade(onProgress) {
       const instance = await createInstance({
         locateFile: (file, prefix = '') => {
           if (file.endsWith('.wasm')) {
-            return new URL('../public/libcascade/opencascade_single.wasm', import.meta.url).href;
+            const url = new URL('../public/libcascade/opencascade_single.wasm', import.meta.url);
+            if (typeof process !== 'undefined' && process.versions?.node && url.protocol === 'file:') {
+              const p = decodeURIComponent(url.pathname);
+              return process.platform === 'win32' ? p.replace(/^\/([A-Za-z]:)/, '$1') : p;
+            }
+            return url.href;
           }
           return `${prefix}${file}`;
         }
@@ -127,6 +132,14 @@ export class OccSession {
  * Plant 3D 几何实体封装类 (OccBody)
  * 封装 TopoDS_Shape 并提供与 Plant 3D 原生完全一致的方法链
  */
+function makePointVec(arr) {
+  const v = [Number(arr[0] || 0), Number(arr[1] || 0), Number(arr[2] || 0)];
+  v.x = () => v[0];
+  v.y = () => v[1];
+  v.z = () => v[2];
+  return v;
+}
+
 export class OccBody {
   constructor(session, shape, params = {}) {
     this.session = session;
@@ -134,9 +147,39 @@ export class OccBody {
     this.params = { ...params };
     this.erased = false;
     this.color = '#388bfd';
+    this._points = [];
+    this._directions = [];
     if (session && session.bodies) {
       session.bodies.push(this);
     }
+  }
+
+  _transformPoints(fn) {
+    if (this._points && this._points.length > 0) {
+      this._points = this._points.map(fn);
+    }
+  }
+
+  _transformDirections(fn) {
+    if (this._directions && this._directions.length > 0) {
+      this._directions = this._directions.map(fn);
+    }
+  }
+
+  pointAt(index = 0) {
+    const i = Number(index) || 0;
+    if (this._points && i >= 0 && i < this._points.length) {
+      return makePointVec(this._points[i]);
+    }
+    return makePointVec([0, 0, 0]);
+  }
+
+  directionAt(index = 0) {
+    const i = Number(index) || 0;
+    if (this._directions && i >= 0 && i < this._directions.length) {
+      return makePointVec(this._directions[i]);
+    }
+    return makePointVec([1, 0, 0]);
   }
 
   /**
@@ -149,6 +192,10 @@ export class OccBody {
     const ax = new oc.gp_Ax1(new oc.gp_Pnt(0, 0, 0), new oc.gp_Dir(1, 0, 0));
     trsf.SetRotation(ax, rad);
     this.shape = new oc.BRepBuilderAPI_Transform(this.shape, trsf, true).Shape();
+    const c = Math.cos(rad), sn = Math.sin(rad);
+    const rot = ([x, y, z]) => [x, y * c - z * sn, y * sn + z * c];
+    this._transformPoints(rot);
+    this._transformDirections(rot);
     return this;
   }
 
@@ -162,6 +209,10 @@ export class OccBody {
     const ax = new oc.gp_Ax1(new oc.gp_Pnt(0, 0, 0), new oc.gp_Dir(0, 1, 0));
     trsf.SetRotation(ax, rad);
     this.shape = new oc.BRepBuilderAPI_Transform(this.shape, trsf, true).Shape();
+    const c = Math.cos(rad), sn = Math.sin(rad);
+    const rot = ([x, y, z]) => [x * c + z * sn, y, -x * sn + z * c];
+    this._transformPoints(rot);
+    this._transformDirections(rot);
     return this;
   }
 
@@ -175,6 +226,10 @@ export class OccBody {
     const ax = new oc.gp_Ax1(new oc.gp_Pnt(0, 0, 0), new oc.gp_Dir(0, 0, 1));
     trsf.SetRotation(ax, rad);
     this.shape = new oc.BRepBuilderAPI_Transform(this.shape, trsf, true).Shape();
+    const c = Math.cos(rad), sn = Math.sin(rad);
+    const rot = ([x, y, z]) => [x * c - y * sn, x * sn + y * c, z];
+    this._transformPoints(rot);
+    this._transformDirections(rot);
     return this;
   }
 
@@ -201,6 +256,7 @@ export class OccBody {
     const trsf = new oc.gp_Trsf();
     trsf.SetTranslation(new oc.gp_Vec(x, y, z));
     this.shape = new oc.BRepBuilderAPI_Transform(this.shape, trsf, true).Shape();
+    this._transformPoints(([px, py, pz]) => [px + x, py + y, pz + z]);
     return this;
   }
 
@@ -523,11 +579,112 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
     shape = loft.Shape();
   }
 
-  return new OccBody(s, shape, { D: r1, D2: r2, R: rMajor, A: angleDeg });
+  const body = new OccBody(s, shape, { D: r1, D2: r2, R: rMajor, A: angleDeg });
+  const endAng = startAng + rad;
+  body._points = [
+    [cx + rMajor * Math.cos(startAng), cy + rMajor * Math.sin(startAng), 0.0],
+    [cx + rMajor * Math.cos(endAng), cy + rMajor * Math.sin(endAng), 0.0]
+  ];
+  body._directions = [
+    [Math.sin(startAng), -Math.cos(startAng), 0.0],
+    [-Math.sin(endAng), Math.cos(endAng), 0.0]
+  ];
+  return body;
 }
 
 export function ARC3D(s, D = 25.0, R = 100.0, A = 90.0, kw = {}) {
+  if (typeof D === 'object' && D !== null) {
+    return ARC3D2(s, D.D, D.D, D.R, D.A);
+  }
   return ARC3D2(s, D, D, R, A, kw);
+}
+
+/**
+ * Plant 3D 分段弯头 (ARC3DS)，在 Web 端复用 ARC3D2
+ */
+export function ARC3DS(s, D = 25.0, R = 100.0, A = 90.0, S = 3, kw = {}) {
+  if (typeof D === 'object' && D !== null) {
+    return ARC3D2(s, D.D, D.D, D.R, D.A);
+  }
+  return ARC3D2(s, D, D, R, A, kw);
+}
+
+/**
+ * 六角螺母/螺栓头 (沿 +X [0, H]，对边宽 W)
+ */
+export function NUT_BOLT_HEAD_6_001(s, W = 12.0, H = 6.0, kw = {}) {
+  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W; H = kw.H; }
+  const wVal = Math.max(1.0, Number(W ?? 12.0));
+  const hVal = Math.max(0.5, Number(H ?? 6.0));
+  const kwVal = wVal / 1.7320508075688772;
+  const o1 = BOX(s, kwVal, wVal, hVal).translate([hVal / 2.0, 0.0, 0.0]);
+  const o2 = BOX(s, kwVal, wVal, hVal).rotateX(60.0).translate([hVal / 2.0, 0.0, 0.0]);
+  const o3 = BOX(s, kwVal, wVal, hVal).rotateX(120.0).translate([hVal / 2.0, 0.0, 0.0]);
+  o1.uniteWith(o2); o2.erase();
+  o1.uniteWith(o3); o3.erase();
+  return o1;
+}
+
+/**
+ * Plant 3D 棱台/棱锥 (PYRAMID)
+ */
+export function PYRAMID(s, L = 100.0, W = 100.0, H = 100.0, HT = 0.0, kw = {}) {
+  if (typeof L === 'object' && L !== null) { kw = L; L = kw.L; W = kw.W; H = kw.H; HT = kw.HT; }
+  const lVal = Math.max(1e-3, Number(L ?? 100.0));
+  const wVal = Math.max(1e-3, Number(W ?? 100.0));
+  const hVal = Math.max(1e-3, Number(H ?? 100.0));
+  const htVal = Number(HT ?? 0.0);
+  const ratio = htVal > hVal + 1e-3 ? Math.max(0.05, 1.0 - hVal / htVal) : 0.05;
+  const lt = lVal * ratio;
+  const wt = wVal * ratio;
+
+  const makeRectWire = (lx, wy, z) => {
+    const p1 = new oc.gp_Pnt(-lx / 2, -wy / 2, z);
+    const p2 = new oc.gp_Pnt(lx / 2, -wy / 2, z);
+    const p3 = new oc.gp_Pnt(lx / 2, wy / 2, z);
+    const p4 = new oc.gp_Pnt(-lx / 2, wy / 2, z);
+    const poly = new oc.BRepBuilderAPI_MakePolygon();
+    poly.Add(p1); poly.Add(p2); poly.Add(p3); poly.Add(p4);
+    poly.Close();
+    return poly.Wire();
+  };
+  const loft = new oc.BRepOffsetAPI_ThruSections(true, true);
+  loft.AddWire(makeRectWire(lVal, wVal, 0.0));
+  loft.AddWire(makeRectWire(lt, wt, hVal));
+  loft.Build();
+  return new OccBody(s, loft.Shape(), { L: lVal, W: wVal, H: hVal });
+}
+
+/**
+ * 角钢 (CSTE_L)：沿 +Z [0, L]，截面宽 W、高 H、厚度 T
+ */
+export function CSTE_L(s, W = 50.0, H = 50.0, T = 5.0, L = 300.0, kw = {}) {
+  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W; H = kw.H; T = kw.T; L = kw.L; }
+  const wVal = Math.max(2.0, Number(W ?? 50.0));
+  const hVal = Math.max(2.0, Number(H ?? wVal));
+  const tVal = Math.max(1.0, Math.min(Math.min(wVal, hVal) * 0.45, Number(T ?? 5.0)));
+  const lVal = Math.max(1.0, Number(L ?? 300.0));
+  const leg1 = CORNERBOX(s, wVal, tVal, lVal);
+  const leg2 = CORNERBOX(s, tVal, hVal, lVal);
+  leg1.uniteWith(leg2); leg2.erase();
+  return leg1;
+}
+
+/**
+ * 槽钢 (CSTE_U)：沿 +Z [0, L]，腹板高 W、翼缘宽 H、厚度 T
+ */
+export function CSTE_U(s, W = 100.0, H = 50.0, T = 6.0, L = 300.0, kw = {}) {
+  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W; H = kw.H; T = kw.T; L = kw.L; }
+  const wVal = Math.max(4.0, Number(W ?? 100.0));
+  const hVal = Math.max(2.0, Number(H ?? 50.0));
+  const tVal = Math.max(1.0, Math.min(Math.min(wVal, hVal) * 0.4, Number(T ?? 6.0)));
+  const lVal = Math.max(1.0, Number(L ?? 300.0));
+  const web = CORNERBOX(s, wVal, tVal, lVal);
+  const fl1 = CORNERBOX(s, tVal, hVal, lVal);
+  const fl2 = CORNERBOX(s, tVal, hVal, lVal).translate([wVal - tVal, 0.0, 0.0]);
+  web.uniteWith(fl1); fl1.erase();
+  web.uniteWith(fl2); fl2.erase();
+  return web;
 }
 
 /**

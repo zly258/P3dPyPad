@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Tee", TooltipShort="CP METRIC Elbow Side Outlet", TooltipLong="CP METRIC Elbow Side Outlet (Decompiled from varmain/teesub/cptwsub/cptw.pyc)", LengthUnit="mm", Ports=3)
+@activate(Group="Tee", TooltipShort=u"公制侧出弯头三通", TooltipLong=u"公制侧出弯头三通（AutoCAD Plant 3D 系统内置脚本 CPTW）", LengthUnit="mm", Ports=3)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

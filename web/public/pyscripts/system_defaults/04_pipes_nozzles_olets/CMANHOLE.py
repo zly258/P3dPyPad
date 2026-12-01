@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.flangesub.cpf_util import *
 
 
-@activate(Group="ManHandWay", TooltipShort="Nozzle, handway", TooltipLong="Nozzle, handway (Decompiled from varmain/flangesub/manhole.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="ManHandWay", TooltipShort=u"手孔/人孔管嘴", TooltipLong=u"手孔/人孔管嘴（AutoCAD Plant 3D 系统内置脚本 CMANHOLE）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(DO=LENGTH, TooltipShort="DO")

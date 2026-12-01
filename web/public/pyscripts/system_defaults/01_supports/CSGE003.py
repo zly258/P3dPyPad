@@ -7,7 +7,7 @@ from varmain.divsub.cste_l import *
 from varmain.supportssub.csgcsub.csgc000 import *
 
 
-@activate(Group="Support", TooltipShort="CSGE003", TooltipLong="CSGE003", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"型钢支架（CSGE003）", TooltipLong=u"型钢支架（CSGE003）（AutoCAD Plant 3D 系统内置脚本 CSGE003）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

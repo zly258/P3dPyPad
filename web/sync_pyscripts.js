@@ -16,14 +16,15 @@ const dstDir = path.resolve(__dirname, 'public/pyscripts');
 const manifestPath = path.resolve(__dirname, 'public/pyscripts_manifest.json');
 
 const CATEGORY_MAP = {
-  'custom_scripts/01_pipe_fittings': '01 管道管件 (Pipe Fittings)',
-  'custom_scripts/02_flanges_gaskets': '02 法兰垫片 (Flanges & Gaskets)',
+  'custom_scripts/01_flanges': '01 法兰垫片 (Flanges & Gaskets)',
+  'custom_scripts/02_pipe_fittings': '02 管道管件 (Pipe Fittings)',
   'custom_scripts/03_valves': '03 阀门类 (Valves)',
   'custom_scripts/04_instruments': '04 仪表构件 (Instruments)',
   'custom_scripts/05_supports': '05 定制支吊架 (Custom Supports)',
   'custom_scripts/06_equipment': '06 工艺设备 (Equipment)',
-  'supports/cd_zd2010': '07 电力标准 CD/ZD 2010 支吊架',
-  'supports/hgt_21629': '08 化工标准 HG/T 21629 支架'
+  'custom_scripts/07_specialty': '07 特种管件 (Specialty)',
+  'supports/cd_zd2010': '08 电力标准 CD/ZD 2010 支吊架',
+  'supports/hgt_21629': '09 化工标准 HG/T 21629 支架'
 };
 
 function copyRecursive(src, dst) {

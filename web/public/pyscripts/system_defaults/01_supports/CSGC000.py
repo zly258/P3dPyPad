@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.divsub.cnut6_001 import *
 
 
-@activate(Group="Support", TooltipShort="CSGC000", TooltipLong="CSGC000", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"U 型螺栓与鞍座垫块管卡", TooltipLong=u"U 型螺栓与鞍座垫块管卡（AutoCAD Plant 3D 系统内置脚本 CSGC000）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

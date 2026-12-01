@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.gasketsub.cpmg_util import *
 
 
-@activate(Group="Gasket", TooltipShort="CP METRIC Gasket", TooltipLong="CP METRIC Gasket (Decompiled from varmain/gasketsub/cpmgp.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Gasket", TooltipShort=u"公制垫片", TooltipLong=u"公制垫片（AutoCAD Plant 3D 系统内置脚本 CPMGP）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

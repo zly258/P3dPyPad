@@ -1,10 +1,208 @@
 [
   {
+    "id": "custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py",
+    "filename": "BLIND_FIGURE8_HGT21547.py",
+    "name": "BLIND_FIGURE8_HGT21547",
+    "title": "BLIND_FIGURE8_HGT21547",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/BLIND_PADDLE_B1648.py",
+    "filename": "BLIND_PADDLE_B1648.py",
+    "name": "BLIND_PADDLE_B1648",
+    "title": "BLIND_PADDLE_B1648",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/BLIND_PADDLE_B1648.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/CLAMP_TRICLAMP_ISO.py",
+    "filename": "CLAMP_TRICLAMP_ISO.py",
+    "name": "CLAMP_TRICLAMP_ISO",
+    "title": "CLAMP_TRICLAMP_ISO",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/CLAMP_TRICLAMP_ISO.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_BL_HGT20592.py",
+    "filename": "FLANGE_BL_HGT20592.py",
+    "name": "FLANGE_BL_HGT20592",
+    "title": "FLANGE_BL_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_BL_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_EQ_NBT47023.py",
+    "filename": "FLANGE_EQ_NBT47023.py",
+    "name": "FLANGE_EQ_NBT47023",
+    "title": "FLANGE_EQ_NBT47023",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_EQ_NBT47023.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_INSULATING_KIT.py",
+    "filename": "FLANGE_INSULATING_KIT.py",
+    "name": "FLANGE_INSULATING_KIT",
+    "title": "FLANGE_INSULATING_KIT",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_INSULATING_KIT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_LJ_HGT20592.py",
+    "filename": "FLANGE_LJ_HGT20592.py",
+    "name": "FLANGE_LJ_HGT20592",
+    "title": "FLANGE_LJ_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_LJ_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_LWN_ASME.py",
+    "filename": "FLANGE_LWN_ASME.py",
+    "name": "FLANGE_LWN_ASME",
+    "title": "FLANGE_LWN_ASME",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_LWN_ASME.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_LWN_RF_B165.py",
+    "filename": "FLANGE_LWN_RF_B165.py",
+    "name": "FLANGE_LWN_RF_B165",
+    "title": "FLANGE_LWN_RF_B165",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_LWN_RF_B165.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_ORIFICE_B1636.py",
+    "filename": "FLANGE_ORIFICE_B1636.py",
+    "name": "FLANGE_ORIFICE_B1636",
+    "title": "FLANGE_ORIFICE_B1636",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_ORIFICE_B1636.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_PL_HGT20592.py",
+    "filename": "FLANGE_PL_HGT20592.py",
+    "name": "FLANGE_PL_HGT20592",
+    "title": "FLANGE_PL_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_PL_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_QUICK_CLOSURE.py",
+    "filename": "FLANGE_QUICK_CLOSURE.py",
+    "name": "FLANGE_QUICK_CLOSURE",
+    "title": "FLANGE_QUICK_CLOSURE",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_QUICK_CLOSURE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_RED_HGT20592.py",
+    "filename": "FLANGE_RED_HGT20592.py",
+    "name": "FLANGE_RED_HGT20592",
+    "title": "FLANGE_RED_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_RED_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_SO_HGT20592.py",
+    "filename": "FLANGE_SO_HGT20592.py",
+    "name": "FLANGE_SO_HGT20592",
+    "title": "FLANGE_SO_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_SO_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_SW_HGT20592.py",
+    "filename": "FLANGE_SW_HGT20592.py",
+    "name": "FLANGE_SW_HGT20592",
+    "title": "FLANGE_SW_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_SW_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_TH_HGT20592.py",
+    "filename": "FLANGE_TH_HGT20592.py",
+    "name": "FLANGE_TH_HGT20592",
+    "title": "FLANGE_TH_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_TH_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_WN_ASME_B165.py",
+    "filename": "FLANGE_WN_ASME_B165.py",
+    "name": "FLANGE_WN_ASME_B165",
+    "title": "FLANGE_WN_ASME_B165",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_WN_ASME_B165.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_WN_B1647.py",
+    "filename": "FLANGE_WN_B1647.py",
+    "name": "FLANGE_WN_B1647",
+    "title": "FLANGE_WN_B1647",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_WN_B1647.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_WN_HGT20592.py",
+    "filename": "FLANGE_WN_HGT20592.py",
+    "name": "FLANGE_WN_HGT20592",
+    "title": "FLANGE_WN_HGT20592",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_WN_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_PTFE_FLAT.py",
+    "filename": "GASKET_PTFE_FLAT.py",
+    "name": "GASKET_PTFE_FLAT",
+    "title": "GASKET_PTFE_FLAT",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_PTFE_FLAT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_RTJ_OCTAGONAL.py",
+    "filename": "GASKET_RTJ_OCTAGONAL.py",
+    "name": "GASKET_RTJ_OCTAGONAL",
+    "title": "GASKET_RTJ_OCTAGONAL",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_RTJ_OCTAGONAL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_SPIRAL_HGT20610.py",
+    "filename": "GASKET_SPIRAL_HGT20610.py",
+    "name": "GASKET_SPIRAL_HGT20610",
+    "title": "GASKET_SPIRAL_HGT20610",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_SPIRAL_HGT20610.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/01_pipe_fittings/ELBOW_90.py",
     "filename": "ELBOW_90.py",
     "name": "ELBOW_90",
     "title": "ELBOW_90 (90度对焊弯头)",
-    "category": "01 管道管件 (Pipe Fittings)",
+    "category": "其他构件",
     "path": "public/pyscripts/custom_scripts/01_pipe_fittings/ELBOW_90.py",
     "description": "90度长半径无缝对焊弯头（带标准对焊坡口与全贯通内流道）"
   },
@@ -13,7 +211,7 @@
     "filename": "REDUCER_CONCENTRIC.py",
     "name": "REDUCER_CONCENTRIC",
     "title": "REDUCER_CONCENTRIC",
-    "category": "01 管道管件 (Pipe Fittings)",
+    "category": "其他构件",
     "path": "public/pyscripts/custom_scripts/01_pipe_fittings/REDUCER_CONCENTRIC.py",
     "description": ""
   },
@@ -22,7 +220,7 @@
     "filename": "TEE_EQUAL.py",
     "name": "TEE_EQUAL",
     "title": "TEE_EQUAL",
-    "category": "01 管道管件 (Pipe Fittings)",
+    "category": "其他构件",
     "path": "public/pyscripts/custom_scripts/01_pipe_fittings/TEE_EQUAL.py",
     "description": ""
   },
@@ -31,9 +229,270 @@
     "filename": "FLANGE_WN.py",
     "name": "FLANGE_WN",
     "title": "FLANGE_WN (带颈对焊法兰 WN)",
-    "category": "02 法兰垫片 (Flanges & Gaskets)",
+    "category": "其他构件",
     "path": "public/pyscripts/custom_scripts/02_flanges_gaskets/FLANGE_WN.py",
     "description": "带颈对焊法兰（WN/RF，突面密封，锥形高颈过渡，全贯通内孔）"
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
+    "filename": "BEND_3D_5D_SHT3408.py",
+    "name": "BEND_3D_5D_SHT3408",
+    "title": "BEND_3D_5D_SHT3408",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.py",
+    "filename": "BUSHING_HEX_TH.py",
+    "name": "BUSHING_HEX_TH",
+    "title": "BUSHING_HEX_TH (锻钢六角内外丝补芯 Hex Bushing)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.py",
+    "description": "GB/T 14383 / ASME B16.11 锻钢六角内外螺纹补芯，含外螺纹柱体、六角扳手头台阶与贯通内螺纹孔"
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/CAP_BW_GBT12459.py",
+    "filename": "CAP_BW_GBT12459.py",
+    "name": "CAP_BW_GBT12459",
+    "title": "CAP_BW_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/CAP_BW_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/CAP_SW_GBT14383.py",
+    "filename": "CAP_SW_GBT14383.py",
+    "name": "CAP_SW_GBT14383",
+    "title": "CAP_SW_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/CAP_SW_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/CROSS_BW_GBT12459.py",
+    "filename": "CROSS_BW_GBT12459.py",
+    "name": "CROSS_BW_GBT12459",
+    "title": "CROSS_BW_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/CROSS_BW_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/CROSS_RED_GBT12459.py",
+    "filename": "CROSS_RED_GBT12459.py",
+    "name": "CROSS_RED_GBT12459",
+    "title": "CROSS_RED_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/CROSS_RED_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
+    "filename": "ELBOW_180_GBT12459.py",
+    "name": "ELBOW_180_GBT12459",
+    "title": "ELBOW_180_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_45_LR_GBT12459.py",
+    "filename": "ELBOW_45_LR_GBT12459.py",
+    "name": "ELBOW_45_LR_GBT12459",
+    "title": "ELBOW_45_LR_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_LR_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_45_SW_GBT14383.py",
+    "filename": "ELBOW_45_SW_GBT14383.py",
+    "name": "ELBOW_45_SW_GBT14383",
+    "title": "ELBOW_45_SW_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_SW_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.py",
+    "filename": "ELBOW_90_LR_GBT12459.py",
+    "name": "ELBOW_90_LR_GBT12459",
+    "title": "ELBOW_90_LR_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.py",
+    "filename": "ELBOW_90_SR_GBT12459.py",
+    "name": "ELBOW_90_SR_GBT12459",
+    "title": "ELBOW_90_SR_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_MITER_SEG.py",
+    "filename": "ELBOW_MITER_SEG.py",
+    "name": "ELBOW_MITER_SEG",
+    "title": "ELBOW_MITER_SEG",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_MITER_SEG.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.py",
+    "filename": "ELBOW_RED_90_BW.py",
+    "name": "ELBOW_RED_90_BW",
+    "title": "ELBOW_RED_90_BW",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py",
+    "filename": "FITTING_LINED_PTFE_ELBOW.py",
+    "name": "FITTING_LINED_PTFE_ELBOW",
+    "title": "FITTING_LINED_PTFE_ELBOW (衬氟/衬胶防腐 90°法兰弯头)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_SW_GBT14383.py",
+    "filename": "FITTING_SW_GBT14383.py",
+    "name": "FITTING_SW_GBT14383",
+    "title": "FITTING_SW_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_SW_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_TH_GBT14383.py",
+    "filename": "FITTING_TH_GBT14383.py",
+    "name": "FITTING_TH_GBT14383",
+    "title": "FITTING_TH_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_TH_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/OLET_GBT19326.py",
+    "filename": "OLET_GBT19326.py",
+    "name": "OLET_GBT19326",
+    "title": "OLET_GBT19326",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_GBT19326.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/OLET_LATROLET_45.py",
+    "filename": "OLET_LATROLET_45.py",
+    "name": "OLET_LATROLET_45",
+    "title": "OLET_LATROLET_45",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_LATROLET_45.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/PLUG_HEX_TH.py",
+    "filename": "PLUG_HEX_TH.py",
+    "name": "PLUG_HEX_TH",
+    "title": "PLUG_HEX_TH (锻钢六角丝堵 Hex Plug)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/PLUG_HEX_TH.py",
+    "description": "GB/T 14383 / ASME B16.11 锻钢六角头管塞丝堵，含外螺纹柱体与六角扳手头"
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/REDUCER_CON_GBT12459.py",
+    "filename": "REDUCER_CON_GBT12459.py",
+    "name": "REDUCER_CON_GBT12459",
+    "title": "REDUCER_CON_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/REDUCER_CON_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/REDUCER_ECC_GBT12459.py",
+    "filename": "REDUCER_ECC_GBT12459.py",
+    "name": "REDUCER_ECC_GBT12459",
+    "title": "REDUCER_ECC_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/REDUCER_ECC_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_CON.py",
+    "filename": "SWAGE_NIPPLE_CON.py",
+    "name": "SWAGE_NIPPLE_CON",
+    "title": "SWAGE_NIPPLE_CON",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_CON.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/TEE_EQ_GBT12459.py",
+    "filename": "TEE_EQ_GBT12459.py",
+    "name": "TEE_EQ_GBT12459",
+    "title": "TEE_EQ_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_EQ_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/TEE_LATERAL_45.py",
+    "filename": "TEE_LATERAL_45.py",
+    "name": "TEE_LATERAL_45",
+    "title": "TEE_LATERAL_45",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_LATERAL_45.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/TEE_RED_GBT12459.py",
+    "filename": "TEE_RED_GBT12459.py",
+    "name": "TEE_RED_GBT12459",
+    "title": "TEE_RED_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_RED_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/TEE_SW_GBT14383.py",
+    "filename": "TEE_SW_GBT14383.py",
+    "name": "TEE_SW_GBT14383",
+    "title": "TEE_SW_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_SW_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/TEE_WYE_45_RED.py",
+    "filename": "TEE_WYE_45_RED.py",
+    "name": "TEE_WYE_45_RED",
+    "title": "TEE_WYE_45_RED",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_WYE_45_RED.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/UNION_SW_GBT14383.py",
+    "filename": "UNION_SW_GBT14383.py",
+    "name": "UNION_SW_GBT14383",
+    "title": "UNION_SW_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/UNION_SW_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py",
+    "filename": "ACTUATOR_ELECTRIC_MULTI.py",
+    "name": "ACTUATOR_ELECTRIC_MULTI",
+    "title": "ACTUATOR_ELECTRIC_MULTI",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py",
+    "description": ""
   },
   {
     "id": "custom_scripts/03_valves/VALVE_ANGLE_CONTROL.py",
@@ -42,6 +501,15 @@
     "title": "VALVE_ANGLE_CONTROL (气动薄膜高压角式调节阀)",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_ANGLE_CONTROL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py",
+    "filename": "VALVE_ANGLE_GLOBE.py",
+    "name": "VALVE_ANGLE_GLOBE",
+    "title": "VALVE_ANGLE_GLOBE (90度角式截止阀 / 放料阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py",
     "description": ""
   },
   {
@@ -60,6 +528,42 @@
     "title": "VALVE_BALL_3WAY",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_3WAY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BALL_CRYO_EXT.py",
+    "filename": "VALVE_BALL_CRYO_EXT.py",
+    "name": "VALVE_BALL_CRYO_EXT",
+    "title": "VALVE_BALL_CRYO_EXT",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_CRYO_EXT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BALL_GBT12237.py",
+    "filename": "VALVE_BALL_GBT12237.py",
+    "name": "VALVE_BALL_GBT12237",
+    "title": "VALVE_BALL_GBT12237",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_GBT12237.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BALL_JACKETED.py",
+    "filename": "VALVE_BALL_JACKETED.py",
+    "name": "VALVE_BALL_JACKETED",
+    "title": "VALVE_BALL_JACKETED (夹套保温法兰球阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_JACKETED.py",
+    "description": "夹套保温法兰球阀，含缩径加宽突面端法兰、外包加粗圆柱保温夹套壳体、上下双伴热介质小法兰口、ISO顶台与长手柄"
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BALL_PNEU_SDV.py",
+    "filename": "VALVE_BALL_PNEU_SDV.py",
+    "name": "VALVE_BALL_PNEU_SDV",
+    "title": "VALVE_BALL_PNEU_SDV (气动紧急切断球阀 XV/SDV)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_PNEU_SDV.py",
     "description": ""
   },
   {
@@ -90,6 +594,33 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_BUTTERFLY_FLANGED.py",
+    "filename": "VALVE_BUTTERFLY_FLANGED.py",
+    "name": "VALVE_BUTTERFLY_FLANGED",
+    "title": "VALVE_BUTTERFLY_FLANGED",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_FLANGED.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BUTTERFLY_PNEU.py",
+    "filename": "VALVE_BUTTERFLY_PNEU.py",
+    "name": "VALVE_BUTTERFLY_PNEU",
+    "title": "VALVE_BUTTERFLY_PNEU",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_PNEU.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BUTTERFLY_WAFER.py",
+    "filename": "VALVE_BUTTERFLY_WAFER.py",
+    "name": "VALVE_BUTTERFLY_WAFER",
+    "title": "VALVE_BUTTERFLY_WAFER",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_WAFER.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_CHECK_LIFT.py",
     "filename": "VALVE_CHECK_LIFT.py",
     "name": "VALVE_CHECK_LIFT",
@@ -105,6 +636,15 @@
     "title": "VALVE_CHECK_SWING",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_SWING.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_CHECK_WAFER.py",
+    "filename": "VALVE_CHECK_WAFER.py",
+    "name": "VALVE_CHECK_WAFER",
+    "title": "VALVE_CHECK_WAFER",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER.py",
     "description": ""
   },
   {
@@ -126,12 +666,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_DBB_DOUBLE_BLOCK.py",
+    "filename": "VALVE_DBB_DOUBLE_BLOCK.py",
+    "name": "VALVE_DBB_DOUBLE_BLOCK",
+    "title": "VALVE_DBB_DOUBLE_BLOCK",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_DBB_DOUBLE_BLOCK.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_DIAPHRAGM.py",
     "filename": "VALVE_DIAPHRAGM.py",
     "name": "VALVE_DIAPHRAGM",
     "title": "VALVE_DIAPHRAGM (堰式衬氟法兰隔膜阀)",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_DIAPHRAGM_PLUG.py",
+    "filename": "VALVE_DIAPHRAGM_PLUG.py",
+    "name": "VALVE_DIAPHRAGM_PLUG",
+    "title": "VALVE_DIAPHRAGM_PLUG",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM_PLUG.py",
     "description": ""
   },
   {
@@ -162,6 +720,33 @@
     "description": "工业级法兰连接明杆楔式闸阀总成（Z41H 带螺栓中法兰、双柱支架与手轮）"
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_GATE_CRYO_EXT.py",
+    "filename": "VALVE_GATE_CRYO_EXT.py",
+    "name": "VALVE_GATE_CRYO_EXT",
+    "title": "VALVE_GATE_CRYO_EXT",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE_CRYO_EXT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_GATE_FORGED_API602.py",
+    "filename": "VALVE_GATE_FORGED_API602.py",
+    "name": "VALVE_GATE_FORGED_API602",
+    "title": "VALVE_GATE_FORGED_API602",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE_FORGED_API602.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_GATE_GBT12221.py",
+    "filename": "VALVE_GATE_GBT12221.py",
+    "name": "VALVE_GATE_GBT12221",
+    "title": "VALVE_GATE_GBT12221",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_GLOBE.py",
     "filename": "VALVE_GLOBE.py",
     "name": "VALVE_GLOBE",
@@ -169,6 +754,33 @@
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GLOBE.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_GLOBE_BELLOWS.py",
+    "filename": "VALVE_GLOBE_BELLOWS.py",
+    "name": "VALVE_GLOBE_BELLOWS",
+    "title": "VALVE_GLOBE_BELLOWS",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GLOBE_BELLOWS.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_GLOBE_GBT12235.py",
+    "filename": "VALVE_GLOBE_GBT12235.py",
+    "name": "VALVE_GLOBE_GBT12235",
+    "title": "VALVE_GLOBE_GBT12235",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GLOBE_GBT12235.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_GLOBE_Y_TYPE.py",
+    "filename": "VALVE_GLOBE_Y_TYPE.py",
+    "name": "VALVE_GLOBE_Y_TYPE",
+    "title": "VALVE_GLOBE_Y_TYPE (Y型直流斜杆截止阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GLOBE_Y_TYPE.py",
+    "description": "Y型直流斜杆法兰截止阀，含突面端法兰、直通低阻流道、45度倾斜阀盖与支架、斜置明杆与手轮"
   },
   {
     "id": "custom_scripts/03_valves/VALVE_JACKETED_BALL.py",
@@ -183,7 +795,7 @@
     "id": "custom_scripts/03_valves/VALVE_KNIFE_GATE.py",
     "filename": "VALVE_KNIFE_GATE.py",
     "name": "VALVE_KNIFE_GATE",
-    "title": "VALVE_KNIFE_GATE (薄型浆液刀型闸阀)",
+    "title": "VALVE_KNIFE_GATE",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_KNIFE_GATE.py",
     "description": ""
@@ -207,12 +819,48 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_PINCH_FLANGED.py",
+    "filename": "VALVE_PINCH_FLANGED.py",
+    "name": "VALVE_PINCH_FLANGED",
+    "title": "VALVE_PINCH_FLANGED",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PINCH_FLANGED.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_PLUG.py",
     "filename": "VALVE_PLUG.py",
     "name": "VALVE_PLUG",
     "title": "VALVE_PLUG",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PLUG.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_PRV_PILOT.py",
+    "filename": "VALVE_PRV_PILOT.py",
+    "name": "VALVE_PRV_PILOT",
+    "title": "VALVE_PRV_PILOT",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PRV_PILOT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_SAFETY_PILOT.py",
+    "filename": "VALVE_SAFETY_PILOT.py",
+    "name": "VALVE_SAFETY_PILOT",
+    "title": "VALVE_SAFETY_PILOT",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SAFETY_PILOT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_SAFETY_PSV.py",
+    "filename": "VALVE_SAFETY_PSV.py",
+    "name": "VALVE_SAFETY_PSV",
+    "title": "VALVE_SAFETY_PSV",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SAFETY_PSV.py",
     "description": ""
   },
   {
@@ -237,7 +885,7 @@
     "id": "custom_scripts/03_valves/VALVE_STEAM_TRAP.py",
     "filename": "VALVE_STEAM_TRAP.py",
     "name": "VALVE_STEAM_TRAP",
-    "title": "VALVE_STEAM_TRAP (倒吊桶浮球式蒸汽疏水阀)",
+    "title": "VALVE_STEAM_TRAP",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP.py",
     "description": ""
@@ -432,12 +1080,282 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/04_instruments/INST_ANALYZER_PH_COND.py",
+    "filename": "INST_ANALYZER_PH_COND.py",
+    "name": "INST_ANALYZER_PH_COND",
+    "title": "INST_ANALYZER_PH_COND",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_ANALYZER_PH_COND.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_CONTROL_3WAY.py",
+    "filename": "INST_CONTROL_3WAY.py",
+    "name": "INST_CONTROL_3WAY",
+    "title": "INST_CONTROL_3WAY",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_3WAY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_CONTROL_ELECTRIC.py",
+    "filename": "INST_CONTROL_ELECTRIC.py",
+    "name": "INST_CONTROL_ELECTRIC",
+    "title": "INST_CONTROL_ELECTRIC",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_ELECTRIC.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_CONTROL_ROTARY.py",
+    "filename": "INST_CONTROL_ROTARY.py",
+    "name": "INST_CONTROL_ROTARY",
+    "title": "INST_CONTROL_ROTARY",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_ROTARY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_CONTROL_VALVE.py",
+    "filename": "INST_CONTROL_VALVE.py",
+    "name": "INST_CONTROL_VALVE",
+    "title": "INST_CONTROL_VALVE",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_VALVE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLAME_DETECTOR.py",
+    "filename": "INST_FLAME_DETECTOR.py",
+    "name": "INST_FLAME_DETECTOR",
+    "title": "INST_FLAME_DETECTOR",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLAME_DETECTOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_CORIOLIS.py",
+    "filename": "INST_FLOW_CORIOLIS.py",
+    "name": "INST_FLOW_CORIOLIS",
+    "title": "INST_FLOW_CORIOLIS",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_CORIOLIS.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_MAG.py",
+    "filename": "INST_FLOW_MAG.py",
+    "name": "INST_FLOW_MAG",
+    "title": "INST_FLOW_MAG",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_MAG.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_ORIFICE.py",
+    "filename": "INST_FLOW_ORIFICE.py",
+    "name": "INST_FLOW_ORIFICE",
+    "title": "INST_FLOW_ORIFICE",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_ORIFICE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_ROTAMETER.py",
+    "filename": "INST_FLOW_ROTAMETER.py",
+    "name": "INST_FLOW_ROTAMETER",
+    "title": "INST_FLOW_ROTAMETER",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_ROTAMETER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_VENTURI.py",
+    "filename": "INST_FLOW_VENTURI.py",
+    "name": "INST_FLOW_VENTURI",
+    "title": "INST_FLOW_VENTURI",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_VENTURI.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_VORTEX.py",
+    "filename": "INST_FLOW_VORTEX.py",
+    "name": "INST_FLOW_VORTEX",
+    "title": "INST_FLOW_VORTEX",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_VORTEX.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_GAS_DETECTOR.py",
+    "filename": "INST_GAS_DETECTOR.py",
+    "name": "INST_GAS_DETECTOR",
+    "title": "INST_GAS_DETECTOR",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_GAS_DETECTOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_LEVEL_DISPLACER.py",
+    "filename": "INST_LEVEL_DISPLACER.py",
+    "name": "INST_LEVEL_DISPLACER",
+    "title": "INST_LEVEL_DISPLACER",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_DISPLACER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_LEVEL_GLASS_GAUGE.py",
+    "filename": "INST_LEVEL_GLASS_GAUGE.py",
+    "name": "INST_LEVEL_GLASS_GAUGE",
+    "title": "INST_LEVEL_GLASS_GAUGE",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_GLASS_GAUGE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_LEVEL_MAGNETIC.py",
+    "filename": "INST_LEVEL_MAGNETIC.py",
+    "name": "INST_LEVEL_MAGNETIC",
+    "title": "INST_LEVEL_MAGNETIC",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_MAGNETIC.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_LEVEL_RADAR.py",
+    "filename": "INST_LEVEL_RADAR.py",
+    "name": "INST_LEVEL_RADAR",
+    "title": "INST_LEVEL_RADAR",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_RADAR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_LEVEL_TUNING_FORK.py",
+    "filename": "INST_LEVEL_TUNING_FORK.py",
+    "name": "INST_LEVEL_TUNING_FORK",
+    "title": "INST_LEVEL_TUNING_FORK",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_TUNING_FORK.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_PRESSURE_GAUGE.py",
+    "filename": "INST_PRESSURE_GAUGE.py",
+    "name": "INST_PRESSURE_GAUGE",
+    "title": "INST_PRESSURE_GAUGE",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_PRESSURE_GAUGE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_PT_DPT_TRANSMITTER.py",
+    "filename": "INST_PT_DPT_TRANSMITTER.py",
+    "name": "INST_PT_DPT_TRANSMITTER",
+    "title": "INST_PT_DPT_TRANSMITTER",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_PT_DPT_TRANSMITTER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_SELF_REGULATOR.py",
+    "filename": "INST_SELF_REGULATOR.py",
+    "name": "INST_SELF_REGULATOR",
+    "title": "INST_SELF_REGULATOR",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_SELF_REGULATOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_TEMP_THERMOWELL.py",
+    "filename": "INST_TEMP_THERMOWELL.py",
+    "name": "INST_TEMP_THERMOWELL",
+    "title": "INST_TEMP_THERMOWELL",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_TEMP_THERMOWELL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/HANGER_RIGID_ROD.py",
+    "filename": "HANGER_RIGID_ROD.py",
+    "name": "HANGER_RIGID_ROD",
+    "title": "HANGER_RIGID_ROD",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/HANGER_RIGID_ROD.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/HANGER_VAR_SPRING.py",
+    "filename": "HANGER_VAR_SPRING.py",
+    "name": "HANGER_VAR_SPRING",
+    "title": "HANGER_VAR_SPRING",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/HANGER_VAR_SPRING.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SHOE_CLAMP_HGT21629.py",
+    "filename": "SHOE_CLAMP_HGT21629.py",
+    "name": "SHOE_CLAMP_HGT21629",
+    "title": "SHOE_CLAMP_HGT21629",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SHOE_CLAMP_HGT21629.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SHOE_CRYOGENIC_INSUL.py",
+    "filename": "SHOE_CRYOGENIC_INSUL.py",
+    "name": "SHOE_CRYOGENIC_INSUL",
+    "title": "SHOE_CRYOGENIC_INSUL",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SHOE_CRYOGENIC_INSUL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SHOE_DOUBLE_WEB_HEAVY.py",
+    "filename": "SHOE_DOUBLE_WEB_HEAVY.py",
+    "name": "SHOE_DOUBLE_WEB_HEAVY",
+    "title": "SHOE_DOUBLE_WEB_HEAVY",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SHOE_DOUBLE_WEB_HEAVY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SHOE_SADDLE_LARGE.py",
+    "filename": "SHOE_SADDLE_LARGE.py",
+    "name": "SHOE_SADDLE_LARGE",
+    "title": "SHOE_SADDLE_LARGE",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SHOE_SADDLE_LARGE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SHOE_T_SLIDE_HGT21629.py",
+    "filename": "SHOE_T_SLIDE_HGT21629.py",
+    "name": "SHOE_T_SLIDE_HGT21629",
+    "title": "SHOE_T_SLIDE_HGT21629",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SHOE_T_SLIDE_HGT21629.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/05_supports/SUPPORT_ANCHOR_CHAIR.py",
     "filename": "SUPPORT_ANCHOR_CHAIR.py",
     "name": "SUPPORT_ANCHOR_CHAIR",
     "title": "SUPPORT_ANCHOR_CHAIR (双U型螺栓带肋固定管座)",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_CHAIR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_ANCHOR_HGT21629.py",
+    "filename": "SUPPORT_ANCHOR_HGT21629.py",
+    "name": "SUPPORT_ANCHOR_HGT21629",
+    "title": "SUPPORT_ANCHOR_HGT21629",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_HGT21629.py",
     "description": ""
   },
   {
@@ -457,6 +1375,15 @@
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_BEAM_BOLTED_HANGER.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_BRACKET_KNEE.py",
+    "filename": "SUPPORT_BRACKET_KNEE.py",
+    "name": "SUPPORT_BRACKET_KNEE",
+    "title": "SUPPORT_BRACKET_KNEE (角钢三角形牛腿支架)",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_BRACKET_KNEE.py",
+    "description": "角钢三角形牛腿支架，含立墙背板、水平角钢横臂、斜撑角钢、节点板与管底垫块"
   },
   {
     "id": "custom_scripts/05_supports/SUPPORT_CANTILEVER_BRACKET.py",
@@ -483,6 +1410,15 @@
     "title": "SUPPORT_CONSTANT_SPRING (平卧式恒力弹簧支吊架)",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_CONSTANT_SPRING.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_CONST_SPRING.py",
+    "filename": "SUPPORT_CONST_SPRING.py",
+    "name": "SUPPORT_CONST_SPRING",
+    "title": "SUPPORT_CONST_SPRING",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_CONST_SPRING.py",
     "description": ""
   },
   {
@@ -513,12 +1449,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/05_supports/SUPPORT_GOALPOST_FRAME.py",
+    "filename": "SUPPORT_GOALPOST_FRAME.py",
+    "name": "SUPPORT_GOALPOST_FRAME",
+    "title": "SUPPORT_GOALPOST_FRAME",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_GOALPOST_FRAME.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/05_supports/SUPPORT_GUIDED_SHOE.py",
     "filename": "SUPPORT_GUIDED_SHOE.py",
     "name": "SUPPORT_GUIDED_SHOE",
     "title": "SUPPORT_GUIDED_SHOE",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_GUIDED_SHOE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_GUIDE_HGT21629.py",
+    "filename": "SUPPORT_GUIDE_HGT21629.py",
+    "name": "SUPPORT_GUIDE_HGT21629",
+    "title": "SUPPORT_GUIDE_HGT21629",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_GUIDE_HGT21629.py",
     "description": ""
   },
   {
@@ -567,12 +1521,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/05_supports/SUPPORT_RISER_CLAMP.py",
+    "filename": "SUPPORT_RISER_CLAMP.py",
+    "name": "SUPPORT_RISER_CLAMP",
+    "title": "SUPPORT_RISER_CLAMP",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_RISER_CLAMP.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/05_supports/SUPPORT_RISER_SPRING_STAND.py",
     "filename": "SUPPORT_RISER_SPRING_STAND.py",
     "name": "SUPPORT_RISER_SPRING_STAND",
     "title": "SUPPORT_RISER_SPRING_STAND (双可变弹簧鞍式支承座架)",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_RISER_SPRING_STAND.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_ROLLER_SINGLE.py",
+    "filename": "SUPPORT_ROLLER_SINGLE.py",
+    "name": "SUPPORT_ROLLER_SINGLE",
+    "title": "SUPPORT_ROLLER_SINGLE",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_SINGLE.py",
     "description": ""
   },
   {
@@ -591,6 +1563,15 @@
     "title": "SUPPORT_SLIDING_SHOE",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_SLIDING_SHOE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_SNUBBER_STRUT.py",
+    "filename": "SUPPORT_SNUBBER_STRUT.py",
+    "name": "SUPPORT_SNUBBER_STRUT",
+    "title": "SUPPORT_SNUBBER_STRUT",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_SNUBBER_STRUT.py",
     "description": ""
   },
   {
@@ -621,6 +1602,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/05_supports/SUPPORT_TRAPEZE_FRAME.py",
+    "filename": "SUPPORT_TRAPEZE_FRAME.py",
+    "name": "SUPPORT_TRAPEZE_FRAME",
+    "title": "SUPPORT_TRAPEZE_FRAME",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_TRAPEZE_FRAME.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/05_supports/SUPPORT_TRUNNION_BASE.py",
     "filename": "SUPPORT_TRUNNION_BASE.py",
     "name": "SUPPORT_TRUNNION_BASE",
@@ -630,12 +1620,39 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/05_supports/SUPPORT_TRUNNION_ELBOW.py",
+    "filename": "SUPPORT_TRUNNION_ELBOW.py",
+    "name": "SUPPORT_TRUNNION_ELBOW",
+    "title": "SUPPORT_TRUNNION_ELBOW",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_ELBOW.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/05_supports/SUPPORT_UBOLT_CLAMP.py",
     "filename": "SUPPORT_UBOLT_CLAMP.py",
     "name": "SUPPORT_UBOLT_CLAMP",
     "title": "SUPPORT_UBOLT_CLAMP",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_CLAMP.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_UBOLT_HGT21629.py",
+    "filename": "SUPPORT_UBOLT_HGT21629.py",
+    "name": "SUPPORT_UBOLT_HGT21629",
+    "title": "SUPPORT_UBOLT_HGT21629",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_HGT21629.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/SUPPORT_WALL_SLEEVE.py",
+    "filename": "SUPPORT_WALL_SLEEVE.py",
+    "name": "SUPPORT_WALL_SLEEVE",
+    "title": "SUPPORT_WALL_SLEEVE",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_WALL_SLEEVE.py",
     "description": ""
   },
   {
@@ -828,11 +1845,479 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py",
+    "filename": "EQ_AIR_COOLER_FIN.py",
+    "name": "EQ_AIR_COOLER_FIN",
+    "title": "EQ_AIR_COOLER_FIN",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_CENTRIFUGE_DECANTER.py",
+    "filename": "EQ_CENTRIFUGE_DECANTER.py",
+    "name": "EQ_CENTRIFUGE_DECANTER",
+    "title": "EQ_CENTRIFUGE_DECANTER (卧螺沉降离心机)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_CENTRIFUGE_DECANTER.py",
+    "description": "卧式螺旋卸料沉降离心机，含重型减振机座、圆柱+圆锥转鼓分箱保护罩、主副双驱动电机、差速器端壳体及进料/液相/固相 3 个工艺接口"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_CHILLER_SCREW_SKID.py",
+    "filename": "EQ_CHILLER_SCREW_SKID.py",
+    "name": "EQ_CHILLER_SCREW_SKID",
+    "title": "EQ_CHILLER_SCREW_SKID (螺杆式冷冻机组撬块)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_CHILLER_SCREW_SKID.py",
+    "description": "工业水冷螺杆式冷冻机组撬块，含公共底座、双螺杆压缩机、卧式蒸发器、卧式冷凝器、电控柜及 4 个冷媒/冷却水接管法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_COMPRESSOR_RECIP.py",
+    "filename": "EQ_COMPRESSOR_RECIP.py",
+    "name": "EQ_COMPRESSOR_RECIP",
+    "title": "EQ_COMPRESSOR_RECIP (往复式活塞压缩机撬块)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_COMPRESSOR_RECIP.py",
+    "description": "往复式活塞压缩机撬装机组，含公共槽钢底座、中央曲轴箱、驱动电机、水平对称双气缸、顶部吸气与侧部排气缓冲罐及 2 个工艺接管法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_COMPRESSOR_SKID.py",
+    "filename": "EQ_COMPRESSOR_SKID.py",
+    "name": "EQ_COMPRESSOR_SKID",
+    "title": "EQ_COMPRESSOR_SKID",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_COMPRESSOR_SKID.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_CYCLONE_SEPARATOR.py",
+    "filename": "EQ_CYCLONE_SEPARATOR.py",
+    "name": "EQ_CYCLONE_SEPARATOR",
+    "title": "EQ_CYCLONE_SEPARATOR",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_CYCLONE_SEPARATOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_DOUBLE_PIPE_HX.py",
+    "filename": "EQ_DOUBLE_PIPE_HX.py",
+    "name": "EQ_DOUBLE_PIPE_HX",
+    "title": "EQ_DOUBLE_PIPE_HX",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_DOUBLE_PIPE_HX.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_FILTER_BAG_VESSEL.py",
+    "filename": "EQ_FILTER_BAG_VESSEL.py",
+    "name": "EQ_FILTER_BAG_VESSEL",
+    "title": "EQ_FILTER_BAG_VESSEL (多袋式过滤器压力容器)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FILTER_BAG_VESSEL.py",
+    "description": "多袋式精密过滤压力容器，含立式圆筒体、下椭圆封头、上部快开螺栓主法兰盖（含摇臂吊柱与手轮）、3 根均布支腿及侧进底出 2 个标准接管法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_FILTER_PRESS_PLATE.py",
+    "filename": "EQ_FILTER_PRESS_PLATE.py",
+    "name": "EQ_FILTER_PRESS_PLATE",
+    "title": "EQ_FILTER_PRESS_PLATE (厢式/板框压滤机)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FILTER_PRESS_PLATE.py",
+    "description": "自动液压厢式/板框压滤机，含前后立柱支架、双侧水平主梁、液压压紧油缸及油缸座、多片厢式滤板组、活动压紧板、止推板及进料/滤液 2 个标准法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.py",
+    "filename": "EQ_HEAT_EXCHANGER_AES.py",
+    "name": "EQ_HEAT_EXCHANGER_AES",
+    "title": "EQ_HEAT_EXCHANGER_AES",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEM.py",
+    "filename": "EQ_HEAT_EXCHANGER_BEM.py",
+    "name": "EQ_HEAT_EXCHANGER_BEM",
+    "title": "EQ_HEAT_EXCHANGER_BEM",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HORIZONTAL_VESSEL.py",
+    "filename": "EQ_HORIZONTAL_VESSEL.py",
+    "name": "EQ_HORIZONTAL_VESSEL",
+    "title": "EQ_HORIZONTAL_VESSEL",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HORIZONTAL_VESSEL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_KETTLE_REBOILER_BKU.py",
+    "filename": "EQ_KETTLE_REBOILER_BKU.py",
+    "name": "EQ_KETTLE_REBOILER_BKU",
+    "title": "EQ_KETTLE_REBOILER_BKU",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_KETTLE_REBOILER_BKU.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_MANHOLE_HGT21515.py",
+    "filename": "EQ_MANHOLE_HGT21515.py",
+    "name": "EQ_MANHOLE_HGT21515",
+    "title": "EQ_MANHOLE_HGT21515",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_MANHOLE_HGT21515.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_MIXING_TANK_OPEN.py",
+    "filename": "EQ_MIXING_TANK_OPEN.py",
+    "name": "EQ_MIXING_TANK_OPEN",
+    "title": "EQ_MIXING_TANK_OPEN (平盖搅拌配料槽)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_MIXING_TANK_OPEN.py",
+    "description": "常压平盖搅拌配料槽参数化模型，含立式筒体、锥形排净底、顶部法兰平盖与半开检查口、顶部机架与搅拌电机减速机、4支腿底板及3个工艺接管"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PHE_FRAME.py",
+    "filename": "EQ_PHE_FRAME.py",
+    "name": "EQ_PHE_FRAME",
+    "title": "EQ_PHE_FRAME",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PHE_FRAME.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_CENTRIFUGAL_H.py",
+    "filename": "EQ_PUMP_CENTRIFUGAL_H.py",
+    "name": "EQ_PUMP_CENTRIFUGAL_H",
+    "title": "EQ_PUMP_CENTRIFUGAL_H",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_CENTRIFUGAL_H.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_INLINE_V.py",
+    "filename": "EQ_PUMP_INLINE_V.py",
+    "name": "EQ_PUMP_INLINE_V",
+    "title": "EQ_PUMP_INLINE_V",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_INLINE_V.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_METERING.py",
+    "filename": "EQ_PUMP_METERING.py",
+    "name": "EQ_PUMP_METERING",
+    "title": "EQ_PUMP_METERING (计量泵/隔膜泵总成)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_METERING.py",
+    "description": "机械/液压隔膜计量泵总成参数化模型，含底板、蜗轮蜗杆传动箱、冲程调节手轮、立式驱动电机、竖直隔膜泵头及上下进出口法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_MULTISTAGE.py",
+    "filename": "EQ_PUMP_MULTISTAGE.py",
+    "name": "EQ_PUMP_MULTISTAGE",
+    "title": "EQ_PUMP_MULTISTAGE (卧式多级离心泵总成)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_MULTISTAGE.py",
+    "description": "卧式节段式多级高压离心泵总成，含公共底座、吸入段、多级节段式泵体与拉紧凸缘环、吐出段、两端独立轴承箱、联轴器护罩、大功率电机及 2 个标准接管法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_REACTOR_AGITATED.py",
+    "filename": "EQ_REACTOR_AGITATED.py",
+    "name": "EQ_REACTOR_AGITATED",
+    "title": "EQ_REACTOR_AGITATED",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_REACTOR_AGITATED.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SPHERICAL_TANK.py",
+    "filename": "EQ_SPHERICAL_TANK.py",
+    "name": "EQ_SPHERICAL_TANK",
+    "title": "EQ_SPHERICAL_TANK",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SPHERICAL_TANK.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SPIRAL_PLATE_HX.py",
+    "filename": "EQ_SPIRAL_PLATE_HX.py",
+    "name": "EQ_SPIRAL_PLATE_HX",
+    "title": "EQ_SPIRAL_PLATE_HX",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SPIRAL_PLATE_HX.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_STORAGE_TANK_CONE.py",
+    "filename": "EQ_STORAGE_TANK_CONE.py",
+    "name": "EQ_STORAGE_TANK_CONE",
+    "title": "EQ_STORAGE_TANK_CONE",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_CONE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SUPPORT_SADDLE_LUG.py",
+    "filename": "EQ_SUPPORT_SADDLE_LUG.py",
+    "name": "EQ_SUPPORT_SADDLE_LUG",
+    "title": "EQ_SUPPORT_SADDLE_LUG",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_SADDLE_LUG.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_TANK_STAIR_PLATFORM.py",
+    "filename": "EQ_TANK_STAIR_PLATFORM.py",
+    "name": "EQ_TANK_STAIR_PLATFORM",
+    "title": "EQ_TANK_STAIR_PLATFORM",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TANK_STAIR_PLATFORM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_TOWER_COLUMN.py",
+    "filename": "EQ_TOWER_COLUMN.py",
+    "name": "EQ_TOWER_COLUMN",
+    "title": "EQ_TOWER_COLUMN",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TOWER_COLUMN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_VERT_EXCHANGER.py",
+    "filename": "EQ_VERT_EXCHANGER.py",
+    "name": "EQ_VERT_EXCHANGER",
+    "title": "EQ_VERT_EXCHANGER",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_VERT_EXCHANGER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_VESSEL_JACKETED_V.py",
+    "filename": "EQ_VESSEL_JACKETED_V.py",
+    "name": "EQ_VESSEL_JACKETED_V",
+    "title": "EQ_VESSEL_JACKETED_V (立式夹套缓冲/储罐)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_VESSEL_JACKETED_V.py",
+    "description": "立式带外部传热夹套压力容器，含上下 2:1 椭圆封头、4 根管式支腿、外部夹套、顶部人孔及 5 个工艺/夹套接管法兰"
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py",
+    "filename": "SPEC_BREATHER_MANHOLE.py",
+    "name": "SPEC_BREATHER_MANHOLE",
+    "title": "SPEC_BREATHER_MANHOLE",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_BREATHER_VALVE.py",
+    "filename": "SPEC_BREATHER_VALVE.py",
+    "name": "SPEC_BREATHER_VALVE",
+    "title": "SPEC_BREATHER_VALVE",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_VALVE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_EXPANSION_JOINT.py",
+    "filename": "SPEC_EXPANSION_JOINT.py",
+    "name": "SPEC_EXPANSION_JOINT",
+    "title": "SPEC_EXPANSION_JOINT",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_EXPANSION_JOINT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_FLAME_ARRESTER.py",
+    "filename": "SPEC_FLAME_ARRESTER.py",
+    "name": "SPEC_FLAME_ARRESTER",
+    "title": "SPEC_FLAME_ARRESTER",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_FLAME_ARRESTER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_FLEX_HOSE.py",
+    "filename": "SPEC_FLEX_HOSE.py",
+    "name": "SPEC_FLEX_HOSE",
+    "title": "SPEC_FLEX_HOSE",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_FLEX_HOSE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_FLOOR_DRAIN.py",
+    "filename": "SPEC_FLOOR_DRAIN.py",
+    "name": "SPEC_FLOOR_DRAIN",
+    "title": "SPEC_FLOOR_DRAIN",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_FLOOR_DRAIN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_GOOSENECK_VENT.py",
+    "filename": "SPEC_GOOSENECK_VENT.py",
+    "name": "SPEC_GOOSENECK_VENT",
+    "title": "SPEC_GOOSENECK_VENT",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_GOOSENECK_VENT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_LOADING_ARM.py",
+    "filename": "SPEC_LOADING_ARM.py",
+    "name": "SPEC_LOADING_ARM",
+    "title": "SPEC_LOADING_ARM",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_LOADING_ARM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_MIXER_DYNAMIC_LINE.py",
+    "filename": "SPEC_MIXER_DYNAMIC_LINE.py",
+    "name": "SPEC_MIXER_DYNAMIC_LINE",
+    "title": "SPEC_MIXER_DYNAMIC_LINE (管道在线动态混合器)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_MIXER_DYNAMIC_LINE.py",
+    "description": "化工管道在线动态混合器，含双端HG/T 20592 PN16法兰、扩径混料腔、排净口与径向驱动电机减速机"
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_RUPTURE_DISC.py",
+    "filename": "SPEC_RUPTURE_DISC.py",
+    "name": "SPEC_RUPTURE_DISC",
+    "title": "SPEC_RUPTURE_DISC",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_RUPTURE_DISC.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_SAFETY_SHOWER.py",
+    "filename": "SPEC_SAFETY_SHOWER.py",
+    "name": "SPEC_SAFETY_SHOWER",
+    "title": "SPEC_SAFETY_SHOWER",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_SAFETY_SHOWER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_SAMPLE_COOLER.py",
+    "filename": "SPEC_SAMPLE_COOLER.py",
+    "name": "SPEC_SAMPLE_COOLER",
+    "title": "SPEC_SAMPLE_COOLER",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_SAMPLE_COOLER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_SIGHT_GLASS.py",
+    "filename": "SPEC_SIGHT_GLASS.py",
+    "name": "SPEC_SIGHT_GLASS",
+    "title": "SPEC_SIGHT_GLASS",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_SIGHT_GLASS.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_SILENCER_VENT.py",
+    "filename": "SPEC_SILENCER_VENT.py",
+    "name": "SPEC_SILENCER_VENT",
+    "title": "SPEC_SILENCER_VENT (放空消声器)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_SILENCER_VENT.py",
+    "description": "化工安全阀/放空管用立式放空消声器，含底部单法兰、锥形扩口、大直径消声筒体与顶部防雨帽"
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STATIC_MIXER.py",
+    "filename": "SPEC_STATIC_MIXER.py",
+    "name": "SPEC_STATIC_MIXER",
+    "title": "SPEC_STATIC_MIXER (管式法兰静态混合器)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STATIC_MIXER.py",
+    "description": "SV/SX 型化工管式法兰静态混合器，含双端法兰、直管主体、外表面混合节段标识环与上部加药支口"
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STEAM_EJECTOR.py",
+    "filename": "SPEC_STEAM_EJECTOR.py",
+    "name": "SPEC_STEAM_EJECTOR",
+    "title": "SPEC_STEAM_EJECTOR",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STEAM_EJECTOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STRAINER_BASKET.py",
+    "filename": "SPEC_STRAINER_BASKET.py",
+    "name": "SPEC_STRAINER_BASKET",
+    "title": "SPEC_STRAINER_BASKET",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_BASKET.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STRAINER_CONE.py",
+    "filename": "SPEC_STRAINER_CONE.py",
+    "name": "SPEC_STRAINER_CONE",
+    "title": "SPEC_STRAINER_CONE",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_CONE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STRAINER_T_TYPE.py",
+    "filename": "SPEC_STRAINER_T_TYPE.py",
+    "name": "SPEC_STRAINER_T_TYPE",
+    "title": "SPEC_STRAINER_T_TYPE",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_T_TYPE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STRAINER_Y.py",
+    "filename": "SPEC_STRAINER_Y.py",
+    "name": "SPEC_STRAINER_Y",
+    "title": "SPEC_STRAINER_Y",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_Y.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_TRAP_AIR_ELIMINATOR.py",
+    "filename": "SPEC_TRAP_AIR_ELIMINATOR.py",
+    "name": "SPEC_TRAP_AIR_ELIMINATOR",
+    "title": "SPEC_TRAP_AIR_ELIMINATOR (自动排气阀 / 空气消除器)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_TRAP_AIR_ELIMINATOR.py",
+    "description": "化工管道自动排气阀（空气消除器），含底部HG/T 20592 PN16法兰、立式浮筒腔体、螺栓顶盖与顶部排气帽"
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_UTILITY_STATION.py",
+    "filename": "SPEC_UTILITY_STATION.py",
+    "name": "SPEC_UTILITY_STATION",
+    "title": "SPEC_UTILITY_STATION",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_UTILITY_STATION.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_VACUUM_BREAKER.py",
+    "filename": "SPEC_VACUUM_BREAKER.py",
+    "name": "SPEC_VACUUM_BREAKER",
+    "title": "SPEC_VACUUM_BREAKER (罐顶真空破坏阀)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_VACUUM_BREAKER.py",
+    "description": "化工储罐顶用真空破坏阀，含底部HG/T 20592 PN16法兰、阀座、四柱导向罩与配重阀盖"
+  },
+  {
     "id": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py",
     "filename": "ZD_101.py",
     "name": "ZD_101",
     "title": "ZD_101 (101双孔管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py",
     "description": "CD-ZD2010 101 双孔管夹（水平管无保温双孔抱箍）"
   },
@@ -841,7 +2326,7 @@
     "filename": "ZD_102.py",
     "name": "ZD_102",
     "title": "ZD_102 (102三孔管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_102.py",
     "description": "CD-ZD2010 102 三孔管夹（水平管三孔承重抱箍）"
   },
@@ -850,7 +2335,7 @@
     "filename": "ZD_103.py",
     "name": "ZD_103",
     "title": "ZD_103 (103C形螺杆管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_103.py",
     "description": "CD-ZD2010 103 C形螺杆管夹"
   },
@@ -859,7 +2344,7 @@
     "filename": "ZD_104.py",
     "name": "ZD_104",
     "title": "ZD_104 (104C形钢带管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_104.py",
     "description": "CD-ZD2010 104 C形钢带管夹"
   },
@@ -868,7 +2353,7 @@
     "filename": "ZD_105.py",
     "name": "ZD_105",
     "title": "ZD_105 (105立管管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_105.py",
     "description": "CD-ZD2010 105 立管管夹（垂直管承重抱箍）"
   },
@@ -877,7 +2362,7 @@
     "filename": "ZD_106.py",
     "name": "ZD_106",
     "title": "ZD_106 (106立管管担)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_106.py",
     "description": "CD-ZD2010 106 立管管担"
   },
@@ -886,7 +2371,7 @@
     "filename": "ZD_109.py",
     "name": "ZD_109",
     "title": "ZD_109 (109夹式管座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_109.py",
     "description": "CD-ZD2010 109 夹式管座"
   },
@@ -895,7 +2380,7 @@
     "filename": "ZD_111.py",
     "name": "ZD_111",
     "title": "ZD_111 (111夹式滑动支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_111.py",
     "description": "CD-ZD2010 111 夹式滑动支座"
   },
@@ -904,7 +2389,7 @@
     "filename": "ZD_113.py",
     "name": "ZD_113",
     "title": "ZD_113 (113夹式导向支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_113.py",
     "description": "CD-ZD2010 113 夹式导向支座"
   },
@@ -913,7 +2398,7 @@
     "filename": "ZD_114.py",
     "name": "ZD_114",
     "title": "ZD_114 (114单径向限位支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_114.py",
     "description": "CD-ZD2010 114 单径向限位支座"
   },
@@ -922,7 +2407,7 @@
     "filename": "ZD_115.py",
     "name": "ZD_115",
     "title": "ZD_115 (115双径向限位支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_115.py",
     "description": "CD-ZD2010 115 双径向限位支座"
   },
@@ -931,7 +2416,7 @@
     "filename": "ZD_117.py",
     "name": "ZD_117",
     "title": "ZD_117 (117导向支架套筒)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_117.py",
     "description": "CD-ZD2010 117 导向支架套筒"
   },
@@ -940,7 +2425,7 @@
     "filename": "ZD_118.py",
     "name": "ZD_118",
     "title": "ZD_118 (118管卡)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_118.py",
     "description": "CD-ZD2010 118/119 U形圆钢螺栓管卡（配双螺母与垫圈）"
   },
@@ -949,7 +2434,7 @@
     "filename": "ZD_130.py",
     "name": "ZD_130",
     "title": "ZD_130 (130管夹横担)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_130.py",
     "description": "CD-ZD2010 130 管夹横担"
   },
@@ -958,7 +2443,7 @@
     "filename": "ZD_131.py",
     "name": "ZD_131",
     "title": "ZD_131 (131管卡横担)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_131.py",
     "description": "CD-ZD2010 131 管卡横担"
   },
@@ -967,7 +2452,7 @@
     "filename": "ZD_201.py",
     "name": "ZD_201",
     "title": "ZD_201 (201焊接吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_201.py",
     "description": "CD-ZD2010 201 焊接吊板"
   },
@@ -976,7 +2461,7 @@
     "filename": "ZD_202.py",
     "name": "ZD_202",
     "title": "ZD_202 (202加强焊接吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_202.py",
     "description": "CD-ZD2010 202 加强焊接吊板（带弧形马鞍补强垫板）"
   },
@@ -985,7 +2470,7 @@
     "filename": "ZD_207.py",
     "name": "ZD_207",
     "title": "ZD_207 (207立管焊接吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_207.py",
     "description": "CD-ZD2010 207 立管焊接吊板"
   },
@@ -994,7 +2479,7 @@
     "filename": "ZD_208.py",
     "name": "ZD_208",
     "title": "ZD_208 (208焊接管座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_208.py",
     "description": "CD-ZD2010 208 焊接管座"
   },
@@ -1003,7 +2488,7 @@
     "filename": "ZD_209.py",
     "name": "ZD_209",
     "title": "ZD_209 (209加强焊接管座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_209.py",
     "description": "CD-ZD2010 209 加强焊接管座（U形双腹板箱式管座）"
   },
@@ -1012,7 +2497,7 @@
     "filename": "ZD_210.py",
     "name": "ZD_210",
     "title": "ZD_210 (210焊接固定支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_210.py",
     "description": "CD-ZD2010 210 焊接固定支座"
   },
@@ -1021,7 +2506,7 @@
     "filename": "ZD_211.py",
     "name": "ZD_211",
     "title": "ZD_211 (211垂直管道支架翼板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_211.py",
     "description": "CD-ZD2010 211 垂直管道支架翼板"
   },
@@ -1030,7 +2515,7 @@
     "filename": "ZD_212.py",
     "name": "ZD_212",
     "title": "ZD_212 (212循环水管道支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_212.py",
     "description": "CD-ZD2010 212 循环水管道支座"
   },
@@ -1039,7 +2524,7 @@
     "filename": "ZD_213.py",
     "name": "ZD_213",
     "title": "ZD_213 (213热压弯头支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_213.py",
     "description": "CD-ZD2010 213/216 弯头支座（90°弯头+竖直圆管支腿+底板加劲肋）"
   },
@@ -1048,7 +2533,7 @@
     "filename": "ZD_223.py",
     "name": "ZD_223",
     "title": "ZD_223 (223立管焊接支座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_223.py",
     "description": "CD-ZD2010 223 立管焊接支座"
   },
@@ -1057,7 +2542,7 @@
     "filename": "ZD_224.py",
     "name": "ZD_224",
     "title": "ZD_224 (224立管焊接吊座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_224.py",
     "description": "CD-ZD2010 224 立管焊接吊（支）座"
   },
@@ -1066,7 +2551,7 @@
     "filename": "ZD_225.py",
     "name": "ZD_225",
     "title": "ZD_225 (225加强立管吊座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_225.py",
     "description": "CD-ZD2010 225 加强立管焊接吊（支）座"
   },
@@ -1075,7 +2560,7 @@
     "filename": "ZD_305.py",
     "name": "ZD_305",
     "title": "ZD_305 (305拉杆)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_305.py",
     "description": "CD-ZD2010 305~308 螺纹拉杆"
   },
@@ -1084,7 +2569,7 @@
     "filename": "ZD_313.py",
     "name": "ZD_313",
     "title": "ZD_313 (313双孔连接板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_313.py",
     "description": "CD-ZD2010 313 双孔连接板"
   },
@@ -1093,7 +2578,7 @@
     "filename": "ZD_314.py",
     "name": "ZD_314",
     "title": "ZD_314 (314三孔连接板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_314.py",
     "description": "CD-ZD2010 314 三孔连接板（圆角三角形三孔板）"
   },
@@ -1102,7 +2587,7 @@
     "filename": "ZD_315.py",
     "name": "ZD_315",
     "title": "ZD_315 (315恒吊用三孔连接板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_315.py",
     "description": "CD-ZD2010 315 恒吊用三孔连接板（顶部U形双耳夹板+销轴）"
   },
@@ -1111,7 +2596,7 @@
     "filename": "ZD_401.py",
     "name": "ZD_401",
     "title": "ZD_401 (401单槽钢吊杆座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_401.py",
     "description": "CD-ZD2010 401 单槽钢吊杆座"
   },
@@ -1120,7 +2605,7 @@
     "filename": "ZD_402.py",
     "name": "ZD_402",
     "title": "ZD_402 (402焊缝加强板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_402.py",
     "description": "CD-ZD2010 402 焊缝加强板"
   },
@@ -1129,7 +2614,7 @@
     "filename": "ZD_403.py",
     "name": "ZD_403",
     "title": "ZD_403 (403H型钢补强板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_403.py",
     "description": "CD-ZD2010 403/405 H型钢及工字钢补强板"
   },
@@ -1138,7 +2623,7 @@
     "filename": "ZD_404.py",
     "name": "ZD_404",
     "title": "ZD_404 (404槽钢补强板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_404.py",
     "description": "CD-ZD2010 404 槽钢补强板"
   },
@@ -1147,7 +2632,7 @@
     "filename": "ZD_407.py",
     "name": "ZD_407",
     "title": "ZD_407 (407单孔垫板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_407.py",
     "description": "CD-ZD2010 407 单孔垫板"
   },
@@ -1156,7 +2641,7 @@
     "filename": "ZD_408.py",
     "name": "ZD_408",
     "title": "ZD_408 (408单耳吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_408.py",
     "description": "CD-ZD2010 408 单耳吊板"
   },
@@ -1165,7 +2650,7 @@
     "filename": "ZD_409.py",
     "name": "ZD_409",
     "title": "ZD_409 (409双耳吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_409.py",
     "description": "CD-ZD2010 409 双耳吊板"
   },
@@ -1174,7 +2659,7 @@
     "filename": "ZD_413.py",
     "name": "ZD_413",
     "title": "ZD_413 (413槽钢加强板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_413.py",
     "description": "CD-ZD2010 413 槽钢加强板（双槽钢顶跨接加强板）"
   },
@@ -1183,7 +2668,7 @@
     "filename": "ZD_414.py",
     "name": "ZD_414",
     "title": "ZD_414 (414自调平座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_414.py",
     "description": "CD-ZD2010 414 自调平座（方形顶板+圆柱凸台球铰座）"
   },
@@ -1192,7 +2677,7 @@
     "filename": "ZD_415.py",
     "name": "ZD_415",
     "title": "ZD_415 (415滑动底板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_415.py",
     "description": "CD-ZD2010 415 滑动底板"
   },
@@ -1201,7 +2686,7 @@
     "filename": "ZD_416.py",
     "name": "ZD_416",
     "title": "ZD_416 (416导向底板I型)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_416.py",
     "description": "CD-ZD2010 416 导向底板（Ⅰ型）"
   },
@@ -1210,7 +2695,7 @@
     "filename": "ZD_417.py",
     "name": "ZD_417",
     "title": "ZD_417 (417导向底板II型)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_417.py",
     "description": "CD-ZD2010 417 导向底板（Ⅱ型，带外侧三角形加劲肋）"
   },
@@ -1219,7 +2704,7 @@
     "filename": "ZD_421.py",
     "name": "ZD_421",
     "title": "ZD_421 (421单向轴承吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_421.py",
     "description": "CD-ZD2010 421 单向滚动轴承吊板"
   },
@@ -1228,7 +2713,7 @@
     "filename": "ZD_422.py",
     "name": "ZD_422",
     "title": "ZD_422 (422双向轴承吊板)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_422.py",
     "description": "CD-ZD2010 422 双向滚动轴承吊板"
   },
@@ -1237,7 +2722,7 @@
     "filename": "ZD_511.py",
     "name": "ZD_511",
     "title": "ZD_511 (511吊杆变力弹簧)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_511.py",
     "description": "CD-ZD2010 511 吊杆连接变力弹簧组件"
   },
@@ -1246,7 +2731,7 @@
     "filename": "ZD_521.py",
     "name": "ZD_521",
     "title": "ZD_521 (521单吊板变力弹簧)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_521.py",
     "description": "CD-ZD2010 521 单吊板连接变力弹簧组件"
   },
@@ -1255,7 +2740,7 @@
     "filename": "ZD_531.py",
     "name": "ZD_531",
     "title": "ZD_531 (531双吊板变力弹簧)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_531.py",
     "description": "CD-ZD2010 531 双吊板连接变力弹簧组件"
   },
@@ -1264,7 +2749,7 @@
     "filename": "ZD_541.py",
     "name": "ZD_541",
     "title": "ZD_541 (541支撑式变力弹簧)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_541.py",
     "description": "CD-ZD2010 541 吊杆调节支撑式变力弹簧组件"
   },
@@ -1273,7 +2758,7 @@
     "filename": "ZD_561.py",
     "name": "ZD_561",
     "title": "ZD_561 (561支架式变力弹簧)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_561.py",
     "description": "CD-ZD2010 561 支架式变力弹簧组件"
   },
@@ -1282,7 +2767,7 @@
     "filename": "ZD_6A.py",
     "name": "ZD_6A",
     "title": "ZD_6A (6A平卧双拉杆恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6A.py",
     "description": "CD-ZD2010 6A 平卧双拉杆连接恒力弹簧组件"
   },
@@ -1291,7 +2776,7 @@
     "filename": "ZD_6B.py",
     "name": "ZD_6B",
     "title": "ZD_6B (6B平卧单吊板恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6B.py",
     "description": "CD-ZD2010 6B 平卧单吊板连接恒力弹簧组件"
   },
@@ -1300,7 +2785,7 @@
     "filename": "ZD_6C.py",
     "name": "ZD_6C",
     "title": "ZD_6C (6C平卧双吊板恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6C.py",
     "description": "CD-ZD2010 6C 平卧双吊板连接恒力弹簧组件"
   },
@@ -1309,7 +2794,7 @@
     "filename": "ZD_6D.py",
     "name": "ZD_6D",
     "title": "ZD_6D (6D平卧顶面恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6D.py",
     "description": "CD-ZD2010 6D 平卧顶面连接恒力弹簧组件"
   },
@@ -1318,7 +2803,7 @@
     "filename": "ZD_6E.py",
     "name": "ZD_6E",
     "title": "ZD_6E (6E平卧底座恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6E.py",
     "description": "CD-ZD2010 6E 平卧底座连接恒力弹簧组件"
   },
@@ -1327,7 +2812,7 @@
     "filename": "ZD_6P.py",
     "name": "ZD_6P",
     "title": "ZD_6P (6P直立双拉杆恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6P.py",
     "description": "CD-ZD2010 6P 直立双拉杆连接恒力弹簧组件"
   },
@@ -1336,7 +2821,7 @@
     "filename": "ZD_6Q.py",
     "name": "ZD_6Q",
     "title": "ZD_6Q (6Q直立单吊板恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6Q.py",
     "description": "CD-ZD2010 6Q 直立单吊板连接恒力弹簧组件"
   },
@@ -1345,7 +2830,7 @@
     "filename": "ZD_6R.py",
     "name": "ZD_6R",
     "title": "ZD_6R (6R直立双吊板恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6R.py",
     "description": "CD-ZD2010 6R 直立双吊板连接恒力弹簧组件"
   },
@@ -1354,7 +2839,7 @@
     "filename": "ZD_6S.py",
     "name": "ZD_6S",
     "title": "ZD_6S (6S直立底座恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6S.py",
     "description": "CD-ZD2010 6S 直立底座连接恒力弹簧组件"
   },
@@ -1363,7 +2848,7 @@
     "filename": "ZD_6T.py",
     "name": "ZD_6T",
     "title": "ZD_6T (6T直立并联恒吊)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6T.py",
     "description": "CD-ZD2010 6T 直立并联连接恒力弹簧组件"
   },
@@ -1372,7 +2857,7 @@
     "filename": "ZD_6V.py",
     "name": "ZD_6V",
     "title": "ZD_6V (6V下支式恒力弹簧)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6V.py",
     "description": "CD-ZD2010 6V 下支式恒力弹簧组件（顶撑式恒吊）"
   },
@@ -1381,7 +2866,7 @@
     "filename": "ZD_700.py",
     "name": "ZD_700",
     "title": "ZD_700 (700液压阻尼器)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_700.py",
     "description": "CD-ZD2010 700~702 液压阻尼器"
   },
@@ -1390,7 +2875,7 @@
     "filename": "ZD_711.py",
     "name": "ZD_711",
     "title": "ZD_711 (711阻尼器加长件)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_711.py",
     "description": "CD-ZD2010 711 液压阻尼器辅助加长件"
   },
@@ -1399,7 +2884,7 @@
     "filename": "ZD_720.py",
     "name": "ZD_720",
     "title": "ZD_720 (720弹簧减振器)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_720.py",
     "description": "CD-ZD2010 720~721 弹簧减振器"
   },
@@ -1408,7 +2893,7 @@
     "filename": "ZD_740.py",
     "name": "ZD_740",
     "title": "ZD_740 (740拉撑杆)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_740.py",
     "description": "CD-ZD2010 740 拉撑杆（刚性防晃撑杆）"
   },
@@ -1417,7 +2902,7 @@
     "filename": "ZD_750.py",
     "name": "ZD_750",
     "title": "ZD_750 (750动载销座)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_750.py",
     "description": "CD-ZD2010 750 销座（动载铰接座）"
   },
@@ -1426,7 +2911,7 @@
     "filename": "ZD_790.py",
     "name": "ZD_790",
     "title": "ZD_790 (790C形动载管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_790.py",
     "description": "CD-ZD2010 790 C形螺杆动载管夹"
   },
@@ -1435,7 +2920,7 @@
     "filename": "ZD_791.py",
     "name": "ZD_791",
     "title": "ZD_791 (791钢带动载管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_791.py",
     "description": "CD-ZD2010 791 C形钢带动载管夹"
   },
@@ -1444,7 +2929,7 @@
     "filename": "ZD_792.py",
     "name": "ZD_792",
     "title": "ZD_792 (792横担动载管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_792.py",
     "description": "CD-ZD2010 792 横担式动载管夹"
   },
@@ -1453,7 +2938,7 @@
     "filename": "ZD_795.py",
     "name": "ZD_795",
     "title": "ZD_795 (795轴向动载管夹)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_795.py",
     "description": "CD-ZD2010 795 轴向动载管夹（防轴向水击冲击）"
   },
@@ -1462,7 +2947,7 @@
     "filename": "ZD_80000.py",
     "name": "ZD_80000",
     "title": "ZD_80000 (80000单槽钢悬臂梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80000.py",
     "description": "CD-ZD2010 80000 混凝土梁端悬臂梁（单槽钢）"
   },
@@ -1471,7 +2956,7 @@
     "filename": "ZD_80001.py",
     "name": "ZD_80001",
     "title": "ZD_80001 (80001双槽钢悬臂梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80001.py",
     "description": "CD-ZD2010 80001 混凝土梁端悬臂梁（双槽钢）"
   },
@@ -1480,7 +2965,7 @@
     "filename": "ZD_80002.py",
     "name": "ZD_80002",
     "title": "ZD_80002 (80002工字钢悬臂梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80002.py",
     "description": "CD-ZD2010 80002 混凝土梁端悬臂梁（工字钢）"
   },
@@ -1489,7 +2974,7 @@
     "filename": "ZD_80631.py",
     "name": "ZD_80631",
     "title": "ZD_80631 (80631包箍梁底悬臂梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80631.py",
     "description": "CD-ZD2010 80631 包箍梁底悬臂吊（双槽钢）"
   },
@@ -1498,7 +2983,7 @@
     "filename": "ZD_81003.py",
     "name": "ZD_81003",
     "title": "ZD_81003 (81003无斜撑悬臂支架)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_81003.py",
     "description": "CD-ZD2010 81003 混凝土梁端悬臂支架（无斜撑）"
   },
@@ -1507,7 +2992,7 @@
     "filename": "ZD_81004.py",
     "name": "ZD_81004",
     "title": "ZD_81004 (81004带斜撑悬臂支架)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_81004.py",
     "description": "CD-ZD2010 81004 混凝土梁端悬臂支架（带斜撑）"
   },
@@ -1516,7 +3001,7 @@
     "filename": "ZD_81723.py",
     "name": "ZD_81723",
     "title": "ZD_81723 (81723包箍柱侧悬臂支架)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_81723.py",
     "description": "CD-ZD2010 81723 包箍柱侧悬臂支架（无斜撑）"
   },
@@ -1525,7 +3010,7 @@
     "filename": "ZD_82340.py",
     "name": "ZD_82340",
     "title": "ZD_82340 (82340单槽钢简支梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_82340.py",
     "description": "CD-ZD2010 82340 双混凝土梁端—端简支梁（单槽钢）"
   },
@@ -1534,7 +3019,7 @@
     "filename": "ZD_82341.py",
     "name": "ZD_82341",
     "title": "ZD_82341 (82341双槽钢简支梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_82341.py",
     "description": "CD-ZD2010 82341 双混凝土梁端—端简支梁（双槽钢）"
   },
@@ -1543,7 +3028,7 @@
     "filename": "ZD_82342.py",
     "name": "ZD_82342",
     "title": "ZD_82342 (82342工字钢简支梁)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_82342.py",
     "description": "CD-ZD2010 82342 双混凝土梁端—端简支梁（工字钢）"
   },
@@ -1552,7 +3037,7 @@
     "filename": "ZD_83041.py",
     "name": "ZD_83041",
     "title": "ZD_83041 (83041双槽钢正三角架)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_83041.py",
     "description": "CD-ZD2010 83041 混凝土梁端—端正三角架（双槽钢）"
   },
@@ -1561,7 +3046,7 @@
     "filename": "ZD_84041.py",
     "name": "ZD_84041",
     "title": "ZD_84041 (84041双槽钢倒三角架)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_84041.py",
     "description": "CD-ZD2010 84041 混凝土梁端—端倒三角架（双槽钢）"
   },
@@ -1570,7 +3055,7 @@
     "filename": "ZD_84042.py",
     "name": "ZD_84042",
     "title": "ZD_84042 (84042工字钢倒三角架)",
-    "category": "07 电力标准 CD/ZD 2010 支吊架",
+    "category": "08 电力标准 CD/ZD 2010 支吊架",
     "path": "public/pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_84042.py",
     "description": "CD-ZD2010 84042 混凝土梁端—端倒三角架（工字钢）"
   },
@@ -1579,7 +3064,7 @@
     "filename": "HG_A11.py",
     "name": "HG_A11",
     "title": "HG_A11 (单孔吊板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A11.py",
     "description": "HG/T 21629-2021 A11 单孔吊板 图C.1-11"
   },
@@ -1588,7 +3073,7 @@
     "filename": "HG_A12.py",
     "name": "HG_A12",
     "title": "HG_A12 (直管用吊板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A12.py",
     "description": "HG/T 21629-2021 A12 直管用吊板 图C.1-12"
   },
@@ -1597,7 +3082,7 @@
     "filename": "HG_A13.py",
     "name": "HG_A13",
     "title": "HG_A13 (90°弯头用吊板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A13.py",
     "description": "HG/T 21629-2021 A13 90°弯头用吊板 图C.1-13"
   },
@@ -1606,7 +3091,7 @@
     "filename": "HG_A14.py",
     "name": "HG_A14",
     "title": "HG_A14 (U形吊耳)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A14.py",
     "description": "HG/T 21629-2021 A14 U形吊耳 图C.1-14"
   },
@@ -1615,7 +3100,7 @@
     "filename": "HG_A17.py",
     "name": "HG_A17",
     "title": "HG_A17 (单孔吊板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A17.py",
     "description": "HG/T 21629-2021 A17 单孔吊板 图C.1-17"
   },
@@ -1624,7 +3109,7 @@
     "filename": "HG_A18.py",
     "name": "HG_A18",
     "title": "HG_A18 (横担)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A18.py",
     "description": "HG/T 21629-2021 A18 横担 图C.1-18"
   },
@@ -1633,7 +3118,7 @@
     "filename": "HG_A2.py",
     "name": "HG_A2",
     "title": "HG_A2 (标准型2螺栓管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A2.py",
     "description": "HG/T 21629-2021 A2 标准型2螺栓管夹 图C.1-2"
   },
@@ -1642,7 +3127,7 @@
     "filename": "HG_A20.py",
     "name": "HG_A20",
     "title": "HG_A20 (不保温立管用3螺栓管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A20.py",
     "description": "HG/T 21629-2021 A20 不保温立管用3螺栓管夹 图C.1-20"
   },
@@ -1651,7 +3136,7 @@
     "filename": "HG_A21.py",
     "name": "HG_A21",
     "title": "HG_A21 (防振型4螺栓管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A21.py",
     "description": "HG/T 21629-2021 A21 防振型4螺栓管夹 图C.1-21"
   },
@@ -1660,7 +3145,7 @@
     "filename": "HG_A25.py",
     "name": "HG_A25",
     "title": "HG_A25 (保冷管用重载型管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A25.py",
     "description": "HG/T 21629-2021 A25 保冷管用重载型管夹 图C.1-25"
   },
@@ -1669,7 +3154,7 @@
     "filename": "HG_A26.py",
     "name": "HG_A26",
     "title": "HG_A26 (不锈钢隔离层)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A26.py",
     "description": "HG/T 21629-2021 A26 不锈钢隔离层 图C.1-26"
   },
@@ -1678,7 +3163,7 @@
     "filename": "HG_A30.py",
     "name": "HG_A30",
     "title": "HG_A30 (单孔U形吊耳)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A30.py",
     "description": "HG/T 21629-2021 A30 单孔U形吊耳 图C.1-30"
   },
@@ -1687,7 +3172,7 @@
     "filename": "HG_A31.py",
     "name": "HG_A31",
     "title": "HG_A31 (单孔长吊板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A31.py",
     "description": "HG/T 21629-2021 A31 单孔长吊板 图C.1-31"
   },
@@ -1696,7 +3181,7 @@
     "filename": "HG_A4.py",
     "name": "HG_A4",
     "title": "HG_A4 (法兰用U形管夹（1/2~2）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A4.py",
     "description": "HG/T 21629-2021 A4 法兰用U形管夹（1/2~2） 图C.1-4"
   },
@@ -1705,7 +3190,7 @@
     "filename": "HG_A5.py",
     "name": "HG_A5",
     "title": "HG_A5 (减振用U形管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A5.py",
     "description": "HG/T 21629-2021 A5 减振用U形管夹 图C.1-5"
   },
@@ -1714,7 +3199,7 @@
     "filename": "HG_A6.py",
     "name": "HG_A6",
     "title": "HG_A6 (可调节的U形管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A6.py",
     "description": "HG/T 21629-2021 A6 可调节的U形管夹 图C.1-6"
   },
@@ -1723,7 +3208,7 @@
     "filename": "HG_A7.py",
     "name": "HG_A7",
     "title": "HG_A7 (标准型3螺栓管夹)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/a_parts/HG_A7.py",
     "description": "HG/T 21629-2021 A7 标准型3螺栓管夹 图C.1-7"
   },
@@ -1732,7 +3217,7 @@
     "filename": "HG_B1.py",
     "name": "HG_B1",
     "title": "HG_B1 (管夹式刚性吊架（1/2~36）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B1.py",
     "description": "HG/T 21629-2021 B1~B4 管夹式刚性吊架（1/2~36） 图C.2-1"
   },
@@ -1741,7 +3226,7 @@
     "filename": "HG_B5.py",
     "name": "HG_B5",
     "title": "HG_B5 (吊杆式刚性吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B5.py",
     "description": "HG/T 21629-2021 B5~B8 吊杆式刚性吊架 图C.2-2"
   },
@@ -1750,7 +3235,7 @@
     "filename": "HG_B9.py",
     "name": "HG_B9",
     "title": "HG_B9 (秋千式刚性吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B9.py",
     "description": "HG/T 21629-2021 B9~B12 秋千式刚性吊架 图C.2-3"
   },
@@ -1759,7 +3244,7 @@
     "filename": "HG_C1.py",
     "name": "HG_C1",
     "title": "HG_C1 (上螺纹连接式可变弹簧吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C1.py",
     "description": "HG/T 21629-2021 C1 上螺纹连接式可变弹簧吊架 图C.3-1"
   },
@@ -1768,7 +3253,7 @@
     "filename": "HG_C12.py",
     "name": "HG_C12",
     "title": "HG_C12 (主辅弹簧式恒力吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C12.py",
     "description": "HG/T 21629-2021 C12~C13 主辅弹簧式恒力吊架 图C.3-6"
   },
@@ -1777,7 +3262,7 @@
     "filename": "HG_C14.py",
     "name": "HG_C14",
     "title": "HG_C14 (主辅弹簧式多簧并联恒力吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C14.py",
     "description": "HG/T 21629-2021 C14~C15 主辅弹簧式多簧并联恒力吊架 图C.3-7"
   },
@@ -1786,7 +3271,7 @@
     "filename": "HG_C16.py",
     "name": "HG_C16",
     "title": "HG_C16 (主辅弹簧式恒力支架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C16.py",
     "description": "HG/T 21629-2021 C16 主辅弹簧式恒力支架 图C.3-8"
   },
@@ -1795,7 +3280,7 @@
     "filename": "HG_C17.py",
     "name": "HG_C17",
     "title": "HG_C17 (主辅弹簧式双簧并联恒力吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C17.py",
     "description": "HG/T 21629-2021 C17 主辅弹簧式双簧并联恒力吊架 图C.3-9"
   },
@@ -1804,7 +3289,7 @@
     "filename": "HG_C18.py",
     "name": "HG_C18",
     "title": "HG_C18 (双簧对称式恒力吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C18.py",
     "description": "HG/T 21629-2021 C18 双簧对称式恒力吊架 图C.3-10"
   },
@@ -1813,7 +3298,7 @@
     "filename": "HG_C19.py",
     "name": "HG_C19",
     "title": "HG_C19 (双簧对称式恒力支架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C19.py",
     "description": "HG/T 21629-2021 C19 双簧对称式恒力支架 图C.3-11"
   },
@@ -1822,7 +3307,7 @@
     "filename": "HG_C2.py",
     "name": "HG_C2",
     "title": "HG_C2 (单吊耳/双吊耳/上调节/下调节式可变)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C2.py",
     "description": "HG/T 21629-2021 C2~C5 单吊耳/双吊耳/上调节/下调节式可变弹簧吊架 图C.3-2"
   },
@@ -1831,7 +3316,7 @@
     "filename": "HG_C6.py",
     "name": "HG_C6",
     "title": "HG_C6 (可变弹簧支架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C6.py",
     "description": "HG/T 21629-2021 C6 可变弹簧支架 图C.3-3"
   },
@@ -1840,7 +3325,7 @@
     "filename": "HG_C7.py",
     "name": "HG_C7",
     "title": "HG_C7 (秋千式可变弹簧吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C7.py",
     "description": "HG/T 21629-2021 C7 秋千式可变弹簧吊架 图C.3-4"
   },
@@ -1849,7 +3334,7 @@
     "filename": "HG_C8.py",
     "name": "HG_C8",
     "title": "HG_C8 (力矩平衡式恒力吊架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/c_springs/HG_C8.py",
     "description": "HG/T 21629-2021 C8~C11 力矩平衡式恒力吊架 图C.3-5"
   },
@@ -1858,7 +3343,7 @@
     "filename": "HG_D1.py",
     "name": "HG_D1",
     "title": "HG_D1 (筋板和垫板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D1.py",
     "description": "HG/T 21629-2021 D1 筋板和垫板 图C.4-1"
   },
@@ -1867,7 +3352,7 @@
     "filename": "HG_D10.py",
     "name": "HG_D10",
     "title": "HG_D10 (辅助梁)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D10.py",
     "description": "HG/T 21629-2021 D10 辅助梁 图C.4-10"
   },
@@ -1876,7 +3361,7 @@
     "filename": "HG_D11.py",
     "name": "HG_D11",
     "title": "HG_D11 (辅助柱)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D11.py",
     "description": "HG/T 21629-2021 D11 辅助柱 图C.4-11"
   },
@@ -1885,7 +3370,7 @@
     "filename": "HG_D12.py",
     "name": "HG_D12",
     "title": "HG_D12 (T形/倒T形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D12.py",
     "description": "HG/T 21629-2021 D12 T形/倒T形架 图C.4-12"
   },
@@ -1894,7 +3379,7 @@
     "filename": "HG_D15.py",
     "name": "HG_D15",
     "title": "HG_D15 (水平T形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D15.py",
     "description": "HG/T 21629-2021 D15 水平T形架 图C.4-15"
   },
@@ -1903,7 +3388,7 @@
     "filename": "HG_D16.py",
     "name": "HG_D16",
     "title": "HG_D16 (水平门形/井形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D16.py",
     "description": "HG/T 21629-2021 D16 水平门形/井形架 图C.4-16"
   },
@@ -1912,7 +3397,7 @@
     "filename": "HG_D17.py",
     "name": "HG_D17",
     "title": "HG_D17 (并排双三角架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D17.py",
     "description": "HG/T 21629-2021 D17 并排双三角架 图C.4-17"
   },
@@ -1921,7 +3406,7 @@
     "filename": "HG_D18.py",
     "name": "HG_D18",
     "title": "HG_D18 (双角钢/槽钢悬臂架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D18.py",
     "description": "HG/T 21629-2021 D18 双角钢/槽钢悬臂架 图C.4-18"
   },
@@ -1930,7 +3415,7 @@
     "filename": "HG_D19.py",
     "name": "HG_D19",
     "title": "HG_D19 (双槽钢三角架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D19.py",
     "description": "HG/T 21629-2021 D19 双槽钢三角架 图C.4-19"
   },
@@ -1939,7 +3424,7 @@
     "filename": "HG_D2.py",
     "name": "HG_D2",
     "title": "HG_D2 (端焊悬臂架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D2.py",
     "description": "HG/T 21629-2021 D2 端焊悬臂架 图C.4-2"
   },
@@ -1948,7 +3433,7 @@
     "filename": "HG_D5.py",
     "name": "HG_D5",
     "title": "HG_D5 (端焊三角架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D5.py",
     "description": "HG/T 21629-2021 D5 端焊三角架 图C.4-5"
   },
@@ -1957,7 +3442,7 @@
     "filename": "HG_D7.py",
     "name": "HG_D7",
     "title": "HG_D7 (L形/倒L形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D7.py",
     "description": "HG/T 21629-2021 D7 L形/倒L形架 图C.4-7"
   },
@@ -1966,7 +3451,7 @@
     "filename": "HG_D8.py",
     "name": "HG_D8",
     "title": "HG_D8 (门形/倒门形架（角钢和槽钢）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D8.py",
     "description": "HG/T 21629-2021 D8 门形/倒门形架（角钢和槽钢） 图C.4-8"
   },
@@ -1975,7 +3460,7 @@
     "filename": "HG_D9.py",
     "name": "HG_D9",
     "title": "HG_D9 (半门形/倒半门形架（角钢和槽钢）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/d_steel_embed/HG_D9.py",
     "description": "HG/T 21629-2021 D9 半门形/倒半门形架（角钢和槽钢） 图C.4-9"
   },
@@ -1984,7 +3469,7 @@
     "filename": "HG_E1.py",
     "name": "HG_E1",
     "title": "HG_E1",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E1.py",
     "description": ""
   },
@@ -1993,7 +3478,7 @@
     "filename": "HG_E10.py",
     "name": "HG_E10",
     "title": "HG_E10 (保温/保冷立管的承重/导向架（1/2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E10.py",
     "description": ""
   },
@@ -2002,7 +3487,7 @@
     "filename": "HG_E11.py",
     "name": "HG_E11",
     "title": "HG_E11 (立管的两方向导向架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E11.py",
     "description": "HG/T 21629-2021 E11 立管的两方向导向架 图C.5-11"
   },
@@ -2011,7 +3496,7 @@
     "filename": "HG_E12.py",
     "name": "HG_E12",
     "title": "HG_E12 (立管的四方向导向架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E12.py",
     "description": "HG/T 21629-2021 E12 立管的四方向导向架 图C.5-12"
   },
@@ -2020,7 +3505,7 @@
     "filename": "HG_E2.py",
     "name": "HG_E2",
     "title": "HG_E2 (管托的导向架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E2.py",
     "description": "HG/T 21629-2021 E2 管托的导向架 图C.5-2"
   },
@@ -2029,7 +3514,7 @@
     "filename": "HG_E3.py",
     "name": "HG_E3",
     "title": "HG_E3 (管托的压扣型导向架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E3.py",
     "description": "HG/T 21629-2021 E3 管托的压扣型导向架 图C.5-3"
   },
@@ -2038,7 +3523,7 @@
     "filename": "HG_E4.py",
     "name": "HG_E4",
     "title": "HG_E4 (结构型导向/限位架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E4.py",
     "description": "HG/T 21629-2021 E4 结构型导向/限位架 图C.5-4"
   },
@@ -2047,7 +3532,7 @@
     "filename": "HG_E5.py",
     "name": "HG_E5",
     "title": "HG_E5 (弹簧支架或可调支架的导向/限位架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E5.py",
     "description": "HG/T 21629-2021 E5 弹簧支架或可调支架的导向/限位架 图C.5-5"
   },
@@ -2056,7 +3541,7 @@
     "filename": "HG_E6.py",
     "name": "HG_E6",
     "title": "HG_E6 (竖管耳轴的导向/限位架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E6.py",
     "description": "HG/T 21629-2021 E6 竖管耳轴的导向/限位架 图C.5-6"
   },
@@ -2065,7 +3550,7 @@
     "filename": "HG_E8.py",
     "name": "HG_E8",
     "title": "HG_E8 (水平双耳轴的导向架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E8.py",
     "description": "HG/T 21629-2021 E8 水平双耳轴的导向架 图C.5-8"
   },
@@ -2074,7 +3559,7 @@
     "filename": "HG_E9.py",
     "name": "HG_E9",
     "title": "HG_E9 (不保温管的管夹型导向架（6~24)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/e_guides/HG_E9.py",
     "description": ""
   },
@@ -2083,7 +3568,7 @@
     "filename": "HG_F1.py",
     "name": "HG_F1",
     "title": "HG_F1 (耳轴的补强板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F1.py",
     "description": "HG/T 21629-2021 F1 耳轴的补强板 图C.6-1"
   },
@@ -2092,7 +3577,7 @@
     "filename": "HG_F10.py",
     "name": "HG_F10",
     "title": "HG_F10",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F10.py",
     "description": ""
   },
@@ -2101,7 +3586,7 @@
     "filename": "HG_F11.py",
     "name": "HG_F11",
     "title": "HG_F11 (立管的L形耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F11.py",
     "description": "HG/T 21629-2021 F11~F12 立管的L形耳轴 图C.6-9"
   },
@@ -2110,7 +3595,7 @@
     "filename": "HG_F15.py",
     "name": "HG_F15",
     "title": "HG_F15 (16及以上立管用导向耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F15.py",
     "description": "HG/T 21629-2021 F15~F16 16及以上立管用导向耳轴 图C.6-11"
   },
@@ -2119,7 +3604,7 @@
     "filename": "HG_F17.py",
     "name": "HG_F17",
     "title": "HG_F17 (立管用耳座)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F17.py",
     "description": "HG/T 21629-2021 F17 立管用耳座 图C.6-12"
   },
@@ -2128,7 +3613,7 @@
     "filename": "HG_F18.py",
     "name": "HG_F18",
     "title": "HG_F18 (虾米弯支座)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F18.py",
     "description": "HG/T 21629-2021 F18 虾米弯支座 图C.6-13"
   },
@@ -2137,7 +3622,7 @@
     "filename": "HG_F19.py",
     "name": "HG_F19",
     "title": "HG_F19 (斜管的竖直耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F19.py",
     "description": "HG/T 21629-2021 F19 斜管的竖直耳轴 图C.6-14"
   },
@@ -2146,7 +3631,7 @@
     "filename": "HG_F2.py",
     "name": "HG_F2",
     "title": "HG_F2 (弯头的竖直耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F2.py",
     "description": "HG/T 21629-2021 F2 弯头的竖直耳轴 图C.6-2"
   },
@@ -2155,7 +3640,7 @@
     "filename": "HG_F20.py",
     "name": "HG_F20",
     "title": "HG_F20 (小管径三通和弯头用支架(1/2~2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F20.py",
     "description": ""
   },
@@ -2164,7 +3649,7 @@
     "filename": "HG_F3.py",
     "name": "HG_F3",
     "title": "HG_F3 (水平管的竖直耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F3.py",
     "description": "HG/T 21629-2021 F3 水平管的竖直耳轴 图C.6-3"
   },
@@ -2173,7 +3658,7 @@
     "filename": "HG_F4.py",
     "name": "HG_F4",
     "title": "HG_F4 (竖直弯头的水平耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F4.py",
     "description": "HG/T 21629-2021 F4 竖直弯头的水平耳轴 图C.6-4"
   },
@@ -2182,7 +3667,7 @@
     "filename": "HG_F6.py",
     "name": "HG_F6",
     "title": "HG_F6 (立管的耳轴)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/f_trunnions/HG_F6.py",
     "description": "HG/T 21629-2021 F6~F7 立管的耳轴 图C.6-6"
   },
@@ -2191,7 +3676,7 @@
     "filename": "HG_G1.py",
     "name": "HG_G1",
     "title": "HG_G1 (地面锚板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G1.py",
     "description": "HG/T 21629-2021 G1 地面锚板 图C.7-1"
   },
@@ -2200,7 +3685,7 @@
     "filename": "HG_G10.py",
     "name": "HG_G10",
     "title": "HG_G10 (软管站用支架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G10.py",
     "description": "HG/T 21629-2021 G10 软管站用支架 图C.7-10"
   },
@@ -2209,7 +3694,7 @@
     "filename": "HG_G11.py",
     "name": "HG_G11",
     "title": "HG_G11 (混凝土上生根的悬臂架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G11.py",
     "description": "HG/T 21629-2021 G11 混凝土上生根的悬臂架 图C.7-11"
   },
@@ -2218,7 +3703,7 @@
     "filename": "HG_G12.py",
     "name": "HG_G12",
     "title": "HG_G12 (混凝土上生根的三角架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G12.py",
     "description": "HG/T 21629-2021 G12 混凝土上生根的三角架 图C.7-12"
   },
@@ -2227,7 +3712,7 @@
     "filename": "HG_G13.py",
     "name": "HG_G13",
     "title": "HG_G13 (混凝土上生根的L形/倒L形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G13.py",
     "description": "HG/T 21629-2021 G13 混凝土上生根的L形/倒L形架 图C.7-13"
   },
@@ -2236,7 +3721,7 @@
     "filename": "HG_G2.py",
     "name": "HG_G2",
     "title": "HG_G2 (混凝土锚板（膨胀螺栓）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G2.py",
     "description": "HG/T 21629-2021 G2 混凝土锚板（膨胀螺栓） 图C.7-2"
   },
@@ -2245,7 +3730,7 @@
     "filename": "HG_G4.py",
     "name": "HG_G4",
     "title": "HG_G4 (地面上生根的T形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G4.py",
     "description": "HG/T 21629-2021 G4 地面上生根的T形架 图C.7-4"
   },
@@ -2254,7 +3739,7 @@
     "filename": "HG_G5.py",
     "name": "HG_G5",
     "title": "HG_G5 (地面上生根的门形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G5.py",
     "description": "HG/T 21629-2021 G5 地面上生根的门形架 图C.7-5"
   },
@@ -2263,7 +3748,7 @@
     "filename": "HG_G7.py",
     "name": "HG_G7",
     "title": "HG_G7",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G7.py",
     "description": ""
   },
@@ -2272,7 +3757,7 @@
     "filename": "HG_G8.py",
     "name": "HG_G8",
     "title": "HG_G8 (U形螺栓/管卡型管道支腿(1/2~)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G8.py",
     "description": ""
   },
@@ -2281,7 +3766,7 @@
     "filename": "HG_G9.py",
     "name": "HG_G9",
     "title": "HG_G9 (罐的支腿（-20℃~300℃）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/g_steel_grade/HG_G9.py",
     "description": "HG/T 21629-2021 G9 罐的支腿（-20℃~300℃） 图C.7-9"
   },
@@ -2290,7 +3775,7 @@
     "filename": "HG_H1.py",
     "name": "HG_H1",
     "title": "HG_H1",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/h_adjustable/HG_H1.py",
     "description": ""
   },
@@ -2299,7 +3784,7 @@
     "filename": "HG_H2.py",
     "name": "HG_H2",
     "title": "HG_H2",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/h_adjustable/HG_H2.py",
     "description": ""
   },
@@ -2308,7 +3793,7 @@
     "filename": "HG_H3.py",
     "name": "HG_H3",
     "title": "HG_H3 (大管用可调支架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/h_adjustable/HG_H3.py",
     "description": "HG/T 21629-2021 H3 大管用可调支架 图C.8-3"
   },
@@ -2317,7 +3802,7 @@
     "filename": "HG_J1.py",
     "name": "HG_J1",
     "title": "HG_J1",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/j_shoes/HG_J1.py",
     "description": ""
   },
@@ -2326,7 +3811,7 @@
     "filename": "HG_J15.py",
     "name": "HG_J15",
     "title": "HG_J15 (8及以上立管用焊接式管托)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/j_shoes/HG_J15.py",
     "description": "HG/T 21629-2021 J15~J16 8及以上立管用焊接式管托 图C.9-9"
   },
@@ -2335,7 +3820,7 @@
     "filename": "HG_J2.py",
     "name": "HG_J2",
     "title": "HG_J2",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/j_shoes/HG_J2.py",
     "description": ""
   },
@@ -2344,7 +3829,7 @@
     "filename": "HG_J3.py",
     "name": "HG_J3",
     "title": "HG_J3 (大管焊接式管托（26~160）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/j_shoes/HG_J3.py",
     "description": "HG/T 21629-2021 J3 大管焊接式管托（26~160） 图C.9-3"
   },
@@ -2353,7 +3838,7 @@
     "filename": "HG_J4.py",
     "name": "HG_J4",
     "title": "HG_J4",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/j_shoes/HG_J4.py",
     "description": ""
   },
@@ -2362,7 +3847,7 @@
     "filename": "HG_J5.py",
     "name": "HG_J5",
     "title": "HG_J5 (多向管夹式管托（1/2~24）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/j_shoes/HG_J5.py",
     "description": "HG/T 21629-2021 J5~J8 多向管夹式管托（1/2~24） 图C.9-5"
   },
@@ -2371,7 +3856,7 @@
     "filename": "HG_K1.py",
     "name": "HG_K1",
     "title": "HG_K1 (不保温管的限位架（1/2~36）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/k_limits/HG_K1.py",
     "description": "HG/T 21629-2021 K1 不保温管的限位架（1/2~36） 图C.10-1"
   },
@@ -2380,7 +3865,7 @@
     "filename": "HG_K2.py",
     "name": "HG_K2",
     "title": "HG_K2",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/k_limits/HG_K2.py",
     "description": ""
   },
@@ -2389,7 +3874,7 @@
     "filename": "HG_K3.py",
     "name": "HG_K3",
     "title": "HG_K3 (大管的限位架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/k_limits/HG_K3.py",
     "description": "HG/T 21629-2021 K3 大管的限位架 图C.10-3"
   },
@@ -2398,7 +3883,7 @@
     "filename": "HG_K4.py",
     "name": "HG_K4",
     "title": "HG_K4 (焊接型固定架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/k_limits/HG_K4.py",
     "description": "HG/T 21629-2021 K4 焊接型固定架 图C.10-4"
   },
@@ -2407,7 +3892,7 @@
     "filename": "HG_L1.py",
     "name": "HG_L1",
     "title": "HG_L1 (标准长度的保冷管托(1/2~72)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L1.py",
     "description": ""
   },
@@ -2416,7 +3901,7 @@
     "filename": "HG_L10.py",
     "name": "HG_L10",
     "title": "HG_L10 (地面上生根的保冷管架（1/2~36)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L10.py",
     "description": "HG/T 21629-2021 L10 地面上生根的保冷管架（1/2~36） 图C.11-10"
   },
@@ -2425,7 +3910,7 @@
     "filename": "HG_L11.py",
     "name": "HG_L11",
     "title": "HG_L11 (温度低于-40℃的不保冷管管夹式管托)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L11.py",
     "description": ""
   },
@@ -2434,7 +3919,7 @@
     "filename": "HG_L13.py",
     "name": "HG_L13",
     "title": "HG_L13 (耳轴管的保冷管托)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L13.py",
     "description": "HG/T 21629-2021 L13 耳轴管的保冷管托 图C.11-13"
   },
@@ -2443,7 +3928,7 @@
     "filename": "HG_L14.py",
     "name": "HG_L14",
     "title": "HG_L14 (耳轴管的保冷块（1/2~72）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L14.py",
     "description": "HG/T 21629-2021 L14 耳轴管的保冷块（1/2~72） 图C.11-14"
   },
@@ -2452,7 +3937,7 @@
     "filename": "HG_L15.py",
     "name": "HG_L15",
     "title": "HG_L15 (标准型保冷管的吊架组件（1/2~3)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L15.py",
     "description": "HG/T 21629-2021 L15 标准型保冷管的吊架组件（1/2~36） 图C.11-15"
   },
@@ -2461,7 +3946,7 @@
     "filename": "HG_L17.py",
     "name": "HG_L17",
     "title": "HG_L17 (多向保冷管托（1/2~72）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L17.py",
     "description": "HG/T 21629-2021 L17~L20 多向保冷管托（1/2~72） 图C.11-17"
   },
@@ -2470,7 +3955,7 @@
     "filename": "HG_L24.py",
     "name": "HG_L24",
     "title": "HG_L24 (设备预焊件的保冷块)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L24.py",
     "description": "HG/T 21629-2021 L24 设备预焊件的保冷块 图C.11-20"
   },
@@ -2479,7 +3964,7 @@
     "filename": "HG_L4.py",
     "name": "HG_L4",
     "title": "HG_L4",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L4.py",
     "description": ""
   },
@@ -2488,7 +3973,7 @@
     "filename": "HG_L5.py",
     "name": "HG_L5",
     "title": "HG_L5 (保冷管道的管托型限位架（1/2～7)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L5.py",
     "description": "HG/T 21629-2021 L5 保冷管道的管托型限位架（1/2～72） 图C.11-5"
   },
@@ -2497,7 +3982,7 @@
     "filename": "HG_L6.py",
     "name": "HG_L6",
     "title": "HG_L6 (保冷管道的耳轴型限位架（3～72)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L6.py",
     "description": "HG/T 21629-2021 L6 保冷管道的耳轴型限位架（3～72，大荷载，非首选） 图C.11-6"
   },
@@ -2506,7 +3991,7 @@
     "filename": "HG_L9.py",
     "name": "HG_L9",
     "title": "HG_L9 (地面上生根的保冷管固定架（1/2~)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/l_cold/HG_L9.py",
     "description": ""
   },
@@ -2515,7 +4000,7 @@
     "filename": "HG_MA4.py",
     "name": "HG_MA4",
     "title": "HG_MA4 (管夹用橡胶套（非金属管）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MA4.py",
     "description": "HG/T 21629-2021 MA4 管夹用橡胶套（非金属管） 图C.12-4"
   },
@@ -2524,7 +4009,7 @@
     "filename": "HG_MA5.py",
     "name": "HG_MA5",
     "title": "HG_MA5 (法兰用U形管夹（1/2~2，-2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MA5.py",
     "description": "HG/T 21629-2021 MA5 法兰用U形管夹（1/2~2，-20°℃~120℃，非金属管） 图C.12-5"
   },
@@ -2533,7 +4018,7 @@
     "filename": "HG_MB1.py",
     "name": "HG_MB1",
     "title": "HG_MB1 (管夹式刚性吊架（1/2~36，-)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MB1.py",
     "description": "HG/T 21629-2021 MB1~MB4 管夹式刚性吊架（1/2~36，-20℃～120℃，非金属管） 图C.12-6"
   },
@@ -2542,7 +4027,7 @@
     "filename": "HG_MD1.py",
     "name": "HG_MD1",
     "title": "HG_MD1 (连续梁（非金属管）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MD1.py",
     "description": "HG/T 21629-2021 MD1 连续梁（非金属管） 图C.12-7"
   },
@@ -2551,7 +4036,7 @@
     "filename": "HG_ME1.py",
     "name": "HG_ME1",
     "title": "HG_ME1 (立管用导向承重架（1/2~24，)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_ME1.py",
     "description": "HG/T 21629-2021 ME1 立管用导向承重架（1/2~24，非金属管） 图C.12-8"
   },
@@ -2560,7 +4045,7 @@
     "filename": "HG_MF1.py",
     "name": "HG_MF1",
     "title": "HG_MF1 (弯头的竖直耳轴（非金属管）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MF1.py",
     "description": "HG/T 21629-2021 MF1 弯头的竖直耳轴（非金属管） 图C.12-9"
   },
@@ -2569,7 +4054,7 @@
     "filename": "HG_MJ1.py",
     "name": "HG_MJ1",
     "title": "HG_MJ1 (管夹式管托(1/2~24，-20)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MJ1.py",
     "description": "HG/T 21629-2021 MJ1 管夹式管托(1/2~24，-20℃~120℃，非金属管） 图C.12-14"
   },
@@ -2578,7 +4063,7 @@
     "filename": "HG_MY1.py",
     "name": "HG_MY1",
     "title": "HG_MY1 (弧形垫板（1/2~36，非金属管)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/m_nonmetal/HG_MY1.py",
     "description": "HG/T 21629-2021 MY1 弧形垫板（1/2~36，非金属管） 图C.12-26"
   },
@@ -2587,7 +4072,7 @@
     "filename": "HG_N1.py",
     "name": "HG_N1",
     "title": "HG_N1 (设备上生根的单悬臂架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/n_equipment_steel/HG_N1.py",
     "description": "HG/T 21629-2021 N1 设备上生根的单悬臂架 图C.13-1"
   },
@@ -2596,7 +4081,7 @@
     "filename": "HG_N3.py",
     "name": "HG_N3",
     "title": "HG_N3 (设备上生根的单三角架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/n_equipment_steel/HG_N3.py",
     "description": "HG/T 21629-2021 N3 设备上生根的单三角架 图C.13-3"
   },
@@ -2605,7 +4090,7 @@
     "filename": "HG_N5.py",
     "name": "HG_N5",
     "title": "HG_N5 (设备上生根的T形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/n_equipment_steel/HG_N5.py",
     "description": "HG/T 21629-2021 N5 设备上生根的T形架 图C.13-5"
   },
@@ -2614,7 +4099,7 @@
     "filename": "HG_N6.py",
     "name": "HG_N6",
     "title": "HG_N6 (设备上生根的等高门形架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/n_equipment_steel/HG_N6.py",
     "description": "HG/T 21629-2021 N6 设备上生根的等高门形架 图C.13-6"
   },
@@ -2623,7 +4108,7 @@
     "filename": "HG_N8.py",
     "name": "HG_N8",
     "title": "HG_N8 (设备预焊件用连接板和螺栓)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/n_equipment_steel/HG_N8.py",
     "description": "HG/T 21629-2021 N8 设备预焊件用连接板和螺栓 图C.13-8"
   },
@@ -2632,7 +4117,7 @@
     "filename": "HG_P1.py",
     "name": "HG_P1",
     "title": "HG_P1 (尺寸固定的PTFE滑板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/p_ptfe/HG_P1.py",
     "description": "HG/T 21629-2021 P1 尺寸固定的PTFE滑板 图C.14-1"
   },
@@ -2641,7 +4126,7 @@
     "filename": "HG_P2.py",
     "name": "HG_P2",
     "title": "HG_P2 (尺寸可变的PTFE滑板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/p_ptfe/HG_P2.py",
     "description": "HG/T 21629-2021 P2 尺寸可变的PTFE滑板 图C.14-2"
   },
@@ -2650,7 +4135,7 @@
     "filename": "HG_Q1.py",
     "name": "HG_Q1",
     "title": "HG_Q1 (大管用角钢支撑小管(1/2~4 )",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/q_branch/HG_Q1.py",
     "description": "HG/T 21629-2021 Q1 大管用角钢支撑小管(1/2~4 不保温管） 图C.15-1"
   },
@@ -2659,7 +4144,7 @@
     "filename": "HG_Q12.py",
     "name": "HG_Q12",
     "title": "HG_Q12 (小支管加强架（排净、放空和仪表，1/)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/q_branch/HG_Q12.py",
     "description": ""
   },
@@ -2668,7 +4153,7 @@
     "filename": "HG_Q15.py",
     "name": "HG_Q15",
     "title": "HG_Q15 (小支管加强架（钢管撑，1/2~2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/q_branch/HG_Q15.py",
     "description": ""
   },
@@ -2677,7 +4162,7 @@
     "filename": "HG_Q5.py",
     "name": "HG_Q5",
     "title": "HG_Q5 (在大管的管托或耳轴上支撑小管（1/2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/q_branch/HG_Q5.py",
     "description": ""
   },
@@ -2686,7 +4171,7 @@
     "filename": "HG_Q9.py",
     "name": "HG_Q9",
     "title": "HG_Q9 (小支管加强架（安全阀，1/2~2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/q_branch/HG_Q9.py",
     "description": ""
   },
@@ -2695,7 +4180,7 @@
     "filename": "HG_R1.py",
     "name": "HG_R1",
     "title": "HG_R1 (管夹型刚性拉撑杆)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/r_struts/HG_R1.py",
     "description": "HG/T 21629-2021 R1 管夹型刚性拉撑杆 图C.16-1"
   },
@@ -2704,7 +4189,7 @@
     "filename": "HG_R2.py",
     "name": "HG_R2",
     "title": "HG_R2 (管夹型刚性拉撑杆（直管耳轴）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/r_struts/HG_R2.py",
     "description": "HG/T 21629-2021 R2 管夹型刚性拉撑杆（直管耳轴） 图C.16-2"
   },
@@ -2713,7 +4198,7 @@
     "filename": "HG_R4.py",
     "name": "HG_R4",
     "title": "HG_R4 (管夹型刚性拉撑杆（双耳轴）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/r_struts/HG_R4.py",
     "description": "HG/T 21629-2021 R4 管夹型刚性拉撑杆（双耳轴） 图C.16-4"
   },
@@ -2722,7 +4207,7 @@
     "filename": "HG_R8.py",
     "name": "HG_R8",
     "title": "HG_R8 (夹角可变的等长双刚性拉撑杆组合架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/r_struts/HG_R8.py",
     "description": "HG/T 21629-2021 R8 夹角可变的等长双刚性拉撑杆组合架 图C.16-8"
   },
@@ -2731,7 +4216,7 @@
     "filename": "HG_R9.py",
     "name": "HG_R9",
     "title": "HG_R9 (夹角为90°的等长或不等长双刚性拉撑)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/r_struts/HG_R9.py",
     "description": "HG/T 21629-2021 R9 夹角为90°的等长或不等长双刚性拉撑杆组合架 图C.16-9"
   },
@@ -2740,7 +4225,7 @@
     "filename": "HG_S1.py",
     "name": "HG_S1",
     "title": "HG_S1 (管夹型液压阻尼器)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/s_snubbers/HG_S1.py",
     "description": "HG/T 21629-2021 S1 管夹型液压阻尼器 图C.17-1"
   },
@@ -2749,7 +4234,7 @@
     "filename": "HG_S2.py",
     "name": "HG_S2",
     "title": "HG_S2 (管夹型液压阻尼器（直管耳轴）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/s_snubbers/HG_S2.py",
     "description": "HG/T 21629-2021 S2 管夹型液压阻尼器（直管耳轴） 图C.17-2"
   },
@@ -2758,7 +4243,7 @@
     "filename": "HG_S4.py",
     "name": "HG_S4",
     "title": "HG_S4 (管夹型液压阻尼器（双耳轴）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/s_snubbers/HG_S4.py",
     "description": "HG/T 21629-2021 S4 管夹型液压阻尼器（双耳轴） 图C.17-4"
   },
@@ -2767,7 +4252,7 @@
     "filename": "HG_S8.py",
     "name": "HG_S8",
     "title": "HG_S8 (夹角可变的等长双液压阻尼器组合架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/s_snubbers/HG_S8.py",
     "description": "HG/T 21629-2021 S8 夹角可变的等长双液压阻尼器组合架 图C.17-8"
   },
@@ -2776,7 +4261,7 @@
     "filename": "HG_S9.py",
     "name": "HG_S9",
     "title": "HG_S9 (夹角为90°的等长或不等长双液压阻尼)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/s_snubbers/HG_S9.py",
     "description": "HG/T 21629-2021 S9 夹角为90°的等长或不等长双液压阻尼器组合架 图C.17-9"
   },
@@ -2785,7 +4270,7 @@
     "filename": "HG_T1.py",
     "name": "HG_T1",
     "title": "HG_T1 (双管夹式高温隔热管托（1/2～48)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T1.py",
     "description": ""
   },
@@ -2794,7 +4279,7 @@
     "filename": "HG_T17.py",
     "name": "HG_T17",
     "title": "HG_T17 (8及以上立管用焊接式高温隔热管托)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T17.py",
     "description": "HG/T 21629-2021 T17~T18 8及以上立管用焊接式高温隔热管托 图C.18-11"
   },
@@ -2803,7 +4288,7 @@
     "filename": "HG_T3.py",
     "name": "HG_T3",
     "title": "HG_T3 (大管焊接式高温隔热管托（26~16)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T3.py",
     "description": "HG/T 21629-2021 T3 大管焊接式高温隔热管托（26~160） 图C.18-3"
   },
@@ -2812,7 +4297,7 @@
     "filename": "HG_T4.py",
     "name": "HG_T4",
     "title": "HG_T4 (高温隔热限位管托（1/2～48）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T4.py",
     "description": "HG/T 21629-2021 T4 高温隔热限位管托（1/2～48） 图C.18-4"
   },
@@ -2821,7 +4306,7 @@
     "filename": "HG_T5.py",
     "name": "HG_T5",
     "title": "HG_T5 (耳轴管的高温隔热管托)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T5.py",
     "description": "HG/T 21629-2021 T5 耳轴管的高温隔热管托 图C.18-5"
   },
@@ -2830,7 +4315,7 @@
     "filename": "HG_T7.py",
     "name": "HG_T7",
     "title": "HG_T7 (标准型高温隔热吊架组件（1/2～3)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T7.py",
     "description": ""
   },
@@ -2839,7 +4324,7 @@
     "filename": "HG_T9.py",
     "name": "HG_T9",
     "title": "HG_T9 (双管夹式多向高温隔热管托（1/2～)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/t_hot/HG_T9.py",
     "description": "HG/T 21629-2021 T9~T12 双管夹式多向高温隔热管托（1/2～48） 图C.18-9"
   },
@@ -2848,7 +4333,7 @@
     "filename": "HG_U3.py",
     "name": "HG_U3",
     "title": "HG_U3",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/u_ubolts/HG_U3.py",
     "description": ""
   },
@@ -2857,7 +4342,7 @@
     "filename": "HG_U4.py",
     "name": "HG_U4",
     "title": "HG_U4 (角钢和U形螺栓/管卡组成的托吊架（1)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/u_ubolts/HG_U4.py",
     "description": "HG/T 21629-2021 U4 角钢和U形螺栓/管卡组成的托吊架（1/2~10） 图C.19-4"
   },
@@ -2866,7 +4351,7 @@
     "filename": "HG_U6.py",
     "name": "HG_U6",
     "title": "HG_U6 (法兰用U形管夹（1/2~2，-2)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/u_ubolts/HG_U6.py",
     "description": "HG/T 21629-2021 U6 法兰用U形管夹（1/2~2，-20℃~300℃） 图C.19-6"
   },
@@ -2875,7 +4360,7 @@
     "filename": "HG_V1.py",
     "name": "HG_V1",
     "title": "HG_V1 (水平管用单粘滞阻尼器)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/v_viscous/HG_V1.py",
     "description": "HG/T 21629-2021 V1 水平管用单粘滞阻尼器 图C.20-1"
   },
@@ -2884,7 +4369,7 @@
     "filename": "HG_V2.py",
     "name": "HG_V2",
     "title": "HG_V2 (水平管用双粘滞阻尼器)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/v_viscous/HG_V2.py",
     "description": "HG/T 21629-2021 V2 水平管用双粘滞阻尼器 图C.20-2"
   },
@@ -2893,7 +4378,7 @@
     "filename": "HG_V3.py",
     "name": "HG_V3",
     "title": "HG_V3 (立管用单粘滞阻尼器)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/v_viscous/HG_V3.py",
     "description": "HG/T 21629-2021 V3 立管用单粘滞阻尼器 图C.20-3"
   },
@@ -2902,7 +4387,7 @@
     "filename": "HG_V4.py",
     "name": "HG_V4",
     "title": "HG_V4 (立管用双粘滞阻尼器)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/v_viscous/HG_V4.py",
     "description": "HG/T 21629-2021 V4 立管用双粘滞阻尼器 图C.20-4"
   },
@@ -2911,7 +4396,7 @@
     "filename": "HG_W1.py",
     "name": "HG_W1",
     "title": "HG_W1 (不保温管的碟簧减振架（1/2~24)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/w_disc_springs/HG_W1.py",
     "description": "HG/T 21629-2021 W1 不保温管的碟簧减振架（1/2~24，无横向位移） 图C.21-1"
   },
@@ -2920,7 +4405,7 @@
     "filename": "HG_W3.py",
     "name": "HG_W3",
     "title": "HG_W3 (保温/保冷管的碟簧减振架（1/2~)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/w_disc_springs/HG_W3.py",
     "description": "HG/T 21629-2021 W3 保温/保冷管的碟簧减振架（1/2~24，无横向位移） 图C.21-3"
   },
@@ -2929,7 +4414,7 @@
     "filename": "HG_X1.py",
     "name": "HG_X1",
     "title": "HG_X1 (管夹型弹簧减振器)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/x_spring_dampers/HG_X1.py",
     "description": "HG/T 21629-2021 X1 管夹型弹簧减振器 图C.22-1"
   },
@@ -2938,7 +4423,7 @@
     "filename": "HG_X2.py",
     "name": "HG_X2",
     "title": "HG_X2 (管夹型弹簧减振器（直管耳轴）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/x_spring_dampers/HG_X2.py",
     "description": "HG/T 21629-2021 X2 管夹型弹簧减振器（直管耳轴） 图C.22-2"
   },
@@ -2947,7 +4432,7 @@
     "filename": "HG_X4.py",
     "name": "HG_X4",
     "title": "HG_X4 (管夹型弹簧减振器（双耳轴）)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/x_spring_dampers/HG_X4.py",
     "description": "HG/T 21629-2021 X4 管夹型弹簧减振器（双耳轴） 图C.22-4"
   },
@@ -2956,7 +4441,7 @@
     "filename": "HG_X8.py",
     "name": "HG_X8",
     "title": "HG_X8 (夹角可变的等长双弹簧减振器组合架)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/x_spring_dampers/HG_X8.py",
     "description": "HG/T 21629-2021 X8 夹角可变的等长双弹簧减振器组合架 图C.22-8"
   },
@@ -2965,7 +4450,7 @@
     "filename": "HG_X9.py",
     "name": "HG_X9",
     "title": "HG_X9 (夹角为90°的等长或不等长双弹簧减振)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/x_spring_dampers/HG_X9.py",
     "description": "HG/T 21629-2021 X9 夹角为90°的等长或不等长双弹簧减振器组合架 图C.22-9"
   },
@@ -2974,7 +4459,7 @@
     "filename": "HG_Y1.py",
     "name": "HG_Y1",
     "title": "HG_Y1 (用于不锈钢裸管的垫板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/y_misc/HG_Y1.py",
     "description": "HG/T 21629-2021 Y1 用于不锈钢裸管的垫板 图C.23-1"
   },
@@ -2983,7 +4468,7 @@
     "filename": "HG_Y2.py",
     "name": "HG_Y2",
     "title": "HG_Y2",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/y_misc/HG_Y2.py",
     "description": ""
   },
@@ -2992,7 +4477,7 @@
     "filename": "HG_Y3.py",
     "name": "HG_Y3",
     "title": "HG_Y3",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/y_misc/HG_Y3.py",
     "description": ""
   },
@@ -3001,8 +4486,17 @@
     "filename": "HG_Y4.py",
     "name": "HG_Y4",
     "title": "HG_Y4 (格栅板夹板)",
-    "category": "08 化工标准 HG/T 21629 支架",
+    "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/y_misc/HG_Y4.py",
     "description": "HG/T 21629-2021 Y4 格栅板夹板 图C.23-4"
+  },
+  {
+    "id": "_benchmarks/P3D_PRIMITIVES_BASELINE.py",
+    "filename": "P3D_PRIMITIVES_BASELINE.py",
+    "name": "P3D_PRIMITIVES_BASELINE",
+    "title": "P3D_PRIMITIVES_BASELINE (内核基准测试座)",
+    "category": "其他构件",
+    "path": "public/pyscripts/_benchmarks/P3D_PRIMITIVES_BASELINE.py",
+    "description": "覆盖常用原语与布尔运算的建模内核基准件，仅用于回归测试"
   }
 ]

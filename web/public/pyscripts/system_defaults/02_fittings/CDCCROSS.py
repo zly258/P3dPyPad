@@ -8,7 +8,7 @@ from varmain.crosssub.cpxxsub.cpxx import *
 from varmain.arcsub.cpbsub.cpb import *
 
 
-@activate(Group="Cross", TooltipShort="Built-in CDCCROSS", TooltipLong="Built-in CDCCROSS (Decompiled from varmain/dummy_var.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Cross", TooltipShort=u"内置承插四通", TooltipLong=u"内置承插四通（AutoCAD Plant 3D 系统内置脚本 CDCCROSS）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(L=LENGTH, TooltipShort="L")

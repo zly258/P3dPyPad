@@ -8,7 +8,7 @@ from varmain.crosssub.cpxxsub.cpxx import *
 from varmain.arcsub.cpbsub.cpb import *
 
 
-@activate(Group="Support", TooltipShort="CP METRIC Coupling (BOX)", TooltipLong="CP METRIC Coupling (BOX) (Decompiled from varmain/dummy_var.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Support", TooltipShort=u"内置方箱接头", TooltipLong=u"内置方箱接头（AutoCAD Plant 3D 系统内置脚本 CDBOX）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(L=LENGTH, TooltipShort="L")

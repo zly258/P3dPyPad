@@ -7,7 +7,7 @@ from varmain.divsub.cnut6_001 import *
 from varmain.divsub.cbolt6_001 import *
 
 
-@activate(Group="Support", TooltipShort="CCLAMP", TooltipLong="CCLAMP", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"管夹", TooltipLong=u"管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMP）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

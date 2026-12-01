@@ -7,7 +7,7 @@ from varmain.blindsub.cpib_util import *
 from varmain.blindsub.cpibl import *
 
 
-@activate(Group="BlindDisk", TooltipShort="CP METRIC Spectacle Blind", TooltipLong="CP METRIC Spectacle Blind (Decompiled from varmain/blindsub/cpibp.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="BlindDisk", TooltipShort=u"公制八字盲板", TooltipLong=u"公制八字盲板（AutoCAD Plant 3D 系统内置脚本 CPIBP）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

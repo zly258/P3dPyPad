@@ -70,7 +70,13 @@ export function extractScriptMetadata(pyCode) {
     };
   }
 
-  const defMatch = pyCode.match(/def\s+([A-Za-z0-9_]+)\s*\(\s*s\s*,?([\s\S]*?)\)\s*:/);
+  // 优先匹配 @activate 之后的入口函数 def，避免被写在前面的辅助函数（如 def _hex_x(s, W, H):）截胡
+  const searchArea = activateMatch
+    ? pyCode.substring(activateMatch.index + activateMatch[0].length)
+    : pyCode;
+  const defMatch =
+    searchArea.match(/def\s+([A-Za-z0-9_]+)\s*\(\s*s\s*,?([\s\S]*?)\)\s*:/) ||
+    pyCode.match(/def\s+([A-Za-z0-9_]+)\s*\(\s*s\s*,?([\s\S]*?)\)\s*:/);
   if (defMatch) {
     meta.functionName = defMatch[1];
     if (meta.title === '参数化构件') {
@@ -423,28 +429,28 @@ export function transpilePythonToJs(pyCode) {
   // 预置常见构件辅助函数与公共变量声明
   ['CSGR000_util', 'CSGR000', '_exc_stk', 'kw', '__kwargs'].forEach(v => declaredVars.add(v));
 
-  const rawLines = pyCode.split(/\r?\n/);
+  // 预处理：剥离单行/多行 Python 文档字符串（"""...""" / '''...''' / u"""..."""）
+  const cleanedPyCode = pyCode
+    .replace(/^[ \t]*[uUrRbB]?(?:"""[\s\S]*?"""|'''[\s\S]*?''')[ \t]*$/gm, '')
+    .replace(/\b[uU](?=["'])/g, '');
+
+  const rawLines = cleanedPyCode.split(/\r?\n/);
   const joinedLines = joinContinuationLines(rawLines);
   let functionName = meta.functionName || 'PLANT_COMPONENT';
 
-  // 1. 过滤所有 def 前的装饰器与头部导包，保留 def 及其后续函数体代码
-  let defIdx = -1;
+  // 1. 保留顶层常量字典、辅助函数及主函数（过滤头部导包/try/except/装饰器）
+  let hasDef = false;
   const lines = [];
 
   for (let i = 0; i < joinedLines.length; i++) {
     const l = joinedLines[i];
     const trimmed = l.trim();
-    if (defIdx === -1) {
-      if (trimmed.startsWith('def ')) {
-        defIdx = i;
-        lines.push(l);
-      }
-      continue;
-    }
+    if (!trimmed) continue;
+    if (trimmed.startsWith('def ')) hasDef = true;
     lines.push(l);
   }
 
-  if (defIdx === -1) {
+  if (!hasDef) {
     return {
       jsCode: `function ${functionName}(s, __kwargs = {}) { return null; }`,
       functionName
@@ -480,18 +486,43 @@ export function transpilePythonToJs(pyCode) {
       jsLines.push(' '.repeat(indentStack[indentStack.length - 1]) + '}');
     }
 
-    const defMatch = trimmed.match(/^def\s+([A-Za-z0-9_]+)\s*\(\s*s\s*,?([\s\S]*?)\)\s*:/);
-    if (defMatch) {
-      functionName = defMatch[1];
-      indentStack.push(indentLevel + 4);
-      jsLines.push(' '.repeat(indentLevel) + `function ${functionName}(s, __kwargs = {}) {`);
+    const anyDefMatch = trimmed.match(/^def\s+([A-Za-z0-9_]+)\s*\(([\s\S]*?)\)\s*:/);
+    if (anyDefMatch) {
+      const defName = anyDefMatch[1];
+      const rawArgs = anyDefMatch[2];
+      const isEntry = defName === functionName || (!meta.functionName && /^\s*s\b/.test(rawArgs));
+      if (isEntry) {
+        functionName = defName;
+        indentStack.push(indentLevel + 4);
+        jsLines.push(' '.repeat(indentLevel) + `function ${defName}(s, __kwargs = {}) {`);
 
-      for (let p of meta.params) {
-        if (p.type === 'number') {
-          jsLines.push(' '.repeat(indentLevel + 2) + `let ${p.name} = __kwargs.${p.name} !== undefined ? Number(__kwargs.${p.name}) : ${p.defaultValue};`);
-        } else {
-          jsLines.push(' '.repeat(indentLevel + 2) + `let ${p.name} = __kwargs.${p.name} !== undefined ? String(__kwargs.${p.name}) : ${JSON.stringify(p.defaultValue)};`);
+        for (let p of meta.params) {
+          if (p.type === 'number') {
+            jsLines.push(' '.repeat(indentLevel + 2) + `let ${p.name} = __kwargs.${p.name} !== undefined ? Number(__kwargs.${p.name}) : ${p.defaultValue};`);
+          } else {
+            jsLines.push(' '.repeat(indentLevel + 2) + `let ${p.name} = __kwargs.${p.name} !== undefined ? String(__kwargs.${p.name}) : ${JSON.stringify(p.defaultValue)};`);
+          }
         }
+      } else {
+        // 辅助函数（顶层或嵌套 def _helper(...)）
+        const jsParams = [];
+        for (let tok of rawArgs.split(',')) {
+          tok = tok.trim();
+          if (!tok || tok.startsWith('*')) continue;
+          const eq = tok.indexOf('=');
+          if (eq !== -1) {
+            const pName = tok.substring(0, eq).trim();
+            const pDef = convertPythonMathAndTypes(convertTuplesToArrays(tok.substring(eq + 1).trim()));
+            declaredVars.add(pName);
+            jsParams.push(`${pName} = ${pDef}`);
+          } else {
+            declaredVars.add(tok);
+            jsParams.push(tok);
+          }
+        }
+        declaredVars.add(defName);
+        indentStack.push(indentLevel + 4);
+        jsLines.push(' '.repeat(indentLevel) + `function ${defName}(${jsParams.join(', ')}) {`);
       }
       continue;
     }
@@ -602,16 +633,34 @@ function processStatement(stmtStr, declaredVars) {
       const expr = unpackMatch[2].trim();
       const undeclared = vars.filter(v => !declaredVars.has(v));
       undeclared.forEach(v => declaredVars.add(v));
-      const letPrefix = undeclared.length > 0 ? `let ${undeclared.join(', ')}; ` : '';
+      const varPrefix = undeclared.length > 0 ? `var ${undeclared.join(', ')}; ` : '';
       let wrappedExpr = expr;
       if (expr.startsWith('[') && expr.endsWith(']')) {
         wrappedExpr = expr;
       } else if (expr.startsWith('(') && expr.endsWith(')')) {
         wrappedExpr = '[' + expr.slice(1, -1) + ']';
-      } else if (expr.includes(',')) {
+      } else if (expr.includes(',') && !/^[A-Za-z0-9_.]+\s*\(/.test(expr)) {
         wrappedExpr = `[${expr}]`;
       }
-      return `${letPrefix}[${vars.join(', ')}] = ${wrappedExpr}`;
+      return `${varPrefix}[${vars.join(', ')}] = ${wrappedExpr}`;
+    }
+
+    // Python 多值元组 return a, b, c -> return [a, b, c]
+    const retTupleMatch = s.match(/^return\s+(.+)$/);
+    if (retTupleMatch) {
+      const retBody = retTupleMatch[1].trim();
+      if (!retBody.startsWith('[') && !retBody.startsWith('{')) {
+        let d = 0, hasTopComma = false;
+        for (let ci = 0; ci < retBody.length; ci++) {
+          const ch = retBody[ci];
+          if (ch === '(' || ch === '[' || ch === '{') d++;
+          else if (ch === ')' || ch === ']' || ch === '}') d--;
+          else if (ch === ',' && d === 0) { hasTopComma = true; break; }
+        }
+        if (hasTopComma) {
+          return `return [${retBody}]`;
+        }
+      }
     }
 
     const assignMatch = s.match(/^([A-Za-z0-9_]+)\s*=\s*(.*)$/);
@@ -619,7 +668,7 @@ function processStatement(stmtStr, declaredVars) {
       const varName = assignMatch[1];
       if (!declaredVars.has(varName) && !s.startsWith('let ') && !s.startsWith('const ') && !s.startsWith('var ')) {
         declaredVars.add(varName);
-        return 'let ' + s;
+        return 'var ' + s;
       }
     }
     return s;
@@ -634,10 +683,14 @@ function processStatement(stmtStr, declaredVars) {
 
 function convertPythonCondition(cond) {
   let c = cond;
+  c = convertTuplesToArrays(c);
   c = c.replace(/\bis\s+not\s+None\b/g, '!== null');
   c = c.replace(/\bis\s+None\b/g, '=== null');
   c = c.replace(/\bis\s+not\b/g, '!==');
   c = c.replace(/\bis\b/g, '===');
+  // Python 成员判断: x not in col / x in col
+  c = c.replace(/\b([A-Za-z0-9_.]+)\s+not\s+in\s+([A-Za-z0-9_.]+|\[[^\]]+\])/g, '(!__pyIn($1, $2))');
+  c = c.replace(/\b([A-Za-z0-9_.]+)\s+in\s+([A-Za-z0-9_.]+|\[[^\]]+\])/g, '__pyIn($1, $2)');
   c = c.replace(/\band\b/g, '&&');
   c = c.replace(/\bor\b/g, '||');
   c = c.replace(/\bnot\b/g, '!');
@@ -652,8 +705,20 @@ function convertPythonMathAndTypes(str) {
   let s = str;
   s = s.replace(/\bmath\.([A-Za-z0-9_]+)/g, '$1');
 
+  // Python 整除 a // b -> Math.floor((a) / (b))
+  s = s.replace(/([A-Za-z0-9_.)\]]+)\s*\/\/\s*([A-Za-z0-9_.(\[]+)/g, 'Math.floor(($1) / ($2))');
+  // Python 切片 arr[a:b] / arr[a:] / arr[:b]
+  s = s.replace(/([A-Za-z0-9_.)\]]+)\[\s*([^:\]]*)\s*:\s*([^:\]]*)\s*\]/g, (_m, arr, a, b) => {
+    const start = a.trim() || '0';
+    return b.trim() ? `${arr}.slice(${start}, ${b.trim()})` : `${arr}.slice(${start})`;
+  });
+  // Python 负下标 arr[-1] -> arr.at(-1)
+  s = s.replace(/([A-Za-z0-9_.)\]]+)\[\s*(-\d+)\s*\]/g, '$1.at($2)');
+  // Python dict.keys() -> __pyKeys(dict)
+  s = s.replace(/([A-Za-z0-9_.]+)\.keys\s*\(\s*\)/g, '__pyKeys($1)');
+
   s = s.replace(/\bfloat\s*\(/g, 'Number(');
-  s = s.replace(/\bint\s*\(/g, 'Math.round(');
+  s = s.replace(/\bint\s*\(/g, 'Math.trunc(');
   s = s.replace(/\bstr\s*\(/g, 'String(');
 
   s = s.replace(/\bmax\s*\(/g, 'Math.max(');
@@ -729,15 +794,53 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
     TORUS: (s, ...a) => kernel.TORUS(s, ...a),
     ARC3D: (s, ...a) => kernel.ARC3D(s, ...a),
     ARC3D2: (s, ...a) => kernel.ARC3D2(s, ...a),
+    ARC3DS: (s, ...a) => kernel.ARC3DS(s, ...a),
     SPHERE: (s, ...a) => kernel.SPHERE(s, ...a),
     HALFSPHERE: (s, ...a) => kernel.HALFSPHERE(s, ...a),
     ELLIPSOIDHEAD: (s, ...a) => kernel.ELLIPSOIDHEAD(s, ...a),
     CORNERBOX: (s, ...a) => kernel.CORNERBOX(s, ...a),
+    NUT_BOLT_HEAD_6_001: (s, ...a) => kernel.NUT_BOLT_HEAD_6_001(s, ...a),
+    PYRAMID: (s, ...a) => kernel.PYRAMID(s, ...a),
+    CSTE_L: (s, ...a) => kernel.CSTE_L(s, ...a),
+    CSTE_U: (s, ...a) => kernel.CSTE_U(s, ...a),
     len: x => (x ? (x.length !== undefined ? x.length : (x.size !== undefined ? x.size : Object.keys(x).length)) : 0),
     areEqual: (a, b, tol = 1e-4) => Math.abs(Number(a) - Number(b)) <= tol,
     asRadiants: toRadians,
     asDegrees: toDegrees,
     mcPi: Math.PI,
+    atan2: Math.atan2,
+    asin: Math.asin,
+    acos: Math.acos,
+    atan: Math.atan,
+    hypot: Math.hypot,
+    floor: Math.floor,
+    ceil: Math.ceil,
+    pow: Math.pow,
+    exp: Math.exp,
+    log: Math.log,
+    round: (x, n = 0) => (n ? Number(Number(x).toFixed(n)) : Math.round(Number(x))),
+    enumerate: (arr, start = 0) => Array.from(arr || [], (v, idx) => [idx + start, v]),
+    zip: (...arrs) => {
+      const minLen = arrs.length ? Math.min(...arrs.map(a => (a ? a.length : 0))) : 0;
+      const out = [];
+      for (let i = 0; i < minLen; i++) out.push(arrs.map(a => a[i]));
+      return out;
+    },
+    sorted: arr => [...(arr || [])].sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)))),
+    sum: arr => (arr || []).reduce((acc, v) => acc + Number(v), 0),
+    bool: Boolean,
+    list: x => Array.from(x || []),
+    tuple: x => Array.from(x || []),
+    __pyIn: (x, col) => {
+      if (col == null) return false;
+      if (Array.isArray(col) || typeof col === 'string') return col.includes(x);
+      return Object.prototype.hasOwnProperty.call(col, x) || Object.prototype.hasOwnProperty.call(col, String(x));
+    },
+    __pyKeys: obj => {
+      if (!obj || typeof obj !== 'object') return [];
+      const ks = Object.keys(obj);
+      return ks.every(k => /^-?\d+(\.\d+)?$/.test(k)) ? ks.map(Number) : ks;
+    },
     toRadians,
     toDegrees,
     range,

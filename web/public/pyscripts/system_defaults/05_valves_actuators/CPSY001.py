@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.filtersub.cpsysub.cpsy_util import *
 
 
-@activate(Group="Strainer", TooltipShort="CP METRIC Strainer", TooltipLong="CP METRIC Strainer (Decompiled from varmain/filtersub/cpsysub/cpsy001sub/cpsy001.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Strainer", TooltipShort=u"公制过滤器", TooltipLong=u"公制过滤器（AutoCAD Plant 3D 系统内置脚本 CPSY001）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

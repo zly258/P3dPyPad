@@ -21,7 +21,7 @@ def HG_A4(s, D=42.4, H=65.0, B=56.4, d=10.0, ID=u"A4", **kw):
     if H < (D / 2.0 + d * 3.0): H = D / 2.0 + d * 4.5
     R = B / 2.0; rod = d / 2.0
     o1 = TORUS(s, R1=R, R2=rod).rotateY(90.0)
-    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod)))
+    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod) * 1.1))
     o1.subtractFrom(o_cut); o_cut.erase()
     fl_t = max(6.0, d * 0.65); fl_w = max(28.0, d * 2.8); fl_l = max(32.0, d * 3.2)
     z_fl = -(H * 0.68)

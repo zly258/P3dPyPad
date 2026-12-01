@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Endcap", TooltipShort="CP METRIC Cap", TooltipLong="CP METRIC Cap (Decompiled from varmain/capsub/cpc.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Endcap", TooltipShort=u"公制管帽", TooltipLong=u"公制管帽（AutoCAD Plant 3D 系统内置脚本 CPC）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

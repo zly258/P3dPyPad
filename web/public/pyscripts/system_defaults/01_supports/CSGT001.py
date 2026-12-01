@@ -7,7 +7,7 @@ from varmain.divsub.cnut6_001 import *
 from varmain.divsub.cbolt_001 import *
 
 
-@activate(Group="Support", TooltipShort="CSGT001", TooltipLong="CSGT001", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"门式横担吊架", TooltipLong=u"门式横担吊架（AutoCAD Plant 3D 系统内置脚本 CSGT001）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(W=LENGTH, TooltipShort="W")

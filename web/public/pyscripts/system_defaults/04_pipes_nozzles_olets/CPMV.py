@@ -6,7 +6,7 @@ from aqa.math import *
 import math
 
 
-@activate(Group="ReinforcementRing", TooltipShort="Built-in CPMV", TooltipLong="Built-in CPMV (Decompiled from varmain/weldentsub/cpmvsub/cpmv.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="ReinforcementRing", TooltipShort=u"内置补强圈", TooltipLong=u"内置补强圈（AutoCAD Plant 3D 系统内置脚本 CPMV）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(W=LENGTH, TooltipShort="W")

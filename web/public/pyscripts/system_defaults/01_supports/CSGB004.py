@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Support", TooltipShort="CSGB004", TooltipLong="CSGB004", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"焊接鞍式管托", TooltipLong=u"焊接鞍式管托（AutoCAD Plant 3D 系统内置脚本 CSGB004）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(SL=LENGTH, TooltipShort="SL")

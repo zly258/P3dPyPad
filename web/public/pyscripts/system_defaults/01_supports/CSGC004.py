@@ -7,7 +7,7 @@ import math
 from varmain.supportssub.csgcsub.csgc003 import *
 
 
-@activate(Group="Support", TooltipShort="CSGC004", TooltipLong="CSGC004", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"六角轻量化管卡", TooltipLong=u"六角轻量化管卡（AutoCAD Plant 3D 系统内置脚本 CSGC004）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

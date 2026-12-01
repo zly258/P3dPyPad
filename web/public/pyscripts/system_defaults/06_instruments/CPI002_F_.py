@@ -7,7 +7,7 @@ from varmain.flangesub.cpfwo import *
 from varmain.instrsub.cpi002sub.cpi002 import *
 
 
-@activate(Group="Instrument", TooltipShort="TEMPERATURE TRANSMITTER, CL 150, RF", TooltipLong="TEMPERATURE TRANSMITTER, CL 150, RF (Decompiled from varmain/instrsub/cpi002sub/cpi002_f_.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Instrument", TooltipShort=u"法兰温度变送器（CL150 RF）", TooltipLong=u"法兰温度变送器（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI002_F_）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(L=LENGTH, TooltipShort="L")
