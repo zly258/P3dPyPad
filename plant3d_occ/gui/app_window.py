@@ -814,6 +814,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             # "QBackingStore::endPaint() called with active painter"。
             self._viewport_init_retries = 0
             QtCore.QTimer.singleShot(0, self._ensure_viewport_ready)
+            # Show variants.zip version in the status bar on first show.
+            QtCore.QTimer.singleShot(200, self._show_variants_status)
         except Exception:
             pass
 
@@ -843,6 +845,22 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         try:
             self.display.View.MustBeResized()
             self.display.Repaint()
+        except Exception:
+            pass
+
+    def _show_variants_status(self):
+        """Display variants.zip path/version in the status bar on startup (only when idle)."""
+        try:
+            # Only update when the status bar still shows the initial ready message.
+            # If a script has already run, do not overwrite its result.
+            current = self.lbl_status.text()
+            if current not in ("就绪", "Ready", "variants: (not found)") and current.startswith("variants"):
+                return
+            if current not in ("就绪", "Ready"):
+                return
+            from plant3d_occ.runner.sandbox import get_variants_zip_info
+            _zpath, _version, label = get_variants_zip_info()
+            self.lbl_status.setText(label)
         except Exception:
             pass
 
