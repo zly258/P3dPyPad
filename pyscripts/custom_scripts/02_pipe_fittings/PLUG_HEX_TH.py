@@ -10,7 +10,21 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-from varmain.divsub.cnut6_001 import *
+
+
+def _hex_x(s, W, H):
+    # 六角柱沿 +X 方向，x ∈ [0, H]，对边宽 W；由三个绕 X 轴旋转 0/60/120° 的 BOX 并集构成
+    w = float(W)
+    h = float(H)
+    kw = w / 1.7320508075688772
+    o1 = BOX(s, L=kw, W=w, H=h).translate((h / 2.0, 0.0, 0.0))
+    o2 = BOX(s, L=kw, W=w, H=h).rotateX(60.0).translate((h / 2.0, 0.0, 0.0))
+    o3 = BOX(s, L=kw, W=w, H=h).rotateX(120.0).translate((h / 2.0, 0.0, 0.0))
+    o1.uniteWith(o2)
+    o2.erase()
+    o1.uniteWith(o3)
+    o3.erase()
+    return o1
 
 @activate(Group="Cap",
           TooltipShort=u"锻钢六角丝堵 Hex Plug",
@@ -48,7 +62,7 @@ def PLUG_HEX_TH(
 
     o_ch = CONE(s, R1=max(3.0, r_out - 1.8), R2=r_out, H=ch, E=0.0).rotateY(90.0)
     o_cyl = CYLINDER(s, R=r_out, H=L_BODY - ch + 1.0, O=0.0).rotateY(90.0).translate((ch, 0.0, 0.0))
-    o_hex = NUT_BOLT_HEAD_6_001(s, W=W_HEX, H=H_HEX).translate((L_BODY, 0.0, 0.0))
+    o_hex = _hex_x(s, W_HEX, H_HEX).translate((L_BODY, 0.0, 0.0))
     o_ch.uniteWith(o_cyl)
     o_cyl.erase()
     o_ch.uniteWith(o_hex)

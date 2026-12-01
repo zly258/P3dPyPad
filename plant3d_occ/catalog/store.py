@@ -146,7 +146,7 @@ _FALLBACK_TABLE_SQL = {
     "SingleBranchFitting": 'CREATE TABLE "SingleBranchFitting"("PnPID" integer, "BranchAngle1" double, Primary key ("PnPID"))',
     "Tee": 'CREATE TABLE "Tee"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Reducer": 'CREATE TABLE "Reducer"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
-    "Cross": 'CREATE TABLE "Cross"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
+    "Cross": 'CREATE TABLE "Cross"("PnPID" integer, "Length" double, "BranchAngle1" double, Primary key ("PnPID"))',
     "Cap": 'CREATE TABLE "Cap"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "BlindFlange": 'CREATE TABLE "BlindFlange"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Support": 'CREATE TABLE "Support"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
@@ -728,6 +728,11 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
                 extra["BranchAngle1"] = float(size["call"]["A"])
             except (TypeError, ValueError):
                 pass
+        if table == "Cross" and "BranchAngle1" in cols:
+            try:
+                extra["BranchAngle1"] = float(size["call"].get("A", 90.0))
+            except (TypeError, ValueError):
+                extra["BranchAngle1"] = 90.0
         _insert(con, table, extra)
 
 

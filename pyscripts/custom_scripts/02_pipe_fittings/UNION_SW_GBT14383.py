@@ -10,7 +10,21 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-from varmain.divsub.cnut6_001 import *
+
+
+def _hex_x(s, W, H):
+    # 六角柱沿 +X 方向，x ∈ [0, H]，对边宽 W；由三个绕 X 轴旋转 0/60/120° 的 BOX 并集构成
+    w = float(W)
+    h = float(H)
+    kw = w / 1.7320508075688772
+    o1 = BOX(s, L=kw, W=w, H=h).translate((h / 2.0, 0.0, 0.0))
+    o2 = BOX(s, L=kw, W=w, H=h).rotateX(60.0).translate((h / 2.0, 0.0, 0.0))
+    o3 = BOX(s, L=kw, W=w, H=h).rotateX(120.0).translate((h / 2.0, 0.0, 0.0))
+    o1.uniteWith(o2)
+    o2.erase()
+    o1.uniteWith(o3)
+    o3.erase()
+    return o1
 
 @activate(Group="Coupling",
           TooltipShort=u"锻钢承插焊活接头 Union (GB/T 14383)",
@@ -57,7 +71,7 @@ def UNION_SW_GBT14383(
     # 外形：主体承插体 + 中间阶梯过渡环 + 大直径六角锁紧螺母环
     o_body = CYLINDER(s, R=r_hub, H=L_LEN, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
     o_col = CYLINDER(s, R=r_collar, H=l_col, O=0.0).rotateY(90.0).translate((-l_col / 2.0, 0.0, 0.0))
-    o_nut = NUT_BOLT_HEAD_6_001(s, W=W_NUT, H=l_nut).translate((-l_nut / 2.0, 0.0, 0.0))
+    o_nut = _hex_x(s, W_NUT, l_nut).translate((-l_nut / 2.0, 0.0, 0.0))
     o_body.uniteWith(o_col)
     o_col.erase()
     o_body.uniteWith(o_nut)
