@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Wye", TooltipShort="CP METRIC Wye", TooltipLong="CP METRIC Wye (Decompiled from varmain/teesub/cptysub/cpty.pyc)", LengthUnit="mm", Ports=3)
+@activate(Group="Wye", TooltipShort=u"公制 Y 型三通", TooltipLong=u"公制 Y 型三通（AutoCAD Plant 3D 系统内置脚本 CPTY）", LengthUnit="mm", Ports=3)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

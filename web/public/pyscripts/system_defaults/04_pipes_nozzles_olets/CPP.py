@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.pipesub.cpp_util import *
 
 
-@activate(Group="Pipe", TooltipShort="CP METRIC Pipe", TooltipLong="CP METRIC Pipe (Decompiled from varmain/pipesub/cpp.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Pipe", TooltipShort=u"公制直管", TooltipLong=u"公制直管（AutoCAD Plant 3D 系统内置脚本 CPP）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

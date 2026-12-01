@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.supportssub.csgbsub.csgb004 import *
 
 
-@activate(Group="Support", TooltipShort="CSGB005", TooltipLong="CSGB005", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"滑动管托（CSGB005）", TooltipLong=u"滑动管托（CSGB005）（AutoCAD Plant 3D 系统内置脚本 CSGB005）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(SL=LENGTH, TooltipShort="SL")

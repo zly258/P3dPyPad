@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.weldentsub.cpnssub.cpns_util import *
 
 
-@activate(Group="Olet", TooltipShort="CP METRIC Olet", TooltipLong="CP METRIC Olet (Decompiled from varmain/weldentsub/cpnssub/cpns.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Olet", TooltipShort=u"公制支管台", TooltipLong=u"公制支管台（AutoCAD Plant 3D 系统内置脚本 CPNS）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

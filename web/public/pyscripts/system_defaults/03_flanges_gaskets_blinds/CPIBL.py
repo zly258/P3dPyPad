@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.blindsub.cpib_util import *
 
 
-@activate(Group="BlindDisk", TooltipShort="Built-in CPIBL", TooltipLong="Built-in CPIBL (Decompiled from varmain/blindsub/cpibl.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="BlindDisk", TooltipShort=u"内置盲板", TooltipLong=u"内置盲板（AutoCAD Plant 3D 系统内置脚本 CPIBL）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

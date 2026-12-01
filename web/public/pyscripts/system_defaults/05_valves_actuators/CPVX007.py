@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.valvsub.cpvxsub.cpvx002 import *
 
 
-@activate(Group="ValveActuator", TooltipShort="Actuator case w. Handwheel", TooltipLong="Actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx007.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="ValveActuator", TooltipShort=u"带手轮执行机构箱体", TooltipLong=u"带手轮执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX007）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(H=LENGTH, TooltipShort="H")

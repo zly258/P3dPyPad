@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.multisub.cpr5vsub.cpr5v_util import *
 
 
-@activate(Group="MultiPort", TooltipShort="Built-in CPR5V", TooltipLong="Built-in CPR5V (Decompiled from varmain/multisub/cpr5vsub/cpr5v.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="MultiPort", TooltipShort=u"内置五通接头", TooltipLong=u"内置五通接头（AutoCAD Plant 3D 系统内置脚本 CPR5V）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

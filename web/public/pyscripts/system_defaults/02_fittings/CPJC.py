@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.arcsub.cpb_util import *
 
 
-@activate(Group="Crossover", TooltipShort="Built-in CPJC", TooltipLong="Built-in CPJC (Decompiled from varmain/crossoversub/cpjc.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Crossover", TooltipShort=u"内置跨越管（CPJC）", TooltipLong=u"内置跨越管（CPJC）（AutoCAD Plant 3D 系统内置脚本 CPJC）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

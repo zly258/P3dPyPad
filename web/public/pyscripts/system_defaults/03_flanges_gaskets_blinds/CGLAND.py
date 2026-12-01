@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Gland", TooltipShort="Built-in CGLAND", TooltipLong="Built-in CGLAND (Decompiled from varmain/divsub/cgland.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Gland", TooltipShort=u"内置填料压盖", TooltipLong=u"内置填料压盖（AutoCAD Plant 3D 系统内置脚本 CGLAND）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(D1=LENGTH, TooltipShort="D1")

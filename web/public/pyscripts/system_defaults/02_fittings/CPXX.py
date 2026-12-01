@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.crosssub.cpxxsub.cpxx_util import *
 
 
-@activate(Group="Cross", TooltipShort="CP METRIC Cross", TooltipLong="CP METRIC Cross (Decompiled from varmain/crosssub/cpxxsub/cpxx.pyc)", LengthUnit="mm", Ports=4)
+@activate(Group="Cross", TooltipShort=u"公制四通", TooltipLong=u"公制四通（AutoCAD Plant 3D 系统内置脚本 CPXX）", LengthUnit="mm", Ports=4)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.arcsub.cpb_util import *
 
 
-@activate(Group="Elbow", TooltipShort="Built-in CPBT", TooltipLong="Built-in CPBT (Decompiled from varmain/arcsub/cpbtsub/cpbt.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Elbow", TooltipShort=u"内置弯头（CPBT）", TooltipLong=u"内置弯头（CPBT）（AutoCAD Plant 3D 系统内置脚本 CPBT）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(D2=LENGTH, TooltipShort="D2")

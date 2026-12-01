@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.flangesub.cpf_util import *
 
 
-@activate(Group="Flange", TooltipShort="CP METRIC Flange blind", TooltipLong="CP METRIC Flange blind (Decompiled from varmain/flangesub/cpfbr.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Flange", TooltipShort=u"公制法兰盖", TooltipLong=u"公制法兰盖（AutoCAD Plant 3D 系统内置脚本 CPFBR）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(L=LENGTH, TooltipShort="L")
 @param(D=LENGTH, TooltipShort="D")

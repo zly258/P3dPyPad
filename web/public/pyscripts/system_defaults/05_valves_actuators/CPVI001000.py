@@ -7,7 +7,7 @@ from varmain.flangesub.cpflo import *
 from varmain.valvsub.cpvi001sub.cpvi001_util import *
 
 
-@activate(Group="Valve", TooltipShort="CP METRIC Inline Instrument (VALVE)", TooltipLong="CP METRIC Inline Instrument (VALVE) (Decompiled from varmain/valvsub/cpvi001sub/cpvi001000sub/cpvi001000.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Valve", TooltipShort=u"公制在线仪表阀", TooltipLong=u"公制在线仪表阀（AutoCAD Plant 3D 系统内置脚本 CPVI001000）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

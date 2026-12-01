@@ -5,7 +5,7 @@ from varmain.custom import *
 from aqa.math import *
 
 
-@activate(Group="Coupling", TooltipShort="Built-in CYLSTACK002", TooltipLong="Built-in CYLSTACK002 (Decompiled from varmain/cylinderstacksub/cylstack002.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Coupling", TooltipShort=u"内置圆柱叠接接头（002）", TooltipLong=u"内置圆柱叠接接头（002）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK002）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

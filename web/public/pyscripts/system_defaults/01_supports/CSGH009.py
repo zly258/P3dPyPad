@@ -7,7 +7,7 @@ from varmain.divsub.cnut6_001 import *
 from varmain.supportssub.csghsub.csgh007 import *
 
 
-@activate(Group="Support", TooltipShort="CSGH009", TooltipLong="CSGH009", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort=u"弹簧吊架（CSGH009）", TooltipLong=u"弹簧吊架（CSGH009）（AutoCAD Plant 3D 系统内置脚本 CSGH009）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(H=LENGTH, TooltipShort="H")

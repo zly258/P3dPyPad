@@ -7,7 +7,7 @@ from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
 
 
-@activate(Group="Elbow", TooltipShort="Nozzle, angle (45°, ASME B16.9), flanged, FF, 150, ASME B16.47", TooltipLong="Nozzle, angle (45°, ASME B16.9), flanged, FF, 150, ASME B16.47 (Decompiled from varmain/arcsub/cpbsub/cpb_f_f_.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Elbow", TooltipShort=u"45° 对焊法兰弯头（ASME B16.9）", TooltipLong=u"45° 对焊法兰弯头（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPB_F_F_）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(D2=LENGTH, TooltipShort="D2")

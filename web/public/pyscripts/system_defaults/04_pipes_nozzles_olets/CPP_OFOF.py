@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.pipesub.cpp_util import *
 
 
-@activate(Group="Pipe", TooltipShort="Nozzle, threaded, ASME B16.11", TooltipLong="Nozzle, threaded, ASME B16.11 (Decompiled from varmain/pipesub/cpp_ofof.pyc)", LengthUnit="mm", Ports=2)
+@activate(Group="Pipe", TooltipShort=u"螺纹管嘴（ASME B16.11）", TooltipLong=u"螺纹管嘴（ASME B16.11）（AutoCAD Plant 3D 系统内置脚本 CPP_OFOF）", LengthUnit="mm", Ports=2)
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort="D")
 @param(L=LENGTH, TooltipShort="L")

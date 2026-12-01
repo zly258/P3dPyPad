@@ -21,7 +21,7 @@ def HG_U6(s, D=42.4, H=65.0, B=56.4, d=10.0, ID=u"U6", **kw):
     if H < (D / 2.0 + d * 3.0): H = D / 2.0 + d * 4.5
     R = B / 2.0; rod = d / 2.0
     o1 = TORUS(s, R1=R, R2=rod).rotateY(90.0)
-    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod)))
+    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod) * 1.1))
     o1.subtractFrom(o_cut); o_cut.erase()
     for sy in (-1.0, 1.0):
         o_leg = CYLINDER(s, R=rod, H=H, O=0.0).translate((0.0, sy * R, -H))

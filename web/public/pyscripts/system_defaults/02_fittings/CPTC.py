@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.crossoversub.cpjc import *
 
 
-@activate(Group="Tee", TooltipShort="Built-in CPTC", TooltipLong="Built-in CPTC (Decompiled from varmain/teesub/cptcsub/cptc.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Tee", TooltipShort=u"内置三通（CPTC）", TooltipLong=u"内置三通（CPTC）（AutoCAD Plant 3D 系统内置脚本 CPTC）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

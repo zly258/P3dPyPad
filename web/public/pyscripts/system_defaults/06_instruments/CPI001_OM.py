@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.instrsub.cpi001sub.cpi001 import *
 
 
-@activate(Group="Instrument", TooltipShort="PRESSURE GAUGE, MPT", TooltipLong="PRESSURE GAUGE, MPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_om.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Instrument", TooltipShort=u"外螺纹压力表（MPT）", TooltipLong=u"外螺纹压力表（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OM）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

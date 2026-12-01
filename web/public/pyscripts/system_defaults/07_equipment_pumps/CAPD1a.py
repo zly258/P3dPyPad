@@ -8,7 +8,7 @@ from varmain.flangesub.cpfwr import *
 from varmain.pumpsub.cap_util import *
 
 
-@activate(Group="Equipment", TooltipShort="Built-in CAPD1a", TooltipLong="Built-in CAPD1a (Decompiled from varmain/pumpsub/capd1a.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Equipment", TooltipShort=u"内置泵设备（CAPD1a）", TooltipLong=u"内置泵设备（CAPD1a）（AutoCAD Plant 3D 系统内置脚本 CAPD1a）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(DC=LENGTH, TooltipShort="DC")
 @param(LC=LENGTH, TooltipShort="LC")

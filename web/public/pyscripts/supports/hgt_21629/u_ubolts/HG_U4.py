@@ -23,7 +23,7 @@ def HG_U4(s, D=114.3, H=120.7, B=130.3, d=12.0, ID=u"U4", **kw):
     rod = d / 2.0
     # 1. 顶部圆钢弯曲半环：TORUS(s, R1=R, R2=d/2.0).rotateY(90.0) 切去下半圆
     o1 = TORUS(s, R1=R, R2=d / 2.0).rotateY(90.0)
-    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod)))
+    o_cut = BOX(s, L=(R + rod) * 3.0, W=(R + rod) * 2.2, H=d * 4.0).translate((0.0, 0.0, -(R + rod) * 1.1))
     o1.subtractFrom(o_cut); o_cut.erase()
     # 2. 两侧圆钢直腿
     o_leg1 = CYLINDER(s, R=d / 2.0, H=H, O=0.0).translate((0.0, -R, -H))
@@ -50,7 +50,7 @@ def HG_U4(s, D=114.3, H=120.7, B=130.3, d=12.0, ID=u"U4", **kw):
     # 塑料/橡胶衬垫护套与底部槽钢/角钢导向托座
     slv_r = rod * 1.32
     o_slv = TORUS(s, R1=R, R2=slv_r).rotateY(90.0)
-    o_scut = BOX(s, L=(R + slv_r) * 3.0, W=(R + slv_r) * 2.2, H=slv_r * 4.0).translate((0.0, 0.0, -(R + slv_r)))
+    o_scut = BOX(s, L=(R + slv_r) * 3.0, W=(R + slv_r) * 2.2, H=slv_r * 4.0).translate((0.0, 0.0, -(R + slv_r) * 1.1))
     o_slv.subtractFrom(o_scut); o_scut.erase()
     o1.uniteWith(o_slv); o_slv.erase()
     ch_w = max(50.0, d * 4.0)

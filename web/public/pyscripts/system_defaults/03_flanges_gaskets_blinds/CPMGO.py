@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.gasketsub.cpmg_util import *
 
 
-@activate(Group="Gasket", TooltipShort="Built-in CPMGO", TooltipLong="Built-in CPMGO (Decompiled from varmain/gasketsub/cpmgo.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Gasket", TooltipShort=u"内置垫片（CPMGO）", TooltipLong=u"内置垫片（CPMGO）（AutoCAD Plant 3D 系统内置脚本 CPMGO）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(D2=LENGTH, TooltipShort="D2")

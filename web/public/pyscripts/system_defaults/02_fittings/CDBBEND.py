@@ -8,7 +8,7 @@ from varmain.crosssub.cpxxsub.cpxx import *
 from varmain.arcsub.cpbsub.cpb import *
 
 
-@activate(Group="Elbow", TooltipShort="Built-in CDBBEND", TooltipLong="Built-in CDBBEND (Decompiled from varmain/dummy_var.pyc)", LengthUnit="mm", Ports=1)
+@activate(Group="Elbow", TooltipShort=u"内置变径弯头", TooltipLong=u"内置变径弯头（AutoCAD Plant 3D 系统内置脚本 CDBBEND）", LengthUnit="mm", Ports=1)
 @group("MainDimensions")
 @param(D1=LENGTH, TooltipShort="D1")
 @param(L=LENGTH, TooltipShort="L")
