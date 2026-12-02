@@ -379,14 +379,16 @@ class LibrarySession(object):
             con.execute("RELEASE fam")
 
     def write_family(self, job):
-        family = stable_uuid("catalog:%s:%s" % (self.domain, job["stem"]))
-        spec_family = stable_uuid("spec:%s:%s" % (self.domain, job["stem"]))
+        dom = job.get("domain") or self.domain
+        family = stable_uuid("catalog:%s:%s" % (dom, job["stem"]))
+        spec_family = stable_uuid("spec:%s:%s" % (dom, job["stem"]))
         self._write_one(self.catalog, self.catalog_ids, job, family, None, False)
         if self.spec is not None:
             self._write_one(self.spec, self.spec_ids, job, spec_family, family, True)
         return family
 
     def _write_one(self, con, alloc, job, family_uuid, catalog_family, is_spec):
+        dom = job.get("domain") or self.domain
         _ensure_chain(con, job["chain"], self._schema_sql)
         if job["ports"] > 1 and not _table_exists(con, "Port"):
             raise PublishError("该库没有端口表，不能写入多端口零件")
@@ -394,7 +396,7 @@ class LibrarySession(object):
         for size in job["sizes"]:
             part_id = alloc.next_base()
             size_uuid = stable_uuid(
-                "%s:%s:%s:%s" % ("specsize" if is_spec else "size", self.domain, job["stem"], size["preset"])
+                "%s:%s:%s:%s" % ("specsize" if is_spec else "size", dom, job["stem"], size["preset"])
             )
             _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family, is_spec, self.info["catalog_name"])
             # Plant 没有 S0。主端口 S1 写在 EngineeringItems（PortName/口径/端面），
@@ -407,7 +409,7 @@ class LibrarySession(object):
                 rel_id = alloc.next_rel()
                 port_uuid = stable_uuid(
                     "port:%s:%s:%s:%s:S%d" % (
-                        "spec" if is_spec else "cat", self.domain, job["stem"], size["preset"], index,
+                        "spec" if is_spec else "cat", dom, job["stem"], size["preset"], index,
                     )
                 )
                 _insert_port(con, job, size, part_id, port_id, rel_id, index, port_uuid)
@@ -415,13 +417,28 @@ class LibrarySession(object):
     def _load_schema_sql(self):
         if not os.path.isfile(self.schema_donor):
             raise PublishError("找不到表结构来源: " + self.schema_donor)
-        src = sqlite3.connect(self.schema_donor)
-        try:
-            for name, sql in src.execute("SELECT name, sql FROM sqlite_master WHERE type='table'"):
-                if sql:
-                    self._schema_sql[name] = sql
-        finally:
-            src.close()
+        donors = [self.schema_donor]
+        # 混域写入同一自定义元件库时，同时补充加载其他领域模板库的建表语句
+        donor_dir = os.path.dirname(self.schema_donor)
+        for extra_name in (
+            "CustomParts Metric Catalog.pcat",
+            "Instrumentation Metric.pcat",
+            "SUPPORTS Catalog metric.acat",
+        ):
+            cand = os.path.join(donor_dir, extra_name)
+            if os.path.isfile(cand) and os.path.normcase(cand) != os.path.normcase(self.schema_donor):
+                donors.append(cand)
+        for donor_path in donors:
+            try:
+                src = sqlite3.connect(donor_path)
+                try:
+                    for name, sql in src.execute("SELECT name, sql FROM sqlite_master WHERE type='table'"):
+                        if sql:
+                            self._schema_sql.setdefault(name, sql)
+                finally:
+                    src.close()
+            except sqlite3.Error:
+                pass
         for k, v in _FALLBACK_TABLE_SQL.items():
             self._schema_sql.setdefault(k, v)
         self._schema_sql["Valve"] = _VALVE_SQL

@@ -6,6 +6,7 @@
 """
 
 import os
+import subprocess
 from typing import Dict, List
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -15,6 +16,7 @@ from ..catalog.manager import (
     clear_catalog_caches,
     create_user_catalog,
     load_catalog_config,
+    query_item_sizes_detail,
     remove_item_from_all_catalogs,
     remove_item_from_catalog,
     save_catalog_config,
@@ -323,6 +325,9 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
+        self.table.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._on_table_context_menu)
+        self.table.cellDoubleClicked.connect(self._on_table_double_clicked)
         self.table.itemChanged.connect(self._on_table_item_changed)
 
         head = self.table.horizontalHeader()
@@ -737,8 +742,13 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 )
             self.table.setItem(row, 0, chk)
 
-            # Col 1: 缩略图
-            thumb = find_script_thumbnail(content_dir, stem)
+            # Col 1: 缩略图（优先 CustomScripts 渲染图，兜底脚本同目录 _iso.png）
+            local_iso = ""
+            if item.get("path"):
+                cand_iso = os.path.splitext(item["path"])[0] + "_iso.png"
+                if os.path.isfile(cand_iso):
+                    local_iso = cand_iso
+            thumb = find_script_thumbnail(content_dir, stem, explicit_path=local_iso)
             self.table.setItem(row, 1, make_thumbnail_item(thumb, stem))
 
             # Col 2: 构件名称
@@ -911,6 +921,172 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     def _target_items(self) -> List[dict]:
         return self._checked_visible_items() or self._selected_visible_items()
+
+    # ---- 右键菜单：查看规格 / 打开文件编辑 / 定位目录 ----
+
+    def _on_table_double_clicked(self, row: int, _col: int):
+        if 0 <= row < len(self._visible_items):
+            self._show_sizes_dialog(self._visible_items[row])
+
+    def _on_table_context_menu(self, pos: QtCore.QPoint):
+        index = self.table.indexAt(pos)
+        if not index.isValid():
+            return
+        row = index.row()
+        if not (0 <= row < len(self._visible_items)):
+            return
+        self.table.selectRow(row)
+        item = self._visible_items[row]
+        py_path = item.get("path") or ""
+        csv_path = os.path.splitext(py_path)[0] + ".csv" if py_path else ""
+
+        menu = QtWidgets.QMenu(self)
+        act_sizes = menu.addAction("查看规格明细...")
+        menu.addSeparator()
+        act_design = menu.addAction("在「构件设计」页打开编辑")
+        act_open_py = menu.addAction("用系统默认程序打开脚本 (.py)")
+        act_open_csv = menu.addAction("用系统默认程序打开规格表 (.csv)")
+        act_reveal = menu.addAction("在资源管理器中定位文件")
+
+        has_py = bool(py_path and os.path.isfile(py_path))
+        has_csv = bool(csv_path and os.path.isfile(csv_path))
+        act_design.setEnabled(has_py)
+        act_open_py.setEnabled(has_py)
+        act_open_csv.setEnabled(has_csv)
+        act_reveal.setEnabled(has_py)
+
+        chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
+        if chosen is None:
+            return
+        if chosen == act_sizes:
+            self._show_sizes_dialog(item)
+        elif chosen == act_design:
+            self._open_in_design_tab(py_path)
+        elif chosen == act_open_py:
+            self._open_with_default_app(py_path)
+        elif chosen == act_open_csv:
+            self._open_with_default_app(csv_path)
+        elif chosen == act_reveal:
+            self._reveal_in_explorer(py_path)
+
+    def _open_in_design_tab(self, py_path: str):
+        win = self.window()
+        if hasattr(win, "main_tabs"):
+            win.main_tabs.setCurrentIndex(0)
+        if hasattr(win, "load_script_file"):
+            win.load_script_file(py_path)
+
+    @staticmethod
+    def _open_with_default_app(file_path: str):
+        if file_path and os.path.isfile(file_path):
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(os.path.abspath(file_path)))
+
+    @staticmethod
+    def _reveal_in_explorer(file_path: str):
+        if not file_path or not os.path.isfile(file_path):
+            return
+        try:
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(os.path.abspath(file_path))])
+        except Exception:
+            QtGui.QDesktopServices.openUrl(
+                QtCore.QUrl.fromLocalFile(os.path.dirname(os.path.abspath(file_path))))
+
+    def _show_sizes_dialog(self, item: dict):
+        """展示构件规格明细：支持按已入库元件库查看真实 SQLite 规格行，也支持查看脚本/CSV 规格。"""
+        stem = item.get("stem") or ""
+        py_path = item.get("path") or ""
+        csv_path = os.path.splitext(py_path)[0] + ".csv" if py_path else ""
+        cats = self._catalog_index.get(stem.upper()) or []
+
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(f"规格明细 — {item.get('display_name') or stem} ({stem})")
+        dlg.resize(860, 520)
+
+        lay = QtWidgets.QVBoxLayout(dlg)
+        lay.setSpacing(6)
+
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(QtWidgets.QLabel("数据来源:", dlg))
+        combo_src = QtWidgets.QComboBox(dlg)
+        combo_src.setMinimumWidth(280)
+        for c in cats:
+            combo_src.addItem(f"元件库: {c['catalog_file']} ({c['size_count']} 条)", ("catalog", c["catalog_path"]))
+        if py_path and os.path.isfile(py_path):
+            src_label = f"脚本规格表: {os.path.basename(csv_path)}" if os.path.isfile(csv_path) else "脚本默认参数"
+            combo_src.addItem(src_label, ("script", py_path))
+        top.addWidget(combo_src, stretch=1)
+
+        if os.path.isfile(csv_path):
+            btn_edit_csv = QtWidgets.QPushButton("编辑规格表 (.csv)", dlg)
+            btn_edit_csv.clicked.connect(lambda: self._open_with_default_app(csv_path))
+            top.addWidget(btn_edit_csv)
+        if py_path and os.path.isfile(py_path):
+            btn_edit_py = QtWidgets.QPushButton("编辑脚本 (.py)", dlg)
+            btn_edit_py.clicked.connect(lambda: self._open_with_default_app(py_path))
+            top.addWidget(btn_edit_py)
+        lay.addLayout(top)
+
+        tbl = QtWidgets.QTableWidget(0, 6, dlg)
+        tbl.setHorizontalHeaderLabels(["序号/PnPID", "公称通径 DN", "匹配外径 OD", "物料码 ItemCode", "规格说明", "几何参数定义"])
+        tbl.verticalHeader().setVisible(False)
+        tbl.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        tbl.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
+        tbl.setAlternatingRowColors(True)
+        hdr = tbl.horizontalHeader()
+        for col in (0, 1, 2, 3):
+            hdr.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
+        hdr.setSectionResizeMode(4, QtWidgets.QHeaderView.Interactive)
+        tbl.setColumnWidth(4, 220)
+        hdr.setSectionResizeMode(5, QtWidgets.QHeaderView.Stretch)
+        lay.addWidget(tbl, stretch=1)
+
+        lbl_info = QtWidgets.QLabel("", dlg)
+        lay.addWidget(lbl_info)
+
+        def _populate_rows():
+            data = combo_src.currentData()
+            rows_out = []
+            if data and data[0] == "catalog":
+                rows_out = query_item_sizes_detail(data[1], stem)
+            elif data and data[0] == "script":
+                job = inspect_script(data[1], auto_generate_sizes=True)
+                for idx_s, sz in enumerate(job.get("sizes") or [], 1):
+                    noms = sz.get("nominals") or []
+                    ods = sz.get("ods") or []
+                    rows_out.append({
+                        "PnPID": idx_s,
+                        "NominalDiameter": noms[0] if noms else "",
+                        "MatchingPipeOd": ods[0] if ods else "",
+                        "ItemCode": sz.get("part_number") or sz.get("preset") or "",
+                        "PartSizeLongDesc": sz.get("long_desc") or sz.get("short_desc") or "",
+                        "ContentGeometryParamDefinition": sz.get("param_def") or "",
+                    })
+            tbl.setRowCount(0)
+            tbl.setRowCount(len(rows_out))
+            for r_i, r in enumerate(rows_out):
+                vals = [
+                    str(r.get("PnPID", "")),
+                    str(r.get("NominalDiameter", "")),
+                    str(r.get("MatchingPipeOd", "")),
+                    str(r.get("ItemCode", "")),
+                    str(r.get("PartSizeLongDesc", "")),
+                    str(r.get("ContentGeometryParamDefinition", "")),
+                ]
+                for c_i, val in enumerate(vals):
+                    cell = QtWidgets.QTableWidgetItem(val)
+                    if c_i in (0, 1, 2):
+                        cell.setTextAlignment(QtCore.Qt.AlignCenter)
+                    cell.setToolTip(val)
+                    tbl.setItem(r_i, c_i, cell)
+            lbl_info.setText(f"共 {len(rows_out)} 条规格记录")
+
+        combo_src.currentIndexChanged.connect(_populate_rows)
+        _populate_rows()
+
+        btns = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close, dlg)
+        btns.rejected.connect(dlg.reject)
+        lay.addWidget(btns)
+        dlg.exec()
 
     # ---- 新建元件库 / 目录变更 ----
 
