@@ -2045,8 +2045,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                         except (TypeError, ValueError):
                             pass
 
-        best_img = hd_path if (hd_path and os.path.isfile(hd_path)) else paths.get(640, "")
-        if exit_code != 0 or not best_img or not os.path.isfile(best_img):
+        img_640 = paths.get(640, "")
+        img_200 = paths.get(200, "")
+        if exit_code != 0 or (
+            not (img_640 and os.path.isfile(img_640))
+            and not (img_200 and os.path.isfile(img_200))
+        ):
             self._end_loading("预览生成失败")
             detail = err_text.strip()[-1500:] or out_text.strip()[-1500:] \
                 or ("渲染子进程退出代码 %s" % exit_code)
@@ -2055,52 +2059,167 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         if hd_path and os.path.isfile(hd_path):
             paths["hd"] = hd_path
-        self._end_loading("已生成高清轴测预览图")
+        self._end_loading("已生成 Plant 3D 四档轴测预览图 (640/200/64/32)")
         self._show_preview_dialog(job, paths)
 
     def _show_preview_dialog(self, job, paths):
         import shutil
 
-        img_file = paths.get("hd") or paths.get(640, "")
+        stem = job["stem"]
+        img_640 = paths.get(640, "")
+        img_200 = paths.get(200, "")
+        img_64 = paths.get(64, "")
+        img_32 = paths.get(32, "")
+        img_hd = paths.get("hd", "")
+
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle(f"高清着色+边线 轴测图 — {job['stem']}")
-        dlg.resize(780, 760)
+        dlg.setWindowTitle(f"Plant 3D 轴测预览（640 HLR 标注 & 200/64/32 着色）— {stem}")
+        dlg.resize(740, 790)
         root_lay = QtWidgets.QVBoxLayout(dlg)
 
-        box = QtWidgets.QGroupBox("着色+边线 轴测图 (OCCT 高清渲染)", dlg)
-        blay = QtWidgets.QVBoxLayout(box)
-        lbl = QtWidgets.QLabel(box)
-        lbl.setAlignment(QtCore.Qt.AlignCenter)
-        if img_file and os.path.isfile(img_file):
-            raw_pix = QtGui.QPixmap(img_file)
-            dpr = max(1.0, float(dlg.devicePixelRatioF()))
-            target_px = int(680 * dpr)
-            pix = raw_pix.scaled(
-                target_px, target_px, QtCore.Qt.KeepAspectRatio,
-                QtCore.Qt.SmoothTransformation,
-            )
-            pix.setDevicePixelRatio(dpr)
+        tabs = QtWidgets.QTabWidget(dlg)
+        tab_save_specs = []
+        dpr = max(1.0, float(dlg.devicePixelRatioF()))
+
+        def _render_pixmap(file_path: str, max_px: int):
+            raw_pix = QtGui.QPixmap(file_path)
+            if raw_pix.isNull():
+                return raw_pix, 0, 0
+            w, h = raw_pix.width(), raw_pix.height()
+            if max(w, h) > max_px:
+                pix = raw_pix.scaled(
+                    int(max_px * dpr), int(max_px * dpr),
+                    QtCore.Qt.KeepAspectRatio,
+                    QtCore.Qt.SmoothTransformation,
+                )
+                pix.setDevicePixelRatio(dpr)
+                return pix, w, h
+            return raw_pix, w, h
+
+        # Tab 0: Plant 3D 官方 640×640 HLR 消隐线 + 参数名标注图 (<STEM>_640.png)
+        if img_640 and os.path.isfile(img_640):
+            scroll = QtWidgets.QScrollArea(tabs)
+            scroll.setWidgetResizable(True)
+            scroll.setAlignment(QtCore.Qt.AlignCenter)
+            lbl = QtWidgets.QLabel(scroll)
+            lbl.setAlignment(QtCore.Qt.AlignCenter)
+            lbl.setStyleSheet("background: #ffffff;")
+            pix, w, h = _render_pixmap(img_640, 640)
             lbl.setPixmap(pix)
-            box.setTitle(f"着色+边线 轴测图 (OCCT {raw_pix.width()}×{raw_pix.height()})")
-        blay.addWidget(lbl)
-        root_lay.addWidget(box, stretch=1)
+            scroll.setWidget(lbl)
+            tabs.addTab(scroll, f"640 标注图 ({stem}_640.png · {w}×{h})")
+            tab_save_specs.append((img_640, f"{stem}_640.png"))
+
+        # Tab 1: Plant 3D 官方 200 / 64 / 32 着色缩略图组 (<STEM>_200.png 等)
+        if img_200 and os.path.isfile(img_200):
+            shaded_tab = QtWidgets.QWidget(tabs)
+            shaded_lay = QtWidgets.QVBoxLayout(shaded_tab)
+            shaded_lay.setAlignment(QtCore.Qt.AlignCenter)
+            shaded_lay.setSpacing(14)
+
+            cards_row = QtWidgets.QHBoxLayout()
+            cards_row.setAlignment(QtCore.Qt.AlignCenter)
+            cards_row.setSpacing(24)
+            for sz, fpath in ((200, img_200), (64, img_64), (32, img_32)):
+                if not fpath or not os.path.isfile(fpath):
+                    continue
+                card = QtWidgets.QVBoxLayout()
+                card.setAlignment(QtCore.Qt.AlignCenter)
+                card.setSpacing(6)
+                img_lbl = QtWidgets.QLabel(shaded_tab)
+                img_lbl.setAlignment(QtCore.Qt.AlignCenter)
+                img_lbl.setStyleSheet(
+                    "background: #ffffff; border: 1px solid #d0d7de; padding: 6px;"
+                )
+                img_lbl.setPixmap(QtGui.QPixmap(fpath))
+                card.addWidget(img_lbl, alignment=QtCore.Qt.AlignCenter)
+                cap = QtWidgets.QLabel(f"{stem}_{sz}.png ({sz}×{sz})", shaded_tab)
+                cap.setAlignment(QtCore.Qt.AlignCenter)
+                cap.setStyleSheet("color: #57606a; font-size: 12px;")
+                card.addWidget(cap)
+                cards_row.addLayout(card)
+            shaded_lay.addLayout(cards_row)
+
+            if img_hd and os.path.isfile(img_hd):
+                hd_lbl = QtWidgets.QLabel(shaded_tab)
+                hd_lbl.setAlignment(QtCore.Qt.AlignCenter)
+                hd_lbl.setStyleSheet("background: #ffffff; border: 1px solid #e5e7eb; padding: 4px;")
+                hd_pix, hw, hh = _render_pixmap(img_hd, 360)
+                hd_lbl.setPixmap(hd_pix)
+                shaded_lay.addWidget(hd_lbl, alignment=QtCore.Qt.AlignCenter)
+                hd_cap = QtWidgets.QLabel(f"高清着色参考 ({hw}×{hh})", shaded_tab)
+                hd_cap.setAlignment(QtCore.Qt.AlignCenter)
+                hd_cap.setStyleSheet("color: #57606a; font-size: 11px;")
+                shaded_lay.addWidget(hd_cap)
+
+            tabs.addTab(shaded_tab, f"200/64/32 着色图 ({stem}_200.png)")
+            tab_save_specs.append((img_200, f"{stem}_200.png"))
+
+        root_lay.addWidget(tabs, stretch=1)
 
         btn_row = QtWidgets.QHBoxLayout()
+        lbl_hint = QtWidgets.QLabel(
+            f"Plant 3D 发布命名：{stem}_640.png / _200.png / _64.png / _32.png", dlg
+        )
+        lbl_hint.setStyleSheet("color: #57606a; font-size: 12px;")
+        btn_row.addWidget(lbl_hint)
         btn_row.addStretch()
-        btn_save = QtWidgets.QPushButton("保存高清 PNG...", dlg)
+
+        btn_export_all = QtWidgets.QPushButton("导出四档发布图 (640/200/64/32)...", dlg)
+        btn_export_all.setFixedHeight(28)
+
+        def _export_all_tiers():
+            default_dir = (
+                os.path.dirname(self._current_script_path)
+                if self._current_script_path and os.path.isfile(self._current_script_path)
+                else ""
+            )
+            dst_dir = QtWidgets.QFileDialog.getExistingDirectory(
+                dlg, "选择导出目录（按 Plant 3D 官方四档命名保存）", default_dir
+            )
+            if not dst_dir:
+                return
+            exported = []
+            for sz in (640, 200, 64, 32):
+                src = paths.get(sz, "")
+                if src and os.path.isfile(src):
+                    fname = f"{stem}_{sz}.png"
+                    shutil.copy2(src, os.path.join(dst_dir, fname))
+                    exported.append(fname)
+            if exported:
+                QtWidgets.QMessageBox.information(
+                    dlg,
+                    "导出成功",
+                    f"已按 Plant 3D 规范导出 {len(exported)} 张预览图到：\n{dst_dir}\n\n"
+                    + "\n".join(exported),
+                )
+
+        btn_export_all.clicked.connect(_export_all_tiers)
+        btn_row.addWidget(btn_export_all)
+
+        btn_save = QtWidgets.QPushButton("保存当前图 PNG...", dlg)
         btn_save.setFixedHeight(28)
 
-        def _save_hd():
-            if not img_file or not os.path.isfile(img_file):
+        def _save_current():
+            idx = tabs.currentIndex()
+            if not (0 <= idx < len(tab_save_specs)):
                 return
-            default_name = f"{job['stem']}_preview.png"
+            src_file, default_name = tab_save_specs[idx]
+            if not src_file or not os.path.isfile(src_file):
+                return
+            default_dir = (
+                os.path.dirname(self._current_script_path)
+                if self._current_script_path and os.path.isfile(self._current_script_path)
+                else ""
+            )
+            default_path = os.path.join(default_dir, default_name) if default_dir else default_name
             dst, _ = QtWidgets.QFileDialog.getSaveFileName(
-                dlg, "保存高清轴测预览图", default_name, "PNG 图片 (*.png)"
+                dlg, "保存 Plant 3D 预览图", default_path, "PNG 图片 (*.png)"
             )
             if dst:
-                shutil.copy2(img_file, dst)
+                shutil.copy2(src_file, dst)
 
-        btn_save.clicked.connect(_save_hd)
+        btn_save.clicked.connect(_save_current)
         btn_row.addWidget(btn_save)
 
         btn_close = QtWidgets.QPushButton("关闭", dlg)

@@ -1696,15 +1696,26 @@ def add_catalog_item_to_spec(
             _insert(spec_con, "EngineeringItems", filtered_ei)
 
             # 同步子类表 (PipeRunComponent / Support / Valve / Elbow / ...)
+            from .store import _VALVE_EXTRA_COLS, _VALVE_SQL
             for tbl_name, tbl_sql in cat_tables.items():
                 sub_row = cat_con.execute(f'SELECT * FROM "{tbl_name}" WHERE PnPID=?', (cat_pid,)).fetchone()
                 if sub_row is None:
                     continue
                 if not _table_exists(spec_con, tbl_name):
-                    spec_con.execute(tbl_sql)
+                    spec_con.execute(_VALVE_SQL if tbl_name == "Valve" else tbl_sql)
+                elif tbl_name == "Valve":
+                    vcols = set(_columns(spec_con, "Valve"))
+                    for cname, ctype in _VALVE_EXTRA_COLS:
+                        if cname not in vcols:
+                            spec_con.execute(f'ALTER TABLE "Valve" ADD COLUMN "{cname}" {ctype}')
                 sub_vals = dict(sub_row)
                 sub_vals["PnPID"] = new_pid
-                _insert(spec_con, tbl_name, sub_vals)
+                if tbl_name == "Valve":
+                    sub_vals.setdefault("ValveAlignment", "Inline")
+                    sub_vals.setdefault("ValveDetail", "Continuous")
+                    sub_vals.setdefault("ValveBodyType", "Valve")
+                spec_sub_cols = set(_columns(spec_con, tbl_name))
+                _insert(spec_con, tbl_name, {k: v for k, v in sub_vals.items() if k in spec_sub_cols})
 
             # 同步多端口记录 (PartPort & Port)
             if _table_exists(cat_con, "PartPort") and _table_exists(cat_con, "Port") and _table_exists(spec_con, "PartPort") and _table_exists(spec_con, "Port"):

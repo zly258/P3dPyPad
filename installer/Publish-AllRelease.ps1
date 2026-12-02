@@ -4,11 +4,11 @@
     P3dPyPad 全量一键打包脚本（插件安装包 + OCC 独立工作台 ZIP/7z + 脚本包 + Skills 包 + 化工元件库与等级库 2026/2019）。
 .EXAMPLE
     pwsh -File installer\Publish-AllRelease.ps1
-    pwsh -File installer\Publish-AllRelease.ps1 -Version 1.3.0 -SkipPadExe
+    pwsh -File installer\Publish-AllRelease.ps1 -Version 1.3.1 -SkipPadExe
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.3.0',
+    [string]$Version = '1.3.1',
     [string]$PythonExe = '',
     [string]$IsccPath = '',
     [string]$SevenZipPath = '',
