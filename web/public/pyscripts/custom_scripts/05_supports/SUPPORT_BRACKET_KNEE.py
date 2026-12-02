@@ -11,7 +11,19 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-from varmain.divsub.cste_l import *
+
+
+def _cste_l(s, W, H, T, L):
+    # 等边/不等边角钢（沿 +Z [0, L]），避免导入 varmain.divsub.cste_l 覆盖 @activate
+    w = max(2.0, float(W))
+    h = max(2.0, float(H))
+    t = max(1.0, min(min(w, h) * 0.45, float(T)))
+    l = max(1.0, float(L))
+    o1 = CORNERBOX(s, L=w, W=t, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+    o2 = CORNERBOX(s, L=t, W=h, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+    o1.uniteWith(o2)
+    o2.erase()
+    return o1
 
 @activate(Group="Support",
           TooltipShort=u"角钢三角形牛腿支架",
@@ -63,7 +75,7 @@ def SUPPORT_BRACKET_KNEE(
     o_main = CORNERBOX(s, L=plt_w, W=T_PLT, H=plt_h).translate((-plt_w / 2.0, y_wall, z_plt_bot))
 
     # 2. 水平角钢横臂（沿 +Y 方向延伸）
-    o_arm = CSTE_L(s, W=ANG_W, H=ANG_W, T=ANG_T, L=arm_len).rotateX(-90.0).translate(
+    o_arm = _cste_l(s, W=ANG_W, H=ANG_W, T=ANG_T, L=arm_len).rotateX(-90.0).translate(
         (0.0, y_wall + T_PLT - 2.0, z_arm_mid))
     o_main.uniteWith(o_arm)
     o_arm.erase()
@@ -78,7 +90,7 @@ def SUPPORT_BRACKET_KNEE(
     brace_len = math.sqrt(dy * dy + dz * dz) + 16.0
     # +Z 绕 X 旋 -theta 指向 (0, +sin(theta), +cos(theta))
     theta_deg = math.degrees(math.atan2(dy, dz))
-    o_brace = CSTE_L(s, W=ANG_W, H=ANG_W, T=ANG_T, L=brace_len).rotateX(-theta_deg).translate(
+    o_brace = _cste_l(s, W=ANG_W, H=ANG_W, T=ANG_T, L=brace_len).rotateX(-theta_deg).translate(
         (0.0, y_b_bot - 4.0, z_b_bot - 4.0))
     # 裁除伸入墙背板后方与横臂上方的余料
     o_cwall = CORNERBOX(s, L=plt_w * 2.0, W=200.0, H=plt_h * 2.0).translate(
