@@ -432,6 +432,49 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
             self.assertEqual(idx_after_all.get(stem.upper(), []), [])
             self.assertTrue(os.path.isfile(os.path.join(tmp, "CustomScripts", os.path.basename(script))))
 
+    def test_mixed_domains_batch_publish_same_custom_catalog_no_lock(self):
+        """同一批次将 piping + instrumentation + support 写入同一自定义 .pcat 不得触发 database is locked。"""
+        import shutil
+        from plant3d_occ.catalog.manager import build_catalog_membership_index, create_user_catalog
+        from plant3d_occ.catalog.store import PLANT_CONTENT
+
+        donor_pcat = os.path.join(PLANT_CONTENT, "CustomParts Metric Catalog.pcat")
+        if not os.path.isfile(donor_pcat):
+            self.skipTest("缺少本机 Plant 3D 原厂模板库")
+
+        s_pipe = script_fixtures.first_publishable_script(group="Elbow")
+        s_inst = script_fixtures.first_publishable_script(group="Instrument")
+        s_sup = script_fixtures.first_publishable_script(group="Support")
+        picked = [p for p in (s_pipe, s_inst, s_sup) if p]
+        if len(picked) < 2:
+            self.skipTest("缺少跨领域样板脚本")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy2(donor_pcat, os.path.join(tmp, "CustomParts Metric Catalog.pcat"))
+            cat = create_user_catalog(tmp, "MixedBatchTest", kind="piping")
+
+            results = publish_scripts(
+                picked,
+                content_dir=tmp,
+                plant_root=PLANT_CONTENT,
+                write_preview=False,
+                validate=False,
+                auto_generate_sizes=True,
+                include_equipment=False,
+                catalog_file=cat["catalog_file"],
+                catalog_name=cat["catalog_name"],
+                project_spec="",
+                project_spec_dir="",
+            )
+            self.assertEqual(len(results), len(picked))
+            for r in results:
+                self.assertEqual(r.status, "published", f"{r.script} 失败: {r.message}")
+
+            idx = build_catalog_membership_index(tmp)
+            for p in picked:
+                st = os.path.splitext(os.path.basename(p))[0].upper()
+                self.assertIn(cat["catalog_file"], [c["catalog_file"] for c in idx.get(st, [])])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

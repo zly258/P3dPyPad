@@ -8,8 +8,9 @@
   3. 设备没有规格表 CSV 的概念，不需要"自动推导多规格"。
 """
 import os
+import subprocess
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..catalog.equipment import (
     EQUIPMENT_TYPE_CHOICES,
@@ -28,6 +29,7 @@ from .i18n import tr
 from .page_layout import make_action_bar, make_action_button
 from .progress import ThreadTask
 from .publish_process import PublishProcess
+from .thumbnails import find_script_thumbnail, make_thumbnail_item
 
 
 class EquipmentPublishPage(QtWidgets.QWidget):
@@ -156,22 +158,34 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         action_bar.addWidget(self.btn_remove)
         box.addLayout(action_bar)
 
-        # 4. 设备明细列表 (第 2 列明确展示中文设备大类与子分类)
-        self.table = QtWidgets.QTableWidget(0, 5, self)
+        # 4. 设备明细列表 (6 列：勾选、图标、设备名称、设备类别、目标设备模板、说明)
+        self.table = QtWidgets.QTableWidget(0, 6, self)
         self.table.setHorizontalHeaderLabels([
-            tr("pub_th_check"), tr("pub_th_name"), tr("pub_th_category", "设备类别 (大类·子类)"),
-            tr("pub_eq_th_target", "目标设备模板"), tr("pub_th_desc"),
+            tr("pub_th_check", "勾选"),
+            tr("th_icon", "图标"),
+            tr("pub_th_name", "设备名称"),
+            tr("pub_th_category", "设备类别 (大类·子类)"),
+            tr("pub_eq_th_target", "目标设备模板"),
+            tr("pub_th_desc", "说明"),
         ])
         self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(44)
+        self.table.setIconSize(QtCore.QSize(36, 36))
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
+        self.table.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._on_table_context_menu)
         head = self.table.horizontalHeader()
-        for col in (0, 2, 3):
+        head.setSectionResizeMode(0, QtWidgets.QHeaderView.Fixed)
+        self.table.setColumnWidth(0, 46)
+        head.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
+        self.table.setColumnWidth(1, 52)
+        head.setSectionResizeMode(2, QtWidgets.QHeaderView.Interactive)
+        self.table.setColumnWidth(2, 300)
+        for col in (3, 4):
             head.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
-        head.setSectionResizeMode(1, QtWidgets.QHeaderView.Interactive)
-        self.table.setColumnWidth(1, 320)
-        head.setSectionResizeMode(4, QtWidgets.QHeaderView.Stretch)
+        head.setSectionResizeMode(5, QtWidgets.QHeaderView.Stretch)
         box.addWidget(self.table, stretch=1)
 
         # 5. 发布输出日志
@@ -204,8 +218,12 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             self.btn_remove.setText(tr("pub_eq_btn_remove", "移除已发布设备"))
         if hasattr(self, "table"):
             self.table.setHorizontalHeaderLabels([
-                tr("pub_th_check"), tr("pub_th_name"), tr("pub_th_group"),
-                tr("pub_eq_th_target", "目标设备模板"), tr("pub_th_desc"),
+                tr("pub_th_check", "勾选"),
+                tr("th_icon", "图标"),
+                tr("pub_th_name", "设备名称"),
+                tr("pub_th_category", "设备类别 (大类·子类)"),
+                tr("pub_eq_th_target", "目标设备模板"),
+                tr("pub_th_desc", "说明"),
             ])
 
     def reload_scripts(self):
@@ -325,19 +343,28 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             cell.setData(QtCore.Qt.UserRole, job["path"])
             self.table.setItem(i, 0, cell)
 
+            # 第 1 列：设备缩略图预览（优先 CustomScripts 渲染图，兜底脚本旁 _iso.png）
+            local_iso = ""
+            if job.get("path"):
+                cand_iso = os.path.splitext(job["path"])[0] + "_iso.png"
+                if os.path.isfile(cand_iso):
+                    local_iso = cand_iso
+            thumb = find_script_thumbnail(content, stem_name, explicit_path=local_iso)
+            self.table.setItem(i, 1, make_thumbnail_item(thumb, stem_name))
+
             title = (job.get("tooltip_short") or "").strip()
             display_name = f"{title} ({stem_name})" if title and title != stem_name else stem_name
             name_item = QtWidgets.QTableWidgetItem(display_name)
             name_item.setToolTip(f"{title}\n{job.get('path', '')}" if title else job.get("path", ""))
             if is_pub:
                 name_item.setForeground(color_published)
-            self.table.setItem(i, 1, name_item)
+            self.table.setItem(i, 2, name_item)
 
-            # 第 2 列：清晰展示中文设备大类与细分类别 (如 '泵 · 离心泵')
+            # 第 3 列：清晰展示中文设备大类与细分类别 (如 '泵 · 离心泵')
             type_label = get_equipment_type_display_label(resolved[0], resolved[1])
-            self.table.setItem(i, 2, QtWidgets.QTableWidgetItem(type_label))
+            self.table.setItem(i, 3, QtWidgets.QTableWidgetItem(type_label))
 
-            self.table.setItem(i, 3, QtWidgets.QTableWidgetItem(target))
+            self.table.setItem(i, 4, QtWidgets.QTableWidgetItem(target))
 
             if is_pub:
                 status_prefix = "【已发布】"
@@ -350,9 +377,47 @@ class EquipmentPublishPage(QtWidgets.QWidget):
                 detail_item.setForeground(color_published)
             else:
                 detail_item.setForeground(color_unpublished)
-            self.table.setItem(i, 4, detail_item)
+            self.table.setItem(i, 5, detail_item)
         self.table.blockSignals(False)
         self.table.setUpdatesEnabled(True)
+
+    def _on_table_context_menu(self, pos: QtCore.QPoint):
+        index = self.table.indexAt(pos)
+        if not index.isValid():
+            return
+        row = index.row()
+        cell = self.table.item(row, 0)
+        if not cell:
+            return
+        self.table.selectRow(row)
+        py_path = cell.data(QtCore.Qt.UserRole) or ""
+        has_py = bool(py_path and os.path.isfile(py_path))
+
+        menu = QtWidgets.QMenu(self)
+        act_design = menu.addAction("在「构件设计」页打开编辑")
+        act_open_py = menu.addAction("用系统默认程序打开脚本 (.py)")
+        act_reveal = menu.addAction("在资源管理器中定位文件")
+        act_design.setEnabled(has_py)
+        act_open_py.setEnabled(has_py)
+        act_reveal.setEnabled(has_py)
+
+        chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
+        if chosen is None or not has_py:
+            return
+        if chosen == act_design:
+            win = self.window()
+            if hasattr(win, "main_tabs"):
+                win.main_tabs.setCurrentIndex(0)
+            if hasattr(win, "load_script_file"):
+                win.load_script_file(py_path)
+        elif chosen == act_open_py:
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(os.path.abspath(py_path)))
+        elif chosen == act_reveal:
+            try:
+                subprocess.Popen(["explorer", "/select,", os.path.normpath(os.path.abspath(py_path))])
+            except Exception:
+                QtGui.QDesktopServices.openUrl(
+                    QtCore.QUrl.fromLocalFile(os.path.dirname(os.path.abspath(py_path))))
 
     def _job_by_path(self, path):
         return self._job_map.get(path)

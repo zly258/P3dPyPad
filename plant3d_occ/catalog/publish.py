@@ -236,7 +236,13 @@ def publish_scripts(
 
             try:
                 use_custom = bool(catalog_file)
-                session_key = (job["domain"], catalog_file if use_custom else "")
+                # 指定同一目标元件库时，跨领域（piping/instrumentation/support）必须复用同一写会话，
+                # 避免同一进程内对同一 .pcat/.acat 开启多个 BEGIN IMMEDIATE 连接导致 database is locked。
+                session_key = (
+                    ("__custom__", os.path.normcase(catalog_file))
+                    if use_custom
+                    else (job["domain"], "")
+                )
                 session = sessions.get(session_key)
                 if session is None:
                     # 显式指定目标元件库，或有项目等级可写时，只更新元件库，不改写 CPak Common 里的等级母本。
