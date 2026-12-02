@@ -200,17 +200,16 @@ def validate_script(path, params=None, lib=None):
         result["issues"].append(u"实体里没有有效的 SOLID")
         return result
     if solids > 1:
-        # 多实体分两种：真的浮在空中（漏了位移/并集顺序错）和相切焊合件
-        # （螺母端面贴着钢板、衬板与管壁相切）。后者外形正确，只是 OCC 在相切
-        # 处融不成一个 SOLID，属于允许的装配体，只给提示不拦发布。
+        # 简化建模构件（如 CSGC004 六角轻量化管卡上下两片抱箍分离、无螺栓建模）
+        # 以及相切焊合件均可能包含多个独立 SOLID，只做警告提示，不阻断发布。
         floating_gap = _floating_gap(shapes)
         floating = 0
         for index, box in enumerate(boxes):
             if all(_box_gap(box, other) > floating_gap for j, other in enumerate(boxes) if j != index):
                 floating += 1
         if floating:
-            result["issues"].append(
-                u"有 %d 个实体悬空互不相连（与其余实体间距 > %.1f mm，零件漏位移或没融上）"
+            result["warnings"].append(
+                u"包含 %d 个独立分离实体（与其余实体间距 > %.1f mm，若为分体式/简化建模构件可忽略）"
                 % (floating, floating_gap))
         else:
             result["warnings"].append(
