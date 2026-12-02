@@ -736,8 +736,13 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         cols = _columns(con, table)
         if table == "Support" and subtype and "PartSubType" in cols:
             extra["PartSubType"] = subtype
-        if table == "Valve" and subtype and "ValveBodyType" in cols:
-            extra["ValveBodyType"] = subtype
+        if table == "Valve":
+            if "ValveBodyType" in cols:
+                extra["ValveBodyType"] = subtype or "Valve"
+            if "ValveAlignment" in cols:
+                extra["ValveAlignment"] = "Inline"
+            if "ValveDetail" in cols:
+                extra["ValveDetail"] = "Continuous"
         if "Length" in cols and isinstance(length, (int, float)):
             extra["Length"] = float(length)
         if table == "SingleBranchFitting" and "BranchAngle1" in cols and "A" in size["call"]:
@@ -808,7 +813,27 @@ def _insert(con, table, values):
     con.execute(sql, [values[key] for key in keys])
 
 
+_EMPTY_BRANCHTABLE_XML = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<SpecificationBranchTable xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+    ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+    '  <BranchSymbols />\n  <Branches />\n</SpecificationBranchTable>'
+)
+_EMPTY_PRIORITIES_XML = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<SpecificationPartUsePriorities xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+    ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+    '  <PartUsePriorites />\n</SpecificationPartUsePriorities>'
+)
+_EMPTY_NOTES_XML = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<SpecificaitonNotes xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+    ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" />'
+)
+
+
 def _write_pspx(dest, donor, spec_file):
+    """生成干净的 .pspx 外壳：绑定目标 .pspc 并清空模板库遗留的支管表与优先级 GUID。"""
     if not os.path.isfile(donor):
         raise PublishError("找不到等级库外壳: " + donor)
     folder = os.path.dirname(dest)
@@ -818,12 +843,19 @@ def _write_pspx(dest, donor, spec_file):
     target = zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED)
     try:
         for info in source.infolist():
+            norm = info.filename.replace("\\", "/").lower()
             data = source.read(info.filename)
-            if info.filename.replace("\\", "/").endswith("_rels/.rels"):
+            if norm.endswith("_rels/.rels"):
                 text = data.decode("utf-8")
                 import re
                 text = re.sub(r'Target="[^"]+\.pspc"', 'Target="%s"' % spec_file, text, count=1)
                 data = text.encode("utf-8")
+            elif norm.endswith("branchtable.xml"):
+                data = _EMPTY_BRANCHTABLE_XML.encode("utf-8")
+            elif norm.endswith("partusepriorities.xml"):
+                data = _EMPTY_PRIORITIES_XML.encode("utf-8")
+            elif norm.endswith("specnotes.xml"):
+                data = _EMPTY_NOTES_XML.encode("utf-8")
             target.writestr(info, data)
     finally:
         source.close()

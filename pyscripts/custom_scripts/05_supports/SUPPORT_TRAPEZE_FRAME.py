@@ -11,7 +11,22 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-from varmain.divsub.cste_u import *
+
+
+def _cste_u(s, W, H, T, L):
+    # 槽钢（沿 +Z [0, L]），避免导入 varmain.divsub.cste_u 覆盖 @activate
+    w = max(4.0, float(W))
+    h = max(2.0, float(H))
+    t = max(1.0, min(min(w, h) * 0.4, float(T)))
+    l = max(1.0, float(L))
+    web = CORNERBOX(s, L=w, W=t, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+    fl1 = CORNERBOX(s, L=t, W=h, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+    fl2 = CORNERBOX(s, L=t, W=h, H=l).translate((w / 2.0 - t, -h / 2.0, 0.0))
+    web.uniteWith(fl1)
+    fl1.erase()
+    web.uniteWith(fl2)
+    fl2.erase()
+    return web
 
 @activate(Group="Support",
           TooltipShort=u"门式双吊杆横担架 (HG/T 21629 H3)",
@@ -59,7 +74,7 @@ def SUPPORT_TRAPEZE_FRAME(
     z_tplt_bot = z_top - top_t
 
     # 1. 底部水平槽钢横梁（沿 Y 方向横跨）
-    o_main = CSTE_U(s, W=CH_H, H=CH_B, T=ch_t, L=W_SPAN).rotateZ(90.0).rotateX(-90.0).translate(
+    o_main = _cste_u(s, W=CH_H, H=CH_B, T=ch_t, L=W_SPAN).rotateZ(90.0).rotateX(-90.0).translate(
         (0.0, -W_SPAN / 2.0, z_beam_mid))
 
     # 2. 横梁中部小型管道限位托垫（贴合管底，清晰标示管道承托位）
