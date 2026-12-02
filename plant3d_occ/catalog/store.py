@@ -51,7 +51,16 @@ PLANT_CONTENT = _default_plant_content()
 CATALOG_TYPE = "Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog"
 SPEC_TYPE = "Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification"
 
-# DIN 管件库的 PnP 架构里有 Valve，但没有物理表。规格编辑器要这张表才能认自定义阀。
+# DIN/CustomParts 管件库的 PnP 架构里有 Valve，但可能没有物理表；必须与 Plant 3D 原厂 Valve 23 列完全对齐，
+# 否则 PnPDataAccess 按 PnPColumnAttributes 查询 ValveCode/Normally/Failure/EndConnections/Number/Code 时会静默丢弃全部阀门。
+_VALVE_EXTRA_COLS = (
+    ("ValveCode", "VarChar (255) collate nocase"),
+    ("Normally", "VarChar (255) collate nocase"),
+    ("Failure", "VarChar (255) collate nocase"),
+    ("EndConnections", "VarChar (255) collate nocase"),
+    ("Number", "VarChar (255) collate nocase"),
+    ("Code", "VarChar (255) collate nocase"),
+)
 _VALVE_SQL = (
     'CREATE TABLE "Valve"("PnPID" integer,"Length" double,'
     '"ValveAlignment" VarChar (255) collate nocase,'
@@ -64,7 +73,14 @@ _VALVE_SQL = (
     '"OperatorType" VarChar (255) collate nocase,'
     '"ActuatorType" VarChar (255) collate nocase,'
     '"ActuatorHeight" double,"ActuatorWidth" double,'
-    '"ControlValve" bit,Primary key ("PnPID"))'
+    '"ControlValve" bit,'
+    '"ValveCode" VarChar (255) collate nocase,'
+    '"Normally" VarChar (255) collate nocase,'
+    '"Failure" VarChar (255) collate nocase,'
+    '"EndConnections" VarChar (255) collate nocase,'
+    '"Number" VarChar (255) collate nocase,'
+    '"Code" VarChar (255) collate nocase,'
+    'Primary key ("PnPID"))'
 )
 
 _DOMAINS = {
@@ -559,6 +575,11 @@ def _stamp(con, name, repo_type, content_type, kind):
 def _ensure_chain(con, chain, schema_sql):
     for name in chain:
         if _table_exists(con, name):
+            if name == "Valve":
+                existing = set(_columns(con, "Valve"))
+                for col_name, col_type in _VALVE_EXTRA_COLS:
+                    if col_name not in existing:
+                        con.execute('ALTER TABLE "Valve" ADD COLUMN "%s" %s' % (col_name, col_type))
             continue
         sql = schema_sql.get(name)
         if not sql:

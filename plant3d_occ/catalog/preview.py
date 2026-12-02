@@ -607,6 +607,23 @@ def resolve_3d_dimension_geometry(
         v_m = verts @ m_dir
         v_ext = verts @ ext_dir
 
+        # 标准等轴测视图 (+1, -1, +1) 的 2D 屏幕基向量，用于防止尺寸线在屏幕投影中穿过圆柱/凸耳轮廓
+        _right_iso = np.array([1.0, 1.0, 0.0], dtype=np.float64) / math.sqrt(2.0)
+        _up_iso = np.array([-1.0, 1.0, 2.0], dtype=np.float64) / math.sqrt(6.0)
+        _m2d = np.array([float(np.dot(m_dir, _right_iso)), float(np.dot(m_dir, _up_iso))], dtype=np.float64)
+        _e2d = np.array([float(np.dot(ext_dir, _right_iso)), float(np.dot(ext_dir, _up_iso))], dtype=np.float64)
+        _m2d_norm = float(np.linalg.norm(_m2d))
+        _n3d_iso = None
+        _ext_on_n3d = 0.0
+        if _m2d_norm > 0.15:
+            _m2d_u = _m2d / _m2d_norm
+            _n2d = _e2d - float(np.dot(_e2d, _m2d_u)) * _m2d_u
+            _n2d_norm = float(np.linalg.norm(_n2d))
+            if _n2d_norm > 0.2:
+                _n2d_u = _n2d / _n2d_norm
+                _n3d_iso = _n2d_u[0] * _right_iso + _n2d_u[1] * _up_iso
+                _ext_on_n3d = float(np.dot(ext_dir, _n3d_iso))
+
         prev_target_proj = -1e18
 
         for tier_idx, tier_list in enumerate(tiers):
@@ -617,12 +634,22 @@ def resolve_3d_dimension_geometry(
             anchor_ext_max = max(max(float(np.dot(x["p1"], ext_dir)), float(np.dot(x["p2"], ext_dir))) for x in tier_list)
 
             if all(x["style"] == "leader_ext" for x in tier_list):
-                target_proj = anchor_ext_max + max(18.0, 0.14 * char_size)
+                target_proj = max(anchor_ext_max, part_ext_max) + max(18.0, 0.14 * char_size)
             else:
-                base_ref = max(anchor_ext_max, anchor_ext_max * 0.35 + part_ext_max * 0.65)
-                if tier_idx == len(tiers) - 1 and len(tiers) > 1:
-                    base_ref = max(base_ref, part_ext_max)
+                # 始终将尺寸线推到实体 3D 与等轴测 2D 投影外轮廓之外，避免穿过筒体/凸耳几何
+                base_ref = max(anchor_ext_max, part_ext_max)
                 target_proj = max(base_ref + base_clear + tier_idx * tier_step, prev_target_proj + tier_step)
+                if _n3d_iso is not None and _ext_on_n3d > 0.25:
+                    v_n = verts @ _n3d_iso
+                    part_2d_max = float(np.max(v_n[mask])) if np.any(mask) else float(np.max(v_n))
+                    clear_2d = max(14.0, 0.065 * char_size) + tier_idx * (0.08 * char_size)
+                    for x_item in tier_list:
+                        for pt in (x_item["p1"], x_item["p2"]):
+                            need_proj = float(np.dot(pt, ext_dir)) + (
+                                part_2d_max + clear_2d - float(np.dot(pt, _n3d_iso))
+                            ) / _ext_on_n3d
+                            if need_proj > target_proj:
+                                target_proj = need_proj
                 prev_target_proj = target_proj
 
             tier_sorted = sorted(tier_list, key=lambda item: item["t_min"])
@@ -1169,6 +1196,428 @@ def render_exact_hlr_family_pngs(
         return False
 
 
+def _fmt_dim_value(value) -> str:
+    """数值格式化：最多两位小数并去掉多余的 0；非数值原样返回。"""
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    text = ("%.2f" % num).rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def _collect_param_rows(params_meta, call_values) -> List[dict]:
+    """把脚本 @param 元数据与当前取值合并成参数明细行 {name, desc, value, type}。"""
+    rows: List[dict] = []
+    seen = set()
+    skip = ("ID", "s", "kw")
+    for pm in params_meta or []:
+        name, desc, default, ptype = "", "", None, ""
+        if isinstance(pm, dict):
+            name = str(pm.get("name") or "")
+            desc = str(pm.get("tooltip_short") or pm.get("tooltip_long") or "")
+            default = pm.get("default")
+            ptype = str(pm.get("type") or "")
+        elif isinstance(pm, (list, tuple)) and pm:
+            name = str(pm[0])
+            ptype = str(pm[1]) if len(pm) > 1 else ""
+        elif isinstance(pm, str):
+            name = pm.strip()
+        if not name or name in skip or name in seen:
+            continue
+        value = (call_values or {}).get(name, default)
+        rows.append({"name": name, "desc": desc, "value": value, "type": ptype})
+        seen.add(name)
+    for key, value in (call_values or {}).items():
+        key = str(key)
+        if key in seen or key in skip:
+            continue
+        rows.append({"name": key, "desc": "", "value": value, "type": ""})
+        seen.add(key)
+    return rows
+
+
+def _auto_param_dimensions(shapes, rows: Sequence[dict], existing: Sequence[dict], max_extra: int = 10) -> List[dict]:
+    """为脚本没有注册 setLinearDimension 的长度参数补充标注。
+
+    只在参数值与实体包围盒某个轴向跨度精确吻合时才生成（该参数确实决定了这一向尺寸），
+    绝不合成与参数无关的“总长/总高”假尺寸。
+    """
+    bmin, bmax = _shapes_bounds(shapes)
+    span = bmax - bmin
+    used = {str(d.get("label")) for d in existing}
+    covered = []
+    for d in existing:
+        vec = np.array(d["p2"], dtype=np.float64) - np.array(d["p1"], dtype=np.float64)
+        length = float(np.linalg.norm(vec))
+        if length > 1e-6:
+            covered.append((int(np.argmax(np.abs(vec))), length))
+
+    extra: List[dict] = []
+    taken_axes = set()
+    for row in rows:
+        if len(extra) >= max_extra:
+            break
+        name = row["name"]
+        if name in used or str(row.get("type") or "").upper() not in ("", "LENGTH"):
+            continue
+        try:
+            val = float(row["value"])
+        except (TypeError, ValueError):
+            continue
+        if val < 1.0:
+            continue
+        tol = max(0.3, 0.004 * val)
+        hit = None
+        for axis in (2, 0, 1):
+            if axis not in taken_axes and abs(float(span[axis]) - val) <= tol:
+                hit = axis
+                break
+        if hit is None:
+            continue
+        if any(ax == hit and abs(ln - val) <= tol for ax, ln in covered):
+            continue
+        p1 = np.array(bmin, dtype=np.float64)
+        p2 = np.array(bmin, dtype=np.float64)
+        p2[hit] += float(span[hit])
+        extra.append({"label": name, "p1": p1, "p2": p2, "kind": "linear"})
+        taken_axes.add(hit)
+        used.add(name)
+    return extra
+
+
+def _fit_text(draw: ImageDraw.ImageDraw, text: str, font, max_w: float) -> str:
+    """按像素宽度截断文本并补省略号。"""
+    if draw.textlength(text, font=font) <= max_w:
+        return text
+    while text and draw.textlength(text + "…", font=font) > max_w:
+        text = text[:-1]
+    return text + "…"
+
+
+def _draw_param_table(
+    width: int,
+    rows: Sequence[dict],
+    annotated: set,
+    title: str,
+    unit: str = "mm",
+) -> Image.Image:
+    """绘制参数明细表（名称 / 说明 / 数值 / 是否已在图中标注），超过 8 行自动分两栏。"""
+    row_h = 46
+    head_h = 56
+    col_head_h = 40
+    ncols = 1 if len(rows) <= 8 else 2
+    per_col = int(math.ceil(len(rows) / float(ncols))) if rows else 0
+    height = head_h + col_head_h + per_col * row_h + 24
+    img = Image.new("RGB", (width, height), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+
+    draw.rectangle([0, 0, width, head_h], fill=(30, 41, 59))
+    draw.text((24, head_h // 2), title, font=_load_font(26, bold=True), fill=(255, 255, 255), anchor="lm")
+
+    f_head = _load_font(22, bold=True)
+    f_name = _load_font(24, bold=True)
+    f_desc = _load_font(22, bold=False)
+    col_w = width // ncols
+    name_w = int(col_w * (0.27 if ncols == 2 else 0.20))
+    val_w = int(col_w * (0.20 if ncols == 2 else 0.18))
+    mark_w = int(col_w * (0.15 if ncols == 2 else 0.12))
+    desc_w = col_w - name_w - val_w - mark_w - 16
+
+    for ci in range(ncols):
+        x0 = ci * col_w
+        y0 = head_h
+        draw.rectangle([x0, y0, x0 + col_w, y0 + col_head_h], fill=(226, 232, 240))
+        draw.text((x0 + 18, y0 + col_head_h // 2), "参数", font=f_head, fill=(15, 23, 42), anchor="lm")
+        draw.text((x0 + name_w + 18, y0 + col_head_h // 2), "说明", font=f_head, fill=(15, 23, 42), anchor="lm")
+        draw.text((x0 + name_w + desc_w + 18, y0 + col_head_h // 2), "数值", font=f_head, fill=(15, 23, 42), anchor="lm")
+        draw.text((x0 + col_w - mark_w + 8, y0 + col_head_h // 2), "图中标注", font=f_head, fill=(15, 23, 42), anchor="lm")
+        if ci > 0:
+            draw.line([(x0, head_h), (x0, height - 12)], fill=(203, 213, 225), width=2)
+
+    for idx, row in enumerate(rows):
+        ci, ri = divmod(idx, per_col) if per_col else (0, 0)
+        x0 = ci * col_w
+        y0 = head_h + col_head_h + ri * row_h
+        if ri % 2 == 1:
+            draw.rectangle([x0 + 2, y0, x0 + col_w - 2, y0 + row_h], fill=(241, 245, 249))
+        cy = y0 + row_h // 2
+        ptype = str(row.get("type") or "").upper()
+        try:
+            float(row["value"])
+            numeric = True
+        except (TypeError, ValueError):
+            numeric = False
+        val_text = _fmt_dim_value(row["value"])
+        if numeric and ptype in ("", "LENGTH"):
+            val_text += " " + unit
+        elif numeric and ptype == "ANGLE":
+            val_text += " °"
+        name = row["name"]
+        draw.text((x0 + 18, cy), _fit_text(draw, name, f_name, name_w - 24), font=f_name, fill=(15, 23, 42), anchor="lm")
+        draw.text((x0 + name_w + 18, cy), _fit_text(draw, row.get("desc") or "—", f_desc, desc_w - 24),
+                  font=f_desc, fill=(71, 85, 105), anchor="lm")
+        draw.text((x0 + name_w + desc_w + 18, cy), _fit_text(draw, val_text, f_name, val_w - 20),
+                  font=f_name, fill=(3, 105, 161), anchor="lm")
+        marked = name in annotated
+        draw.text((x0 + col_w - mark_w + 8, cy), "已标注" if marked else "—", font=f_desc,
+                  fill=(21, 128, 61) if marked else (148, 163, 184), anchor="lm")
+    return img
+
+
+def _draw_cad_arrowhead(
+    draw: ImageDraw.ImageDraw,
+    tip: Tuple[float, float],
+    along_from_tip: np.ndarray,
+    length: float = 18.0,
+    half_width: float = 4.2,
+    color=(15, 23, 42),
+) -> None:
+    """绘制 AutoCAD / Plant 3D 原厂风格的实心尖锐三角尺寸箭头。"""
+    tx, ty = float(tip[0]), float(tip[1])
+    ux, uy = float(along_from_tip[0]), float(along_from_tip[1])
+    nx, ny = -uy, ux
+    bx, by = tx + ux * length, ty + uy * length
+    poly = [
+        (tx, ty),
+        (bx + nx * half_width, by + ny * half_width),
+        (bx - nx * half_width, by - ny * half_width),
+    ]
+    draw.polygon(poly, fill=color)
+
+
+def render_plant3d_hlr_image(
+    shapes,
+    session=None,
+    params_meta: Optional[Sequence[dict]] = None,
+    call_values: Optional[dict] = None,
+    output_size: int = 640,
+) -> Optional[Image.Image]:
+    """生成完全遵循 AutoCAD Plant 3D 原厂风格的 640×640 轴测 HLR 消隐线 + 参数名标注图。
+
+    规范对齐 Plant 3D Spec Editor 原厂 640 预览图：
+    - 纯白正方形画布（无标题栏、无底部参数表），适配 Spec Editor 弹窗直接展示；
+    - OpenCASCADE `HLRBRep_Algo` 精确消隐线：仅保留可见棱线、相切边与外轮廓，2x 超采样抗锯齿；
+    - 尺寸标注仅显示纯参数名（如 `D`、`L`、`W`、`H_CYL`，不带具体数值，适用于同族全部规格）；
+    - 标准 CAD 实心尖锐三角箭头 + 外推至模型轮廓之外的延伸界线 + 自动防重叠文字排布。
+    """
+    valid_shapes = []
+    for s in shapes:
+        sh = s.shape if hasattr(s, "shape") else s
+        if sh is not None and not (hasattr(sh, "IsNull") and sh.IsNull()):
+            valid_shapes.append(sh)
+    if not valid_shapes:
+        return None
+    try:
+        from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
+        from OCC.Core.GeomAbs import GeomAbs_Line
+        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Pnt2d
+        from OCC.Core.HLRAlgo import HLRAlgo_Projector
+        from OCC.Core.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
+        from OCC.Core.TopAbs import TopAbs_EDGE
+        from OCC.Core.TopExp import TopExp_Explorer
+    except Exception:
+        return None
+
+    try:
+        proj = HLRAlgo_Projector(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, -1.0, 1.0), gp_Dir(1.0, 1.0, 0.0)))
+        hlr = HLRBRep_Algo()
+        for sh in valid_shapes:
+            hlr.Add(sh)
+        hlr.Projector(proj)
+        hlr.Update()
+        hlr.Hide()
+        to_shape = HLRBRep_HLRToShape(hlr)
+
+        curves: List[List[Tuple[float, float]]] = []
+        for comp in (to_shape.VCompound(), to_shape.OutLineVCompound(), to_shape.Rg1LineVCompound()):
+            if comp is None or comp.IsNull():
+                continue
+            exp = TopExp_Explorer(comp, TopAbs_EDGE)
+            while exp.More():
+                adaptor = BRepAdaptor_Curve(exp.Current())
+                t0, t1 = adaptor.FirstParameter(), adaptor.LastParameter()
+                steps = 1 if adaptor.GetType() == GeomAbs_Line else 48
+                pts = []
+                for i in range(steps + 1):
+                    p = adaptor.Value(t0 + (t1 - t0) * (i / float(steps)))
+                    pts.append((p.X(), p.Y()))
+                curves.append(pts)
+                exp.Next()
+        if not curves:
+            return None
+
+        # 提取脚本已注册线性尺寸 + 与包围盒吻合的参数，仅保留纯参数名（不拼数值）
+        rows = _collect_param_rows(params_meta, call_values)
+        dims = build_3d_dimension_specs(
+            valid_shapes, session=session, params_meta=params_meta, call_values=call_values, max_dims=40)
+        dims = list(dims) + _auto_param_dimensions(valid_shapes, rows, dims)
+        for d in dims:
+            d["label"] = _clean_dimension_label(d.get("label")) or str(d.get("label") or "")
+        dims = [d for d in dims if d.get("label")]
+        resolved, _ = resolve_3d_dimension_geometry(valid_shapes, dims)
+
+        def _p2d(pt3):
+            out = gp_Pnt2d()
+            proj.Project(gp_Pnt(float(pt3[0]), float(pt3[1]), float(pt3[2])), out)
+            return (out.X(), out.Y())
+
+        proj_dims = [{
+            "label": str(d["label"]),
+            "p1": _p2d(d["p1"]), "p2": _p2d(d["p2"]),
+            "d1": _p2d(d["d1"]), "d2": _p2d(d["d2"]),
+        } for d in resolved]
+
+        # 2x 超采样渲染（1280×1280 -> LANCZOS 缩放到 640×640，线条与字体锐利无锯齿）
+        SS = 2
+        S = int(output_size) * SS
+        xs = [p[0] for c in curves for p in c]
+        ys = [p[1] for c in curves for p in c]
+        for pd in proj_dims:
+            for k in ("p1", "p2", "d1", "d2"):
+                xs.append(pd[k][0])
+                ys.append(pd[k][1])
+        min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
+        pad = int(S * 0.095)
+        avail = S - 2 * pad
+        scale = min(avail / max(1e-4, max_x - min_x), avail / max(1e-4, max_y - min_y))
+        cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
+
+        def px(x, y):
+            return (S * 0.5 + (x - cx) * scale, S * 0.5 - (y - cy) * scale)
+
+        canvas = Image.new("RGB", (S, S), (255, 255, 255))
+        draw = ImageDraw.Draw(canvas)
+        ink = (0, 0, 0)
+        dim_ink = (25, 25, 25)
+
+        # 1. 绘制模型精确消隐线
+        model_w = max(2, int(round(S / 560.0)))
+        for pts in curves:
+            xy = [px(x, y) for x, y in pts]
+            draw.line(xy, fill=ink, width=model_w, joint="curve")
+
+        # 2. 绘制尺寸延伸线、尺寸线与实心尖锐三角箭头，同时收集标签做防重叠排布
+        dim_w = max(1, int(round(S / 960.0)))
+        arrow_len = S * 0.017
+        arrow_hw = S * 0.0042
+        gap_px = S * 0.005
+        overshoot_px = S * 0.012
+
+        label_items = []
+        for pd in proj_dims:
+            p1, p2 = px(*pd["p1"]), px(*pd["p2"])
+            d1, d2 = px(*pd["d1"]), px(*pd["d2"])
+            vec = np.array(d2, dtype=np.float64) - np.array(d1, dtype=np.float64)
+            seg = float(np.linalg.norm(vec))
+            if seg < S * 0.008:
+                continue
+            u = vec / seg
+
+            # 延伸界线（带起点空隙与端部伸出）
+            for src, dst in ((p1, d1), (p2, d2)):
+                ext = np.array(dst, dtype=np.float64) - np.array(src, dtype=np.float64)
+                e_len = float(np.linalg.norm(ext))
+                if e_len > gap_px + 2.0:
+                    ue = ext / e_len
+                    draw.line(
+                        [tuple(np.array(src) + ue * gap_px), tuple(np.array(dst) + ue * overshoot_px)],
+                        fill=dim_ink, width=dim_w,
+                    )
+
+            angle = math.degrees(math.atan2(float(u[1]), float(u[0])))
+            while angle <= -89.0:
+                angle += 180.0
+            while angle > 90.0:
+                angle -= 180.0
+
+            label = pd["label"]
+            base_font = int(round(S * (0.036 if len(label) <= 3 else (0.030 if len(label) <= 7 else 0.024))))
+            tw, th = _rotated_text_extent(label, base_font, 0.0)
+            mid = (np.array(d1) + np.array(d2)) * 0.5
+            normal = np.array([-u[1], u[0]], dtype=np.float64)
+            if normal[1] > 0:
+                normal = -normal
+
+            if seg > tw + arrow_len * 2.6:
+                # 足够宽：尺寸线在文字处断开，箭头朝外指（Plant 3D 标准样式）
+                half = tw * 0.5 + S * 0.004
+                draw.line([d1, tuple(mid - u * half)], fill=dim_ink, width=dim_w)
+                draw.line([tuple(mid + u * half), d2], fill=dim_ink, width=dim_w)
+                _draw_cad_arrowhead(draw, d1, u, length=arrow_len, half_width=arrow_hw, color=ink)
+                _draw_cad_arrowhead(draw, d2, -u, length=arrow_len, half_width=arrow_hw, color=ink)
+                base_center = mid
+            elif seg > arrow_len * 2.4:
+                # 中等宽度：连贯尺寸线 + 内侧箭头，文字放在尺寸线上方外侧
+                draw.line([d1, d2], fill=dim_ink, width=dim_w)
+                _draw_cad_arrowhead(draw, d1, u, length=arrow_len, half_width=arrow_hw, color=ink)
+                _draw_cad_arrowhead(draw, d2, -u, length=arrow_len, half_width=arrow_hw, color=ink)
+                base_center = mid + normal * (th * 0.55 + S * 0.006)
+            else:
+                # 极窄尺寸（如薄板厚度 W / T）：外侧箭头指向界线，文字放外侧
+                ext_tail = arrow_len * 1.6
+                draw.line([tuple(np.array(d1) - u * ext_tail), tuple(np.array(d2) + u * ext_tail)], fill=dim_ink, width=dim_w)
+                _draw_cad_arrowhead(draw, d1, -u, length=arrow_len, half_width=arrow_hw, color=ink)
+                _draw_cad_arrowhead(draw, d2, u, length=arrow_len, half_width=arrow_hw, color=ink)
+                base_center = mid + normal * (th * 0.65 + S * 0.008)
+
+            rw, rh = _rotated_text_extent(label, base_font, angle)
+            label_items.append({
+                "label": label,
+                "font_size": base_font,
+                "text_angle": angle,
+                "base_center": base_center,
+                "offset_dir": normal,
+                "line_dir": u,
+                "label_w": rw,
+                "label_h": rh,
+                "line_avail": max(0.0, seg - tw - arrow_len * 2.4),
+            })
+
+        placed_rects: List[tuple] = []
+        for item in label_items:
+            center, rect = _place_label(item, placed_rects, S, S)
+            item["center"] = center
+            placed_rects.append(rect)
+        for item in label_items:
+            c = item["center"]
+            _draw_rotated_cad_text(canvas, item["label"], (float(c[0]), float(c[1])), item["text_angle"], font_size=item["font_size"])
+
+        resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+        return canvas.resize((int(output_size), int(output_size)), resample)
+    except Exception as exc:
+        print("[HLR] Plant 3D 640 标注图生成失败:", exc)
+        return None
+
+
+def render_hlr_detail_png(
+    shapes,
+    out_path: str,
+    session=None,
+    params_meta: Optional[Sequence[dict]] = None,
+    call_values: Optional[dict] = None,
+    title: str = "",
+    render_size: int = 640,
+    show_param_table: bool = False,
+    length_unit: str = "mm",
+) -> bool:
+    """兼容封装：保存 Plant 3D 原厂风格的 640×640 HLR 消隐线 + 纯参数名标注 PNG。"""
+    img = render_plant3d_hlr_image(
+        shapes,
+        session=session,
+        params_meta=params_meta,
+        call_values=call_values,
+        output_size=int(render_size),
+    )
+    if img is None:
+        return False
+    folder = os.path.dirname(out_path)
+    if folder and not os.path.isdir(folder):
+        os.makedirs(folder, exist_ok=True)
+    img.save(out_path, "PNG")
+    return True
+
+
 def grab_family_pngs(
     display,
     shapes,
@@ -1181,11 +1630,9 @@ def grab_family_pngs(
     clean_path: Optional[str] = None,
     draw_edges: bool = True,
 ) -> None:
-    """Renders one shaded-with-edges isometric image at every requested size.
-
-    所有尺寸统一走离屏视口着色渲染（白底 + 灰色着色面 + 细深灰面边界线），
-    只输出一张轴测图，不再生成轴测尺寸标注图。`annotate` 参数保留用于调用
-    兼容，但不再起作用。
+    """按 Plant 3D 原厂四档规范输出预览图：
+    - 640（Spec Editor 大图预览）：HLR 精确消隐线 + 纯参数名标注图（640×640 白底正方形）；
+    - 200 / 64 / 32（Spec Editor 缩略图与工具选项板图标）：OCCT 高清着色+边线轴测图。
     """
     if display is None:
         raise RuntimeError("着色+边线预览需要离屏视口 display")
@@ -1194,13 +1641,30 @@ def grab_family_pngs(
     if shaded_img is None:
         raise RuntimeError("预览渲染失败")
 
+    hlr_img = None
+    if annotate and any(int(sz) >= 600 for sz in size_paths.keys()):
+        hlr_img = render_plant3d_hlr_image(
+            shapes,
+            session=session,
+            params_meta=params_meta,
+            call_values=call_values,
+            output_size=640,
+        )
+
     resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
 
     for size, path in size_paths.items():
         folder = os.path.dirname(path)
         if folder and not os.path.isdir(folder):
             os.makedirs(folder, exist_ok=True)
-        shaded_img.resize((int(size), int(size)), resample).save(path, "PNG")
+        sz = int(size)
+        if sz >= 600 and hlr_img is not None:
+            if hlr_img.size == (sz, sz):
+                hlr_img.save(path, "PNG")
+            else:
+                hlr_img.resize((sz, sz), resample).save(path, "PNG")
+        else:
+            shaded_img.resize((sz, sz), resample).save(path, "PNG")
 
     if clean_path:
         folder = os.path.dirname(clean_path)
