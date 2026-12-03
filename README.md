@@ -1,35 +1,35 @@
 <p align="center">
-  <img src="./docs/images/app_icon.png" width="96" alt="P3dPyPad application icon">
+  <img src="./docs/images/app_icon.png" width="96" alt="P3dPyPad 应用图标">
 </p>
 
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">Parametric component design, hot-reload debugging, OpenCASCADE offline modeling, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2026.</p>
+<p align="center">面向 AutoCAD Plant 3D 2019-2026 的参数化构件设计、热更新调试、OpenCASCADE 离线建模与 WebAssembly 三维工作台。</p>
 
 <p align="center">
-  <a href="./README.md">English</a> | <a href="./README.zh-CN.md">简体中文</a>
+  <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OpenCASCADE-3776AB?style=flat-square" alt="Python 3.10+ OpenCASCADE"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="许可证: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 与 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OpenCASCADE-3776AB?style=flat-square" alt="Python 3.10+ OpenCASCADE"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="GitHub Pages 在线演示"></a>
 </p>
 
-P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone OpenCASCADE desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 494 parametric component scripts.
+P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程工具集，整合了 AutoCAD Plant 3D 进程内 C#/WPF 插件、基于 Python 3 与 OpenCASCADE 内核（pythonocc-core）的独立桌面工作台、零第三方依赖的 WebAssembly 浏览器三维仿真端，以及 494 个工业参数化构件脚本资产库。
 
-## Highlights
+## 核心亮点
 
-| Highlight | Why it matters |
+| 特性 | 解决的问题与技术依据 |
 |---|---|
-| Zero-restart hot reload in Plant 3D (`PYPAD`) | Uses an in-memory proxy (`DEV_PROXY.py`) and `PnP3dACPAdapter.arx` so pressing `F5` regenerates 3D solids in the active viewport without restarting AutoCAD. |
-| Automated batch testing (`PYBATCH` / `PYBATCH_RUN`) | Recursively validates directories of `.py` scripts, captures isometric previews, and surfaces Python stack traces for unattended CI and regression checks. |
-| Standalone OCC offline workbench (`plant3d_occ/`) | Aligns Plant 3D geometric primitives on Python 3 + the OpenCASCADE kernel (pythonocc-core) and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
-| WebAssembly 3D studio (`web/`) | Runs OpenCASCADE WASM (`occt.js`) and Three.js in any modern browser with zero Node.js runtime dependencies, orthographic CAD controls, bilingual UI, and dual-mode isometric PNG export. |
-| 494 parametric component scripts (`pyscripts/`) | Covers custom fittings, flanges, valves, instruments, equipment, system defaults, and pipe supports (CD/ZD 2010 and HG/T 21629) with co-located `.csv` specification discovery. |
-| Dual-target .NET plugin support | Multi-targets `net472` (AutoCAD Plant 3D 2019-2024) and `net8.0-windows` (AutoCAD Plant 3D 2025-2026) in a single `P3dPyPad.bundle` autoloader package. |
+| 免重启热更新 (`PYPAD`) | 通过动态内存代理 (`DEV_PROXY.py`) 与 `PnP3dACPAdapter.arx` 适配器，按 `F5` 即可在当前 CAD 视口重绘并替换三维实体，无需反复重启 AutoCAD。 |
+| 批量自动验证 (`PYBATCH` / `PYBATCH_RUN`) | 递归扫描目录下的 `.py` 脚本，批量生成轴测预览图并输出完整 Python 异常堆栈，支持命令行与 LISP 无人值守集成。 |
+| OCC 独立离线工作台 (`plant3d_occ/`) | 基于 Python 3 + OpenCASCADE 内核（pythonocc-core）与 PySide6 对齐 Plant 3D 原生几何原语，支持脱离 AutoCAD 建模、45 度建筑斜短划线轴测标注，以及 `.acat`/`.pcat`/`.peqx`/SQLite 发布管理。 |
+| WebAssembly 离线三维工作台 (`web/`) | 基于 OpenCASCADE WASM (`occt.js`) 与 Three.js，使用零外部依赖的 Node.js 静态服务器，提供正交相机交互、中英双语界面以及纯实体/带标注双模 PNG 轴测出图。 |
+| 494 个参数化构件脚本 (`pyscripts/`) | 覆盖管道管件、法兰、阀门、仪表、工艺设备、系统默认脚本及支吊架标准库（电力 CD/ZD 2010、化工 HG/T 21629），支持同目录 `.csv` 规格表自动发现。 |
+| 双框架插件多版本兼容 | 单一项目同时面向 `net472`（AutoCAD Plant 3D 2019-2024）与 `net8.0-windows`（AutoCAD Plant 3D 2025-2026）编译，通过 `P3dPyPad.bundle` 自动加载。 |
 
-## Architecture
+## 架构概览
 
-P3dPyPad separates shared parametric script assets from three execution frontends that consume the same `pyscripts/` catalog:
+项目将共享的参数化构件脚本与三套运行前端解耦，三端统一消费 `pyscripts/` 资产目录：
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -53,7 +53,7 @@ P3dPyPad separates shared parametric script assets from three execution frontend
 │             │             │  │             │              │  │            │             │
 │             ▼             │  │             ▼              │  │            ▼             │
 │ DEV_PROXY.py ──▶          │  │ 1:1 Primitives & CSG       │  │ transpiler.js ──▶        │
-│ PnP3dACPAdapter.arx       │  │ (OpenCASCADE solid kernel)     │  │ occt.js (WASM) + Three.js│
+│ PnP3dACPAdapter.arx       │  │ pythonocc-core (OpenCASCADE)   │  │ occt.js (WASM) + Three.js│
 │             │             │  │             │              │  │            │             │
 │             ▼             │  │             ▼              │  │            ▼             │
 │ Single Pad & Batch Runner │  │ Offscreen Render & Catalog │  │ Clean & Annotated PNG    │
@@ -61,170 +61,170 @@ P3dPyPad separates shared parametric script assets from three execution frontend
 └───────────────────────────┘  └────────────────────────────┘  └──────────────────────────┘
 ```
 
-## Usage Example
+## 使用示例
 
-### Single Component Script Pad (`PYPAD`)
+### 单件构件脚本测试器 (`PYPAD`)
 
-Open a component script inside AutoCAD Plant 3D, edit parameters or Python code with AvalonEdit syntax highlighting, auto-load co-located `.csv` specification tables (such as `VALVE_GATE.csv`), and press `F5` to redraw the 3D solid immediately.
+在 AutoCAD Plant 3D 中加载构件脚本，使用 AvalonEdit 编辑器实时修改代码或参数，自动关联同目录 `.csv` 规格表（如 `VALVE_GATE.csv`），按 `F5` 在图面即时生成或替换三维实体。
 
-![AutoCAD Plant 3D single component script pad window](docs/images/01_csharp_script_pad_en.png)
+![AutoCAD Plant 3D 单件构件脚本测试器界面](docs/images/01_csharp_script_pad.png)
 
-### Automated Batch Test Runner (`PYBATCH`)
+### 构件全自动批量测试器 (`PYBATCH`)
 
-Scan a directory recursively to execute scripts in batch, generate isometric previews, and inspect full Python tracebacks on any failed component.
+递归扫描目标目录下的全部构件脚本，批量执行建模并保存轴测预览图，支持双击看图及右键查看完整 Python 异常堆栈。
 
-![AutoCAD Plant 3D automated batch test runner window](docs/images/02_csharp_batch_test_en.png)
+![AutoCAD Plant 3D 构件批量测试器界面](docs/images/02_csharp_batch_test.png)
 
-### OCC Standalone Workbench & Offscreen Preview
+### OCC 独立离线工作台与离屏出图
 
-Inspect and edit component geometry offline in the 3-column PySide6 workbench, then render shaded-with-edges previews and isometric dimension drawings using `plant3d_occ/catalog/preview.py`.
+脱离 AutoCAD 在三栏 PySide6 界面中浏览构件目录树、调整参数并实时预览三维模型，通过 `plant3d_occ/catalog/preview.py` 输出着色加边线图与轴测尺寸标注图。
 
-![OCC standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png)
+![OCC 独立桌面工作台与三维视口](docs/images/04_python_workbench.png)
 
-![OCC shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
+![OCC 着色与边线轮廓轴测预览图](docs/images/05_exact_hlr_preview.png)
 
-### Catalog, Equipment & SQLite Spec Publishing
+### 元件库、设备模板与 SQLite 等级库管理
 
-Publish validated scripts directly into `.acat`/`.pcat` catalogs, `.peqx` equipment templates, and CPak Common SQLite databases.
+直接将校验通过的脚本发布至 `.acat`/`.pcat` 元件库与 `.peqx` 设备模板，并对 CPak Common SQLite 数据库进行规格检索与安全删除。
 
-| Publish Component | Publish Equipment | Catalog Manager |
+| 发布构件 | 发布设备 | 元件库管理 |
 |---|---|---|
-| ![Publish Component dialog](docs/images/06_publish_component_en.png) | ![Publish Equipment dialog](docs/images/07_publish_equipment_en.png) | ![Catalog Manager dialog](docs/images/08_catalog_manager_en.png) |
+| ![发布构件对话框](docs/images/06_publish_component.png) | ![发布设备对话框](docs/images/07_publish_equipment.png) | ![元件库管理对话框](docs/images/08_catalog_manager.png) |
 
-## Open-Source Script Library (494 Scripts)
+## 开源构件脚本库（494 个脚本）
 
-P3dPyPad open-sources **572** parametric component scripts (with **412** co-located `.csv` specification tables) under [`pyscripts/`](./pyscripts/). See the [Chemical Industry 170-Script Library README](./pyscripts/custom_scripts/README.md) (bilingual EN/ZH-CN), the [Plant 3D 2026 Ready-to-Use Bundle Guide](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md), and the [Online 3D Workbench & Report](https://zly258.github.io/P3dPyPad/) for catalog details and direct usage.
+P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **572** 个参数化构件脚本（附带 **412** 份同目录 `.csv` 规格参数表）。查看 [化工行业 170 套元件库说明（简体中文）](./pyscripts/custom_scripts/README.zh-CN.md)、[AutoCAD Plant 3D 2026 成品库安装使用说明](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) 以及 [在线三维工作台与报告页面](https://zly258.github.io/P3dPyPad/) 获取详细清单、下载包与使用说明。
 
-![P3dPyPad Open-Source Parametric Script Library Showcase](docs/images/scripts_showcase.png)
+![P3dPyPad 开源参数化构件脚本库总览](docs/images/scripts_showcase.png)
 
-| Library | Directory | Scripts | CSV Specs | Coverage | Full List / Guide |
+| 脚本库 | 目录路径 | 脚本数 | CSV 规格表 | 覆盖内容 | 说明与清单 |
 |---|---|---:|---:|---|---|
-| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 170 | 170 | Flanges & blinds (22), pipe fittings & olets (28), valves (27), instruments (22), supports (19), equipment (29), specialty items (23) — 1,876 spec rows | [Custom Scripts README (EN/ZH)](./pyscripts/custom_scripts/README.md) |
-| Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | Vol.1-Vol.8: pipe clamps, integral attachments, connectors, variable/constant springs, dynamic loads, structural frames | [View all 83](./docs/SCRIPTS.md#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
-| Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | Series A-Y: hangers, springs, embedments, guides, trunnions, pipe shoes, cold/hot insulated supports, dampers, U-bolts | [View all 159](./docs/SCRIPTS.md#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
-| AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | Supports (49), fittings (36), flanges/gaskets/blinds (15), pipes/nozzles/olets (10), valves/actuators (33), instruments (9), equipment/pumps (8) | [View all 160](./docs/SCRIPTS.md#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **572** | **412** | Verified with OpenCASCADE 3D solid rendering and Plant 3D catalog inspection | [Custom Scripts README](./pyscripts/custom_scripts/README.md) |
+| 化工行业自定义元件库 | `pyscripts/custom_scripts/` | 170 | 170 | 法兰盲板垫片（22）、管件支管台（28）、阀门（27）、仪表（22）、支吊架（19）、工艺设备（29）、特种件（23），共 1,876 档规格 | [元件库说明（简体中文）](./pyscripts/custom_scripts/README.zh-CN.md) |
+| 电力行业支吊架标准库 (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | 第 1~8 册：非整体/整体管部、中间连接件、根部结构、可变/恒力弹簧、动力荷载与辅助型钢 | [查看全部 83 个](./docs/SCRIPTS.zh-CN.md#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
+| 化工行业支吊架标准库 (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | A~Y 全系列：刚性吊架、弹簧、预埋件、导向、耳轴、管鞋、保冷/高温支架、阻尼器、U 型螺栓等 | [查看全部 159 个](./docs/SCRIPTS.zh-CN.md#3-化工行业支吊架标准库-hgt-21629159-个脚本) |
+| AutoCAD Plant 3D 系统默认脚本 | `pyscripts/system_defaults/` | 160 | 0 | 支吊架（49）、管件（36）、法兰垫片盲板（15）、直管管嘴支管台（10）、阀门执行机构（33）、仪表（9）、设备泵（8） | [查看全部 160 个](./docs/SCRIPTS.zh-CN.md#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
+| **合计** | **`pyscripts/`** | **572** | **412** | 已通过 OpenCASCADE 离屏三维实体渲染与 Plant 3D 目录解析校验 | [查看自定义元件库说明](./pyscripts/custom_scripts/README.zh-CN.md) |
 
-## Quick Install
+## 快速安装
 
-Clone the repository first:
+首先克隆仓库：
 
 ```bash
 git clone https://github.com/zly258/P3dPyPad.git
 cd P3dPyPad
 ```
 
-Choose the environment you need:
+按需选择对应的运行环境：
 
-### 1. WebAssembly 3D Studio (Browser / Node.js)
+### 1. WebAssembly 三维工作台（浏览器 / Node.js）
 
-No npm packages are required (`web/server.js` uses built-in Node.js modules only). Prerequisites: Node.js 18+.
+无需安装任何第三方 npm 包（`web/server.js` 仅依赖 Node.js 内置模块）。环境要求：Node.js 18+。
 
-- Online demo (no local install): [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
+- 在线体验（免本地部署）：[https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
 
-### 2. OCC Offline Desktop Workbench (Python 3)
+### 2. OCC 离线桌面工作台（Python 3）
 
-Prerequisites: Python 3.10+ with `pythonocc-core` (OpenCASCADE 7.7+), PySide6, numpy and Pillow.
+环境要求：Python 3.10+，需安装 `pythonocc-core`（OpenCASCADE 7.7+）。
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Core Python dependencies in [requirements.txt](./requirements.txt): `pythonocc-core>=7.7.0`, `numpy>=1.24.0`, `PySide6>=6.5.0`, `matplotlib>=3.7.0`, and `Pillow>=9.5.0`. Install `pythonocc-core` via `conda install -c conda-forge pythonocc-core`.
-The viewport rasterizer optionally JIT-compiles through `numba` (roughly 20-60x faster per frame on large models) and transparently falls back to the pure NumPy path when it is unavailable, with identical output.
+[requirements.txt](./requirements.txt) 中的核心依赖为 `pythonocc-core>=7.7.0`、`numpy>=1.24.0`、`PySide6>=6.5.0`、`matplotlib>=3.7.0` 与 `Pillow>=9.5.0`。`pythonocc-core` 建议通过 `conda install -c conda-forge pythonocc-core` 安装。
+视口软件光栅器会优先使用可选的 `numba` 做 JIT 加速（大模型单帧约快 20~60 倍）；未安装时自动回退到纯 NumPy 路径，功能与画质完全一致。
 
-### 3. AutoCAD Plant 3D Plugin (Windows / .NET)
+### 3. AutoCAD Plant 3D 插件（Windows / .NET）
 
-Prerequisites: Windows x64, AutoCAD Plant 3D 2019-2026, and .NET SDK (supporting `net472` and/or `net8.0-windows`).
+环境要求：Windows x64、AutoCAD Plant 3D 2019-2026 以及支持 `net472` / `net8.0-windows` 的 .NET SDK。
 
 ```powershell
 dotnet build P3dPyPad.sln -c Release
 ```
 
-Building `src/P3dPyPad/P3dPyPad.csproj` automatically deploys `P3dPyPad.bundle` to `C:\Program Files\Autodesk\ApplicationPlugins\P3dPyPad.bundle` (set `-p:SkipBundleDeploy=true` to skip automatic deployment).
+编译 `src/P3dPyPad/P3dPyPad.csproj` 后会自动部署 `P3dPyPad.bundle` 至 `C:\Program Files\Autodesk\ApplicationPlugins\P3dPyPad.bundle`（如需跳过自动部署，可追加 `-p:SkipBundleDeploy=true`）。
 
-To build Windows installers with Inno Setup:
+如需通过 Inno Setup 构建 Windows 安装包：
 
 ```powershell
-# Standalone AutoCAD plugin installer
+# 打包 AutoCAD 插件独立安装包
 pwsh -File installer/Publish-PluginExe.ps1
 
-# Standalone OCC workbench (portable ZIP + installer EXE)
+# 打包 OCC 独立工作台（绿色版 ZIP + 安装程序 EXE）
 pwsh -File installer/Publish-PadExe.ps1
 
-# All release packages
+# 一键打包全部发布包
 pwsh -File installer/Publish-Release.ps1
 ```
 
-## Quick Start
+## 快速开始
 
-### Launch the WebAssembly 3D Studio
+### 启动 WebAssembly 三维工作台
 
-Start the local server from the repository root:
+在仓库根目录执行：
 
 ```bash
 npm start
 ```
 
-Open `http://127.0.0.1:3000/` in a modern browser. Select any component from the 494-script catalog (or filter by keyword), adjust `@param` values or Python code, and press `F5` to render the 3D B-Rep solid.
+在浏览器打开 `http://127.0.0.1:3000/`，从 494 个构件脚本中选择任意构件（或通过关键字搜索过滤），修改 `@param` 参数或 Python 代码后按 `F5` 即可渲染三维 B-Rep 实体。
 
-### Launch the Pure-Python Desktop Workbench
+### 启动 OCC 离线桌面工作台
 
 ```bash
-# Open the full pyscripts/ catalog tree
+# 打开完整的 pyscripts/ 构件目录树
 python plant3d_occ/main.py
 
-# Or open a specific component script directly
+# 或直接打开指定构件脚本
 python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
 ```
 
-### Run inside AutoCAD Plant 3D
+### 在 AutoCAD Plant 3D 中运行
 
-After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
+部署 `P3dPyPad.bundle` 并启动 AutoCAD Plant 3D 后：
 
-1. Type `PYPAD` on the AutoCAD command line (or use the P3dPyPad Ribbon tab).
-2. Load a script such as `pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py`.
-3. Press `F5` to generate or hot-reload the 3D component solid in the active drawing.
+1. 在命令行输入 `PYPAD`（或点击 P3dPyPad Ribbon 面板按钮）。
+2. 加载脚本（例如 `pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py`）。
+3. 按 `F5` 在当前图纸中即时生成或热更新三维构件实体。
 
-## Commands
+## 命令参考
 
-### AutoCAD Plant 3D Commands
+### AutoCAD Plant 3D 命令
 
-| Command | Purpose |
+| 命令 | 用途 |
 |---|---|
-| `PYPAD` | Open the single-component script editor and hot-reload pad. |
-| `PYBATCH` | Open the interactive batch test runner for recursive script verification. |
-| `PYBATCH_RUN` | Run unattended batch verification from the command line or LISP. |
-| `PYLANG` | Toggle plugin UI language between Chinese and English. |
-| `PYABOUT` | Display plugin version and environment information. |
+| `PYPAD` | 打开单件构件脚本编辑器与热更新调试窗口。 |
+| `PYBATCH` | 打开交互式批量测试器，递归校验目录下全部脚本。 |
+| `PYBATCH_RUN` | 命令行与 LISP 无人值守批量测试入口。 |
+| `PYLANG` | 切换插件界面语言（中文 / 英文）。 |
+| `PYABOUT` | 查看插件版本与运行环境信息。 |
 
-### CLI, Web & Test Commands
+### 命令行、Web 与测试命令
 
-| Command | Purpose |
+| 命令 | 用途 |
 |---|---|
-| `npm start` | Start the local WebAssembly 3D studio server on port `3000` (auto-increments if occupied). |
-| `npm run sync --prefix web` | Sync `pyscripts/` into `web/public/pyscripts/` and rebuild `pyscripts_manifest.json`. |
-| `python plant3d_occ/main.py [SCRIPT_OR_DIR]` | Launch the OCC desktop workbench on the root catalog or a target path. |
-| `python plant3d_occ/main.py --render-preview <SCRIPT> --output-dir <DIR>` | Render offscreen isometric preview images via CLI. |
-| `python -m unittest discover -s tests -p "test_*.py"` | Run the Python unit and compatibility test suite. |
-| `python tests/test_all_supports.py` | Validate single-connected B-Rep topology across pipe support scripts. |
+| `npm start` | 启动本地 WebAssembly 三维工作台服务器（默认端口 `3000`，被占用时自动顺延）。 |
+| `npm run sync --prefix web` | 将 `pyscripts/` 同步至 `web/public/pyscripts/` 并重建 `pyscripts_manifest.json`。 |
+| `python plant3d_occ/main.py [SCRIPT_OR_DIR]` | 启动 OCC 桌面工作台并定位到默认目录或指定路径。 |
+| `python plant3d_occ/main.py --render-preview <SCRIPT> --output-dir <DIR>` | 通过 CLI 离屏渲染轴测预览图。 |
+| `python -m unittest discover -s tests -p "test_*.py"` | 运行 Python 单元测试与沙箱兼容性回归套件。 |
+| `python tests/test_all_supports.py` | 校验全量支吊架脚本的单连通 B-Rep 几何拓扑。 |
 
-## Configuration and Integrations
+## 配置与脚本规范
 
-### Build & Runtime Environment Variables
+### 构建与运行环境变量
 
-| Variable | Scope | Description |
+| 变量名 | 作用域 | 说明 |
 |---|---|---|
-| `CAD_LIB_2019` | MSBuild (`Directory.Build.props`) | Override AutoCAD 2019-2024 managed DLL directory (`accoremgd`, `acdbmgd`, `acmgd`, `AdWindows`). |
-| `CAD_LIB_2026` | MSBuild (`Directory.Build.props`) | Override AutoCAD 2025-2026 (.NET 8.0) managed DLL directory. |
-| `PLANT3D_LIB_2019` | MSBuild (`Directory.Build.props`) | Override Plant 3D library directory (`PLNT3D`). |
-| `PORT` | Web studio (`web/server.js`) | Override default local HTTP port (`3000`). |
+| `CAD_LIB_2019` | MSBuild (`Directory.Build.props`) | 指定 AutoCAD 2019-2024 托管库目录（`accoremgd`、`acdbmgd`、`acmgd`、`AdWindows`）。 |
+| `CAD_LIB_2026` | MSBuild (`Directory.Build.props`) | 指定 AutoCAD 2025-2026 (.NET 8.0) 托管库目录。 |
+| `PLANT3D_LIB_2019` | MSBuild (`Directory.Build.props`) | 指定 Plant 3D 库目录（`PLNT3D`）。 |
+| `PORT` | Web 工作台 (`web/server.js`) | 覆盖默认本地 HTTP 监听端口（默认 `3000`）。 |
 
-### Dual-End Script Compatibility Rules
+### 双端脚本兼容规范
 
-To keep parametric scripts compatible across both AutoCAD Plant 3D (Python 2.7) and pure Python (Python 3.x):
+为保证脚本同时在 AutoCAD Plant 3D (Python 2.7/3.x) 与 OCC 离线环境 (Python 3.x) 中稳定运行，请遵守以下约定：
 
-1. Declare UTF-8 encoding within the first 7 lines of each script:
+1. 在每个脚本前 7 行声明 UTF-8 编码头：
 
 ```python
 # -*- coding: utf-8 -*-
@@ -237,42 +237,42 @@ except (NameError, AttributeError):
     pass
 ```
 
-2. Call `setLinearDimension` with exactly 3 positional arguments `(code, start_point, end_point)` and no keyword arguments:
+2. `setLinearDimension` 严格传入 3 个位置参数 `(code, start_point, end_point)`，禁止使用关键字参数：
 
 ```python
 s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 ```
 
-### GitHub Pages CI/CD
+### GitHub Pages 自动部署
 
-Pushes to `main` touching `web/**` or `.github/workflows/pages.yml` automatically deploy the `web/` directory to GitHub Pages via [.github/workflows/pages.yml](./.github/workflows/pages.yml).
+当推送到 `main` 分支并涉及 `web/**` 或 `.github/workflows/pages.yml` 变更时，[.github/workflows/pages.yml](./.github/workflows/pages.yml) 会自动将 `web/` 目录发布至 GitHub Pages。
 
-## Documentation
+## 相关文档与目录
 
-| Topic | What it covers | Link |
+| 主题 | 内容说明 | 链接 |
 |---|---|---|
-| Open-source 494-script catalog | Complete illustrated index of all 494 parametric scripts with category contact sheets and CSV specs | [Open SCRIPTS.md](./docs/SCRIPTS.md) |
-| Parametric script authoring skill | Dual-end Python 2.7/3.x Plant 3D modeling rules, API references, and script templates | [Open SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
-| C# plugin build configuration | Multi-target .NET build paths, `CAD_LIB_*` overrides, and output layout | [Open Directory.Build.props](./Directory.Build.props) |
-| AutoCAD Autoloader manifest | Bundle registration for AutoCAD Plant 3D 2019-2026 | [Open PackageContents.xml](./installer/PackageContents.xml) |
-| WPF view rendering utility | Headless/offscreen WPF view verification helper for plugin UI | [Open wpf_render README](./tools/wpf_render/README.md) |
-| GitHub Pages deployment workflow | Static site CI/CD configuration for the WebAssembly 3D studio | [Open pages.yml](./.github/workflows/pages.yml) |
+| 开源 494 个脚本全量目录 | 全部 494 个参数化构件脚本的分类合集大图、文件索引与 CSV 规格表清单 | [查看 SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
+| 参数化脚本生成技能 | 双端 Python 2.7/3.x 建模规则、API 参考与脚本模板 | [查看 SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
+| C# 插件构建配置 | 多目标 .NET 编译路径、`CAD_LIB_*` 变量覆盖与输出目录定义 | [查看 Directory.Build.props](./Directory.Build.props) |
+| AutoCAD 自动加载清单 | AutoCAD Plant 3D 2019-2026 Bundle 注册配置 | [查看 PackageContents.xml](./installer/PackageContents.xml) |
+| WPF 视图离屏渲染工具 | 插件 WPF 界面检查与渲染辅助工具说明 | [查看 wpf_render README](./tools/wpf_render/README.md) |
+| GitHub Pages 工作流 | WebAssembly 三维工作台静态站点 CI/CD 配置 | [查看 pages.yml](./.github/workflows/pages.yml) |
 
-## Contributing
+## 参与贡献
 
-Issues and Pull Requests are welcome. Before submitting changes:
+欢迎提交 Issue 与 Pull Request。提交前请完成以下检查：
 
-1. Run the regression suite: `python -m unittest discover -s tests -p "test_*.py"`.
-2. If you add or modify scripts in `pyscripts/`, run `npm run sync --prefix web` to update the web catalog mirror and manifest.
-3. Follow the Python 2.7 / 3.x compatibility rules above so scripts work in both AutoCAD Plant 3D and pure Python.
+1. 运行回归测试：`python -m unittest discover -s tests -p "test_*.py"`。
+2. 如新增或修改了 `pyscripts/` 中的构件脚本，请运行 `npm run sync --prefix web` 同步 Web 端镜像与索引清单。
+3. 遵循上述 Python 2.7 / 3.x 双端兼容规范，确保脚本在 AutoCAD Plant 3D 与 OCC 离线环境下均能正常执行。
 
-## Community & Support
+## 社区与支持
 
-- GitHub Issues & Pull Requests: [https://github.com/zly258/P3dPyPad/issues](https://github.com/zly258/P3dPyPad/issues)
-- Live Web Demo: [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
-- Author: [zly258](https://github.com/zly258)
-- Sponsor: [Afdian](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
+- GitHub Issues 与 Pull Requests：[https://github.com/zly258/P3dPyPad/issues](https://github.com/zly258/P3dPyPad/issues)
+- 在线演示：[https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
+- 作者：[zly258](https://github.com/zly258)
+- 赞助支持：[爱发电 (Afdian)](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
 
-## License
+## 许可证
 
-This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).
+本项目基于 [GNU General Public License v3.0 (GPL-3.0)](./LICENSE) 开源发布。
