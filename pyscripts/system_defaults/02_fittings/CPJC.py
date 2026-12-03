@@ -19,11 +19,17 @@ from varmain.arcsub.cpb_util import *
 def CPJC(s, D1=114.3, D2=0.0, L1=0.0, L2=0.0, OF=-1.0, I1=0.0, I2=0.0, ID='CPJC', **kw):
     if D2 <= 0.0:
         D2 = D1
+    # 与 CPJC_Sub 相同的默认端点：布尔并体后的实体不再带 ARC3D 的 directionAt/pointAt。
+    Lx = sin(asRadiants(60.0)) * (D1 + D2)
+    if L1 <= 0.0:
+        L1 = Lx
+    if L2 <= 0.0:
+        L2 = L1
     o0 = CPJC_Sub(s, D1=D1, D2=D2, L1=L1, L2=L2, I1=I1, I2=I2)
-    pD0 = o0.directionAt(0)
-    pD1 = o0.directionAt(1)
-    pT0 = o0.pointAt(0)
-    pT1 = o0.pointAt(1)
+    pD0 = (-1.0, 0.0, 0.0)
+    pD1 = (1.0, 0.0, 0.0)
+    pT0 = (-L1 - I1, 0.0, 0.0)
+    pT1 = (L2 + I2, 0.0, 0.0)
     arc3d2TMP = ((CYLINDER(s, R=(D1 * 0.01) / 2.0, H=D1 * 0.01)).rotateY(-90.0)).translate(pT0)
     arc3d2TMP.uniteWith(o0)
     o0.erase()

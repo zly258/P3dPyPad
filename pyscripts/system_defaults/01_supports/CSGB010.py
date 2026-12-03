@@ -118,7 +118,7 @@ def CSGB010_Sub(s, D=124.0, SL=180.0, SW=80.0, ST=0.0, SM=20.0, SD=-1.0, E=90.0,
                 o3.erase()
                 _pc = 406
             elif _pc == 406:
-                return None
+                return o1
             else:
                 break
         except Exception as _e:
@@ -153,6 +153,7 @@ def CSGB010_Tmp(s, D=124.0, SL=180.0, ST=0.0, SM=20.0, E=90.0, ID='CSGB010_Tmp',
     o2 = ((BOX(s, L=ST, W=tL, H=tL).translate((tL / 2.0, 0.0, tL / 2.0))).rotateY(-tA)).translate((E, 0.0, SM))
     o1.subtractFrom(o2)
     o2.erase()
+    return o1
 
 
 @activate(Group="Support", TooltipShort="CSGB010", TooltipLong="CSGB010", LengthUnit="mm", Ports=1)

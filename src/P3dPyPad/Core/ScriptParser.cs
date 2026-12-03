@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace P3dPyPad
@@ -49,7 +50,7 @@ namespace P3dPyPad
             "LENGTH", "LENGTH0", "ANGLE", "INT", "STRING", "STR", "TEXT", "BOOL", "ENUM"
         };
 
-        public static ParsedScript Parse(string source)
+        public static ParsedScript Parse(string source, string scriptPath = null)
         {
             var text = Normalize(source);
             var result = new ParsedScript();
@@ -195,9 +196,84 @@ namespace P3dPyPad
                 result.EntryName = entry.Name;
                 result.Parameters = entry.Parameters;
             }
+            else
+            {
+                // Official Autodesk wrappers may only re-export the entry
+                // (from varmain.... import *) without a local def.
+                string reexport;
+                if (TryResolveReexportEntry(text, scriptPath, out reexport))
+                {
+                    result.EntryName = reexport;
+                    result.Parameters = new List<ScriptParameter>();
+                }
+            }
 
             result.Body = StripModuleDecorators(text);
             return result;
+        }
+
+        /// <summary>
+        /// Official Autodesk wrappers such as CPMW.py may only contain
+        /// <c>from varmain....cpmwsub import *</c> and no local def.
+        /// The runtime import binds the file-stem name (CPMW).
+        /// </summary>
+        private static bool TryResolveReexportEntry(string text, string scriptPath, out string entryName)
+        {
+            entryName = null;
+            if (string.IsNullOrEmpty(scriptPath) || string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+
+            var stem = Path.GetFileNameWithoutExtension(scriptPath);
+            if (string.IsNullOrEmpty(stem) || (!char.IsLetter(stem[0]) && stem[0] != '_'))
+            {
+                return false;
+            }
+
+            for (var i = 0; i < stem.Length; i++)
+            {
+                if (!char.IsLetterOrDigit(stem[i]) && stem[i] != '_')
+                {
+                    return false;
+                }
+            }
+
+            if (!HasStarImport(text))
+            {
+                return false;
+            }
+
+            entryName = stem;
+            return true;
+        }
+
+        private static bool HasStarImport(string text)
+        {
+            var index = 0;
+            while (index < text.Length)
+            {
+                var line = index;
+                while (line < text.Length && (text[line] == ' ' || text[line] == '\t'))
+                {
+                    line++;
+                }
+
+                if (line < text.Length && StartsWithKeyword(text, line, "from"))
+                {
+                    var nl = text.IndexOf('\n', line);
+                    var end = nl >= 0 ? nl : text.Length;
+                    if (text.IndexOf("import *", line, StringComparison.Ordinal) >= line &&
+                        text.IndexOf("import *", line, StringComparison.Ordinal) < end)
+                    {
+                        return true;
+                    }
+                }
+
+                index = NextLine(text, index);
+            }
+
+            return false;
         }
 
         public static string BuildExecutable(ParsedScript parsed, IDictionary<string, string> values)
