@@ -169,7 +169,7 @@ namespace P3dPyPad
                     mapDetail + "\n" + tail);
             }
 
-            var parsed = ScriptParser.Parse(request.Code);
+            var parsed = ScriptParser.Parse(request.Code, request.ScriptPath);
             if (string.IsNullOrEmpty(parsed.EntryName))
             {
                 return Fail("没有找到 def 函数。请粘贴完整脚本。");

@@ -67,5 +67,5 @@ def ZD_105(s, D=219.0, L=540.0, H=60.0, B=80.0, T=10.0, d=16.0, ID=u"ZD_105", **
             o_bhead = CYLINDER(s, R=d * 0.75, H=T * 0.6, O=0.0).rotateY(90.0).translate((xb, sy * y_clamp, 0.0))
             o1.uniteWith(o_bhead); o_bhead.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L', (0.0, -(L / 2.0), 0.0), (0.0, (L / 2.0), 0.0))

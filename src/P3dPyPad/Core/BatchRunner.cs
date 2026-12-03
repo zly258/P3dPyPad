@@ -150,7 +150,7 @@ namespace P3dPyPad
                 try
                 {
                     var code = File.ReadAllText(pyPath, Encoding.UTF8);
-                    var parsed = ScriptParser.Parse(code);
+                    var parsed = ScriptParser.Parse(code, pyPath);
                     item.EntryName = parsed.EntryName;
 
                     if (string.IsNullOrEmpty(parsed.EntryName))

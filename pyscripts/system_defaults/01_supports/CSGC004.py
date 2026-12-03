@@ -23,7 +23,7 @@ def CSGC004(s, D=116.0, L=30.0, W=4.0, K=0.0, H=95.0, M1=10.0, M2=0.0, ID='CSGC0
     H1 = H - M2
     if (H1 < (R2 + W)) or (M2 == 0.0):
         H1 = R2 + W
-    KWdt = M1 * math.tan(aqa.math.asRadiants(30.0))
+    KWdt = M1 * math.tan(asRadiants(30.0))
     H2 = H - H1
     o1a = BOX(s, L=M1, W=KWdt, H=H2).translate(((0.0 - (H2 / 2.0)) - H1, 0.0, 0.0))
     o1b = (BOX(s, L=M1, W=KWdt, H=H2).translate(((0.0 - (H2 / 2.0)) - H1, 0.0, 0.0))).rotateX(60.0)
