@@ -59,7 +59,7 @@ def _kill_acad():
     time.sleep(3.0)
 
 
-def _write_scr(path, dll_path, src_dir, out_dir):
+def _write_scr(path, dll_path, src_dir, out_dir, command="PYBATCH_RUN"):
     def lisp_path(p):
         return p.replace("\\", "/")
 
@@ -73,9 +73,9 @@ def _write_scr(path, dll_path, src_dir, out_dir):
         '(setvar "ISAVEBAK" 0)',
         '(setenv "P3D_BATCH_SRC" "%s")' % lisp_path(src_dir),
         '(setenv "P3D_BATCH_OUT" "%s")' % lisp_path(out_dir),
-        '(if (null (member (quote PYBATCH_RUN) (atoms-family 1))) (command "_.NETLOAD" "%s"))'
-        % lisp_path(dll_path),
-        "PYBATCH_RUN",
+        '(if (null (member (quote %s) (atoms-family 1))) (command "_.NETLOAD" "%s"))'
+        % (command, lisp_path(dll_path)),
+        command,
         "",
     ]
     with open(path, "w", encoding="utf-8") as fp:
@@ -83,7 +83,7 @@ def _write_scr(path, dll_path, src_dir, out_dir):
 
 
 def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
-        kill_existing=False, verbose=True):
+        kill_existing=False, verbose=True, mode="scripts"):
     exe = find_acad_exe(year)
     if not exe:
         raise RuntimeError("未找到 AutoCAD %d 的 acad.exe" % year)
@@ -102,9 +102,14 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
                 "已有 AutoCAD 实例在运行 (PID %s)。无人值守测试需要独占宿主，"
                 "请关闭后重试，或加 --kill-existing。" % existing)
 
+    equipment = (mode == "equipment")
+    command = "PYEQTEST" if equipment else "PYBATCH_RUN"
+    flag_name = "equipment_done.flag" if equipment else "unattended_done.flag"
+    report_name = "equipment_report.json" if equipment else "batch_report.json"
+
     os.makedirs(out_dir, exist_ok=True)
-    flag = os.path.join(out_dir, "unattended_done.flag")
-    report_json = os.path.join(out_dir, "batch_report.json")
+    flag = os.path.join(out_dir, flag_name)
+    report_json = os.path.join(out_dir, report_name)
     for stale in (flag, report_json):
         if os.path.isfile(stale):
             try:
@@ -113,11 +118,11 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
                 pass
 
     scr = os.path.join(out_dir, "unattended_batch.scr")
-    _write_scr(scr, dll, src_dir, out_dir)
+    _write_scr(scr, dll, src_dir, out_dir, command)
 
     if verbose:
         print("=" * 66)
-        print("Plant 3D %d 无人值守批量测试" % year)
+        print("Plant 3D %d 无人值守%s" % (year, "设备创建测试" if equipment else "批量测试"))
         print("  acad.exe : %s" % exe)
         print("  plugin   : %s" % dll)
         print("  脚本目录 : %s" % src_dir)
@@ -173,9 +178,11 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
             for item in (data.get("results") or []):
                 if item.get("success"):
                     continue
-                print("  FAIL [%s] %s" % (item.get("script_name"), (item.get("error") or "").splitlines()[:1]))
+                name = item.get("script_name") or item.get("name")
+                print("  FAIL [%s] %s" % (name, (item.get("error") or "").splitlines()[:1]))
         return {
             "year": year,
+            "mode": mode,
             "exe": exe,
             "dll": dll,
             "src_dir": src_dir,
@@ -217,6 +224,8 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Plant 3D 无人值守全量回归")
     parser.add_argument("--year", type=int, required=True, help="CAD 年份，如 2019 / 2026")
+    parser.add_argument("--mode", choices=("scripts", "equipment"), default="scripts",
+                        help="scripts=构件脚本批测（PYBATCH_RUN）；equipment=设备创建测试（PYEQTEST）")
     parser.add_argument("--scripts-dir", default=PYSCRIPTS_DIR)
     parser.add_argument("--output-dir", default="")
     parser.add_argument("--timeout", type=int, default=3600)
@@ -225,7 +234,8 @@ def main(argv=None):
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
-    out_dir = os.path.abspath(args.output_dir or default_suite_output("plant3d_%d" % args.year))
+    out_dir = os.path.abspath(args.output_dir or default_suite_output(
+        "plant3d_%d" % args.year if args.mode == "scripts" else "p3deq_%d" % args.year))
     try:
         result = run(
             args.year,
@@ -235,6 +245,7 @@ def main(argv=None):
             close_after=not args.keep_open,
             kill_existing=args.kill_existing,
             verbose=not args.quiet,
+            mode=args.mode,
         )
     except Exception as exc:  # noqa: BLE001
         print("[错误] %s" % exc)

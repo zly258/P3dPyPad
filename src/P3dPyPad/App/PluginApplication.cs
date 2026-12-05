@@ -1,12 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Text;
 #if NET8_0_OR_GREATER
 using System.Runtime.Loader;
 #endif
 using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using AcadApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using Exception = System.Exception;
 
 [assembly: ExtensionApplication(typeof(P3dPyPad.PluginApplication))]
 [assembly: CommandClass(typeof(P3dPyPad.PluginApplication))]
@@ -188,43 +193,10 @@ namespace P3dPyPad
             if (doc == null) return;
 
             var ed = doc.Editor;
-            var srcEnv = Environment.GetEnvironmentVariable("P3D_BATCH_SRC");
-            var outEnv = Environment.GetEnvironmentVariable("P3D_BATCH_OUT");
-
-            var cfgFile = Path.Combine(Path.GetTempPath(), "p3d_batch_cfg.txt");
-            if (File.Exists(cfgFile))
+            string srcDir, outDir, configError;
+            if (!TryResolveBatchPaths(out srcDir, out outDir, out configError))
             {
-                try
-                {
-                    var lines = File.ReadAllLines(cfgFile);
-                    if (string.IsNullOrEmpty(srcEnv) && lines.Length > 0 && Directory.Exists(lines[0].Trim()))
-                    {
-                        srcEnv = lines[0].Trim();
-                    }
-                    if (string.IsNullOrEmpty(outEnv) && lines.Length > 1 && !string.IsNullOrEmpty(lines[1].Trim()))
-                    {
-                        outEnv = lines[1].Trim();
-                    }
-                }
-                catch { }
-            }
-
-            var srcDir = !string.IsNullOrEmpty(srcEnv) && Directory.Exists(srcEnv)
-                ? Path.GetFullPath(srcEnv)
-                : null;
-
-            if (string.IsNullOrEmpty(srcDir) || !Directory.Exists(srcDir))
-            {
-                ed.WriteMessage("\n[P3dPyPad] 未指定批量测试源目录，请设置 P3D_BATCH_SRC 或配置文件。\n");
-                return;
-            }
-
-            var outDir = !string.IsNullOrEmpty(outEnv)
-                ? Path.GetFullPath(outEnv)
-                : null;
-            if (string.IsNullOrEmpty(outDir))
-            {
-                ed.WriteMessage("\n[P3dPyPad] 未指定批量测试输出目录，请设置 P3D_BATCH_OUT 或配置文件。\n");
+                ed.WriteMessage("\n[P3dPyPad] " + configError + "\n");
                 return;
             }
 
@@ -251,27 +223,307 @@ namespace P3dPyPad
             var flagPath = Path.Combine(outDir, "unattended_done.flag");
             File.WriteAllText(flagPath, DateTime.Now.ToString("o") + "\n" + (reportPath ?? string.Empty));
 
-            try
-            {
-                // 标记当前图形已保存，防止无人值守退出时被 AutoCAD“是否保存图形”提示阻塞挂起
-                var prop = doc.GetType().GetProperty("AcadDocument");
-                if (prop != null)
-                {
-                    var acadDoc = prop.GetValue(doc, null);
-                    if (acadDoc != null)
-                    {
-                        var savedProp = acadDoc.GetType().GetProperty("Saved");
-                        if (savedProp != null && savedProp.CanWrite)
-                        {
-                            savedProp.SetValue(acadDoc, true, null);
-                        }
-                    }
-                }
-            }
-            catch { }
+            MarkDocumentSaved(doc);
 
             ed.WriteMessage(string.Format("\n[P3dPyPad] 无人值守批量测试完成！总数: {0}, 耗时: {1:F1}s, 报告: {2}\n",
                 results.Count, sw.Elapsed.TotalSeconds, reportPath));
+        }
+
+        /// <summary>
+        /// 无人值守设备创建测试：逐个 .peqx 模板调用 Plant 3D 原生创建接口，在原点生成设备实体、
+        /// 量取包围盒并出轴测图，用来验证"设备脚本到底能不能在真机里创建设备"。
+        /// 目录约定同 PYBATCH_RUN（P3D_BATCH_SRC 只用于筛出同名 .py 脚本）。
+        /// </summary>
+        [CommandMethod("PYEQTEST", CommandFlags.Session)]
+        public void RunEquipmentTestHeadless()
+        {
+            if (!EnsurePlant3D()) return;
+
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+            var ed = doc.Editor;
+
+            string srcDir, outDir, configError;
+            if (!TryResolveBatchPaths(out srcDir, out outDir, out configError))
+            {
+                ed.WriteMessage("\n[P3dPyPad] " + configError + "\n");
+                return;
+            }
+            Directory.CreateDirectory(outDir);
+
+            if (!EquipmentBridge.IsAvailable)
+            {
+                ed.WriteMessage("\n[P3dPyPad] 当前环境未加载 Plant 3D 设备模块，无法测试设备创建。\n");
+                WriteEquipmentFlag(outDir, "unavailable");
+                return;
+            }
+
+            string equipmentFolder;
+            var templates = EquipmentCatalogService.LoadTemplates(out equipmentFolder);
+            if (templates == null || templates.Count == 0)
+            {
+                ed.WriteMessage("\n[P3dPyPad] 未找到任何设备模板。\n");
+                WriteEquipmentFlag(outDir, "no-templates");
+                return;
+            }
+
+            ed.WriteMessage(string.Format("\n[P3dPyPad] 开始无人值守设备创建测试...\n  模板目录: {0}\n  脚本目录: {1}\n  输出目录: {2}\n",
+                equipmentFolder, srcDir, outDir));
+
+            var results = new List<EquipmentTestResult>();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var template in templates)
+            {
+                if (template == null || string.IsNullOrEmpty(template.Name))
+                {
+                    continue;
+                }
+                // 只测源目录里确有同名脚本的模板（本仓库 06_equipment 下的构件）
+                if (!File.Exists(Path.Combine(srcDir, template.Name + ".py")))
+                {
+                    continue;
+                }
+
+                var item = new EquipmentTestResult
+                {
+                    Index = results.Count + 1,
+                    Name = template.Name,
+                    FilePath = template.FilePath,
+                    PartType = template.PartType,
+                    PartSubType = template.PartSubType
+                };
+                var itemSw = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    var session = EquipmentBridge.CreateSessionFromTemplate(template);
+                    ObjectId createdId;
+                    string error;
+                    var ok = EquipmentBridge.PlaceNewEquipmentAt(doc, session, Point3d.Origin, 0.0, out createdId, out error);
+                    item.Success = ok && !createdId.IsNull;
+                    item.Error = error ?? string.Empty;
+                    if (!item.Success && string.IsNullOrEmpty(item.Error) &&
+                        !string.IsNullOrEmpty(EquipmentBridge.LastTemplateLoadError))
+                    {
+                        item.Error = "模板加载失败: " + EquipmentBridge.LastTemplateLoadError;
+                    }
+
+                    if (item.Success)
+                    {
+                        using (doc.LockDocument())
+                        using (var tr = doc.Database.TransactionManager.StartTransaction())
+                        {
+                            var ent = tr.GetObject(createdId, OpenMode.ForRead) as Entity;
+                            if (ent != null)
+                            {
+                                try
+                                {
+                                    var ext = ent.GeometricExtents;
+                                    item.Bounds = new[]
+                                    {
+                                        ext.MinPoint.X, ext.MinPoint.Y, ext.MinPoint.Z,
+                                        ext.MaxPoint.X, ext.MaxPoint.Y, ext.MaxPoint.Z
+                                    };
+                                    var isoPath = Path.Combine(outDir, template.Name + "_iso.png");
+                                    ViewportHelper.CaptureIsometricOnly(doc, ext, isoPath, template.Name);
+                                    item.ImagePath = isoPath;
+                                }
+                                catch (Exception exEnt)
+                                {
+                                    item.Success = false;
+                                    item.Error = "读取设备包围盒失败: " + exEnt.Message;
+                                }
+                            }
+                            tr.Commit();
+                        }
+
+                        // 擦除测试设备，避免下一个模板受干扰
+                        using (doc.LockDocument())
+                        using (var tr = doc.Database.TransactionManager.StartTransaction())
+                        {
+                            var ent = tr.GetObject(createdId, OpenMode.ForWrite, false) as Entity;
+                            if (ent != null) ent.Erase();
+                            tr.Commit();
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    item.Success = false;
+                    item.Error = ex.Message;
+                }
+                finally
+                {
+                    itemSw.Stop();
+                    item.DurationMs = itemSw.ElapsedMilliseconds;
+                    results.Add(item);
+                    ed.WriteMessage(string.Format("\n[{0}] {1} -> {2} ({3}ms)",
+                        item.Index, item.Name, item.Success ? "成功" : "失败", item.DurationMs));
+                }
+            }
+            sw.Stop();
+
+            var success = 0;
+            for (var i = 0; i < results.Count; i++)
+            {
+                if (results[i].Success) success++;
+            }
+            WriteEquipmentReport(Path.Combine(outDir, "equipment_report.json"),
+                Path.Combine(outDir, "equipment_report.txt"), results, success, sw.Elapsed);
+            WriteEquipmentFlag(outDir, "done");
+
+            MarkDocumentSaved(doc);
+            ed.WriteMessage(string.Format("\n[P3dPyPad] 设备创建测试完成！总数: {0}, 成功: {1}, 失败: {2}\n",
+                results.Count, success, results.Count - success));
+        }
+
+        private sealed class EquipmentTestResult
+        {
+            public int Index { get; set; }
+            public string Name { get; set; }
+            public string FilePath { get; set; }
+            public string PartType { get; set; }
+            public string PartSubType { get; set; }
+            public bool Success { get; set; }
+            public double[] Bounds { get; set; }
+            public string ImagePath { get; set; }
+            public string Error { get; set; }
+            public long DurationMs { get; set; }
+        }
+
+        private static void WriteEquipmentFlag(string outDir, string state)
+        {
+            try
+            {
+                File.WriteAllText(Path.Combine(outDir, "equipment_done.flag"),
+                    DateTime.Now.ToString("o") + "\n" + state);
+            }
+            catch { }
+        }
+
+        private static void WriteEquipmentReport(string jsonPath, string textPath,
+            List<EquipmentTestResult> results, int success, TimeSpan elapsed)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.AppendFormat("  \"generated\": \"{0}\",\n", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendFormat("  \"total\": {0},\n", results.Count);
+            sb.AppendFormat("  \"success\": {0},\n", success);
+            sb.AppendFormat("  \"failed\": {0},\n", results.Count - success);
+            sb.AppendFormat("  \"duration_seconds\": {0:F2},\n", elapsed.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            sb.Append("  \"results\": [\n");
+            for (var i = 0; i < results.Count; i++)
+            {
+                var it = results[i];
+                sb.Append("    {\n");
+                sb.AppendFormat("      \"index\": {0},\n", it.Index);
+                sb.AppendFormat("      \"name\": \"{0}\",\n", EscapeJson(it.Name));
+                sb.AppendFormat("      \"script_path\": \"{0}\",\n", EscapeJson(it.FilePath));
+                sb.AppendFormat("      \"part_type\": \"{0}\",\n", EscapeJson(it.PartType));
+                sb.AppendFormat("      \"part_sub_type\": \"{0}\",\n", EscapeJson(it.PartSubType));
+                sb.AppendFormat("      \"success\": {0},\n", it.Success ? "true" : "false");
+                if (it.Bounds != null && it.Bounds.Length == 6)
+                {
+                    sb.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,
+                        "      \"bbox\": [{0:F3}, {1:F3}, {2:F3}, {3:F3}, {4:F3}, {5:F3}],\n",
+                        it.Bounds[0], it.Bounds[1], it.Bounds[2], it.Bounds[3], it.Bounds[4], it.Bounds[5]);
+                }
+                else
+                {
+                    sb.Append("      \"bbox\": null,\n");
+                }
+                sb.AppendFormat("      \"duration_ms\": {0},\n", it.DurationMs);
+                sb.AppendFormat("      \"image_path\": \"{0}\",\n", EscapeJson(it.ImagePath));
+                sb.AppendFormat("      \"error\": \"{0}\"\n", EscapeJson(it.Error));
+                sb.Append(i < results.Count - 1 ? "    },\n" : "    }\n");
+            }
+            sb.Append("  ]\n}\n");
+            File.WriteAllText(jsonPath, sb.ToString(), new UTF8Encoding(false));
+
+            var tb = new StringBuilder();
+            tb.AppendLine("P3dPyPad 设备创建测试报告");
+            tb.AppendLine(new string('=', 60));
+            tb.AppendFormat("生成时间 : {0}\n", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            tb.AppendFormat("总数     : {0}，成功 {1}，失败 {2}\n", results.Count, success, results.Count - success);
+            tb.AppendFormat("总耗时   : {0:F1} 秒\n\n", elapsed.TotalSeconds);
+            foreach (var it in results)
+            {
+                tb.AppendFormat("{0} {1} [{2} / {3}] {4}ms\n",
+                    it.Success ? "OK  " : "FAIL", it.Name, it.PartType, it.PartSubType, it.DurationMs);
+                if (!string.IsNullOrEmpty(it.Error))
+                {
+                    tb.AppendFormat("      {0}\n", it.Error);
+                }
+            }
+            File.WriteAllText(textPath, tb.ToString(), new UTF8Encoding(false));
+        }
+
+        private static string EscapeJson(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            return value.Replace("\\", "\\\\").Replace("\"", "\\\"")
+                        .Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t");
+        }
+
+        /// <summary>读取批量测试的源/输出目录：环境变量优先，其次临时配置文件。</summary>
+        private static bool TryResolveBatchPaths(out string srcDir, out string outDir, out string error)
+        {
+            srcDir = null;
+            outDir = null;
+            error = null;
+
+            var srcEnv = Environment.GetEnvironmentVariable("P3D_BATCH_SRC");
+            var outEnv = Environment.GetEnvironmentVariable("P3D_BATCH_OUT");
+
+            var cfgFile = Path.Combine(Path.GetTempPath(), "p3d_batch_cfg.txt");
+            if (File.Exists(cfgFile))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(cfgFile);
+                    if (string.IsNullOrEmpty(srcEnv) && lines.Length > 0 && Directory.Exists(lines[0].Trim()))
+                    {
+                        srcEnv = lines[0].Trim();
+                    }
+                    if (string.IsNullOrEmpty(outEnv) && lines.Length > 1 && !string.IsNullOrEmpty(lines[1].Trim()))
+                    {
+                        outEnv = lines[1].Trim();
+                    }
+                }
+                catch { }
+            }
+
+            srcDir = !string.IsNullOrEmpty(srcEnv) && Directory.Exists(srcEnv) ? Path.GetFullPath(srcEnv) : null;
+            if (string.IsNullOrEmpty(srcDir))
+            {
+                error = "未指定批量测试源目录，请设置 P3D_BATCH_SRC 或配置文件。";
+                return false;
+            }
+
+            outDir = !string.IsNullOrEmpty(outEnv) ? Path.GetFullPath(outEnv) : null;
+            if (string.IsNullOrEmpty(outDir))
+            {
+                error = "未指定批量测试输出目录，请设置 P3D_BATCH_OUT 或配置文件。";
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>标记当前图形已保存，防止无人值守退出时被"是否保存图形"提示阻塞。</summary>
+        private static void MarkDocumentSaved(Document doc)
+        {
+            try
+            {
+                var prop = doc.GetType().GetProperty("AcadDocument");
+                if (prop == null) return;
+                var acadDoc = prop.GetValue(doc, null);
+                if (acadDoc == null) return;
+                var savedProp = acadDoc.GetType().GetProperty("Saved");
+                if (savedProp != null && savedProp.CanWrite)
+                {
+                    savedProp.SetValue(acadDoc, true, null);
+                }
+            }
+            catch { }
         }
 
         [CommandMethod("PYLANG", CommandFlags.Session)]

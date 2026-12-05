@@ -153,11 +153,15 @@ namespace P3dPyPad
             return null;
         }
 
+        /// <summary>最近一次模板加载失败的原始异常信息（供无人值守测试定位）。</summary>
+        public static string LastTemplateLoadError { get; private set; }
+
         /// <summary>
         /// 基于选定的 .peqx 模板构建“创建设备”会话，并尽可能结合当前 Plant 3D 项目上下文初始化位号与工程特性。
         /// </summary>
         public static EquipmentEditSession CreateSessionFromTemplate(EquipmentTemplateItem template)
         {
+            LastTemplateLoadError = null;
             if (template == null) return null;
 
             var session = new EquipmentEditSession
@@ -175,12 +179,30 @@ namespace P3dPyPad
             {
                 using (CreateHelperInstance(out var helper))
                 {
-                    if (helper != null && _equipmentType != null)
+                    if (helper == null)
+                    {
+                        LastTemplateLoadError = "EquipmentHelper 实例创建失败";
+                    }
+                    else if (_equipmentType == null)
+                    {
+                        LastTemplateLoadError = "未找到 EquipmentType 类型";
+                    }
+                    else
                     {
                         var getFromPkg = _equipmentType.GetMethod("GetFromPackage", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string) }, null);
-                        if (getFromPkg != null)
+                        if (getFromPkg == null)
+                        {
+                            LastTemplateLoadError = "EquipmentType.GetFromPackage(string) 不存在";
+                        }
+                        else
                         {
                             nativeEq = getFromPkg.Invoke(null, new object[] { template.FilePath });
+                            if (nativeEq == null)
+                            {
+                                LastTemplateLoadError = string.Format(
+                                    "GetFromPackage 返回 null（模板 {0}，文件存在={1}）",
+                                    template.FilePath, File.Exists(template.FilePath));
+                            }
                         }
 
                         if (nativeEq != null)
@@ -198,8 +220,11 @@ namespace P3dPyPad
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                LastTemplateLoadError = ex is TargetInvocationException tie && tie.InnerException != null
+                    ? tie.InnerException.Message
+                    : ex.Message;
                 nativeEq = null;
             }
 
@@ -385,6 +410,33 @@ namespace P3dPyPad
         /// </summary>
         public static bool PlaceNewEquipment(Document doc, EquipmentEditSession session, out ObjectId createdId, out string errorMessage)
         {
+            return PlaceNewEquipmentCore(doc, session, null, 0.0, true, out createdId, out errorMessage);
+        }
+
+        /// <summary>
+        /// 无人值守创建设备：不进入拖拽/旋转 Jig，直接放到指定点与角度。
+        /// 用于 PYE QTEST 批量验证"设备脚本能否真正在 Plant 3D 中创建出来"。
+        /// </summary>
+        public static bool PlaceNewEquipmentAt(
+            Document doc,
+            EquipmentEditSession session,
+            Point3d location,
+            double rotationDegrees,
+            out ObjectId createdId,
+            out string errorMessage)
+        {
+            return PlaceNewEquipmentCore(doc, session, location, rotationDegrees, false, out createdId, out errorMessage);
+        }
+
+        private static bool PlaceNewEquipmentCore(
+            Document doc,
+            EquipmentEditSession session,
+            Point3d? location,
+            double rotationDegrees,
+            bool interactive,
+            out ObjectId createdId,
+            out string errorMessage)
+        {
             createdId = ObjectId.Null;
             errorMessage = null;
 
@@ -443,37 +495,54 @@ namespace P3dPyPad
                     var equipPart = invokeArgs[4];
                     var nozzleParts = invokeArgs[5];
 
-                    // 预设初始旋转角与标高偏移
-                    var initRad = session.RotationDegrees * Math.PI / 180.0;
-                    if (Math.Abs(initRad) > 1e-6)
+                    if (!interactive)
                     {
-                        eqEntity.TransformBy(Matrix3d.Rotation(initRad, Vector3d.ZAxis, Point3d.Origin));
+                        // 无人值守：直接落到指定点，不做拖拽/旋转预览。
+                        var target = location ?? Point3d.Origin;
+                        var rad = rotationDegrees * Math.PI / 180.0;
+                        if (Math.Abs(rad) > 1e-9)
+                        {
+                            eqEntity.TransformBy(Matrix3d.Rotation(rad, Vector3d.ZAxis, Point3d.Origin));
+                        }
+                        if (target.DistanceTo(Point3d.Origin) > 1e-9)
+                        {
+                            eqEntity.TransformBy(Matrix3d.Displacement(target - Point3d.Origin));
+                        }
                     }
-                    if (Math.Abs(session.Elevation) > 1e-6)
+                    else
                     {
-                        eqEntity.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, session.Elevation)));
-                    }
+                        // 预设初始旋转角与标高偏移
+                        var initRad = session.RotationDegrees * Math.PI / 180.0;
+                        if (Math.Abs(initRad) > 1e-6)
+                        {
+                            eqEntity.TransformBy(Matrix3d.Rotation(initRad, Vector3d.ZAxis, Point3d.Origin));
+                        }
+                        if (Math.Abs(session.Elevation) > 1e-6)
+                        {
+                            eqEntity.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, session.Elevation)));
+                        }
 
-                    // 阶段一：3D 实体跟随光标平移预览 Jig
-                    var movePrompt = "\n" + LocalizationManager.T("EqPromptBasePoint", "指定设备放置点: ", "Specify equipment insertion point: ");
-                    var moveJig = new EquipmentMoveJig(eqEntity, session.Elevation, movePrompt);
-                    var moveRes = doc.Editor.Drag(moveJig);
-                    if (moveRes.Status != PromptStatus.OK)
-                    {
-                        eqEntity.Dispose();
-                        return false;
-                    }
+                        // 阶段一：3D 实体跟随光标平移预览 Jig
+                        var movePrompt = "\n" + LocalizationManager.T("EqPromptBasePoint", "指定设备放置点: ", "Specify equipment insertion point: ");
+                        var moveJig = new EquipmentMoveJig(eqEntity, session.Elevation, movePrompt);
+                        var moveRes = doc.Editor.Drag(moveJig);
+                        if (moveRes.Status != PromptStatus.OK)
+                        {
+                            eqEntity.Dispose();
+                            return false;
+                        }
 
-                    // 阶段二：3D 实体实时旋转预览 Jig（支持直接回车保留当前角度）
-                    var rotPrompt = "\n" + string.Format(
-                        LocalizationManager.T("EqPromptAngle", "指定旋转角度 <回车保持 {0:0.##}°>: ", "Specify rotation angle <Enter to keep {0:0.##}°>: "),
-                        session.RotationDegrees);
-                    var rotJig = new EquipmentRotateJig(eqEntity, moveJig.CurrentPoint, rotPrompt);
-                    var rotRes = doc.Editor.Drag(rotJig);
-                    if (rotRes.Status == PromptStatus.Cancel && !rotJig.AcceptedDefault)
-                    {
-                        eqEntity.Dispose();
-                        return false;
+                        // 阶段二：3D 实体实时旋转预览 Jig（支持直接回车保留当前角度）
+                        var rotPrompt = "\n" + string.Format(
+                            LocalizationManager.T("EqPromptAngle", "指定旋转角度 <回车保持 {0:0.##}°>: ", "Specify rotation angle <Enter to keep {0:0.##}°>: "),
+                            session.RotationDegrees);
+                        var rotJig = new EquipmentRotateJig(eqEntity, moveJig.CurrentPoint, rotPrompt);
+                        var rotRes = doc.Editor.Drag(rotJig);
+                        if (rotRes.Status == PromptStatus.Cancel && !rotJig.AcceptedDefault)
+                        {
+                            eqEntity.Dispose();
+                            return false;
+                        }
                     }
 
                     using (var tr = doc.Database.TransactionManager.StartTransaction())

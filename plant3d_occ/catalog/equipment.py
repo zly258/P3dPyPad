@@ -49,7 +49,7 @@ EQUIPMENT_TYPES = {
     "Cyclone": ("Cyclone", "General"),
     "Centrifuge": ("Centrifuge", "General"),
     "Compressor": ("Compressor", "General"),
-    "Column": ("Column", "General"),
+    "Column": ("Vessel", "GeneralVessel"),
     "Scrubber": ("Scrubber", "General"),
     "Mixer": ("Mixer", "General"),
 }
@@ -111,7 +111,7 @@ EQUIPMENT_TYPE_CHOICES = [
     (u"潜污泵 (Sump Pump)", "Pump", "CentrifugalSumpPump"),
     (u"储罐 (Tank / Drum)", "Tank", "GeneralVessel"),
     (u"通用工艺容器 (General Vessel)", "Vessel", "GeneralVessel"),
-    (u"柱形容器 / 塔器 (Column)", "Column", "General"),
+    (u"柱形容器 / 塔器 (Column → Vessel)", "Vessel", "GeneralVessel"),
     (u"管壳式换热器 (Shell & Tube HX)", "HeatExchanger", "ShellTubeHeatExchanger"),
     (u"板式换热器 (Plate & Frame HX)", "HeatExchanger", "PlateAndFrameExchanger"),
     (u"重沸器 / 再沸器 (Reboiler)", "HeatExchanger", "General1HeatExchanger"),
@@ -514,7 +514,10 @@ def resolve_equipment_type(info, part_type=None, part_sub_type=None):
     if "scrubber" in all_str:
         return ("Scrubber", "General")
     if "column" in all_str or "tower" in all_str:
-        return ("Column", "General")
+        # Plant 3D 自带的设备分类里没有 Column/General：塔器在原生设备表里属于
+        # Vessel/GeneralVessel（SubType 仍按名称推断为 V），否则 GetFromPackage
+        # 无法加载模板，表现为"设备脚本不能用"。
+        return ("Vessel", "GeneralVessel")
     if "cyclone" in all_str:
         return ("Cyclone", "General")
     if "centrifuge" in all_str:
