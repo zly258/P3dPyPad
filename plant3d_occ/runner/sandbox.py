@@ -106,29 +106,11 @@ def _find_variants_zip():
         except Exception:
             pass
 
-    from plant3d_occ.pyc_version import (
-        detect_zip_pyc_version,
-        is_supported_pyc_version,
-        iter_variants_zip_candidates,
-    )
-    # Collect extra local candidates before the full list.
-    extra = [
-        "/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/variants.zip",
-        "/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/CPak Common/variants.zip",
-        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "variants.zip")),
-        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "CPak_Common", "variants.zip")),
-    ]
-    seen = set()
-    all_candidates = []
-    for c in extra + iter_variants_zip_candidates():
-        norm = os.path.normpath(c)
-        if norm not in seen:
-            seen.add(norm)
-            all_candidates.append(norm)
+    from plant3d_occ.pyc_version import detect_zip_pyc_version, is_supported_pyc_version
 
     # Pass 1: prefer a zip we can decompile (Py2.7 or Py3.11).
     fallback = None
-    for c in all_candidates:
+    for c in _variants_zip_candidates():
         if not os.path.isfile(c):
             continue
         if fallback is None:
@@ -139,12 +121,66 @@ def _find_variants_zip():
     return fallback
 
 
+def _variants_zip_candidates():
+    """All plausible variants.zip locations, normalized and de-duplicated."""
+    from plant3d_occ.pyc_version import iter_variants_zip_candidates
+
+    extra = [
+        "/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/variants.zip",
+        "/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/CPak Common/variants.zip",
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "variants.zip")),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "CPak_Common", "variants.zip")),
+    ]
+    seen = set()
+    out = []
+    for cand in extra + iter_variants_zip_candidates():
+        norm = os.path.normpath(cand)
+        if norm not in seen:
+            seen.add(norm)
+            out.append(norm)
+    return out
+
+
+def _find_variants_fallback_zip(primary_path):
+    """Return a second, decompilable variants.zip used to patch per-module stubs.
+
+    The 3.11 linear decompiler is best-effort and emits ``NotImplementedError`` stubs
+    for a handful of functions (``CSGR000``/``CPVA001CORRV``/...). When the machine also
+    ships an older content pack (e.g. Plant 3D 2019's Py2.7 ``variants.zip``), whose
+    decompiler has full coverage, that pack can fill those gaps module by module.
+    """
+    if not primary_path:
+        return None
+    from plant3d_occ.pyc_version import detect_zip_pyc_version, is_supported_pyc_version
+
+    best = None
+    primary_norm = os.path.normpath(primary_path)
+    for norm in _variants_zip_candidates():
+        if norm == primary_norm or not os.path.isfile(norm):
+            continue
+        version = detect_zip_pyc_version(norm)
+        if not is_supported_pyc_version(version):
+            continue
+        # Prefer the Py2.7 pack: its decompiler covers the full original bytecode.
+        if version.startswith("2"):
+            return norm
+        best = best or norm
+    return best
+
+
+# Marker emitted by decompiler_py311 when a function body could not be modelled.
+_PY311_STUB_MARKER = "py311 fallback stub"
+
+
 class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
     """Auto-decompiles and caches `varmain.*` and `aqa.*` submodules on-demand from `variants.zip`."""
 
-    def __init__(self, zip_path):
+    def __init__(self, zip_path, fallback_zip_path=None):
         self.zip_path = zip_path
+        self.fallback_zip_path = fallback_zip_path
         self._zf = None
+        self._fb_zf = None
+        self._fb_index = None
         self._index = {}
         self._dirs = set()
         self._code_cache = {}
@@ -203,6 +239,25 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         import marshal
 
         return marshal.loads(self._zf.read(entry_name)[self._native_header:])
+
+    def _fallback_source(self, entry_name):
+        """Decompile the same module from the secondary pack, when the primary stubbed it."""
+        if not self.fallback_zip_path or not os.path.isfile(self.fallback_zip_path):
+            return None
+        try:
+            if self._fb_zf is None:
+                self._fb_zf = zipfile.ZipFile(self.fallback_zip_path, "r")
+                self._fb_index = {}
+                for name in self._fb_zf.namelist():
+                    if name.endswith(".pyc"):
+                        self._fb_index[name[:-4].lower()] = name
+            real_name = self._fb_index.get(entry_name)
+            if not real_name and entry_name.lower().endswith(".pyc"):
+                real_name = self._fb_index.get(entry_name[:-4].lower())
+            src = decompile_pyc_bytes(self._fb_zf.read(real_name), use_p2_cmp=True)
+            return src if _PY311_STUB_MARKER not in src else None
+        except Exception:
+            return None
 
     def find_spec(self, fullname, path=None, target=None):
         if not fullname.startswith(("varmain.", "aqa.")):
@@ -277,6 +332,10 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
                 if self._code_cache.get(entry_name) is None:
                     raw_pyc = self._zf.read(entry_name)
                     src = decompile_pyc_bytes(raw_pyc, use_p2_cmp=True)
+                    if _PY311_STUB_MARKER in src:
+                        patched = self._fallback_source(entry_name)
+                        if patched is not None:
+                            src = patched
                     with warnings.catch_warnings():
                         warnings.simplefilter("ignore", SyntaxWarning)
                         self._code_cache[entry_name] = compile(src, f"<variants.zip/{entry_name}>", "exec")
@@ -352,7 +411,7 @@ def _ensure_variants_importer():
         return _VARIANTS_IMPORTER
     zpath = _find_variants_zip()
     if zpath:
-        _VARIANTS_IMPORTER = VariantsZipImporter(zpath)
+        _VARIANTS_IMPORTER = VariantsZipImporter(zpath, _find_variants_fallback_zip(zpath))
         sys.meta_path.append(_VARIANTS_IMPORTER)
     return _VARIANTS_IMPORTER
 

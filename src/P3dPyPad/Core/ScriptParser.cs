@@ -176,13 +176,46 @@ namespace P3dPyPad
                 index = NextLine(text, index);
             }
 
+            // 入口函数选择：原厂 variants.zip 里很多脚本一个文件带多个 @activate 函数
+            // （例如 CDBOX.py 里同时有 CDUMMY / CDBOX / CDCYLINDER）。Plant 3D 运行时按
+            // 文件名绑定入口，因此这里必须优先选"与文件名同名"的 @activate 函数，
+            // 否则会执行成同文件里另一个默认尺寸的构件（表现为尺寸完全不对/构件退化）。
             FunctionDef entry = null;
-            for (var i = 0; i < functions.Count; i++)
+            var stem = Path.GetFileNameWithoutExtension(scriptPath ?? string.Empty) ?? string.Empty;
+            if (!string.IsNullOrEmpty(stem))
             {
-                if (functions[i].FromActivate)
+                for (var i = 0; i < functions.Count; i++)
                 {
-                    entry = functions[i];
-                    break;
+                    if (functions[i].FromActivate &&
+                        string.Equals(functions[i].Name, stem, StringComparison.OrdinalIgnoreCase))
+                    {
+                        entry = functions[i];
+                        break;
+                    }
+                }
+
+                if (entry == null)
+                {
+                    for (var i = 0; i < functions.Count; i++)
+                    {
+                        if (string.Equals(functions[i].Name, stem, StringComparison.OrdinalIgnoreCase))
+                        {
+                            entry = functions[i];
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (entry == null)
+            {
+                for (var i = 0; i < functions.Count; i++)
+                {
+                    if (functions[i].FromActivate)
+                    {
+                        entry = functions[i];
+                        break;
+                    }
                 }
             }
 

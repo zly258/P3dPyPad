@@ -19,6 +19,9 @@ namespace P3dPyPad
         public string ErrorMessage { get; set; }
         public long DurationMs { get; set; }
 
+        /// <summary>模型三维包围盒 [minX,minY,minZ,maxX,maxY,maxZ]，用于跨版本几何比对。</summary>
+        public double[] Bounds { get; set; }
+
         public string StatusDisplay => Success ? "成功" : "失败";
         public string ImageFileName => !string.IsNullOrEmpty(ImagePath) ? Path.GetFileName(ImagePath) : string.Empty;
         public bool HasImage => Success && !string.IsNullOrEmpty(ImagePath);
@@ -199,6 +202,15 @@ namespace P3dPyPad
 
                         item.Success = runRes.Ok && runRes.CreatedIds != null && runRes.CreatedIds.Count > 0;
                         item.EntityCount = runRes.CreatedIds != null ? runRes.CreatedIds.Count : 0;
+                        if (runRes.Extents.HasValue)
+                        {
+                            var e = runRes.Extents.Value;
+                            item.Bounds = new[]
+                            {
+                                e.MinPoint.X, e.MinPoint.Y, e.MinPoint.Z,
+                                e.MaxPoint.X, e.MaxPoint.Y, e.MaxPoint.Z
+                            };
+                        }
 
                         if (item.Success)
                         {
@@ -215,8 +227,11 @@ namespace P3dPyPad
                                 );
                                 item.ImagePath = isoPath;
 
-                                // 5. 立即擦除图元，准备下一个测试
-                                ScriptRunner.ClearModelSpace(db);
+                                // 5. 立即擦除图元，准备下一个测试（P3D_BATCH_KEEP_MODEL=1 时保留，便于人工核查）
+                                if (!string.Equals(Environment.GetEnvironmentVariable("P3D_BATCH_KEEP_MODEL"), "1", StringComparison.Ordinal))
+                                {
+                                    ScriptRunner.ClearModelSpace(db);
+                                }
                             }
                         }
                         else

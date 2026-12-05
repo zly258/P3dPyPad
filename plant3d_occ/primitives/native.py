@@ -82,16 +82,27 @@ def CYLINDER(s, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
 
     if is_elliptical:
         try:
-            from OCC.Core.gp import gp_GTrsf
-            from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_GTransform
-            ax_e = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(1.0, 0.0, 0.0))
-            outer = BRepPrimAPI_MakeCylinder(ax_e, 1.0, H).Shape()
-            # gp_Trsf 只支持等比缩放；椭圆柱必须用 gp_GTrsf + GTransform。
-            trsf = gp_GTrsf()
-            trsf.SetValue(1, 1, R1)
-            trsf.SetValue(2, 2, R2)
-            trsf.SetValue(3, 3, 1.0)
-            outer = BRepBuilderAPI_GTransform(outer, trsf, True).Shape()
+            # 用显式椭圆截面拉伸，几何精确（X 半轴 = R1，Y 半轴 = R2，高 H 沿 +Z）。
+            # 旧实现用 gp_GTrsf 对单位圆柱做非等比缩放，pythonocc 下矩阵语义不稳定，
+            # 会得到 X/Y 都被放大的错误外形（法兰/大小头尺寸全错）。
+            from OCC.Core.gp import gp_Elips, gp_Vec
+            from OCC.Core.BRepBuilderAPI import (
+                BRepBuilderAPI_MakeEdge,
+                BRepBuilderAPI_MakeFace,
+                BRepBuilderAPI_MakeWire,
+            )
+            from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakePrism
+
+            if R1 >= R2:
+                ax_e = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(1.0, 0.0, 0.0))
+                el = gp_Elips(ax_e, R1, R2)
+            else:
+                ax_e = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(0.0, 1.0, 0.0))
+                el = gp_Elips(ax_e, R2, R1)
+            edge = BRepBuilderAPI_MakeEdge(el).Edge()
+            wire = BRepBuilderAPI_MakeWire(edge).Wire()
+            face = BRepBuilderAPI_MakeFace(wire).Face()
+            outer = BRepPrimAPI_MakePrism(face, gp_Vec(0.0, 0.0, H)).Shape()
         except Exception:
             ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
             outer = BRepPrimAPI_MakeCylinder(ax, R, H).Shape()
