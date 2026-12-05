@@ -97,7 +97,8 @@ def main(argv=None):
             if not ok:
                 flags.append("失败:" + label)
             elif _degenerate(dims):
-                flags.append("退化:" + label)
+                # OCC 端片状退化件只影响预览，不代表真机模型错误，单列"已知限制"
+                flags.append(("预览退化:occ" if label == "occ" else "退化:" + label))
         if o_dims and a_dims and _compare_dims(o_dims, a_dims, args.tolerance):
             flags.append("几何差异:2019")
         if o_dims and b_dims and _compare_dims(o_dims, b_dims, args.tolerance):
@@ -115,7 +116,8 @@ def main(argv=None):
             "flags": flags,
         })
 
-    flagged = [r for r in rows if r["flags"]]
+    flagged = [r for r in rows if any(not f.startswith("预览退化") for f in r["flags"])]
+    limited = [r for r in rows if "预览退化:occ" in r["flags"] and r not in flagged]
     os.makedirs(args.output_dir, exist_ok=True)
     payload = {
         "occ": os.path.abspath(occ_root),
@@ -124,6 +126,7 @@ def main(argv=None):
         "tolerance": args.tolerance,
         "total": len(rows),
         "flagged": len(flagged),
+        "preview_degenerate": len(limited),
         "rows": rows,
     }
     with open(os.path.join(args.output_dir, "compare_report.json"), "w", encoding="utf-8") as fp:
@@ -134,8 +137,15 @@ def main(argv=None):
     lines.append("=" * 72)
     lines.append("脚本总数 : %d" % len(rows))
     lines.append("异常项   : %d" % len(flagged))
+    lines.append("预览退化 : %d（OCC 侧片状，已跳过出图）" % len(limited))
     lines.append("容差     : %.0f%%" % (args.tolerance * 100))
     lines.append("")
+    if limited:
+        lines.append("预览退化清单（仅影响 OCC 缩略图，真机模型正常）")
+        lines.append("-" * 72)
+        for r in limited:
+            lines.append("  %-30s OCC=%s" % (r["script"], r["occ_dims"]))
+        lines.append("")
     lines.append("异常清单")
     lines.append("-" * 72)
     for r in flagged:

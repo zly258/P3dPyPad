@@ -232,6 +232,9 @@ namespace P3dPyPad
             {
                 session.NativeEquipmentType = nativeEq;
                 PopulateSessionFromNativeEquipment(session, nativeEq, template);
+                // 原生对象的参数值在部分模板上只是占位值（例如球罐 D_SPHERE 变成 800），
+                // 以 .peqx 里声明的默认值为准覆盖，确保创建设备与模板/脚本尺寸一致。
+                ApplyTemplateDefaultParameters(session, template);
             }
             else
             {
@@ -986,19 +989,23 @@ namespace P3dPyPad
             SetProp(nativeEq, "EquipmentTag", session.EquipmentTag ?? string.Empty);
             SetProp(nativeEq, "Elevation", session.Elevation);
 
-            // 回写主参数
+            // 回写主参数：只回写"用户真正改过"的参数（Value != DefaultValue）。
+            // 从模板新建时两者相等；若把这些未修改的值再写回原生对象，Plant 会按
+            // 显示字符串重新解析，个别模板因此把尺寸改小（球形储罐 8000→800 一类），
+            // 表现为"设备创建出来直径缩小"。保持原生对象原样即可拿到正确几何。
             var mainMap = session.Parameters
                 .Where(p => p.CategoryIndex < 0)
-                .ToDictionary(p => p.Name, p => p.Value ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(p => p.Name, p => p, StringComparer.OrdinalIgnoreCase);
             var nativeParams = GetProp(nativeEq, "Parameters") as IEnumerable;
             if (nativeParams != null)
             {
                 foreach (var p in nativeParams)
                 {
                     var pname = GetStringProp(p, "Name");
-                    if (!string.IsNullOrEmpty(pname) && mainMap.TryGetValue(pname, out var newVal))
+                    if (!string.IsNullOrEmpty(pname) && mainMap.TryGetValue(pname, out var item)
+                        && !string.Equals(item.Value, item.DefaultValue, StringComparison.Ordinal))
                     {
-                        SetProp(p, "Value", newVal);
+                        SetProp(p, "Value", item.Value);
                     }
                 }
             }
@@ -1012,16 +1019,17 @@ namespace P3dPyPad
                 {
                     var catMap = session.Parameters
                         .Where(p => p.CategoryIndex == catIdx)
-                        .ToDictionary(p => p.Name, p => p.Value ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+                        .ToDictionary(p => p.Name, p => p, StringComparer.OrdinalIgnoreCase);
                     var cParams = GetProp(cat, "Parameters") as IEnumerable;
                     if (cParams != null)
                     {
                         foreach (var p in cParams)
                         {
                             var pname = GetStringProp(p, "Name");
-                            if (!string.IsNullOrEmpty(pname) && catMap.TryGetValue(pname, out var newVal))
+                            if (!string.IsNullOrEmpty(pname) && catMap.TryGetValue(pname, out var item)
+                                && !string.Equals(item.Value, item.DefaultValue, StringComparison.Ordinal))
                             {
-                                SetProp(p, "Value", newVal);
+                                SetProp(p, "Value", item.Value);
                             }
                         }
                     }
@@ -1058,6 +1066,52 @@ namespace P3dPyPad
                         SetProp(nz, "NozzleTag", session.Nozzles[idx].NozzleTag ?? string.Empty);
                     }
                     idx++;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 用 .peqx 模板里声明的参数默认值覆盖会话参数。
+        /// 原生 EquipmentType 的参数值在个别模板上并不可靠（创建出来的实体明显偏小），
+        /// 而以模板 XML 为准可以保证"看到多大就创建多大"。
+        /// </summary>
+        private static void ApplyTemplateDefaultParameters(EquipmentEditSession session, EquipmentTemplateItem template)
+        {
+            if (session == null || template == null || template.DefaultParameters == null || template.DefaultParameters.Count == 0)
+            {
+                return;
+            }
+
+            var byName = new Dictionary<string, EquipmentParamItem>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in session.Parameters)
+            {
+                if (!string.IsNullOrEmpty(p.Name))
+                {
+                    byName[p.Name] = p;
+                }
+            }
+
+            foreach (var def in template.DefaultParameters)
+            {
+                if (def == null || string.IsNullOrEmpty(def.Name))
+                {
+                    continue;
+                }
+                if (string.IsNullOrEmpty(def.DefaultValue))
+                {
+                    continue;
+                }
+                EquipmentParamItem target;
+                if (byName.TryGetValue(def.Name, out target))
+                {
+                    target.DefaultValue = def.DefaultValue;
+                    target.Value = def.DefaultValue;
+                }
+                else
+                {
+                    var item = def.Clone();
+                    session.Parameters.Add(item);
+                    byName[item.Name] = item;
                 }
             }
         }

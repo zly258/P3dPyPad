@@ -509,6 +509,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.btn_run.clicked.connect(lambda: self.run_and_render(force=True))
         tb_layout.addWidget(self.btn_run)
 
+        # 关于：与插件端 PYABOUT 信息口径一致（项目地址 / 许可证 / 作者 / 邮箱 / 打赏）
+        self.btn_about = QtWidgets.QPushButton("关于", toolbar_widget)
+        self.btn_about.setFixedHeight(28)
+        self.btn_about.setToolTip("项目信息、许可证、作者、邮箱与打赏")
+        self.btn_about.clicked.connect(self._on_show_about)
+        tb_layout.addWidget(self.btn_about)
+
         main_layout.addWidget(toolbar_widget)
 
         # 2. 中间主体区域：3D 构件设计工作台 (三栏清爽布局：左目录、中参数与代码、右 3D 视口)
@@ -1949,6 +1956,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.retranslate_ui()
         self.lbl_status.setText(tr("status_blank_script"))
+
+    def _on_show_about(self):
+        """打开"关于"对话框（项目地址 / 许可证 / 作者 / 邮箱 / 打赏）。"""
+        from .about_dialog import AboutDialog
+
+        AboutDialog(self).exec()
 
     def _on_show_preview(self):
         """异步调用真实 OCCT 离屏视口生成当前构件的高清着色+边线轴测 PNG。"""
