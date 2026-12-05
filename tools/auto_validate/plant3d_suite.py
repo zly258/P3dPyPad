@@ -71,6 +71,8 @@ def _write_scr(path, dll_path, src_dir, out_dir, command="PYBATCH_RUN"):
         '(setvar "EXPERT" 5)',
         '(setvar "PROXYGRAPHICS" 0)',
         '(setvar "ISAVEBAK" 0)',
+        '(setvar "INSUNITS" 4)',
+        '(setvar "MEASUREMENT" 1)',
         '(setenv "P3D_BATCH_SRC" "%s")' % lisp_path(src_dir),
         '(setenv "P3D_BATCH_OUT" "%s")' % lisp_path(out_dir),
         '(if (null (member (quote %s) (atoms-family 1))) (command "_.NETLOAD" "%s"))'

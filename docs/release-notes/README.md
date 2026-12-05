@@ -9,6 +9,8 @@
 | `TEMPLATE.md` | 发版正文模板，新版本从这里复制 |
 | `v1.0.0.md` | v1.0.0 Release 正文（与线上 Release 一致） |
 | `v1.1.0.md` | v1.1.0 Release 正文（与线上 Release 一致） |
+| `v1.2.0.md` | v1.2.0 Release 正文（与线上 Release 一致） |
+| `v1.4.0.md` | v1.4.0 Release 正文（与线上 Release 一致） |
 
 ## 强制风格约定
 

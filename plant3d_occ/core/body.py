@@ -401,7 +401,16 @@ class OccBody(object):
                 self._shape = base
                 return
             tool_shapes = [t for t, _ in tools]
+            # 一次多工具体布尔虽然快，但 OCCT 偶尔会静默吞掉个别工具实体
+            # （典型表现：支吊架少一段立柱、法兰少一圈凸台）。用"并集包围盒必须
+            # 覆盖所有输入包围盒"做兜底校验，不满足就退回逐件布尔/复合体，宁可
+            # 慢一点也不能丢件。
+            expected = self._bbox_of(base)
+            for tool in tool_shapes:
+                expected = self._merge_box(expected, self._bbox_of(tool))
             res = self._fuse_many(base, tool_shapes) if len(tool_shapes) > 1 else None
+            if res is not None and expected is not None and not self._bbox_covers(res, [expected]):
+                res = None
             if res is None:
                 res = base
                 for tool in tool_shapes:

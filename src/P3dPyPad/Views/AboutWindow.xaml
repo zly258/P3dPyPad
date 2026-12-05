@@ -101,7 +101,7 @@
                            Foreground="{x:Static SystemColors.GrayTextBrush}"
                            Margin="0,3,6,3" />
                 <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,3"
-                           Text="MIT License" />
+                           Text="GPL-3.0 License" />
             </Grid>
         </GroupBox>
 

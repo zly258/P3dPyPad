@@ -114,6 +114,7 @@ def _run_one(job):
         "solids": 0,
         "brep_invalid": 0,
         "bbox": None,
+        "degenerate": False,
         "ports": 0,
         "grips": 0,
         "image": "",
@@ -148,6 +149,13 @@ def _run_one(job):
         xs = result["bbox"]
         if (xs[3] - xs[0]) <= 0 or (xs[4] - xs[1]) <= 0 or (xs[5] - xs[2]) <= 0:
             raise RuntimeError("包围盒在某个方向退化（尺寸为 0）")
+
+        # 片状/线状退化件：真实几何只剩薄薄一层，出图必然空白。标记出来跳过出图，
+        # 避免把一张白图发布到元件库；几何本身仍记录在报告里供后续修脚本。
+        dims = sorted([xs[3] - xs[0], xs[4] - xs[1], xs[5] - xs[2]])
+        if dims[0] < 0.35 or (dims[2] > 0 and dims[0] / dims[2] < 0.004):
+            result["degenerate"] = True
+            render = False
 
         result["ports"] = len(getattr(session, "ports", []) or [])
         result["grips"] = len(getattr(session, "grips", []) or [])
@@ -218,12 +226,14 @@ def run_suite(scripts, output_dir, workers=4, render=True):
 def build_reports(output_dir, results, elapsed):
     ok = [r for r in results if r.get("ok")]
     failed = [r for r in results if not r.get("ok")]
+    degenerate = [r for r in ok if r.get("degenerate")]
     payload = {
         "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
         "engine": "OCC (pythonocc-core)",
         "total": len(results),
         "success": len(ok),
         "failed": len(failed),
+        "degenerate": len(degenerate),
         "duration_seconds": elapsed,
         "results": results,
     }
@@ -236,8 +246,19 @@ def build_reports(output_dir, results, elapsed):
     lines.append("脚本总数 : %d" % payload["total"])
     lines.append("通过     : %d" % payload["success"])
     lines.append("失败     : %d" % payload["failed"])
+    lines.append("退化件   : %d（已跳过出图，避免空白预览）" % payload["degenerate"])
     lines.append("总耗时   : %.1f 秒" % elapsed)
     lines.append("")
+    if degenerate:
+        lines.append("退化件清单（几何只剩薄层，需修脚本）")
+        lines.append("-" * 64)
+        for item in degenerate:
+            dims = item.get("bbox")
+            size = "-"
+            if dims:
+                size = "%.2f x %.2f x %.2f" % (dims[3] - dims[0], dims[4] - dims[1], dims[5] - dims[2])
+            lines.append("  %-28s %s" % (item.get("name"), size))
+        lines.append("")
     if failed:
         lines.append("失败清单（%d）" % len(failed))
         lines.append("-" * 64)
