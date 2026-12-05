@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.0
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     P3dPyPad 全量一键打包脚本（插件安装包 + OCC 独立工作台 ZIP/7z + 脚本包 + Skills 包 + 化工元件库与等级库 2026/2019）。
@@ -255,8 +255,30 @@ print(f'  OK {dst_zip.name}: {cnt} files ({dst_zip.stat().st_size/1024/1024:.2f}
 "@
     if ($LASTEXITCODE -ne 0) { throw 'ChemicalPlant170 2026 打包失败。' }
 
+    # 发布资产固定 5 个（不得多、不得少）：
+    #   P3dPyPad-Plugin-Setup-v<ver>.exe
+    #   P3dPyPad-v<ver>-Portable-x64.7z
+    #   P3dPyPad-Scripts-v<ver>.zip
+    #   P3dPyPad-Skills-v<ver>.zip
+    #   ChemicalPlant170-Plant3D2026-v<ver>.zip
+    $expected = @(
+        "P3dPyPad-Plugin-Setup-v$Version.exe",
+        "P3dPyPad-v$Version-Portable-x64.7z",
+        "P3dPyPad-Scripts-v$Version.zip",
+        "P3dPyPad-Skills-v$Version.zip",
+        "ChemicalPlant170-Plant3D2026-v$Version.zip"
+    )
+    $actual = @(Get-ChildItem -LiteralPath $outputDir -Filter "*v$Version*" -File | Select-Object -ExpandProperty Name)
+    $missing = @($expected | Where-Object { $actual -notcontains $_ })
+    $extra = @($actual | Where-Object { $expected -notcontains $_ })
+    if ($missing.Count -gt 0) { throw "缺少发布产物: $($missing -join ', ')" }
+    if ($extra.Count -gt 0) {
+        Write-Host "[警告] 检测到多余产物（发布资产固定 5 个，已删除）: $($extra -join ', ')" -ForegroundColor Yellow
+        foreach ($name in $extra) { Remove-Item -LiteralPath (Join-Path $outputDir $name) -Force }
+    }
+
     Write-Host "`n=====================================================================" -ForegroundColor Green
-    Write-Host "  全部 v$Version 发布包构建完成！产物清单 ($outputDir):" -ForegroundColor Green
+    Write-Host "  全部 v$Version 发布包构建完成！产物清单（固定 5 个）($outputDir):" -ForegroundColor Green
     Write-Host '=====================================================================' -ForegroundColor Green
     Get-ChildItem -LiteralPath $outputDir -Filter "*v$Version*" -File |
         Sort-Object Name |
