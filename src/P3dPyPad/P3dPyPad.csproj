@@ -28,6 +28,18 @@
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
   </PropertyGroup>
 
+  <!--
+    发布构建不留本机路径：
+    · DebugType=none 不再生成/内嵌 PDB（DLL 的 RSDS 调试目录也不会带绝对路径）；
+    · PathMap 把工程目录映射成 ./，即使将来开 PDB 也不会写出本机工作区路径。
+    这样对外分发的 P3dPyPad.dll / 安装包不会泄露构建机的目录结构。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <PathMap>$(MSBuildProjectDirectory)=./</PathMap>
+  </PropertyGroup>
+
   <!-- 针对不同框架定制输出路径与 CAD 库路径 -->
   <PropertyGroup Condition="'$(TargetFramework)' == 'net48' or '$(TargetFramework)' == 'net472'">
     <OutputPath>$(BaseOutputPath)$(Configuration)\2019-2024\</OutputPath>
@@ -103,7 +115,8 @@
       <BundleRootFiles Include="$(MSBuildProjectDirectory)\..\..\installer\PackageContents.xml" />
       <BundleRootFiles Include="$(MSBuildProjectDirectory)\..\..\installer\app_icon.ico" />
       <BundleContentsFiles Include="$(TargetDir)$(TargetName).dll" />
-      <BundleContentsFiles Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+      <!-- Release 不生成 PDB，也不随包分发（避免暴露构建机路径）。 -->
+      <BundleContentsFiles Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb') and '$(Configuration)' != 'Release'" />
       <BundleContentsFiles Include="$(TargetDir)$(TargetName).deps.json" Condition="Exists('$(TargetDir)$(TargetName).deps.json')" />
       <BundleContentsFiles Include="$(TargetDir)ICSharpCode.AvalonEdit.dll" />
       <BundleResourceFiles Include="$(TargetDir)Resources\**\*" />

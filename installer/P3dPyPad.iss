@@ -113,11 +113,9 @@ Name: "{#CanonicalBundleDir}"; Permissions: users-readexec; Components: plugin
 Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "PackageContents.xml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2019-2024\P3dPyPad.dll"; DestDir: "{app}\Contents\2019-2024"; Flags: ignoreversion
-Source: "{#ReleaseDir}\2019-2024\P3dPyPad.pdb"; DestDir: "{app}\Contents\2019-2024"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#ReleaseDir}\2019-2024\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Contents\2019-2024"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2019-2024\Resources\*"; DestDir: "{app}\Contents\2019-2024\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ReleaseDir}\2025-2026\P3dPyPad.dll"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion
-Source: "{#ReleaseDir}\2025-2026\P3dPyPad.pdb"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#ReleaseDir}\2025-2026\P3dPyPad.deps.json"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -135,11 +133,9 @@ Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "app_icon.ico"; DestDir: "{#CanonicalBundleDir}"; Flags: ignoreversion; Components: plugin
 Source: "PackageContents.xml"; DestDir: "{#CanonicalBundleDir}"; Flags: ignoreversion; Components: plugin
 Source: "{#ReleaseDir}\2019-2024\P3dPyPad.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2019-2024\P3dPyPad.pdb"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024"; Flags: ignoreversion skipifsourcedoesntexist; Components: plugin
 Source: "{#ReleaseDir}\2019-2024\ICSharpCode.AvalonEdit.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024"; Flags: ignoreversion; Components: plugin
 Source: "{#ReleaseDir}\2019-2024\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
 Source: "{#ReleaseDir}\2025-2026\P3dPyPad.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2025-2026\P3dPyPad.pdb"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion skipifsourcedoesntexist; Components: plugin
 Source: "{#ReleaseDir}\2025-2026\P3dPyPad.deps.json"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion skipifsourcedoesntexist; Components: plugin
 Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion; Components: plugin
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
