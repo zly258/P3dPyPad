@@ -81,15 +81,17 @@ class TestValidation(unittest.TestCase):
             self.assertEqual(result["solids"], 1)
             self.assertGreaterEqual(result["ports"], 1)
 
-    def test_disconnected_bodies_are_rejected(self):
+    def test_disconnected_bodies_are_allowed_with_warning(self):
+        # 96d5eb1 起，分体式/简化建模构件（如 CSGC004 上下两片抱箍）允许发布，
+        # 由"不相连即拒绝"改为"给出独立分离实体警告"。此用例锁定该口径。
         tmp = tempfile.mkdtemp(prefix="val_")
         try:
             path = write_script(tmp, "SPLIT_BODY", SPLIT_SCRIPT)
             result = validate.validate_script(path)
-            self.assertFalse(result["ok"])
+            self.assertTrue(result["ok"], str(result["issues"]))
             self.assertEqual(result["solids"], 2)
-            self.assertTrue(any("不相连" in issue for issue in result["issues"]),
-                            result["issues"])
+            self.assertTrue(any("独立分离实体" in w for w in result["warnings"]),
+                            result["warnings"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

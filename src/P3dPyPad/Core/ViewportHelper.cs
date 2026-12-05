@@ -33,6 +33,8 @@ namespace P3dPyPad
             {
                 AcadApp.SetSystemVariable("GRIDMODE", 0);
                 AcadApp.SetSystemVariable("UCSICON", 0);
+                // 2019 的视口截图会把 ViewCube 一起抓进去，出图前先关掉。
+                AcadApp.SetSystemVariable("NAVVCUBEDISPLAY", 0);
             }
             catch (Exception)
             {
@@ -269,7 +271,11 @@ namespace P3dPyPad
                 doc.Editor.UpdateScreen();
                 System.Windows.Forms.Application.DoEvents();
 
-                var preview = doc.CapturePreviewImage((uint)width, (uint)bodyH);
+                // AutoCAD 2019 的 CapturePreviewImage 走窗口 GDI 抓屏，宿主窗口在后台或被
+                // 最小化时拿到的是纯白位图（2026 的离屏实现不受影响）。抓图前把主窗口抬到
+                // 前台并恢复，仍然空白时再做一次 Regen 重试，保证 2019 也拿到真实画面。
+                var preview = CapturePreviewWithRetry(doc, (uint)width, (uint)bodyH);
+
                 using (var canvas = new Bitmap(width, height))
                 using (var g = Graphics.FromImage(canvas))
                 {
@@ -302,6 +308,331 @@ namespace P3dPyPad
             {
                 return false;
             }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
+        private const int SwRestore = 9;
+        private const int SwShow = 5;
+
+        /// <summary>把 AutoCAD 主窗口恢复到前台，供 2019 的窗口抓屏式预览使用。</summary>
+        private static void BringCadWindowToFront()
+        {
+            try
+            {
+                var main = AcadApp.MainWindow;
+                if (main == null) return;
+                var handle = main.Handle;
+                if (handle == IntPtr.Zero) return;
+                if (IsIconic(handle))
+                {
+                    ShowWindow(handle, SwRestore);
+                }
+                ShowWindow(handle, SwShow);
+                SwitchToThisWindow(handle, true);
+                var fg = SetForegroundWindow(handle);
+                if (!fg || GetForegroundWindow() != handle)
+                {
+                    // 后台进程直接 SetForegroundWindow 会被 Windows 拒绝：临时把本线程挂到
+                    // 当前前台线程的输入队列上，即可合法抢占前台，抓完再解绑。
+                    var fore = GetForegroundWindow();
+                    uint forePid;
+                    var foreThread = fore != IntPtr.Zero ? GetWindowThreadProcessId(fore, out forePid) : 0u;
+                    var thisThread = GetCurrentThreadId();
+                    var attached = foreThread != 0 && foreThread != thisThread &&
+                                   AttachThreadInput(thisThread, foreThread, true);
+                    try
+                    {
+                        SetForegroundWindow(handle);
+                        SwitchToThisWindow(handle, true);
+                        var deadline = DateTime.UtcNow.AddMilliseconds(1200);
+                        while (DateTime.UtcNow < deadline && GetForegroundWindow() != handle)
+                        {
+                            System.Windows.Forms.Application.DoEvents();
+                            System.Threading.Thread.Sleep(50);
+                        }
+                    }
+                    finally
+                    {
+                        if (attached)
+                        {
+                            AttachThreadInput(thisThread, foreThread, false);
+                        }
+                    }
+                }
+                System.Windows.Forms.Application.DoEvents();
+                System.Threading.Thread.Sleep(250);
+                TraceCapture(string.Format("window handle={0} iconic={1} foreground={2} isCad={3}",
+                    handle, IsIconic(handle), GetForegroundWindow(), GetForegroundWindow() == handle));
+            }
+            catch
+            {
+                // 无交互桌面（服务/CI）时忽略，继续尝试抓图
+            }
+        }
+
+        /// <summary>抓图；空白时恢复窗口、Regen 后重试一次。</summary>
+        private static Bitmap CapturePreviewWithRetry(Document doc, uint width, uint height)
+        {
+            TraceCapture("capture start doc=" + doc.Name + " size=" + width + "x" + height);
+            try
+            {
+                using (var v = doc.Editor.GetCurrentView())
+                {
+                    TraceCapture(string.Format(CultureInfo.InvariantCulture,
+                        "view before: target={0} center={1} w={2} h={3} dir={4}",
+                        v.Target, v.CenterPoint, v.Width, v.Height, v.ViewDirection));
+                }
+            }
+            catch (Exception ex)
+            {
+                TraceCapture("read view failed: " + ex.Message);
+            }
+
+            // 先尝试离屏抓图：2025/2026 的 CapturePreviewImage 直接渲染，拿到的是真实模型，
+            // 此时不动窗口前台，批量出图不会打断用户操作。
+            var preview = TryCapture(doc, width, height);
+            if (preview != null)
+            {
+                TraceCapture(string.Format(CultureInfo.InvariantCulture,
+                    "preview #{0}x{1} blank={2} whiteRatio={3:F3}",
+                    preview.Width, preview.Height, IsBlank(preview), WhiteRatio(preview)));
+            }
+            if (preview != null && !IsBlank(preview))
+            {
+                return preview;
+            }
+
+            try
+            {
+                preview?.Dispose();
+            }
+            catch { }
+
+            // 空白才把宿主抬到前台：2019 的 CapturePreviewImage 抓的是宿主窗口位图，
+            // 模型视口由 DirectX 直接呈现，窗口不在前台时位图里只有空白客户区。
+            BringCadWindowToFront();
+            var windowed = TryCapture(doc, width, height);
+            if (windowed != null && !IsBlank(windowed))
+            {
+                TraceCapture("windowed preview ok");
+                return windowed;
+            }
+
+            try
+            {
+                windowed?.Dispose();
+            }
+            catch { }
+
+            // 2019 即使在前台，窗口位图里也没有视口内容：直接对文档窗口做屏幕抓图。
+            var screen = TryCaptureDocumentWindow(doc, width, height);
+            if (screen != null && !IsBlank(screen))
+            {
+                TraceCapture(string.Format(CultureInfo.InvariantCulture,
+                    "screen #{0}x{1} whiteRatio={2:F3}", screen.Width, screen.Height, WhiteRatio(screen)));
+                return screen;
+            }
+
+            try
+            {
+                doc.Editor.Regen();
+                doc.Editor.UpdateScreen();
+                System.Windows.Forms.Application.DoEvents();
+                System.Threading.Thread.Sleep(200);
+            }
+            catch { }
+
+            var retry = TryCapture(doc, width, height);
+            if (retry != null && !IsBlank(retry))
+            {
+                TraceCapture("retry preview ok");
+                return retry;
+            }
+
+            var retryScreen = TryCaptureDocumentWindow(doc, width, height);
+            if (retryScreen != null && !IsBlank(retryScreen))
+            {
+                return retryScreen;
+            }
+            return retryScreen ?? screen ?? retry ?? windowed ?? preview;
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct Rect
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct Point32
+        {
+            public int X;
+            public int Y;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hWnd, out Rect rect);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ClientToScreen(IntPtr hWnd, ref Point32 point);
+
+        /// <summary>把文档视口区域按屏幕真实像素抓下来（2019 唯一可靠的出图途径）。</summary>
+        private static Bitmap TryCaptureDocumentWindow(Document doc, uint width, uint height)
+        {
+            try
+            {
+                var win = doc.Window;
+                if (win == null) return null;
+                var hwnd = win.Handle;
+                if (hwnd == IntPtr.Zero) return null;
+
+                Rect rect;
+                if (!GetClientRect(hwnd, out rect)) return null;
+                var w = rect.Right - rect.Left;
+                var h = rect.Bottom - rect.Top;
+                if (w < 32 || h < 32) return null;
+
+                var origin = new Point32 { X = 0, Y = 0 };
+                if (!ClientToScreen(hwnd, ref origin)) return null;
+
+                // 视口左上角有 "[−]东南等轴测[带边缘着色]" 视图标签，裁掉顶部 30px 再出图。
+                const int skipTop = 30;
+                var cropH = Math.Max(32, h - skipTop);
+
+                using (var full = new Bitmap(w, cropH, PixelFormat.Format24bppRgb))
+                {
+                    using (var g = Graphics.FromImage(full))
+                    {
+                        g.CopyFromScreen(origin.X, origin.Y + skipTop, 0, 0, new Size(w, cropH), CopyPixelOperation.SourceCopy);
+                    }
+                    var scaled = new Bitmap((int)width, (int)height, PixelFormat.Format24bppRgb);
+                    using (var g2 = Graphics.FromImage(scaled))
+                    {
+                        g2.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g2.DrawImage(full, 0, 0, (int)width, (int)height);
+                    }
+                    return scaled;
+                }
+            }
+            catch (Exception ex)
+            {
+                TraceCapture("screen capture failed: " + ex.Message);
+                return null;
+            }
+        }
+
+        private static void TraceCapture(string message)
+        {
+            if (!string.Equals(Environment.GetEnvironmentVariable("P3D_CAPTURE_DEBUG"), "1", StringComparison.Ordinal))
+            {
+                return;
+            }
+            try
+            {
+                var path = Path.Combine(Path.GetTempPath(), "p3dpypad_capture.log");
+                File.AppendAllText(path, DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
+            }
+            catch { }
+        }
+
+        private static Bitmap TryCapture(Document doc, uint width, uint height)
+        {
+            try
+            {
+                var bmp = doc.CapturePreviewImage(width, height);
+                if (bmp == null) return null;
+                // 统一转成 24bpp 位图，避免后续 GDI+ 绘制差异
+                var copy = new Bitmap(bmp.Width, bmp.Height, PixelFormat.Format24bppRgb);
+                using (var g = Graphics.FromImage(copy))
+                {
+                    g.DrawImage(bmp, 0, 0, bmp.Width, bmp.Height);
+                }
+                bmp.Dispose();
+                if (string.Equals(Environment.GetEnvironmentVariable("P3D_CAPTURE_DEBUG"), "1", StringComparison.Ordinal))
+                {
+                    try
+                    {
+                        copy.Save(Path.Combine(Path.GetTempPath(), "p3dpypad_preview_raw.png"), ImageFormat.Png);
+                    }
+                    catch { }
+                }
+                return copy;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>判断抓图是否空白（忽略顶部 15% 的标题/功能区条带，只看绘图区）。</summary>
+        internal static bool IsBlank(Bitmap bmp)
+        {
+            if (bmp == null || bmp.Width < 8 || bmp.Height < 8) return true;
+            var top = (int)(bmp.Height * 0.15);
+            var sample = 0;
+            var white = 0;
+            var stepX = Math.Max(1, bmp.Width / 96);
+            var stepY = Math.Max(1, bmp.Height / 96);
+            for (var y = top; y < bmp.Height; y += stepY)
+            {
+                for (var x = 0; x < bmp.Width; x += stepX)
+                {
+                    var c = bmp.GetPixel(x, y);
+                    sample++;
+                    if (c.R > 244 && c.G > 244 && c.B > 244)
+                    {
+                        white++;
+                    }
+                }
+            }
+            return sample > 0 && white >= sample * 0.995;
+        }
+
+        /// <summary>调试用：绘图区（跳过顶部 15%）白色像素占比。</summary>
+        private static double WhiteRatio(Bitmap bmp)
+        {
+            if (bmp == null || bmp.Width < 8 || bmp.Height < 8) return 1.0;
+            var top = (int)(bmp.Height * 0.15);
+            var sample = 0;
+            var white = 0;
+            var stepX = Math.Max(1, bmp.Width / 96);
+            var stepY = Math.Max(1, bmp.Height / 96);
+            for (var y = top; y < bmp.Height; y += stepY)
+            {
+                for (var x = 0; x < bmp.Width; x += stepX)
+                {
+                    var c = bmp.GetPixel(x, y);
+                    sample++;
+                    if (c.R > 244 && c.G > 244 && c.B > 244) white++;
+                }
+            }
+            return sample > 0 ? white / (double)sample : 1.0;
         }
     }
 }

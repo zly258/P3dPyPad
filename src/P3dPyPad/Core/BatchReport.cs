@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -207,6 +208,16 @@ namespace P3dPyPad
                 sb.AppendFormat("      \"success\": {0},\n", it.Success ? "true" : "false");
                 sb.AppendFormat("      \"entity_count\": {0},\n", it.EntityCount);
                 sb.AppendFormat("      \"duration_ms\": {0},\n", it.DurationMs);
+                if (it.Bounds != null && it.Bounds.Length == 6)
+                {
+                    sb.AppendFormat(CultureInfo.InvariantCulture,
+                        "      \"bbox\": [{0:F3}, {1:F3}, {2:F3}, {3:F3}, {4:F3}, {5:F3}],\n",
+                        it.Bounds[0], it.Bounds[1], it.Bounds[2], it.Bounds[3], it.Bounds[4], it.Bounds[5]);
+                }
+                else
+                {
+                    sb.Append("      \"bbox\": null,\n");
+                }
                 sb.AppendFormat("      \"image_path\": \"{0}\",\n", EscapeJson(it.ImagePath ?? string.Empty));
                 sb.AppendFormat("      \"error\": \"{0}\"\n", EscapeJson(it.ErrorMessage ?? string.Empty));
                 sb.Append(i < items.Count - 1 ? "    },\n" : "    }\n");

@@ -208,6 +208,11 @@ python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT1222
 | `python plant3d_occ/main.py --render-preview <SCRIPT> --output-dir <DIR>` | 通过 CLI 离屏渲染轴测预览图。 |
 | `python -m unittest discover -s tests -p "test_*.py"` | 运行 Python 单元测试与沙箱兼容性回归套件。 |
 | `python tests/test_all_supports.py` | 校验全量支吊架脚本的单连通 B-Rep 几何拓扑。 |
+| `python tools/auto_validate/occ_suite.py --output-dir <DIR>` | 全自动 OCC 回归：真实建模、B-Rep 校验、逐脚本出图与失败报告。 |
+| `python tools/auto_validate/plant3d_suite.py --year 2019\|2026 --output-dir <DIR>` | 全自动 Plant 3D 真机回归：拉起宿主、批量建模出图、异常堆栈回传、自动退出。 |
+| `python tools/auto_validate/compare_suites.py --occ <DIR> --p2019 <DIR> --p2026 <DIR> --output-dir <DIR>` | 三端包围盒比对，抓退化件与跨版本尺寸不一致。 |
+
+> 三级回归流水线的完整用法、产物与排障见 [自动回归测试](./docs/自动回归测试.md)。
 
 ## 配置与脚本规范
 
