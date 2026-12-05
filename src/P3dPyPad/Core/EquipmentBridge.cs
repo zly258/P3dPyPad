@@ -421,7 +421,7 @@ namespace P3dPyPad
                         return false;
                     }
 
-                    var dwgName = doc.Name ?? string.Empty;
+                    var dwgName = GetSnapshotBlockName(session.NativeEquipmentType, doc.Name);
                     var dwgScale = 1.0;
                     var invokeArgs = new object[]
                     {
@@ -650,7 +650,7 @@ namespace P3dPyPad
                     {
                         session.TargetObjectId,
                         session.NativeEquipmentType,
-                        doc.Name ?? string.Empty,
+                        GetSnapshotBlockName(session.NativeEquipmentType, doc.Name),
                         1.0
                     });
 
@@ -700,12 +700,49 @@ namespace P3dPyPad
                             .FirstOrDefault(m => m.Name == "AcceptChanges" && m.GetParameters().Length == 0);
                         addToDb?.Invoke(dlm, null);
                     }
-                    updateMethod.Invoke(helper, new object[] { equipId, nativeEq, db?.Filename ?? string.Empty, 1.0 });
+                    updateMethod.Invoke(helper, new object[]
+                    {
+                        equipId,
+                        nativeEq,
+                        GetSnapshotBlockName(nativeEq, db?.Filename),
+                        1.0
+                    });
                 }
             }
             catch
             {
             }
+        }
+
+        /// <summary>
+        /// Type=C 参数化设备由 Plant 3D 直接按脚本生成几何，官方创建路径不会传入快照图形 DWG。
+        /// 若把当前图形名当作快照 DWG 传入，原生 API 会先清空 blockID 再读取该文件；
+        /// 未保存图形或读取失败时不会抛异常，而是直接返回 null，最终表现为“未能生成设备实体”。
+        /// </summary>
+        private static string GetSnapshotBlockName(object nativeEq, string fallbackDwgName)
+        {
+            if (nativeEq == null)
+            {
+                return fallbackDwgName;
+            }
+
+            try
+            {
+                var isParametric = nativeEq.GetType().GetMethod(
+                    "IsParametricEquipment",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (isParametric != null &&
+                    isParametric.ReturnType == typeof(bool) &&
+                    (bool)isParametric.Invoke(nativeEq, null))
+                {
+                    return null;
+                }
+            }
+            catch
+            {
+            }
+
+            return fallbackDwgName;
         }
 
         private static ObjectId FindPreselectedEquipmentId(Document doc)
