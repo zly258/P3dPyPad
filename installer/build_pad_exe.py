@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import sys
 import time
-import zipfile
 
 for _stream in (sys.stdout, sys.stderr):
     if _stream is not None and hasattr(_stream, "reconfigure"):
@@ -252,15 +251,6 @@ coll = COLLECT(
         fp.write(spec)
 
 
-def create_portable_zip(source_dir, output_zip_path):
-    with zipfile.ZipFile(output_zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for root, _dirs, files in os.walk(source_dir):
-            for file in files:
-                full_path = os.path.join(root, file)
-                rel_path = os.path.join(APP_NAME, os.path.relpath(full_path, source_dir))
-                zf.write(full_path, rel_path)
-
-
 def cleanup_app_dir(app_dir):
     """移除构建期缓存与日志，避免它们被打进发布包。"""
     removed = 0
@@ -330,11 +320,10 @@ def build():
     run_smoke_test(exe_path, repo_root)
     # 冒烟测试会在工作目录留下空崩溃日志，压缩前再清一次。
     cleanup_app_dir(app_dir)
-    zip_path = os.path.join(dist_dir, f"{APP_NAME}-v{APP_VERSION}-Portable-x64.zip")
-    create_portable_zip(app_dir, zip_path)
+    # 发布资产固定 5 个：便携包只出 .7z（由 Publish-AllRelease.ps1 压缩），
+    # 不再额外生成同名 .zip，避免发布目录里出现重复产物。
     print(f"[build] done in {time.time() - started:.1f}s")
     print(f"[build] folder: {app_dir}")
-    print(f"[build] zip:    {zip_path}")
     return True
 
 
