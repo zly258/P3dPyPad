@@ -25,6 +25,12 @@ from varmain.custom import *
 @param(H_TOTAL=LENGTH, TooltipShort=u"总高度", TooltipLong=u"管道中心至顶部回讯器顶面高度 H (mm)", Ask4Dist=True)
 @param(L_ACT=LENGTH, TooltipShort=u"气缸长度", TooltipLong=u"双作用水平气缸执行器总长 (mm)")
 @param(D_ACT=LENGTH, TooltipShort=u"气缸外径", TooltipLong=u"气缸执行器缸体外径 (mm)")
+
+@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
+@enum(0, u"法兰连接 (FL)")
+@enum(1, u"承插焊 (SW)")
+@enum(2, u"对焊 (BW)")
+@enum(3, u"螺纹连接 (TH)")
 def VALVE_BALL_PNEU_SDV(
     s,
     D=114.3,
@@ -34,9 +40,19 @@ def VALVE_BALL_PNEU_SDV(
     H_TOTAL=460.0,
     L_ACT=380.0,
     D_ACT=145.0,
+    END_TYPE=0,
     ID=u"VALVE_BALL_PNEU_SDV",
     **kw
 ):
+
+    # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
+    END_TYPE = int(END_TYPE)
+    if END_TYPE < 0 or END_TYPE > 3:
+        END_TYPE = 0
+    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
+    _END_DIA = (1.0, 1.28, 1.06, 1.35)
+    _END_LEN = (1.0, 1.0, 1.0, 1.0)
+
     D = max(25.0, float(D))
     L_FACE = float(L_FACE)
     if L_FACE < 1.0:

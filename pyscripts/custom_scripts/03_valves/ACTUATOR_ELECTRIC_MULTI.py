@@ -24,6 +24,12 @@ from varmain.custom import *
 @param(H_STEM_TUBE=LENGTH, TooltipShort=u"阀杆套管高", TooltipLong=u"底座面至顶部阀杆护管顶面总高 (mm)", Ask4Dist=True)
 @param(D_MOTOR=LENGTH, TooltipShort=u"电机外径", TooltipLong=u"水平驱动电机筒体外径 (mm)")
 @param(D_HW=LENGTH, TooltipShort=u"应急手轮直径", TooltipLong=u"侧装/顶装手动离合手轮直径 (mm)")
+
+@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
+@enum(0, u"法兰连接 (FL)")
+@enum(1, u"承插焊 (SW)")
+@enum(2, u"对焊 (BW)")
+@enum(3, u"螺纹连接 (TH)")
 def ACTUATOR_ELECTRIC_MULTI(
     s,
     D_BASE=175.0,
@@ -32,9 +38,19 @@ def ACTUATOR_ELECTRIC_MULTI(
     H_STEM_TUBE=460.0,
     D_MOTOR=155.0,
     D_HW=280.0,
+    END_TYPE=0,
     ID=u"ACTUATOR_ELECTRIC_MULTI",
     **kw
 ):
+
+    # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
+    END_TYPE = int(END_TYPE)
+    if END_TYPE < 0 or END_TYPE > 3:
+        END_TYPE = 0
+    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
+    _END_DIA = (1.0, 1.28, 1.06, 1.35)
+    _END_LEN = (1.0, 1.0, 1.0, 1.0)
+
     D_BASE = float(D_BASE)
     if D_BASE < 1.0:
         D_BASE = 1.0
