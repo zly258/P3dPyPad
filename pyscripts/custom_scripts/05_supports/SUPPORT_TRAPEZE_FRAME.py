@@ -12,22 +12,6 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-
-def _cste_u(s, W, H, T, L):
-    # 槽钢（沿 +Z [0, L]），避免导入 varmain.divsub.cste_u 覆盖 @activate
-    w = max(4.0, float(W))
-    h = max(2.0, float(H))
-    t = max(1.0, min(min(w, h) * 0.4, float(T)))
-    l = max(1.0, float(L))
-    web = CORNERBOX(s, L=w, W=t, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
-    fl1 = CORNERBOX(s, L=t, W=h, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
-    fl2 = CORNERBOX(s, L=t, W=h, H=l).translate((w / 2.0 - t, -h / 2.0, 0.0))
-    web.uniteWith(fl1)
-    fl1.erase()
-    web.uniteWith(fl2)
-    fl2.erase()
-    return web
-
 @activate(Group="Support",
           TooltipShort=u"门式双吊杆横担架 (HG/T 21629 H3)",
           TooltipLong=u"门式双吊杆横担架，含底部槽钢横梁、管道托垫、左右双拉杆、锁紧螺母与顶部生根板",
@@ -52,6 +36,21 @@ def SUPPORT_TRAPEZE_FRAME(
     **kw
 ):
     u"""门式双吊杆横担架 (原点在管道中心线, 管道沿 X 轴, 横梁沿 Y 轴, 吊杆向 +Z)。"""
+    def _cste_u(s, W, H, T, L):
+        # 槽钢（沿 +Z [0, L]），避免导入 varmain.divsub.cste_u 覆盖 @activate
+        w = max(4.0, float(W))
+        h = max(2.0, float(H))
+        t = max(1.0, min(min(w, h) * 0.4, float(T)))
+        l = max(1.0, float(L))
+        web = CORNERBOX(s, L=w, W=t, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+        fl1 = CORNERBOX(s, L=t, W=h, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+        fl2 = CORNERBOX(s, L=t, W=h, H=l).translate((w / 2.0 - t, -h / 2.0, 0.0))
+        web.uniteWith(fl1)
+        fl1.erase()
+        web.uniteWith(fl2)
+        fl2.erase()
+        return web
+
     D = max(32.0, float(D))
     r_p = D / 2.0
     ROD_D = max(12.0, float(ROD_D))

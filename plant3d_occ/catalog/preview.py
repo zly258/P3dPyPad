@@ -1430,7 +1430,19 @@ def render_plant3d_hlr_image(
         to_shape = HLRBRep_HLRToShape(hlr)
 
         curves: List[List[Tuple[float, float]]] = []
-        for comp in (to_shape.VCompound(), to_shape.OutLineVCompound(), to_shape.Rg1LineVCompound()):
+        # HLRBRep_HLRToShape 的可见线分散在多个复合体里，缺一不可：
+        #   VCompound        可见锐边（平面/柱面的交线）
+        #   OutLineVCompound 可见外轮廓线 —— **曲面（球面/椭球/锥面）只在这里出现**，
+        #                    漏掉它会让封头、球罐、锥顶这类纯曲面件渲染成空白或只剩直边
+        #   Rg1LineVCompound 可见光顺边（G1 连续，如相切过渡）
+        #   HCompound        可见隐藏线本体（部分版本把曲面轮廓归到这里）
+        visible_comps = (
+            to_shape.VCompound(),
+            to_shape.OutLineVCompound(),
+            to_shape.Rg1LineVCompound(),
+            to_shape.HCompound(),
+        )
+        for comp in visible_comps:
             if comp is None or comp.IsNull():
                 continue
             exp = TopExp_Explorer(comp, TopAbs_EDGE)

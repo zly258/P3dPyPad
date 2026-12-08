@@ -294,6 +294,12 @@
                        TextTrimming="CharacterEllipsis" />
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="BatchCreateButton"
+                        Content="批量创建测试"
+                        MinWidth="104"
+                        Margin="0,0,8,0"
+                        ToolTip="在当前图形中按网格排列创建全部自定义设备，用于快速核对每台设备能否正常创建、外形是否正确"
+                        Click="BatchCreate_Click" />
                 <Button x:Name="PrimaryActionButton"
                         Content="创建放置"
                         MinWidth="92"

@@ -7,6 +7,15 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using AcadApp = Autodesk.AutoCAD.ApplicationServices.Application;
+// 注意：不要 using Autodesk.AutoCAD.DatabaseServices / Geometry —— 它们会与 WPF 的
+// Visibility / Image 等类型撞名。下面统一用完全限定名引用 AutoCAD 类型。
+using ObjectId = Autodesk.AutoCAD.DatabaseServices.ObjectId;
+using Entity = Autodesk.AutoCAD.DatabaseServices.Entity;
+using OpenMode = Autodesk.AutoCAD.DatabaseServices.OpenMode;
+using Extents3d = Autodesk.AutoCAD.DatabaseServices.Extents3d;
+using Point3d = Autodesk.AutoCAD.Geometry.Point3d;
+using Vector3d = Autodesk.AutoCAD.Geometry.Vector3d;
+using Matrix3d = Autodesk.AutoCAD.Geometry.Matrix3d;
 
 namespace P3dPyPad
 {
@@ -352,6 +361,186 @@ namespace P3dPyPad
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+        // ==================== 批量创建测试 ====================
+
+        private sealed class BatchPlacement
+        {
+            public ObjectId Id;
+            public double Dx;
+            public double Dy;
+            public double Dz;
+        }
+
+        /// <summary>
+        /// 在模型空间按矩形网格批量创建全部自定义设备，用于一次性核对
+        /// "每台设备能否正常创建、外形是否正确"。
+        ///
+        /// 排布策略：逐台测量实际包围盒，按当前行已占宽度决定换行；
+        /// 行高取该行最高设备的包围盒高度，列间距/行间距取全局最大尺寸的固定比例，
+        /// 保证任何两台设备的包围盒在 X/Y 方向都不重叠。
+        /// </summary>
+        private void BatchCreate_Click(object sender, RoutedEventArgs e)
+        {
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            if (doc == null)
+            {
+                MessageBox.Show(this, LocalizationManager.T("EqErrNoDoc", "没有打开的图形文档。", "No active drawing document."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var templates = (_allTemplates ?? new List<EquipmentTemplateItem>())
+                .Where(t => t != null && !string.IsNullOrEmpty(t.Name))
+                .ToList();
+            if (templates.Count == 0)
+            {
+                MessageBox.Show(this, LocalizationManager.T("EqErrNoTemplates", "没有可用的设备模板。", "No equipment templates available."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var succeeded = new List<string>();
+            var failed = new List<string>();
+            var placements = new List<BatchPlacement>();
+            const double DefaultSpan = 6000.0;
+            double maxSpan = 0.0;
+
+            BatchCreateButton.IsEnabled = false;
+            StatusText.Text = "正在批量创建…";
+            try
+            {
+                foreach (var template in templates)
+                {
+                    try
+                    {
+                        var session = EquipmentBridge.CreateSessionFromTemplate(template);
+                        if (session == null)
+                        {
+                            failed.Add(template.Name + ": 会话创建失败");
+                            continue;
+                        }
+
+                        if (!EquipmentBridge.PlaceNewEquipmentAt(doc, session, Point3d.Origin, 0.0,
+                                out var createdId, out var err) || createdId.IsNull)
+                        {
+                            failed.Add(template.Name + ": " + (string.IsNullOrEmpty(err) ? "创建返回空" : err));
+                            continue;
+                        }
+
+                        Extents3d ext;
+                        using (var tr = doc.Database.TransactionManager.StartTransaction())
+                        {
+                            var ent = tr.GetObject(createdId, OpenMode.ForRead) as Entity;
+                            if (ent == null)
+                            {
+                                tr.Commit();
+                                failed.Add(template.Name + ": 读不到实体");
+                                continue;
+                            }
+                            ext = ent.GeometricExtents;
+                            tr.Commit();
+                        }
+
+                        var dx = Math.Max(1.0, ext.MaxPoint.X - ext.MinPoint.X);
+                        var dy = Math.Max(1.0, ext.MaxPoint.Y - ext.MinPoint.Y);
+                        var dz = Math.Max(1.0, ext.MaxPoint.Z - ext.MinPoint.Z);
+                        if (dx > maxSpan) maxSpan = dx;
+                        if (dy > maxSpan) maxSpan = dy;
+
+                        placements.Add(new BatchPlacement { Id = createdId, Dx = dx, Dy = dy, Dz = dz });
+                        succeeded.Add(template.Name);
+                    }
+                    catch (Exception ex)
+                    {
+                        failed.Add(template.Name + ": " + ex.Message);
+                    }
+                }
+
+                ArrangeInGrid(doc, placements, maxSpan > 0 ? maxSpan : DefaultSpan, Point3d.Origin);
+                doc.Editor.Regen();
+            }
+            finally
+            {
+                BatchCreateButton.IsEnabled = true;
+            }
+
+            var msg = string.Format(
+                LocalizationManager.T("EqBatchDone",
+                    "批量创建完成：成功 {0} 台，失败 {1} 台。\n已按网格排列在原点附近。",
+                    "Batch create finished: {0} succeeded, {1} failed.\nArranged in a grid near the origin."),
+                succeeded.Count, failed.Count);
+            if (failed.Count > 0)
+            {
+                var detail = string.Join("\n", failed.Take(20));
+                if (failed.Count > 20)
+                {
+                    detail += string.Format("\n... 另有 {0} 项", failed.Count - 20);
+                }
+                msg += "\n\n" + detail;
+            }
+
+            StatusText.Text = string.Format("成功 {0} / 失败 {1}", succeeded.Count, failed.Count);
+            MessageBox.Show(this, msg, Title, MessageBoxButton.OK,
+                failed.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        }
+
+        /// <summary>
+        /// 把已创建的设备按矩形网格搬移到位：自动换行、自动取行高，保证互不重叠。
+        /// </summary>
+        private static void ArrangeInGrid(
+            Autodesk.AutoCAD.ApplicationServices.Document doc,
+            List<BatchPlacement> items,
+            double spanBase,
+            Point3d origin)
+        {
+            if (items == null || items.Count == 0)
+            {
+                return;
+            }
+
+            // 列间距与行间距按最大设备尺寸取固定比例，保证任意两台不重叠
+            var gapX = Math.Max(spanBase * 0.35, 1200.0);
+            var gapY = Math.Max(spanBase * 0.45, 1500.0);
+
+            // 目标每行总宽：约 6 台最大尺寸设备，超出自动换行
+            var maxRowWidth = Math.Max(spanBase * 6.5, 20000.0);
+
+            var curX = origin.X;
+            var curY = origin.Y;
+            var rowHeight = 0.0;
+
+            using (doc.LockDocument())
+            using (var tr = doc.Database.TransactionManager.StartTransaction())
+            {
+                foreach (var it in items)
+                {
+                    // 当前行放不下则换行
+                    if (curX > origin.X && (curX - origin.X) + it.Dx > maxRowWidth)
+                    {
+                        curX = origin.X;
+                        curY += rowHeight + gapY;
+                        rowHeight = 0.0;
+                    }
+
+                    var ent = tr.GetObject(it.Id, OpenMode.ForWrite, false) as Entity;
+                    if (ent != null)
+                    {
+                        var ext = ent.GeometricExtents;
+                        // 设备左下角对齐到网格单元左下角
+                        var move = new Vector3d(curX - ext.MinPoint.X, curY - ext.MinPoint.Y, 0.0);
+                        ent.TransformBy(Matrix3d.Displacement(move));
+                    }
+
+                    curX += it.Dx + gapX;
+                    if (it.Dy > rowHeight)
+                    {
+                        rowHeight = it.Dy;
+                    }
+                }
+                tr.Commit();
+            }
+        }
 
         // ==================== 预览图缩放 / 平移 / 大图 ====================
 

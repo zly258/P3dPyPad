@@ -57,26 +57,26 @@ def FITTING_LINED_PTFE_ELBOW(
     p1 = o_body.pointAt(1)
     v1 = o_body.directionAt(1)
 
-    # 双端法兰盘 (沿各自端面朝弯头内侧)
-    o_fl0 = CYLINDER(s, R=D_FL / 2.0, H=C_FL, O=0.0).rotateY(90.0).translate((p0.x(), p0.y(), p0.z()))
+    # 双端法兰盘 (沿各自端面朝弯头内侧：p0 内侧为 -X，p1 内侧为 -Y)
+    o_fl0 = CYLINDER(s, R=D_FL / 2.0, H=C_FL, O=0.0).rotateY(-90.0).translate((p0.x(), p0.y(), p0.z()))
     o_fl1 = CYLINDER(s, R=D_FL / 2.0, H=C_FL, O=0.0).rotateX(90.0).translate((p1.x(), p1.y(), p1.z()))
     o_body.uniteWith(o_fl0)
     o_fl0.erase()
     o_body.uniteWith(o_fl1)
     o_fl1.erase()
 
-    # 加厚衬里法兰翻边 (向外突面)
-    o_lr0 = CYLINDER(s, R=D_RF / 2.0, H=f_flare, O=0.0).rotateY(90.0).translate((p0.x() - f_flare, p0.y(), p0.z()))
+    # 加厚衬里法兰翻边 (各自沿外法向向外突面：p0 为 +X，p1 为 +Y)
+    o_lr0 = CYLINDER(s, R=D_RF / 2.0, H=f_flare, O=0.0).rotateY(90.0).translate((p0.x(), p0.y(), p0.z()))
     o_lr1 = CYLINDER(s, R=D_RF / 2.0, H=f_flare, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y(), p1.z()))
     o_body.uniteWith(o_lr0)
     o_lr0.erase()
     o_body.uniteWith(o_lr1)
     o_lr1.erase()
 
-    # 贯通防腐内流道一次差集
+    # 贯通防腐内流道一次差集（两端延长段各自向弯头内侧伸入 4 mm，确保与 ARC3D 连通并穿出翻边突面）
     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
-    o_ext0 = CYLINDER(s, R=r_in, H=f_flare + 6.0, O=0.0).rotateY(90.0).translate((p0.x() - f_flare - 3.0, p0.y(), p0.z()))
-    o_ext1 = CYLINDER(s, R=r_in, H=f_flare + 6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() + 0.5, p1.z()))
+    o_ext0 = CYLINDER(s, R=r_in, H=f_flare + 8.0, O=0.0).rotateY(90.0).translate((p0.x() - 4.0, p0.y(), p0.z()))
+    o_ext1 = CYLINDER(s, R=r_in, H=f_flare + 8.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 4.0, p1.z()))
     o_in.uniteWith(o_ext0)
     o_ext0.erase()
     o_in.uniteWith(o_ext1)
@@ -85,7 +85,7 @@ def FITTING_LINED_PTFE_ELBOW(
     o_body.subtractFrom(o_in)
     o_in.erase()
 
-    pt0 = (p0.x() - f_flare, p0.y(), p0.z())
+    pt0 = (p0.x() + f_flare, p0.y(), p0.z())
     pt1 = (p1.x(), p1.y() + f_flare, p1.z())
     s.setPoint(pt0, v0)
     s.setPoint(pt1, v1)
