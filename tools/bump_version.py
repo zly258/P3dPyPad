@@ -5,43 +5,42 @@ import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OLD = "1.3.1"
-NEW = "1.4.0"
+OLD = "1.4.0"
+NEW = "1.4.1"
 
 # (相对路径, [(旧串, 新串), ...])
 TARGETS = [
     ("installer/P3dPyPad.iss", [
-        ('#define MyAppVersion "1.3.1"', '#define MyAppVersion "1.4.0"'),
-        ("Plugin-Setup-v1.2.0.exe", "Plugin-Setup-v1.4.0.exe"),
-        ("P3dPyPad-Setup-v1.2.0.exe", "P3dPyPad-Setup-v1.4.0.exe"),
-        ("AllInOne-Setup-v1.2.0.exe", "AllInOne-Setup-v1.4.0.exe"),
+        ('#define MyAppVersion "1.4.0"', '#define MyAppVersion "1.4.1"'),
+        ("Plugin-Setup-v1.4.0.exe", "Plugin-Setup-v1.4.1.exe"),
+        ("P3dPyPad-Setup-v1.4.0.exe", "P3dPyPad-Setup-v1.4.1.exe"),
+        ("AllInOne-Setup-v1.4.0.exe", "AllInOne-Setup-v1.4.1.exe"),
     ]),
     ("installer/PackageContents.xml", [
-        ('AppVersion="1.1.0"', 'AppVersion="1.4.0"'),
-        ('FriendlyVersion="1.1.0"', 'FriendlyVersion="1.4.0"'),
-        ('Version="1.1.0"', 'Version="1.4.0"'),
+        ('AppVersion="1.4.0"', 'AppVersion="1.4.1"'),
+        ('FriendlyVersion="1.4.0"', 'FriendlyVersion="1.4.1"'),
+        ('Version="1.4.0"', 'Version="1.4.1"'),
     ]),
     ("installer/Publish-AllRelease.ps1", [
-        ("-Version 1.3.1", "-Version 1.4.0"),
-        ("[string]$Version = '1.3.1'", "[string]$Version = '1.4.0'"),
-    ]),
-    ("installer/Publish-PluginExe.ps1", [
-        ("P3dPyPad-Setup-v1.1.0.exe", "P3dPyPad-Setup-v1.4.0.exe"),
+        ("$Version = '1.4.0'", "$Version = '1.4.1'"),
     ]),
     ("installer/build_pad_exe.py", [
-        ('APP_VERSION = "1.3.1"', 'APP_VERSION = "1.4.0"'),
+        ('APP_VERSION = "1.4.0"', 'APP_VERSION = "1.4.1"'),
     ]),
     ("package.json", [
-        ('"version": "1.2.0"', '"version": "1.4.0"'),
+        ('"version": "1.4.0"', '"version": "1.4.1"'),
     ]),
     ("plant3d_occ/__init__.py", [
-        ('__version__ = "1.2.0"', '__version__ = "1.4.0"'),
+        ('__version__ = "1.4.0"', '__version__ = "1.4.1"'),
+    ]),
+    ("plant3d_occ/gui/about_dialog.py", [
+        ('return "1.4.0"', 'return "1.4.1"'),
     ]),
     ("src/P3dPyPad/P3dPyPad.csproj", [
-        ("<Version>1.1.0</Version>", "<Version>1.4.0</Version>"),
+        ("<Version>1.4.0</Version>", "<Version>1.4.1</Version>"),
     ]),
     ("src/P3dPyPad/Core/LocalizationManager.cs", [
-        ("v1.1.0 (2026.11)", "v1.4.0 (2026.12)"),
+        ("v1.4.0 (2026.12)", "v1.4.1 (2026.12)"),
     ]),
 ]
 

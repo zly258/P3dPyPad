@@ -787,9 +787,15 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// Type=C 参数化设备由 Plant 3D 直接按脚本生成几何，官方创建路径不会传入快照图形 DWG。
-        /// 若把当前图形名当作快照 DWG 传入，原生 API 会先清空 blockID 再读取该文件；
-        /// 未保存图形或读取失败时不会抛异常，而是直接返回 null，最终表现为“未能生成设备实体”。
+        /// 决定传给 CreateEquipmentEntity / 数据管理器的"快照图形 DWG"参数。
+        ///
+        /// Type=C 参数化设备由 Plant 3D 直接按脚本生成几何，官方创建路径不会读快照图形。
+        /// 若把当前图形名当作快照 DWG 传入，原生 API 会先清空 blockID 再尝试读该文件；
+        /// 未保存图形或读不到时它不抛异常、直接返回 null，表现为"未能生成设备实体"。
+        ///
+        /// 因此：参数化设备**只在当前图形文件真实存在于磁盘**时才传 DWG 名，
+        /// 否则传 null 走纯脚本建模。注意不能无条件传 null——部分宿主版本的创建路径
+        /// 需要这个参数才能正确初始化脚本上下文，无条件置空同样会改变生成的几何。
         /// </summary>
         private static string GetSnapshotBlockName(object nativeEq, string fallbackDwgName)
         {
@@ -798,23 +804,35 @@ namespace P3dPyPad
                 return fallbackDwgName;
             }
 
+            bool isParametric;
             try
             {
-                var isParametric = nativeEq.GetType().GetMethod(
+                var method = nativeEq.GetType().GetMethod(
                     "IsParametricEquipment",
                     BindingFlags.Public | BindingFlags.Instance);
-                if (isParametric != null &&
-                    isParametric.ReturnType == typeof(bool) &&
-                    (bool)isParametric.Invoke(nativeEq, null))
+                if (method == null || method.ReturnType != typeof(bool))
                 {
-                    return null;
+                    // 拿不到判定就保持旧行为，不冒险改变调用约定。
+                    return fallbackDwgName;
                 }
+                isParametric = (bool)method.Invoke(nativeEq, null);
             }
             catch
             {
+                return fallbackDwgName;
             }
 
-            return fallbackDwgName;
+            if (!isParametric)
+            {
+                return fallbackDwgName;
+            }
+
+            // 参数化设备：图形已存盘且文件存在才传，避免原生 API 读不到而返回 null。
+            if (!string.IsNullOrWhiteSpace(fallbackDwgName) && File.Exists(fallbackDwgName))
+            {
+                return fallbackDwgName;
+            }
+            return null;
         }
 
         private static ObjectId FindPreselectedEquipmentId(Document doc)
@@ -989,10 +1007,15 @@ namespace P3dPyPad
             SetProp(nativeEq, "EquipmentTag", session.EquipmentTag ?? string.Empty);
             SetProp(nativeEq, "Elevation", session.Elevation);
 
-            // 回写主参数：只回写"用户真正改过"的参数（Value != DefaultValue）。
-            // 从模板新建时两者相等；若把这些未修改的值再写回原生对象，Plant 会按
-            // 显示字符串重新解析，个别模板因此把尺寸改小（球形储罐 8000→800 一类），
-            // 表现为"设备创建出来直径缩小"。保持原生对象原样即可拿到正确几何。
+            // 回写主参数。
+            //
+            // 关键：凡是"来自 .peqx 模板声明值"的参数必须无条件写回原生对象。
+            // 原生 EquipmentType 里这些参数的 Value 往往是 Plant 3D 模板自带的占位值，
+            // 与脚本/模板声明的尺寸并不一致；不写回就等于让 CreateEquipmentEntity
+            // 拿错尺寸建模——这正是"脚本测试外形正确、创建设备外形错误"的根因。
+            //
+            // 早期版本写成"只回写 Value != DefaultValue"，而 ApplyTemplateDefaultParameters
+            // 又把两者设成相等，于是回写被整段跳过，bug 就藏在这里。
             var mainMap = session.Parameters
                 .Where(p => p.CategoryIndex < 0)
                 .ToDictionary(p => p.Name, p => p, StringComparer.OrdinalIgnoreCase);
@@ -1003,9 +1026,9 @@ namespace P3dPyPad
                 {
                     var pname = GetStringProp(p, "Name");
                     if (!string.IsNullOrEmpty(pname) && mainMap.TryGetValue(pname, out var item)
-                        && !string.Equals(item.Value, item.DefaultValue, StringComparison.Ordinal))
+                        && ShouldWriteBackParam(item))
                     {
-                        SetProp(p, "Value", item.Value);
+                        SetProp(p, "Value", NormalizeParamValue(item));
                     }
                 }
             }
@@ -1027,9 +1050,9 @@ namespace P3dPyPad
                         {
                             var pname = GetStringProp(p, "Name");
                             if (!string.IsNullOrEmpty(pname) && catMap.TryGetValue(pname, out var item)
-                                && !string.Equals(item.Value, item.DefaultValue, StringComparison.Ordinal))
+                                && ShouldWriteBackParam(item))
                             {
-                                SetProp(p, "Value", item.Value);
+                                SetProp(p, "Value", NormalizeParamValue(item));
                             }
                         }
                     }
@@ -1071,9 +1094,17 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 用 .peqx 模板里声明的参数默认值覆盖会话参数。
-        /// 原生 EquipmentType 的参数值在个别模板上并不可靠（创建出来的实体明显偏小），
-        /// 而以模板 XML 为准可以保证"看到多大就创建多大"。
+        /// 用 .peqx 模板里声明的参数默认值覆盖会话参数的 Value，**但保留原生 DefaultValue 不动**。
+        ///
+        /// 这里只改 Value 是有意为之：
+        /// - 原生 EquipmentType 的参数值在个别模板上不可靠（创建出来的实体明显偏小），
+        ///   所以创建时要按模板 XML 的值回写，保证"看到多大就创建多大"；
+        /// - 但 DefaultValue 必须保持原生值，它是 WriteSessionBackToNativeEquipment
+        ///   判断"用户是否真的改过参数"的基准。
+        ///
+        /// 早期版本把 DefaultValue 也一起改成了模板值，结果 Value == DefaultValue 恒成立，
+        /// 回写分支被整段跳过，原生对象拿不到模板尺寸——表现为"脚本测试外形正确、
+        /// 创建设备外形错误"。不要把 DefaultValue 卷进来。
         /// </summary>
         private static void ApplyTemplateDefaultParameters(EquipmentEditSession session, EquipmentTemplateItem template)
         {
@@ -1104,16 +1135,99 @@ namespace P3dPyPad
                 EquipmentParamItem target;
                 if (byName.TryGetValue(def.Name, out target))
                 {
-                    target.DefaultValue = def.DefaultValue;
+                    // 只覆盖 Value；DefaultValue 保持原生值，作为"用户是否改过"的基准。
+                    if (target.NativeDefaultValue == null)
+                    {
+                        target.NativeDefaultValue = target.DefaultValue;
+                    }
                     target.Value = def.DefaultValue;
+                    target.FromTemplate = true;
                 }
                 else
                 {
+                    // 原生对象里没有这个参数：以模板项为准整条补进来。
                     var item = def.Clone();
+                    if (item.NativeDefaultValue == null)
+                    {
+                        item.NativeDefaultValue = item.DefaultValue;
+                    }
+                    item.FromTemplate = true;
                     session.Parameters.Add(item);
                     byName[item.Name] = item;
                 }
             }
+        }
+
+        /// <summary>
+        /// 判断某个会话参数是否需要写回原生 EquipmentType。
+        ///
+        /// 两种情况都要写：
+        /// 1. 值来自 .peqx 模板声明（FromTemplate）——原生对象的占位值不可信，必须以模板为准；
+        /// 2. 用户确实改过（相对原生默认值）——尊重用户在对话框里的输入。
+        /// 其余情况（既非模板值、也与原生默认值相同）保持原生对象原样。
+        /// </summary>
+        private static bool ShouldWriteBackParam(EquipmentParamItem item)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.Name))
+            {
+                return false;
+            }
+            if (item.FromTemplate)
+            {
+                return true;
+            }
+            return item.IsModifiedFromNative;
+        }
+
+        /// <summary>
+        /// 把参数值规范成原生 API 可稳定解析的字符串。
+        ///
+        /// 长度/角度类参数统一用 InvariantCulture 输出数字，避免当前区域设置的小数逗号
+        /// 被 Plant 3D 当成千位分隔符，导致 8000 被解析成 800 这类"尺寸缩水"。
+        /// </summary>
+        private static string NormalizeParamValue(EquipmentParamItem item)
+        {
+            var raw = item.Value;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return raw ?? string.Empty;
+            }
+
+            var ptype = item.ParamType ?? string.Empty;
+            var isNumeric = string.Equals(ptype, "d", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ptype, "d0", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ptype, "a", StringComparison.OrdinalIgnoreCase);
+
+            var text = raw.Trim();
+            if (!isNumeric)
+            {
+                return text;
+            }
+
+            var parsed = TryParseInvariantNumber(text, out var number);
+            if (!parsed)
+            {
+                return text;
+            }
+            // 用常规格式（不用科学计数法）输出，保留必要精度。
+            return number.ToString("0.#################", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>按 InvariantCulture 解析数字，并兼容千位分隔符与全角字符。</summary>
+        private static bool TryParseInvariantNumber(string text, out double number)
+        {
+            number = 0.0;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            var cleaned = text.Trim().Replace(',', '\u0000');
+            if (double.TryParse(cleaned.Replace("\u0000", string.Empty), NumberStyles.Float, CultureInfo.InvariantCulture, out number))
+            {
+                return true;
+            }
+            return double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out number);
         }
 
         private static EquipmentParamItem ConvertNativeParam(

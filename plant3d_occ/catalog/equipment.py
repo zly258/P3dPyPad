@@ -263,6 +263,10 @@ def _xml_attr(value):
 
 DEFAULT_NOZZLE_SIZE_ID = u"4b77a031-115e-53ce-affc-6aa39b8177f1"
 
+# 脚本未声明管嘴口径参数时使用的通用口径（mm）。
+# 必须 > 0：管嘴 <Parameters> 里的值会被写回脚本参数，写 0 会把设备主尺寸清零。
+DEFAULT_NOZZLE_SIZE_MM = u"100"
+
 
 def resolve_equipment_subtype(part_type, part_sub_type, stem, info=None):
     """推导设备的 SubType: 'H' (Horizontal 卧式) 或 'V' (Vertical 立式)。
@@ -350,14 +354,20 @@ def _build_nozzles_xml(info, part_type, indent=u"  "):
        都至少带一个 NozzleInfo；空 Nozzles 只出现在 Type=F 的 _TEMPLATE-H/V 里。
        Type=C + 空 Nozzles 会让 _PLANTEQUIPMENTMODIFY 的选择校验失败，
        命令行报"选择无效。只能选择一个设备项。"。
-    3. NozzleInfo 引用的参数名必须以 "." 开头表示只读引用脚本真实参数
-       （如 .DN_SHELL），并带 PortProperties/.SizeRecordId 指向 NOZZLE Catalog
-       的真实法兰记录，供放置后挂接真实管口。
+    3. NozzleInfo 的 <Parameters> 里引用的参数名**必须**以 "." 开头，
+       表示只读引用脚本自身的参数。
+    4. **绝不能给主参数起名（如 D_CYL/D）并写 DefaultValue="0"。**
+       "." 前缀名与脚本参数同名时，Plant 3D 创建设备会把 <Parameters> 里的值
+       **写回脚本参数**。若这里写 DefaultValue="0"，脚本收到的 D_CYL 就是 0，
+       主筒体半径被夹到 1mm，整台设备塌成一根细条（而脚本测试路径不读 peqx，
+       所以永远正常——这是"脚本对、创建设备错"的根因之一）。
+       管嘴只引用**管嘴自己的口径参数**，且给出合理的非零默认值。
     """
     ports = max(1, int(info.get("ports", 1)))
-    # 从主参数组里挑一个直径类参数作为管口公称尺寸引用（没有就用默认值）
-    main_params = [p[0] for p in info["groups"][0][1]]
-    dia_param = next((p for p in main_params if p.upper().startswith(("DN", "D_"))), None)
+    # 管嘴口径：优先用脚本显式声明的管嘴参数（NOZ_*/N_*/DN_*），
+    # 绝不回头去引用主筒体/主直径参数，避免污染设备主尺寸。
+    main_params = [p for p in info["groups"][0][1]]
+    nozzle_param = _pick_nozzle_size_param(main_params)
 
     lines = [u"%s<Nozzles>" % indent]
     sub = indent + u"  "
@@ -370,10 +380,14 @@ def _build_nozzles_xml(info, part_type, indent=u"  "):
         lines.append(u'%s    <NozzleType PartType="Nozzle" PartSubType="StraightNozzle" EndType="FL" />' % sub)
         lines.append(u'%s  </NozzleTypes>' % sub)
         lines.append(u'%s  <Parameters>' % sub)
-        if dia_param:
-            lines.append(u'%s    <ParameterInfo Name=".%s" DefaultValue="0" Type="d" Source="" />' % (sub, dia_param))
+        if nozzle_param:
+            pname, pdefault = nozzle_param
+            lines.append(u'%s    <ParameterInfo Name=".%s" DefaultValue="%s" Type="d" Source="" />'
+                         % (sub, pname, _xml_attr(pdefault)))
         else:
-            lines.append(u'%s    <ParameterInfo Name=".NOZ_D" DefaultValue="100" Type="d" Source="" />' % sub)
+            # 脚本没有管嘴参数时，给一个合理且非零的通用口径，绝不能用 0。
+            lines.append(u'%s    <ParameterInfo Name=".NOZ_D" DefaultValue="%s" Type="d" Source="" />'
+                         % (sub, DEFAULT_NOZZLE_SIZE_MM))
         lines.append(u'%s  </Parameters>' % sub)
         lines.append(u'%s  <PortProperties>' % sub)
         lines.append(u'%s    <PropertyInfo Name=".SizeRecordId" DefaultValue="%s" />' % (sub, DEFAULT_NOZZLE_SIZE_ID))
@@ -381,6 +395,28 @@ def _build_nozzles_xml(info, part_type, indent=u"  "):
         lines.append(u'%s</NozzleInfo>' % sub)
     lines.append(u"%s</Nozzles>" % indent)
     return u"\n".join(lines)
+
+
+def _pick_nozzle_size_param(main_params):
+    """挑一个只属于管嘴的口径参数，返回 (参数名, 默认值字符串) 或 None。
+
+    只接受 NOZ_ / N_ / NOZZLE 开头的参数；主直径 D / D_CYL / DN / D_SHELL 等
+    一律不选——把它们塞进管嘴会被写回脚本，导致主尺寸被清零。
+    """
+    names = [(p[0], p[2]) for p in main_params]  # (name, default)
+    prefixes = ("NOZ_", "N_", "NOZZLE")
+    for name, default in names:
+        if name.upper().startswith(prefixes) and _is_positive_number_text(default):
+            return name, default
+    return None
+
+
+def _is_positive_number_text(text):
+    """判断参数默认值是否为大于 0 的数字文本。"""
+    try:
+        return float(text) > 0.0
+    except (TypeError, ValueError):
+        return False
 
 
 def build_equipment_xml(info, display_name=None, part_type=None, part_sub_type=None, guid=None):
@@ -453,7 +489,7 @@ def build_rels(info, preview_relative):
 
 def build_peqx(script_path, out_path, preview_png=None, display_name=None,
                part_type=None, part_sub_type=None):
-    """把脚本打包成 .peqx。preview_png 传 200×200 的 PNG 路径（可空）。"""
+    """把脚本打包成 .peqx。preview_png 传 640×640 的 HLR+标注 PNG 路径（可空）。"""
     info = parse_script(script_path)
     resolved = resolve_equipment_type(info, part_type, part_sub_type)
     xml = build_equipment_xml(info, display_name, resolved[0], resolved[1])

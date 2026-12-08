@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""刷新 v1.4.0 Release 正文里的资产大小与 SHA256 代码块（可重复执行）。"""
+"""刷新 v1.4.1 Release 正文里的资产大小与 SHA256 代码块（可重复执行）。"""
 import hashlib
 import io
 import os
@@ -8,14 +8,14 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "installer", "output")
-NOTES = os.path.join(REPO, "docs", "release-notes", "v1.4.0.md")
+NOTES = os.path.join(REPO, "docs", "release-notes", "v1.4.1.md")
 
 ASSETS = [
-    "P3dPyPad-Plugin-Setup-v1.4.0.exe",
-    "P3dPyPad-v1.4.0-Portable-x64.7z",
-    "P3dPyPad-Scripts-v1.4.0.zip",
-    "P3dPyPad-Skills-v1.4.0.zip",
-    "ChemicalPlant170-Plant3D2026-v1.4.0.zip",
+    "P3dPyPad-Plugin-Setup-v1.4.1.exe",
+    "P3dPyPad-v1.4.1-Portable-x64.7z",
+    "P3dPyPad-Scripts-v1.4.1.zip",
+    "P3dPyPad-Skills-v1.4.1.zip",
+    "ChemicalPlant170-Plant3D2026-v1.4.1.zip",
 ]
 
 

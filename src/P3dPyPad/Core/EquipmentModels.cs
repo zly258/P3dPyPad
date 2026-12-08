@@ -137,6 +137,28 @@ namespace P3dPyPad
         public string ParamType { get; set; }
         public string Unit { get; set; }
 
+        /// <summary>
+        /// 原生 EquipmentType 里该参数的默认值（从 .peqx 加载后、被模板声明值覆盖之前的值）。
+        ///
+        /// 回写原生对象时用它判断"用户是否真的改过这个参数"：DefaultValue 可能已被
+        /// .peqx 模板声明值覆盖，若拿它做基准会误判成"没改过"而整段跳过回写，
+        /// 导致创建设备用错尺寸。为 null 表示尚未记录，调用方应退回用 DefaultValue。
+        /// </summary>
+        public string NativeDefaultValue { get; set; }
+
+        /// <summary>该参数的 Value 是否来自 .peqx 模板声明值（而非用户在界面上修改）。</summary>
+        public bool FromTemplate { get; set; }
+
+        /// <summary>判断参数相对"原生默认值"是否被改过；未记录原生默认值时退回 DefaultValue。</summary>
+        public bool IsModifiedFromNative
+        {
+            get
+            {
+                var baseline = NativeDefaultValue ?? DefaultValue;
+                return !string.Equals((_value ?? string.Empty).Trim(), (baseline ?? string.Empty).Trim(), StringComparison.Ordinal);
+            }
+        }
+
         public string Value
         {
             get => _value;
@@ -176,6 +198,8 @@ namespace P3dPyPad
                 DisplayName = DisplayName,
                 Tooltip = Tooltip,
                 DefaultValue = DefaultValue,
+                NativeDefaultValue = NativeDefaultValue,
+                FromTemplate = FromTemplate,
                 ParamType = ParamType,
                 Unit = Unit,
                 _value = _value

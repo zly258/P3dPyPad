@@ -6,7 +6,7 @@ install_backend()
 from .core import OccSession, OccBody
 from .runner import run_script_in_sandbox, inject_mock_environment
 
-__version__ = "1.4.0"
+__version__ = "1.4.1"
 
 __all__ = [
     "OccSession",

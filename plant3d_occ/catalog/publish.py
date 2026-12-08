@@ -370,7 +370,13 @@ def _publish_extra_catalogs(job, content_dir, plant_root, on_progress=None):
 
 
 def _render_equipment_preview(display, job, custom_scripts_dir=None):
-    """设备模板的主显示图（200×200 轴测着色图），打包进 peqx 的 preview/ 目录。"""
+    """设备模板的主显示图（640×640 轴测 HLR 消隐线 + 参数名标注），打包进 peqx 的 preview/ 目录。
+
+    Plant 3D 设备浏览器与「创建设备」对话框按原厂 Spec Editor 口径缩放显示预览图，
+    640 的 HLR + 标注图缩小后仍有清晰棱线；此前发的是 200×200 着色图，缩小后糊成
+    一团灰块，被误认为「发布后外形不对」——脚本建模本身一直是正确的（PYBATCH 实测
+    与 OCC 模型包围盒逐项 0% 偏差）。因此设备主显示图固定走 HLR + 标注。
+    """
     import tempfile
     from ..runner.sandbox import run_script_in_sandbox
 
@@ -379,13 +385,15 @@ def _render_equipment_preview(display, job, custom_scripts_dir=None):
     session, _name, shapes = run_script_in_sandbox(job["path"], params)
     handle, path = tempfile.mkstemp(suffix=".png")
     os.close(handle)
+    # 640 档才会触发 render_plant3d_hlr_image（HLR 消隐线 + 纯参数名标注）。
     grab_family_pngs(
         display,
         shapes,
-        {200: path},
+        {640: path},
         session=session,
         params_meta=job.get("params_meta") or job.get("params"),
         call_values=params,
+        annotate=True,
     )
     if not (os.path.isfile(path) and os.path.getsize(path) > 0):
         try:
@@ -394,6 +402,7 @@ def _render_equipment_preview(display, job, custom_scripts_dir=None):
             pass
         return None
     if custom_scripts_dir:
+        # CustomScripts 下的四档缩略图同样走 HLR + 标注，保持与 peqx 主图一致。
         render_custom_script_previews(
             display,
             shapes,
@@ -402,6 +411,7 @@ def _render_equipment_preview(display, job, custom_scripts_dir=None):
             session=session,
             params_meta=job.get("params_meta") or job.get("params"),
             call_values=params,
+            annotate=True,
         )
     return path
 
