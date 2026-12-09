@@ -304,10 +304,12 @@ namespace P3dPyPad
                     var ok = EquipmentBridge.PlaceNewEquipmentAt(doc, session, Point3d.Origin, 0.0, out createdId, out error);
                     item.Success = ok && !createdId.IsNull;
                     item.Error = error ?? string.Empty;
-                    if (!item.Success && string.IsNullOrEmpty(item.Error) &&
-                        !string.IsNullOrEmpty(EquipmentBridge.LastTemplateLoadError))
+                    if (!item.Success && !string.IsNullOrEmpty(EquipmentBridge.LastTemplateLoadError))
                     {
-                        item.Error = "模板加载失败: " + EquipmentBridge.LastTemplateLoadError;
+                        var loadDetail = "模板加载: " + EquipmentBridge.LastTemplateLoadError;
+                        item.Error = string.IsNullOrEmpty(item.Error)
+                            ? loadDetail
+                            : item.Error + " | " + loadDetail;
                     }
 
                     if (item.Success)
