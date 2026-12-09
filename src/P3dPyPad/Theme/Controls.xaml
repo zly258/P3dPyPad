@@ -291,6 +291,13 @@
         <Setter Property="SelectionBrush" Value="{StaticResource Brush.Accent}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template" Value="{StaticResource TextBox.Template}" />
+        <!-- 多行输入/只读日志从第一行顶部起排：单行仍保持垂直居中。
+             放在 Base 里，TextBox.Multiline / TextBox.Form / 隐式样式都能继承。 -->
+        <Style.Triggers>
+            <Trigger Property="AcceptsReturn" Value="True">
+                <Setter Property="VerticalContentAlignment" Value="Top" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="TextBox.Multiline" TargetType="{x:Type TextBox}" BasedOn="{StaticResource TextBox.Base}">
@@ -299,7 +306,10 @@
         <Setter Property="Padding" Value="{DynamicResource Layout.InputPadding.Multiline}" />
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <!-- 多行文本框从第一行顶部起排：ScrollViewer 必须双向 Stretch，
+             再通过 VerticalContentAlignment=Top 让文本宿主顶到上沿。 -->
         <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
 

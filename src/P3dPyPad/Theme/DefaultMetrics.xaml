@@ -34,6 +34,14 @@
         <Setter Property="Margin" Value="0,1" />
         <Setter Property="Background" Value="White" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <!-- 多行输入/只读日志必须从第一行顶部开始排版：
+             全局样式默认垂直居中会让多行文本整体悬在框中间，视觉上像"空了一大截"。
+             用触发器跟随 AcceptsReturn，单行输入仍保持居中。 -->
+        <Style.Triggers>
+            <Trigger Property="AcceptsReturn" Value="True">
+                <Setter Property="VerticalContentAlignment" Value="Top" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="{x:Type ComboBox}">

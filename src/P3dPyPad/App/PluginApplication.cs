@@ -73,6 +73,7 @@ namespace P3dPyPad
         private static void ActivateForPlant3D()
         {
             EnsureRibbon();
+            GitHubUpdateService.StartBackgroundCheckOnLoad();
 
             if (!TryPrintLoadedBanner())
             {
@@ -121,6 +122,8 @@ namespace P3dPyPad
 
         public void Terminate()
         {
+            GitHubUpdateService.CancelPendingNotification();
+
             if (_startupIdleHooked)
             {
                 AcadApp.Idle -= OnStartupCheckIdle;
