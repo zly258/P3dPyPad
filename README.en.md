@@ -61,49 +61,60 @@ P3dPyPad separates shared parametric script assets from three execution frontend
 └───────────────────────────┘  └────────────────────────────┘  └──────────────────────────┘
 ```
 
-## Usage Example
+## Open-Source Script Library & 3D Model Gallery (594 Scripts · 14,745 Specs)
 
-### Single Component Script Pad (`PYPAD`)
+P3dPyPad open-sources **594** parametric component scripts and **434** co-located `.csv` specification tables (**14,745** parameter size rows in total) under [`pyscripts/`](./pyscripts/), all verified with OpenCASCADE offscreen 3D solid rendering and Plant 3D catalog inspection. See the standalone [Open-Source 594-Script Illustrated Catalog (`docs/SCRIPTS.md`)](./docs/SCRIPTS.md) for the complete per-script index and all contact sheets.
 
-Open a component script inside AutoCAD Plant 3D, edit parameters or Python code with AvalonEdit syntax highlighting, auto-load co-located `.csv` specification tables (such as `VALVE_GATE.csv`), and press `F5` to redraw the 3D solid immediately.
-
-![AutoCAD Plant 3D single component script pad window](docs/images/01_csharp_script_pad_en.png)
-
-### Automated Batch Test Runner (`PYBATCH`)
-
-Scan a directory recursively to execute scripts in batch, generate isometric previews, and inspect full Python tracebacks on any failed component.
-
-![AutoCAD Plant 3D automated batch test runner window](docs/images/02_csharp_batch_test_en.png)
-
-### OCC Standalone Workbench & Offscreen Preview
-
-Inspect and edit component geometry offline in the 3-column PySide6 workbench, then render shaded-with-edges previews and isometric dimension drawings using `plant3d_occ/catalog/preview.py`.
-
-![OCC standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png)
-
-![OCC shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
-
-### Catalog, Equipment & SQLite Spec Publishing
-
-Publish validated scripts directly into `.acat`/`.pcat` catalogs, `.peqx` equipment templates, and CPak Common SQLite databases.
-
-| Publish Component | Publish Equipment | Catalog Manager |
-|---|---|---|
-| ![Publish Component dialog](docs/images/06_publish_component_en.png) | ![Publish Equipment dialog](docs/images/07_publish_equipment_en.png) | ![Catalog Manager dialog](docs/images/08_catalog_manager_en.png) |
-
-## Open-Source Script Library (594 Scripts)
-
-P3dPyPad open-sources **594** parametric component scripts (with **434** co-located `.csv` specification tables) under [`pyscripts/`](./pyscripts/). See the standalone illustrated [Open-Source 594-Script Catalog (`docs/SCRIPTS.md`)](./docs/SCRIPTS.md), the [Chemical Industry Custom Library README](./pyscripts/custom_scripts/README.md) (bilingual EN/ZH-CN), the [Plant 3D 2026 Ready-to-Use Bundle Guide](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md), and the [Online 3D Workbench & Report](https://zly258.github.io/P3dPyPad/) for catalog details and direct usage.
+| Total Scripts | Co-Located CSVs | Total Spec Rows | Custom Chemical Library | Power Supports CD/ZD 2010 | Chemical Supports HG/T 21629 | Plant 3D System Defaults |
+|---:|---:|---:|---:|---:|---:|---:|
+| **594** | **434** | **14,745** | **192** scripts / 1,914 rows | **83** scripts / 8,337 rows | **159** scripts / 4,494 rows | **160** scripts |
 
 ![P3dPyPad Open-Source Parametric Script Library Showcase](docs/images/scripts_showcase.png)
 
-| Library | Directory | Scripts | CSV Specs | Coverage | Full List / Guide |
-|---|---|---:|---:|---|---|
-| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 192 | 192 | Flanges & blinds (28), pipe fittings & olets (30), valves (30), instruments (22), supports (19), equipment (39), specialty items (24) — 1,914 spec rows | [View all 192 with images](./docs/SCRIPTS.md#1-chemical-industry-custom-components-192-scripts) |
-| Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | Vol.1-Vol.8: pipe clamps, integral attachments, connectors, variable/constant springs, dynamic loads, structural frames | [View all 83 with images](./docs/SCRIPTS.md#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
-| Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | Series A-Y: hangers, springs, embedments, guides, trunnions, pipe shoes, cold/hot insulated supports, dampers, U-bolts | [View all 159 with images](./docs/SCRIPTS.md#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
-| AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | Supports (49), fittings (36), flanges/gaskets/blinds (15), pipes/nozzles/olets (10), valves/actuators (33), instruments (9), equipment/pumps (8) | [View all 160 with images](./docs/SCRIPTS.md#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **594** | **434** | Verified with OpenCASCADE 3D solid rendering and Plant 3D catalog inspection | [Open Full Illustrated Script Catalog](./docs/SCRIPTS.md) |
+### Category Contact Sheets & Quantified Breakdown
+
+| Category | Scripts | Spec Rows | Coverage | Illustrated Index |
+|---|---:|---:|---|---|
+| **01 Flanges, Blinds & Gaskets** (`01_flanges/`) | **28** | **381** | WN/SO/PL/SW/TH/LWN/LJ/jacket/insulating/orifice flanges, figure-8 & paddle blinds, spiral/camprofile/PTFE gaskets | [View all 28](./docs/SCRIPTS.md#11-flanges-blinds--gaskets-01_flanges-28) |
+| **02 Pipe Fittings & Olets** (`02_pipe_fittings/`) | **30** | **878** | LR/SR elbows, 3D/5D bends, equal/reducing tees & crosses, concentric/eccentric reducers, stub ends, olets | [View all 30](./docs/SCRIPTS.md#12-pipe-fittings--olets-02_pipe_fittings-30) |
+| **03 Industrial Valves** (`03_valves/`) | **30** | **343** | Gate, globe, ball, butterfly, check, plug, diaphragm, pinch, safety, reducing, steam trap & angle valves (`FL`/`SW`/`BW`/`TH`) | [View all 30](./docs/SCRIPTS.md#13-industrial-valves-03_valves-30) |
+| **04 Process Instruments** (`04_instruments/`) | **22** | **90** | Coriolis/mag/vortex/orifice/venturi flowmeters, radar/magnetic/displacer level, pressure/DP transmitters, thermowells | [View all 22](./docs/SCRIPTS.md#14-process-instruments-04_instruments-22) |
+| **05 Pipe Supports** (`05_supports/`) | **19** | **95** | Constant/variable spring hangers, cryogenic shoes, portal frames, guide/slide shoes, U-bolts, knee brackets | [View all 19](./docs/SCRIPTS.md#15-pipe-supports-05_supports-19) |
+| **06 Process Equipment** (`06_equipment/`) | **39** | **39** | Vertical/horizontal vessels, trayed towers, AES/BEM/BES/BEU/BKU heat exchangers, fired heaters, pumps, compressors | [View all 39](./docs/SCRIPTS.md#16-process-equipment-06_equipment-39) |
+| **07 Specialty Components** (`07_specialty/`) | **24** | **88** | Expansion joints, breather valves, flame arresters, rupture discs, sight glasses, strainers, silencers, loading arms | [View all 24](./docs/SCRIPTS.md#17-specialty-components-07_specialty-24) |
+| **Power Supports CD/ZD 2010** (`cd_zd2010/`) | **83** | **8,337** | Vol.1-Vol.8: pipe clamps, integral attachments, connectors, variable/constant springs, dynamic loads, structural frames | [View all 83](./docs/SCRIPTS.md#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
+| **Chemical Supports HG/T 21629** (`hgt_21629/`) | **159** | **4,494** | Series A-Y: rigid hangers, springs, embedments, guides, trunnions, pipe shoes, cold/hot supports, snubbers | [View all 159](./docs/SCRIPTS.md#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
+| **Plant 3D System Defaults** (`system_defaults/`) | **160** | **0** | Supports (49), fittings (36), valves/actuators (33), flanges/gaskets/blinds (15), pipes/nozzles (10), instruments (9), equipment (8) | [View all 160](./docs/SCRIPTS.md#4-autocad-plant-3d-system-defaults-160-scripts) |
+
+| 01 Flanges, Blinds & Gaskets (28 scripts / 381 rows) | 02 Pipe Fittings & Olets (30 scripts / 878 rows) |
+|---|---|
+| ![Flanges, Blinds and Gaskets contact sheet](docs/images/scripts/custom_01_flanges.png) | ![Pipe Fittings and Olets contact sheet](docs/images/scripts/custom_02_pipe_fittings.png) |
+
+| 03 Industrial Valves (30 scripts / 343 rows) | 04 Process Instruments (22 scripts / 90 rows) |
+|---|---|
+| ![Industrial Valves contact sheet](docs/images/scripts/custom_03_valves.png) | ![Process Instruments contact sheet](docs/images/scripts/custom_04_instruments.png) |
+
+| 05 Pipe Supports (19 scripts / 95 rows) | 06 Process Equipment (39 scripts / 39 rows) |
+|---|---|
+| ![Pipe Supports contact sheet](docs/images/scripts/custom_05_supports.png) | ![Process Equipment contact sheet](docs/images/scripts/custom_06_equipment.png) |
+
+| 07 Specialty Components (24 scripts / 88 rows) | Power Supports CD/ZD 2010 (83 scripts / 8,337 rows) |
+|---|---|
+| ![Specialty Components contact sheet](docs/images/scripts/custom_07_specialty.png) | ![Power Supports CD/ZD 2010 contact sheet](docs/images/scripts/05_supports_cd_zd2010.png) |
+
+> See all remaining 242 pipe supports (HG/T 21629) and 160 system default contact sheets in the [Open-Source 594-Script Illustrated Catalog (`docs/SCRIPTS.md`)](./docs/SCRIPTS.md), the [Plant 3D 2026 Bundle Guide](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md), or the [Online 3D Workbench](https://zly258.github.io/P3dPyPad/).
+
+## Usage Example
+
+### AutoCAD Plant 3D Hot Reload (`PYPAD`) & OCC Offline Workbench
+
+Press `F5` inside AutoCAD Plant 3D to regenerate 3D solids live, or inspect models offline in the standalone OCC workbench and export isometric dimension drawings:
+
+| AutoCAD Plant 3D Hot-Reload Pad (`PYPAD`) | OCC Standalone 3D Workbench |
+|---|---|
+| ![AutoCAD Plant 3D single component script pad window](docs/images/01_csharp_script_pad_en.png) | ![OCC standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png) |
+
+![OCC shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
 
 ## Quick Install
 

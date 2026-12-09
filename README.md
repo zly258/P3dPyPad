@@ -61,49 +61,60 @@ P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程
 └───────────────────────────┘  └────────────────────────────┘  └──────────────────────────┘
 ```
 
-## 使用示例
+## 开源构件脚本库与三维模型图鉴（594 套脚本 · 14,745 档规格）
 
-### 单件构件脚本测试器 (`PYPAD`)
+P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数化构件脚本与 **434** 份同名 `.csv` 规格参数表（累计 **14,745** 档规格参数），全部通过 OpenCASCADE 离屏三维实体渲染与 Plant 3D 目录解析校验。完整清单与全部分类图集见 [开源 594 个脚本全量图文清单（SCRIPTS.zh-CN.md）](./docs/SCRIPTS.zh-CN.md)。
 
-在 AutoCAD Plant 3D 中加载构件脚本，使用 AvalonEdit 编辑器实时修改代码或参数，自动关联同目录 `.csv` 规格表（如 `VALVE_GATE.csv`），按 `F5` 在图面即时生成或替换三维实体。
-
-![AutoCAD Plant 3D 单件构件脚本测试器界面](docs/images/01_csharp_script_pad.png)
-
-### 构件全自动批量测试器 (`PYBATCH`)
-
-递归扫描目标目录下的全部构件脚本，批量执行建模并保存轴测预览图，支持双击看图及右键查看完整 Python 异常堆栈。
-
-![AutoCAD Plant 3D 构件批量测试器界面](docs/images/02_csharp_batch_test.png)
-
-### OCC 独立离线工作台与离屏出图
-
-脱离 AutoCAD 在三栏 PySide6 界面中浏览构件目录树、调整参数并实时预览三维模型，通过 `plant3d_occ/catalog/preview.py` 输出着色加边线图与轴测尺寸标注图。
-
-![OCC 独立桌面工作台与三维视口](docs/images/04_python_workbench.png)
-
-![OCC 着色与边线轮廓轴测预览图](docs/images/05_exact_hlr_preview.png)
-
-### 元件库、设备模板与 SQLite 等级库管理
-
-直接将校验通过的脚本发布至 `.acat`/`.pcat` 元件库与 `.peqx` 设备模板，并对 CPak Common SQLite 数据库进行规格检索与安全删除。
-
-| 发布构件 | 发布设备 | 元件库管理 |
-|---|---|---|
-| ![发布构件对话框](docs/images/06_publish_component.png) | ![发布设备对话框](docs/images/07_publish_equipment.png) | ![元件库管理对话框](docs/images/08_catalog_manager.png) |
-
-## 开源构件脚本库（594 个脚本）
-
-P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数化构件脚本（附带 **434** 份同目录 `.csv` 规格参数表）。查看独立图文清单 [开源 594 个脚本全量图文清单（SCRIPTS.zh-CN.md）](./docs/SCRIPTS.zh-CN.md)、[化工行业自定义元件库说明（简体中文）](./pyscripts/custom_scripts/README.zh-CN.md)、[AutoCAD Plant 3D 2026 成品库安装使用说明](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) 以及 [在线三维工作台与报告页面](https://zly258.github.io/P3dPyPad/) 获取详细清单、下载包与使用说明。
+| 全库脚本总数 | 同名 CSV 规格表 | 累计参数规格档数 | 化工自定义元件库 | 电力支吊架 CD/ZD 2010 | 化工支吊架 HG/T 21629 | Plant 3D 系统默认脚本 |
+|---:|---:|---:|---:|---:|---:|---:|
+| **594** | **434** | **14,745** | **192** 套 / 1,914 档 | **83** 套 / 8,337 档 | **159** 套 / 4,494 档 | **160** 套 |
 
 ![P3dPyPad 开源参数化构件脚本库总览](docs/images/scripts_showcase.png)
 
-| 脚本库 | 目录路径 | 脚本数 | CSV 规格表 | 覆盖内容 | 说明与清单 |
-|---|---|---:|---:|---|---|
-| 化工行业自定义元件库 | `pyscripts/custom_scripts/` | 192 | 192 | 法兰盲板垫片（28）、管件支管台（30）、阀门（30）、仪表（22）、支吊架（19）、工艺设备（39）、特种件（24），共 1,914 档规格 | [查看全部 192 个图文清单](./docs/SCRIPTS.zh-CN.md#1-化工行业自定义元件库192-个脚本) |
-| 电力行业支吊架标准库 (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | 第 1~8 册：非整体/整体管部、中间连接件、根部结构、可变/恒力弹簧、动力荷载与辅助型钢 | [查看全部 83 个图文清单](./docs/SCRIPTS.zh-CN.md#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
-| 化工行业支吊架标准库 (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | A~Y 全系列：刚性吊架、弹簧、预埋件、导向、耳轴、管鞋、保冷/高温支架、阻尼器、U 型螺栓等 | [查看全部 159 个图文清单](./docs/SCRIPTS.zh-CN.md#3-化工行业支吊架标准库-hgt-21629159-个脚本) |
-| AutoCAD Plant 3D 系统默认脚本 | `pyscripts/system_defaults/` | 160 | 0 | 支吊架（49）、管件（36）、法兰垫片盲板（15）、直管管嘴支管台（10）、阀门执行机构（33）、仪表（9）、设备泵（8） | [查看全部 160 个图文清单](./docs/SCRIPTS.zh-CN.md#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
-| **合计** | **`pyscripts/`** | **594** | **434** | 已通过 OpenCASCADE 离屏三维实体渲染与 Plant 3D 目录解析校验 | [打开全量图文脚本清单](./docs/SCRIPTS.zh-CN.md) |
+### 分类模型图集与量化清单
+
+| 专业分类 | 脚本数 | 规格档数 | 代表覆盖内容 | 图文清单 |
+|---|---:|---:|---|---|
+| **01 法兰、盲板与垫片** (`01_flanges/`) | **28** | **381** | WN/SO/PL/SW/TH/LWN/LJ/夹套/绝缘/孔板法兰、8字盲板、插板、缠绕/齿形/PTFE 垫片 | [查看全部 28 套](./docs/SCRIPTS.zh-CN.md#11-法兰盲板与垫片-01_flanges-28) |
+| **02 管道管件与支管台** (`02_pipe_fittings/`) | **30** | **878** | 长短半径弯头、3D/5D 煨弯、等径/异径三通四通、同心/偏心大小头、翻边短节、支管台 | [查看全部 30 套](./docs/SCRIPTS.zh-CN.md#12-管道管件与支管台-02_pipe_fittings-30) |
+| **03 工业阀门与执行机构** (`03_valves/`) | **30** | **343** | 闸/截止/球/蝶/止回/旋塞/隔膜/夹管/安全/减压/疏水/角式调节阀（含 FL/SW/BW/TH 端型） | [查看全部 30 套](./docs/SCRIPTS.zh-CN.md#13-工业阀门-03_valves-30) |
+| **04 过程自动化仪表** (`04_instruments/`) | **22** | **90** | 质量/电磁/涡街/孔板/文丘里流量计、雷达/磁翻板/浮筒液位计、压力/差压变送器、热电偶套管 | [查看全部 22 套](./docs/SCRIPTS.zh-CN.md#14-过程仪表-04_instruments-22) |
+| **05 管道支吊架** (`05_supports/`) | **19** | **95** | 恒力/可变弹簧吊架、低温保冷管托、双柱门型架、导向滑动管鞋、U 型螺栓、膝形悬臂托架 | [查看全部 19 套](./docs/SCRIPTS.zh-CN.md#15-管道支吊架-05_supports-19) |
+| **06 化工静/动工艺设备** (`06_equipment/`) | **39** | **39** | 立/卧式容器、塔盘塔器、AES/BEM/BES/BEU/BKU 换热器、管式炉、离心/计量泵、压缩机、人孔封头 | [查看全部 39 套](./docs/SCRIPTS.zh-CN.md#16-化工工艺设备-06_equipment-39) |
+| **07 管道特种元件** (`07_specialty/`) | **24** | **88** | 膨胀节、呼吸阀、阻火器、爆破片、视镜、过滤器、消声器、喷射器、混合器、鹤管、取样器 | [查看全部 24 套](./docs/SCRIPTS.zh-CN.md#17-管道特种件-07_specialty-24) |
+| **电力支吊架标准库** (`cd_zd2010/`) | **83** | **8,337** | 第 1~8 册：管部、中间连接件、根部结构、可变/恒力弹簧、动力荷载与辅助型钢 | [查看全部 83 套](./docs/SCRIPTS.zh-CN.md#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
+| **化工支吊架标准库** (`hgt_21629/`) | **159** | **4,494** | A~Y 全系列：刚性吊架、弹簧、预埋件、导向、耳轴、管鞋、保冷/高温支架、阻尼器 | [查看全部 159 套](./docs/SCRIPTS.zh-CN.md#3-化工行业支吊架标准库-hgt-21629159-个脚本) |
+| **Plant 3D 系统默认库** (`system_defaults/`) | **160** | **0** | 支吊架（49）、管件（36）、阀门执行机构（33）、法兰垫片盲板（15）、直管管嘴（10）、仪表（9）、设备泵（8） | [查看全部 160 套](./docs/SCRIPTS.zh-CN.md#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
+
+| 01 法兰、盲板与垫片 (28 套 / 381 档) | 02 管道管件与支管台 (30 套 / 878 档) |
+|---|---|
+| ![法兰、盲板与垫片 28 套模型图集](docs/images/scripts/custom_01_flanges.png) | ![管道管件与支管台 30 套模型图集](docs/images/scripts/custom_02_pipe_fittings.png) |
+
+| 03 工业阀门 (30 套 / 343 档) | 04 过程仪表 (22 套 / 90 档) |
+|---|---|
+| ![工业阀门 30 套模型图集](docs/images/scripts/custom_03_valves.png) | ![过程仪表 22 套模型图集](docs/images/scripts/custom_04_instruments.png) |
+
+| 05 管道支吊架 (19 套 / 95 档) | 06 化工工艺设备 (39 套 / 39 档) |
+|---|---|
+| ![管道支吊架 19 套模型图集](docs/images/scripts/custom_05_supports.png) | ![化工工艺设备 39 套模型图集](docs/images/scripts/custom_06_equipment.png) |
+
+| 07 管道特种件 (24 套 / 88 档) | 电力支吊架标准库 CD/ZD 2010 (83 套 / 8,337 档) |
+|---|---|
+| ![管道特种件 24 套模型图集](docs/images/scripts/custom_07_specialty.png) | ![电力支吊架 CD/ZD 2010 模型图集](docs/images/scripts/05_supports_cd_zd2010.png) |
+
+> 查看其余 242 套支吊架（HG/T 21629）与 160 套系统默认脚本合集大图，请打开 [开源 594 个脚本全量图文清单（SCRIPTS.zh-CN.md）](./docs/SCRIPTS.zh-CN.md)、[AutoCAD Plant 3D 2026 成品库安装使用说明](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) 或直接访问 [在线三维工作台](https://zly258.github.io/P3dPyPad/)。
+
+## 使用示例
+
+### AutoCAD Plant 3D 热更新 (`PYPAD`) 与 OCC 离线工作台
+
+在 AutoCAD Plant 3D 中按 `F5` 即时重绘三维实体，或在脱离 AutoCAD 的 OCC 独立工作台中预览建模、输出带 45 度建筑斜短划线标注的轴测工程预览图：
+
+| AutoCAD Plant 3D 热更新编辑器 (`PYPAD`) | OCC 独立三维工作台 |
+|---|---|
+| ![AutoCAD Plant 3D 单件构件脚本测试器界面](docs/images/01_csharp_script_pad.png) | ![OCC 独立桌面工作台与三维视口](docs/images/04_python_workbench.png) |
+
+![OCC 着色与边线轮廓轴测预览图](docs/images/05_exact_hlr_preview.png)
 
 ## 快速安装
 
