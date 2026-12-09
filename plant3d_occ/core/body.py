@@ -15,6 +15,21 @@ from .math3d import mPoint, mVector
 from .session import OccSession
 
 
+class _ParamDict(dict):
+    """Shape parameters of a Plant 3D body.
+
+    The host exposes them through a mapping, but vendor scripts also read
+    single values with attribute syntax (``shape.parameters().H``), so the
+    mapping answers to both.
+    """
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name)
+
+
 class OccBody(object):
     """Wraps an OpenCASCADE TopoDS_Shape and provides Plant 3D's chainable API.
 
@@ -560,7 +575,7 @@ class OccBody(object):
         return self
 
     def parameters(self):
-        return dict(self._params)
+        return _ParamDict(self._params)
 
     def setParameters(self, params):
         if params:
