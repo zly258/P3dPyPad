@@ -37,7 +37,7 @@ def FLANGE_JACKET(
     ID=u"FLANGE_JACKET",
     **kw
 ):
-    u"""夹套法兰 (Port 1 在夹套端 X=-C_JK，Port 2 在内管密封端 X=C_FL)。"""
+    u"""夹套法兰 (Port 1 在内管密封端 X=C_FL+rf_t [FL]，Port 2 在夹套管端 X=-C_JK*1.6 [BV])。"""
     D = max(15.0, float(D))
     D_FL = max(D + 60.0, float(D_FL))
     D_JK = max(D_FL + 30.0, float(D_JK))
@@ -86,6 +86,7 @@ def FLANGE_JACKET(
     o_jn.erase()
 
     x0 = -C_JK * 1.6
-    s.setPoint((x0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    # Port 1 为法兰突面密封端 (FL)，Port 2 为夹套管接管端 (BV)，与 FirstPortEndtypes="FL" 一致
     s.setPoint((C_FL + rf_t, 0.0, 0.0), (1.0, 0.0, 0.0))
+    s.setPoint((x0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('C_FL', (0.0, 0.0, 0.0), (C_FL, 0.0, 0.0))

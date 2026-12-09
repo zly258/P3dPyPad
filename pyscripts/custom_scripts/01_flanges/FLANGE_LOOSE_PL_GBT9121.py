@@ -35,7 +35,7 @@ def FLANGE_LOOSE_PL_GBT9121(
     ID=u"FLANGE_LOOSE_PL_GBT9121",
     **kw
 ):
-    u"""GB/T 9121 平焊环板式松套法兰 (Port 1 在 X=0，Port 2 在 X=C+T_RING)。"""
+    u"""GB/T 9121 平焊环板式松套法兰 (Port 1 在突面密封端 X=C_FL+rf_t [FL]，Port 2 在定位环接管端 X=-T_RING [SO])。"""
     D = max(10.0, float(D))
     D_FL = max(D + 60.0, float(D_FL))
     C_FL = max(8.0, float(C_FL))
@@ -74,6 +74,7 @@ def FLANGE_LOOSE_PL_GBT9121(
     o_ring.erase()
 
     t_total = C_FL + T_RING
-    s.setPoint((-T_RING, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    # Port 1 为法兰突面密封端 (FL)，Port 2 为平焊定位环接管端 (SO)，与 FirstPortEndtypes="FL" 一致
     s.setPoint((C_FL + rf_t, 0.0, 0.0), (1.0, 0.0, 0.0))
+    s.setPoint((-T_RING, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('C_FL', (0.0, 0.0, 0.0), (C_FL, 0.0, 0.0))
