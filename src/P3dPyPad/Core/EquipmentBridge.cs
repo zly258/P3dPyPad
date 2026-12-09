@@ -234,7 +234,17 @@ namespace P3dPyPad
                 PopulateSessionFromNativeEquipment(session, nativeEq, template);
                 // 原生对象的参数值在部分模板上只是占位值（例如球罐 D_SPHERE 变成 800），
                 // 以 .peqx 里声明的默认值为准覆盖，确保创建设备与模板/脚本尺寸一致。
-                ApplyTemplateDefaultParameters(session, template);
+                //
+                // 但这条覆盖只对**自定义模板（脚本以 mm 手写）**成立。
+                // Plant 3D 自带的英制模板（如 SumpPump/CAPD1a、CentrifugalPump/CAPS1a
+                // 的 LengthUnit="in"）在 GetFromPackage 后，原生参数已经是按宿主单位
+                // 换算好的值；若再用 peqx 里的英寸原始值覆盖，会把 20in 写成 20mm，
+                // 甚至让个别内置泵参数非法而创建失败（CAPD1a 失败即属此类）。
+                // 因此内置模板一律保留原生参数，只有在用户确实改过参数时才回写。
+                if (template.IsCustom)
+                {
+                    ApplyTemplateDefaultParameters(session, template);
+                }
             }
             else
             {

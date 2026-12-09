@@ -397,17 +397,57 @@ def _build_nozzles_xml(info, part_type, indent=u"  "):
     return u"\n".join(lines)
 
 
-def _pick_nozzle_size_param(main_params):
-    """挑一个只属于管嘴的口径参数，返回 (参数名, 默认值字符串) 或 None。
+# 管嘴口径参数名里**不能**出现的语义：数量、长度/伸出、间距等。
+# Plant 3D 创建设备时会把管嘴 <Parameters> 的 .XXX 值写回同名脚本参数；
+# 一旦把 N_PLATES / N_STAGES / NOZ_EXT 这类参数当成口径引用，创建出的设备
+# 会因为数量/长度被改写而变形（脚本测试不读 peqx，所以永远正常）。
+_NOZZLE_NON_BORE_TOKENS = (
+    "PLATE", "STAGE", "BLADE", "TRAY", "TUBE", "LEG", "PASS", "BOLT",
+    "FIN", "RING", "COIL", "COUNT", "QTY", "NUMBER",
+    "EXT", "LEN", "LENGTH", "GAP", "SPACING", "PITCH", "OFFSET", "DIST",
+)
 
-    只接受 NOZ_ / N_ / NOZZLE 开头的参数；主直径 D / D_CYL / DN / D_SHELL 等
-    一律不选——把它们塞进管嘴会被写回脚本，导致主尺寸被清零。
+# N_ 前缀参数里，只有带这些端口语义的才是真正的管嘴口径（如 N_TOP/N_FEED）。
+_NOZZLE_BORE_PORT_TOKENS = (
+    "TOP", "REF", "FEED", "REB", "BOT", "SIDE", "IN", "OUT", "VENT",
+    "GAS", "LIQ", "DRAIN", "DRN", "SUC", "SUCT", "DIS", "DISCH",
+    "MH", "MANHOLE", "SPARE", "CIRC", "RET", "SUP", "ST", "AIR",
+    "STEAM", "CW", "CHW", "HOT", "N2",
+)
+
+
+def _is_bore_name(name, prefixes):
+    up = (name or "").upper()
+    if not up.startswith(prefixes):
+        return False
+    return not any(tok in up for tok in _NOZZLE_NON_BORE_TOKENS)
+
+
+def _pick_nozzle_size_param(main_params):
+    """挑一个真正的管嘴“口径”参数，返回 (参数名, 默认值字符串) 或 None。
+
+    只放行 NOZ_* / DN* / N_<端口> 这类口径参数，并排除数量（N_PLATES /
+    N_STAGES / N_BLADE…）与长度/伸出（NOZ_EXT/LEN…）等参数。找不到合适
+    口径时返回 None，由调用方给出安全非零默认口径 100mm。
+
+    主直径 D / D_CYL / D_SHELL 等一律不选——把它们塞进管嘴会被写回脚本，
+    导致主尺寸被清零、整台设备塌缩。
     """
     names = [(p[0], p[2]) for p in main_params]  # (name, default)
-    prefixes = ("NOZ_", "N_", "NOZZLE")
     for name, default in names:
-        if name.upper().startswith(prefixes) and _is_positive_number_text(default):
+        if _is_positive_number_text(default) and _is_bore_name(name, ("NOZ_", "NOZZLE")):
             return name, default
+    for name, default in names:
+        if _is_positive_number_text(default) and _is_bore_name(name, ("DN",)):
+            return name, default
+    for name, default in names:
+        up = (name or "").upper()
+        if not _is_positive_number_text(default):
+            continue
+        if up.startswith("N_") and _is_bore_name(name, ("N_",)):
+            tail = up[2:]
+            if any(tok in tail for tok in _NOZZLE_BORE_PORT_TOKENS):
+                return name, default
     return None
 
 
