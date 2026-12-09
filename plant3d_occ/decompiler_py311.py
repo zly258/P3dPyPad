@@ -58,6 +58,37 @@ _INPLACE_OPS = {
 
 _NULL = object()
 
+# 出现在条件表达式区域里就说明已经离开了"求值下一个条件"的范畴，
+# 后面的跳转不能再并入同一条短路条件链。
+_STMT_OPS = frozenset(
+    {
+        "STORE_FAST",
+        "STORE_NAME",
+        "STORE_GLOBAL",
+        "STORE_DEREF",
+        "STORE_SUBSCR",
+        "DELETE_FAST",
+        "DELETE_NAME",
+        "DELETE_GLOBAL",
+        "DELETE_DEREF",
+        "RETURN_VALUE",
+        "RETURN_CONST",
+        "RAISE_VARARGS",
+        "JUMP_FORWARD",
+        "JUMP_ABSOLUTE",
+        "JUMP_BACKWARD",
+    }
+)
+
+_COND_JUMP_OPS = frozenset(
+    {
+        "POP_JUMP_FORWARD_IF_FALSE",
+        "POP_JUMP_IF_FALSE",
+        "POP_JUMP_FORWARD_IF_TRUE",
+        "POP_JUMP_IF_TRUE",
+    }
+)
+
 
 class _DictLit:
     """3.11 builds dict literals incrementally via ``BUILD_MAP`` + ``MAP_ADD``."""
@@ -76,6 +107,86 @@ class _DictLit:
 
     def __repr__(self):
         return str(self)
+
+
+class _TupleLit:
+    """3.11 用 ``BUILD_TUPLE`` 构造元组；调用点用它区分"调用实参元组"和普通元组值。"""
+
+    __slots__ = ("items",)
+
+    def __init__(self, items):
+        self.items = list(items)
+
+    def __str__(self):
+        if len(self.items) == 1:
+            return "(%s,)" % self.items[0]
+        return "(%s)" % ", ".join(self.items)
+
+    def __repr__(self):
+        return str(self)
+
+
+class _Preformatted(str):
+    """A default value that is already rendered as Python source.
+
+    3.11 builds the ``__defaults__`` tuple with ``BUILD_TUPLE`` at runtime, so
+    the decompiler only ever sees rendered text for those defaults.  Plain
+    ``str`` values coming from a constant tuple are *not* pre-formatted, so the
+    marker keeps the two apart.
+    """
+
+    __slots__ = ()
+
+
+class _ModuleRef:
+    """A module bound by ``import x`` at module level."""
+
+    __slots__ = ("name",)
+
+    def __init__(self, name):
+        self.name = name
+
+    def __str__(self):
+        return self.name
+
+    def __repr__(self):
+        return self.name
+
+
+def _kwarg_name(key: str) -> str:
+    """MAP_ADD 还原出来的键带引号（'HC'），转成关键字参数名（HC）。"""
+    k = str(key).strip()
+    if len(k) >= 2 and k[0] == k[-1] and k[0] in ("'", '"'):
+        k = k[1:-1]
+    return k
+
+
+# 反编译 while 循环时需要区分"语句结束"和"表达式中间"，用来定位循环条件的求值起点。
+_STMT_END_OPS = frozenset(
+    (
+        "STORE_FAST",
+        "STORE_NAME",
+        "STORE_GLOBAL",
+        "STORE_DEREF",
+        "STORE_SUBSCR",
+        "STORE_ATTR",
+        "RETURN_VALUE",
+        "CALL",
+        "CALL_FUNCTION",
+        "CALL_METHOD",
+        "CALL_FUNCTION_EX",
+        "POP_JUMP_FORWARD_IF_FALSE",
+        "POP_JUMP_IF_FALSE",
+        "POP_JUMP_FORWARD_IF_TRUE",
+        "POP_JUMP_IF_TRUE",
+        "POP_JUMP_BACKWARD_IF_FALSE",
+        "POP_JUMP_BACKWARD_IF_TRUE",
+        "JUMP_FORWARD",
+        "JUMP_ABSOLUTE",
+        "JUMP_BACKWARD",
+        "FOR_ITER",
+    )
+)
 
 
 def _load_code311(raw_pyc: bytes):
@@ -113,7 +224,12 @@ def _format_func_header_py311(co, defaults: list) -> str:
     for i, arg in enumerate(pos_args):
         def_idx = i - (n_pos - n_def)
         if 0 <= def_idx < n_def:
-            parts.append(f"{arg}={_format_const(defaults[def_idx])}")
+            default = defaults[def_idx]
+            if isinstance(default, _Preformatted):
+                text = str(default)
+            else:
+                text = _format_const(default)
+            parts.append(f"{arg}={text}")
         else:
             parts.append(arg)
     if vararg_name:
@@ -155,14 +271,162 @@ def _group_from_aqa(type_str: str) -> str:
     return "Support"
 
 
+def _cond_chain_next(insts, addr_to_idx, prev_jump: int, jump_idx: int, end_idx: int) -> bool:
+    """True when ``jump_idx`` continues the short-circuit condition of ``prev_jump``.
+
+    3.11 compiles ``if A and B:`` into two conditional jumps that share one
+    target.  Only jumps that sit inside the *condition expression* belong to
+    the same chain: an unrelated statement between them (an assignment, a
+    return, an unconditional jump) ends the condition.  Without this guard a
+    later jump that happens to reach the same address is folded into the
+    condition, inventing boolean sub-expressions that never existed.
+    """
+    if prev_jump is None or prev_jump < 0:
+        return False
+    k = prev_jump + 1
+    while k < end_idx and k < jump_idx:
+        op = insts[k].opname
+        if op == "CACHE":
+            k += 1
+            continue
+        if op in _STMT_OPS:
+            return False
+        k += 1
+    return True
+
+
+def _parse_exception_table_311(co) -> List[Tuple[int, int, int, int]]:
+    """Parse a 3.11 ``co_exceptiontable`` into (start, end, target, depth).
+
+    All offsets are byte offsets into the code object.  3.11 and 3.12 encode
+    the table the same way (start, length, target, depth<<1|lasti), so the
+    stdlib parser is reused when available.
+    """
+    table = getattr(co, "co_exceptiontable", b"") or b""
+    if not table:
+        return []
+    try:
+        import dis as _dis
+
+        entries = _dis._parse_exception_table(co)
+        return [(e.start, e.end, e.target, e.depth) for e in entries]
+    except Exception:
+        return []
+
+
+def _parse_except_handler(insts, addr_to_idx, start_idx: int, end_idx: int):
+    """Describe a 3.11 ``except`` handler prologue.
+
+    Layout of a handler region::
+
+        PUSH_EXC_INFO
+        <load exception type(s)>
+        CHECK_EXC_MATCH
+        POP_JUMP_IF_FALSE  <reraise path>
+        POP_TOP
+        <handler body>
+
+    Returns ``(exception_type_text, body_start_idx, body_end_idx)``, or
+    ``(None, start_idx, start_idx)`` when the region is not an ``except``
+    handler (e.g. a ``finally`` cleanup).
+    """
+    j = start_idx
+    if j < end_idx and insts[j].opname == "PUSH_EXC_INFO":
+        j += 1
+    types = []
+    while j < end_idx:
+        op = insts[j].opname
+        if op == "CACHE":
+            j += 1
+            continue
+        if op in ("LOAD_GLOBAL", "LOAD_NAME", "LOAD_FAST", "LOAD_DEREF"):
+            types.append(str(insts[j].argval))
+            j += 1
+            continue
+        if op == "LOAD_CONST":
+            value = insts[j].argval
+            if isinstance(value, tuple):
+                types.extend(str(v) for v in value)
+            else:
+                types.append(str(value))
+            j += 1
+            continue
+        break
+    if not types:
+        return None, start_idx, start_idx
+    while j < end_idx and insts[j].opname in ("BUILD_TUPLE", "BUILD_LIST"):
+        j += 1
+    while j < end_idx and insts[j].opname != "CHECK_EXC_MATCH":
+        if insts[j].opname in ("STORE_FAST", "STORE_NAME", "RETURN_VALUE"):
+            return None, start_idx, start_idx
+        j += 1
+    if j >= end_idx:
+        return None, start_idx, start_idx
+    j += 1  # CHECK_EXC_MATCH
+    # the "no match" jump points at the reraise path, which marks the end of
+    # this handler's body
+    body_end = end_idx
+    while j < end_idx and insts[j].opname in ("CACHE", "POP_TOP"):
+        j += 1
+    if j < end_idx and insts[j].opname.startswith("POP_JUMP"):
+        dest = insts[j].argval
+        no_match = addr_to_idx.get(dest)
+        if no_match is not None:
+            body_end = no_match
+        j += 1
+    while j < end_idx and insts[j].opname in ("CACHE", "POP_TOP"):
+        j += 1
+    if len(types) == 1:
+        return types[0], j, body_end
+    return "(" + ", ".join(types) + ")", j, body_end
+
+
 def _decompile_body(co, opc, indent: int = 1) -> List[str]:
     insts = _iter_instrs(co, opc)
     addr_to_idx = {ins.offset: idx for idx, ins in enumerate(insts)}
     n_insts = len(insts)
 
-    def eval_range(start_idx: int, end_idx: int, cur_indent: int) -> List[str]:
+    # 3.11 用异常表（co_exceptiontable）描述 try/except/finally，字节码里
+    # 只剩 PUSH_EXC_INFO / CHECK_EXC_MATCH / RERAISE 这类线性指令。这里把
+    # 异常表翻译回结构化信息，供 eval_range 还原 try:/except: 块。
+    exc_ranges = []
+    for _start, _end, _target, _depth in _parse_exception_table_311(co):
+        _si = addr_to_idx.get(_start)
+        _ei = addr_to_idx.get(_end)
+        _ti = addr_to_idx.get(_target)
+        if _si is None or _ei is None or _ti is None:
+            continue
+        exc_ranges.append((_si, _ei, _ti, _depth))
+
+    def _after_try(insts_, body_end_idx: int, limit: int) -> int:
+        """Index of the code that follows a complete try/except block.
+
+        3.11 ends the protected range with an unconditional jump that skips the
+        handler, so the jump's target is where execution continues.
+        """
+        k = body_end_idx
+        while k < limit and insts_[k].opname == "CACHE":
+            k += 1
+        if k < limit and insts_[k].opname in ("JUMP_FORWARD", "JUMP_ABSOLUTE"):
+            dest = insts_[k].argval
+            nxt = addr_to_idx.get(dest)
+            if nxt is not None:
+                return nxt
+        return body_end_idx
+
+    def eval_range(
+        start_idx: int,
+        end_idx: int,
+        cur_indent: int,
+        stack_seed=None,
+        cond_ctx=None,
+        exc_skip=None,
+        capture_stack=None,
+    ) -> List[str]:
         out_lines: List[str] = []
-        stack: List[Any] = []
+        # 分支区间从跳转处开始执行，入栈状态要继承自跳转前的位置，
+        # 否则分支里的 stack.pop() 会因为栈是空的而抛 IndexError。
+        stack: List[Any] = list(stack_seed) if stack_seed else []
         pending_kw_names: Optional[Tuple[str, ...]] = None
         i = start_idx
         pad = "    " * cur_indent
@@ -172,6 +436,48 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
             op = ins.opname
             arg = ins.arg
             argval = ins.argval
+
+            # ---- try/except 还原 ----
+            if exc_ranges and not (exc_skip and i in exc_skip):
+                entry = None
+                for (_si, _ei, _ti, _depth) in exc_ranges:
+                    if _si == i:
+                        entry = (_si, _ei, _ti, _depth)
+                        break
+                if entry is not None:
+                    _si, _ei, _ti, _depth = entry
+                    handler = None
+                    for (_s2, _e2, _t2, _d2) in exc_ranges:
+                        if _d2 == _depth + 1 and _s2 == _ti:
+                            handler = (_s2, _e2)
+                            break
+                    exc_text = None
+                    h_body_start = _si
+                    h_body_end = _si
+                    if handler is not None:
+                        exc_text, h_body_start, h_body_end = _parse_except_handler(
+                            insts, addr_to_idx, handler[0], handler[1]
+                        )
+                    if exc_text is not None:
+                        body_lines = eval_range(
+                            _si,
+                            _ei,
+                            cur_indent + 1,
+                            stack,
+                            exc_skip={_si},
+                        )
+                        handler_lines = eval_range(
+                            h_body_start,
+                            h_body_end,
+                            cur_indent + 1,
+                            stack,
+                        )
+                        out_lines.append(f"{pad}try:")
+                        out_lines.extend(body_lines or [f"{pad}    pass"])
+                        out_lines.append(f"{pad}except {exc_text}:")
+                        out_lines.extend(handler_lines or [f"{pad}    pass"])
+                        i = _after_try(insts, _ei, end_idx)
+                        continue
 
             if op in ("CACHE", "RESUME", "PRECALL", "NOP", "EXTENDED_ARG", "GEN_START"):
                 i += 1
@@ -270,10 +576,7 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
 
             if op == "BUILD_TUPLE":
                 items = [_strip_outer_parens(str(stack.pop())) for _ in range(arg)][::-1]
-                if len(items) == 1:
-                    stack.append(f"({items[0]},)")
-                else:
-                    stack.append(f"({', '.join(items)})")
+                stack.append(_TupleLit(items))
                 i += 1
                 continue
 
@@ -287,7 +590,14 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 # 3.x BUILD_MAP consumes 2*arg stack items (k,v)*arg bottom-up
                 # 3.11 prefixes dict literals with LOAD_CONST () (the keys tuple)
                 if stack and str(stack[-1]) in ("()", "{}"):
-                    stack.pop()
+                    # 这里的 () 有两种来源：dict 字面量的键元组，以及
+                    # CALL_FUNCTION_EX 的空实参元组。后者不能丢——
+                    # 丢掉之后 CALL_FUNCTION_EX 取不到实参列表，栈会下溢。
+                    # 判据：下面还压着可调用对象时，这个 () 就是实参元组。
+                    if len(stack) >= 2 and isinstance(stack[-2], str) and stack[-2] not in ("()", "{}"):
+                        stack[-1] = _TupleLit([])
+                    else:
+                        stack.pop()
                 d = _DictLit()
                 for _ in range(arg):
                     v = _strip_outer_parens(str(stack.pop()))
@@ -305,6 +615,10 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 container = stack.pop()
                 if isinstance(container, _DictLit):
                     container.add(key, value)
+                    # dict 仍在栈上，后续 MAP_ADD 要继续往同一个 dict 里加键。
+                    # 这里漏了重新入栈的话，第二个键之后整个 kwargs 字典会丢失，
+                    # 被误还原成 `(s,).update({...})` 的链式调用。
+                    stack.append(container)
                 else:
                     stack.append(f"{container}.update({{{key}: {value}}})")
                 i += 1
@@ -358,7 +672,35 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 i += 1
                 continue
 
-            if op in ("CALL", "CALL_FUNCTION", "CALL_METHOD", "CALL_FUNCTION_EX"):
+            if op == "CALL_FUNCTION_EX":
+                # 3.11 的 f(*args, **kwargs) 走 CALL_FUNCTION_EX：
+                # 栈顶依次是 kwargs dict、实参元组、可调用对象。
+                oparg = arg or 0
+                kw_obj = None
+                if oparg >= 1:
+                    kw_obj = stack.pop()
+                args_obj = stack.pop()
+                if isinstance(args_obj, _TupleLit):
+                    pos_items = list(args_obj.items)
+                else:
+                    pos_items = [_strip_outer_parens(str(args_obj))]
+                fn_expr = stack.pop()
+                while fn_expr is _NULL and stack:
+                    fn_expr = stack.pop()
+                if stack and stack[-1] is _NULL:
+                    stack.pop()
+                if isinstance(kw_obj, _DictLit):
+                    kw_pairs = ["%s=%s" % (_kwarg_name(k), v) for k, v in kw_obj.pairs]
+                elif kw_obj is not None:
+                    kw_pairs = []
+                    pos_items.append("**%s" % _strip_outer_parens(str(kw_obj)))
+                else:
+                    kw_pairs = []
+                stack.append(_format_call(str(fn_expr), pos_items, kw_pairs))
+                i += 1
+                continue
+
+            if op in ("CALL", "CALL_FUNCTION", "CALL_METHOD"):
                 argc = arg or 0
                 kw_pairs = []
                 n_kw = len(pending_kw_names) if pending_kw_names else 0
@@ -407,17 +749,25 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 seq = _strip_outer_parens(str(stack.pop()))
                 targets = []
                 ok = True
-                for k in range(arg):
-                    nxt = insts[i + 1 + k] if i + 1 + k < end_idx else None
-                    if nxt and nxt.opname in ("STORE_FAST", "STORE_NAME"):
+                last_idx = i
+                k = i + 1
+                while len(targets) < arg and k < end_idx:
+                    nxt = insts[k]
+                    # 3.11 会在指令之间插入 CACHE 填充项，查找解包目标时必须跳过。
+                    if nxt.opname in ("CACHE", "NOP", "EXTENDED_ARG", "RESUME", "PRECALL", "GEN_START"):
+                        k += 1
+                        continue
+                    if nxt.opname in ("STORE_FAST", "STORE_NAME"):
                         targets.append(str(nxt.argval))
+                        last_idx = k
                     else:
                         ok = False
                         break
+                    k += 1
                 if not ok:
                     raise RuntimeError("Complex UNPACK_SEQUENCE")
                 out_lines.append(f"{pad}{', '.join(targets)} = {seq}")
-                i += 1 + arg
+                i = last_idx + 1
                 continue
 
             if op == "POP_TOP":
@@ -431,6 +781,22 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
             if op == "DUP_TOP":
                 if stack:
                     stack.append(stack[-1])
+                i += 1
+                continue
+
+            if op == "COPY":
+                # 3.11 的 COPY n：复制栈顶往下第 n 个元素（n=1 即栈顶）。
+                n = arg or 1
+                if len(stack) >= n:
+                    stack.append(stack[-n])
+                i += 1
+                continue
+
+            if op == "SWAP":
+                # 3.11 的 SWAP n：栈顶与往下第 n 个元素交换。
+                n = arg or 2
+                if len(stack) >= n:
+                    stack[-1], stack[-n] = stack[-n], stack[-1]
                 i += 1
                 continue
 
@@ -470,34 +836,152 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 "POP_JUMP_BACKWARD_IF_FALSE",
                 "POP_JUMP_BACKWARD_IF_TRUE",
             ):
-                cond = _strip_outer_parens(str(stack.pop())) if stack else "False"
-                negate = op.endswith("_IF_TRUE")
-                if negate:
-                    cond = f"(not {cond})"
+                raw_cond = _strip_outer_parens(str(stack.pop())) if stack else "False"
+                is_false_jump = op.endswith("_IF_FALSE")
+                cond = raw_cond if is_false_jump else f"(not {raw_cond})"
                 target = argval if isinstance(argval, int) else arg
-                target_idx = addr_to_idx.get(target, end_idx)
+                # 跳转目标可能落在当前子区间之外（外层 if/else 的收尾跳转）。
+                # 不做钳制的话子区间会越过 end_idx 继续展开，嵌套 if 呈指数级放大，
+                # 表现为反编译单个脚本卡死几分钟。
+                target_idx = min(addr_to_idx.get(target, end_idx), end_idx)
+
+                if op in ("POP_JUMP_BACKWARD_IF_FALSE", "POP_JUMP_BACKWARD_IF_TRUE") and target_idx <= i:
+                    # 3.11 把 `while cond:` 编译成"条件在循环体末尾求值、真时向后跳回循环头"：
+                    #     loop_head: <body> ... <cond> POP_JUMP_BACKWARD_IF_TRUE loop_head
+                    # 条件里引用的变量是在循环体里赋值的，条件不能提到循环外，
+                    # 所以还原成 while True + 末尾 if not cond: break。
+                    loop_cond = raw_cond if op.endswith("_IF_TRUE") else f"(not {raw_cond})"
+                    k = i - 1
+                    while k >= 0 and insts[k].opname not in _STMT_END_OPS:
+                        k -= 1
+                    cond_start = max(k + 1, target_idx)
+                    out_lines.append(f"{pad}while True:")
+                    body_lines = eval_range(target_idx, cond_start, cur_indent + 1, stack)
+                    out_lines.extend(body_lines or [f"{pad}    pass"])
+                    out_lines.append(f"{pad}    if not ({loop_cond}):")
+                    out_lines.append(f"{pad}        break")
+                    i += 1
+                    continue
+
+                # 短路条件合并：3.11 把 `if A and B:` 编译成两个指向同一 else 的
+                # POP_JUMP_IF_FALSE（`if A or B:` 则是两个指向同一 body 的
+                # POP_JUMP_IF_TRUE）。若逐个跳转单独还原，条件会退化成嵌套 if，
+                # else 分支也会错挂到外层 if 上——原始字节码里"任一条件不满足就走
+                # else"的语义被改写成"落到内层 if 后什么都不做"，运行时表现为
+                # UnboundLocalError（变量只在部分分支被赋值）。
+                if (
+                    cond_ctx is not None
+                    and target == cond_ctx["target"]
+                    and (
+                        is_false_jump
+                        if cond_ctx.get("mode") == "and"
+                        else not is_false_jump
+                    )
+                    and _cond_chain_next(insts, addr_to_idx, cond_ctx["last_jump"], i, end_idx)
+                ):
+                    cond_ctx["conds"].append(raw_cond)
+                    cond_ctx["last_jump"] = i
+                    if cond_ctx.get("mode") == "and":
+                        # and 链：所有条件共用同一段 body，body 紧跟最后一个跳转。
+                        out_lines.extend(
+                            eval_range(
+                                i + 1,
+                                end_idx,
+                                cur_indent,
+                                stack,
+                                cond_ctx=cond_ctx,
+                            )
+                        )
+                    else:
+                        # and_not 链（`not (A or B)` 形态）：条件取反后合并，
+                        # body 同样紧跟最后一个跳转。
+                        out_lines.extend(
+                            eval_range(
+                                i + 1,
+                                end_idx,
+                                cur_indent,
+                                stack,
+                                cond_ctx=cond_ctx,
+                            )
+                        )
+                    return out_lines
 
                 # then-branch is i+1 .. jump_or_target
                 then_end = target_idx
                 else_start = target_idx
                 else_end = target_idx
-                # if last of then is JUMP_FORWARD over else
-                if target_idx - 1 > i and insts[target_idx - 1].opname in (
-                    "JUMP_FORWARD",
-                    "JUMP_ABSOLUTE",
-                    "JUMP_BACKWARD",
-                ):
-                    then_end = target_idx - 1
-                    jump_dest = insts[target_idx - 1].argval
-                    else_start = target_idx
-                    else_end = addr_to_idx.get(jump_dest, end_idx)
+                # else 分支只在跳转目标落在当前子区间内时存在；目标在外说明这个
+                # if 是外层结构的一部分，else 由外层负责。
+                has_else = False
+                # POP_JUMP_IF_TRUE 的分支布局与 IF_FALSE 相反：跳转目标是"条件为真"
+                # 的分支，回落块是"条件为假"的分支。早先只在 IF_FALSE 下探测 else，
+                # 于是 `if not pLeft: a else: b` 被还原成"先算 a 再无条件算 b"，
+                # 分支语义整个反掉（原厂 CPSICORRV 就因此把 mL1 写成 None）。
+                if target_idx < end_idx:
+                    # if last of then is JUMP_FORWARD over else
+                    # 3.11 会在跳转指令后插入 CACHE 占位，所以要跳过 CACHE
+                    # 再回看真正的收尾跳转；早先没跳 CACHE，导致 else 分支
+                    # 整体丢失、被当作顺序代码平铺到 if 之后。
+                    j = target_idx - 1
+                    while j > i and insts[j].opname == "CACHE":
+                        j -= 1
+                    if j > i and insts[j].opname in (
+                        "JUMP_FORWARD",
+                        "JUMP_ABSOLUTE",
+                        "JUMP_BACKWARD",
+                    ):
+                        jump_dest = insts[j].argval
+                        if isinstance(jump_dest, int) and jump_dest > target:
+                            then_end = j
+                            else_start = target_idx
+                            else_end = min(addr_to_idx.get(jump_dest, end_idx), end_idx)
+                            has_else = else_end > else_start
 
-                out_lines.append(f"{pad}if {cond}:")
-                then_lines = eval_range(i + 1, then_end, cur_indent + 1)
+                if is_false_jump:
+                    # and 链：跳到同一目标上的多个条件合并成一个复合条件。
+                    # 即使没有 else 分支也要建 ctx——`if A and B:` 编译后两个
+                    # 条件共用同一个跳转目标，只是目标处没有 else 代码块。
+                    ctx = {
+                        "target": target,
+                        "mode": "and",
+                        "conds": [raw_cond],
+                        "last_jump": i,
+                    }
+                    then_lines = eval_range(
+                        i + 1,
+                        then_end,
+                        cur_indent + 1,
+                        stack,
+                        cond_ctx=ctx,
+                    )
+                    out_lines.append(f"{pad}if {' and '.join(ctx['conds'])}:")
+                elif has_else:
+                    # 目标块 = 条件为真的分支；回落块 = 条件为假的分支。
+                    # 多个 IF_TRUE 跳到同一目标时是 `not (A or B)` 形态，
+                    # 合并后条件取反，body 仍是回落块，else 是目标块。
+                    ctx = {
+                        "target": target,
+                        "mode": "and_not",
+                        "conds": [raw_cond],
+                        "last_jump": i,
+                    }
+                    then_lines = eval_range(
+                        i + 1,
+                        then_end,
+                        cur_indent + 1,
+                        stack,
+                        cond_ctx=ctx,
+                    )
+                    out_lines.append(
+                        f"{pad}if {' and '.join(f'(not {c})' for c in ctx['conds'])}:"
+                    )
+                else:
+                    then_lines = eval_range(i + 1, then_end, cur_indent + 1, stack)
+                    out_lines.append(f"{pad}if {cond}:")
                 out_lines.extend(then_lines or [f"{pad}    pass"])
-                if else_end > else_start:
+                if has_else:
                     out_lines.append(f"{pad}else:")
-                    else_lines = eval_range(else_start, else_end, cur_indent + 1)
+                    else_lines = eval_range(else_start, else_end, cur_indent + 1, stack)
                     out_lines.extend(else_lines or [f"{pad}    pass"])
                     i = else_end
                 else:
@@ -527,7 +1011,7 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                     loop_var = "_item"
                     body_start = i + 1
                 out_lines.append(f"{pad}for {loop_var} in {iter_expr}:")
-                body_lines = eval_range(body_start, body_end_idx, cur_indent + 1)
+                body_lines = eval_range(body_start, body_end_idx, cur_indent + 1, stack)
                 out_lines.extend(body_lines or [f"{pad}    pass"])
                 i = body_end_idx
                 continue
@@ -550,9 +1034,101 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 i += 1
                 continue
 
+            if op == "PUSH_EXC_INFO":
+                # 异常处理：3.11 用异常表而非字节码描述 try/except。
+                # 这里不做完整的 try 还原，保留一个占位异常对象，
+                # 让 try 块与 handler 块按原顺序线性还原。
+                stack.append("__exc__")
+                i += 1
+                continue
+
+            if op == "POP_EXCEPT":
+                if stack:
+                    stack.pop()
+                i += 1
+                continue
+
+            if op == "CHECK_EXC_MATCH":
+                if len(stack) >= 2:
+                    stack.pop()
+                    stack.pop()
+                stack.append("True")
+                i += 1
+                continue
+
+            if op == "RERAISE":
+                if stack:
+                    stack.pop()
+                out_lines.append(f"{pad}raise")
+                i += 1
+                continue
+
+            if op == "RAISE_VARARGS":
+                if stack:
+                    exc = stack.pop()
+                    out_lines.append(f"{pad}raise {exc}")
+                else:
+                    out_lines.append(f"{pad}raise")
+                i += 1
+                continue
+
+            if op == "CONTAINS_OP":
+                right = _strip_outer_parens(str(stack.pop())) if stack else "()"
+                left = _strip_outer_parens(str(stack.pop())) if stack else "None"
+                keyword = "not in" if arg else "in"
+                stack.append(f"({left} {keyword} {right})")
+                i += 1
+                continue
+
+            if op == "BUILD_SLICE":
+                items = [_strip_outer_parens(str(stack.pop())) for _ in range(arg)][::-1]
+                stack.append("slice(%s)" % ", ".join(items))
+                i += 1
+                continue
+
+            if op == "MAKE_FUNCTION":
+                if stack:
+                    stack.pop()
+                stack.append("__func__")
+                i += 1
+                continue
+
+            if op in ("JUMP_IF_TRUE_OR_POP", "JUMP_IF_FALSE_OR_POP"):
+                # 短路求值（a and b / a or b）：左值留在栈上，真时继续求值右侧，
+                # 假时丢弃右侧结果。
+                left = stack[-1] if stack else "False"
+                target = argval if isinstance(argval, int) else arg
+                tgt_idx = min(addr_to_idx.get(target, end_idx), end_idx)
+                if tgt_idx <= i + 1:
+                    if stack:
+                        stack.pop()
+                    stack.append(left)
+                    i += 1
+                    continue
+                captured = []
+                sub_lines = eval_range(
+                    i + 1,
+                    tgt_idx,
+                    cur_indent,
+                    stack,
+                    capture_stack=captured,
+                )
+                out_lines.extend(sub_lines)
+                right = captured[-1] if captured else "None"
+                if stack:
+                    stack.pop()
+                if op == "JUMP_IF_FALSE_OR_POP":
+                    stack.append(f"({right} if {left} else {left})")
+                else:
+                    stack.append(f"({left} if {left} else {right})")
+                i = tgt_idx
+                continue
+
             # Unsupported opcode: bail to CFG-ish fallback by raising
             raise RuntimeError(f"Unsupported opcode in py311 decompiler: {op}")
 
+        if capture_stack is not None:
+            capture_stack.extend(stack)
         return out_lines
 
     lines = eval_range(0, n_insts, indent)
@@ -638,6 +1214,14 @@ def decompile_pyc311_bytes(
             i += 1
             continue
 
+        if op == "BUILD_TUPLE":
+            # 模块级用 BUILD_TUPLE 拼出函数的 __defaults__ 元组，
+            # 元素是常量原值，直接保留即可。
+            items = [stack.pop() if stack else None for _ in range(arg)][::-1]
+            stack.append(_TupleLit(items))
+            i += 1
+            continue
+
         if op in ("LOAD_NAME", "LOAD_GLOBAL"):
             stack.append(("NAME", str(argval)))
             i += 1
@@ -674,6 +1258,9 @@ def decompile_pyc311_bytes(
             if mod_name not in seen_imports:
                 imports.append(f"import {mod_name}")
                 seen_imports.add(mod_name)
+            # the module object is bound by the import statement itself;
+            # pushing a marker keeps STORE_NAME from emitting "math = None"
+            stack.append(_ModuleRef(mod_name))
             i += 1
             continue
 
@@ -683,7 +1270,10 @@ def decompile_pyc311_bytes(
             defaults = []
             if flags & 0x01:
                 defs = stack.pop()
-                if isinstance(defs, tuple):
+                if isinstance(defs, _TupleLit):
+                    # 运行时用 BUILD_TUPLE 拼出来的默认值元组
+                    defaults = list(defs.items)
+                elif isinstance(defs, tuple):
                     defaults = list(defs)
                 else:
                     defaults = [defs]
@@ -704,6 +1294,9 @@ def decompile_pyc311_bytes(
                 _tag, fco, defaults = val
                 if only_func is None or fco.co_name == only_func or name == only_func:
                     functions[name] = (fco, defaults)
+            elif isinstance(val, _ModuleRef):
+                # bound by the import statement, nothing to emit
+                pass
             elif only_func is None:
                 globals_lines.append(f"{name} = {_format_const(val)}")
             i += 1

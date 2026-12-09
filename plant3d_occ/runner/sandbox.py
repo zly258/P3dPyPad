@@ -60,12 +60,19 @@ def _wrap_activated_function(fn, meta=None):
         try:
             ret = fn(*args, **kwargs)
             new_bodies = [b for b in s.bodies[start_body_idx:] if not b.erased and b.shape is not None]
-            result_body = ret if isinstance(ret, OccBody) else None
-            if result_body is None and new_bodies:
-                result_body = new_bodies[0]
-                for extra_b in new_bodies[1:]:
-                    result_body.uniteWith(extra_b)
-                    extra_b.erase()
+            if isinstance(ret, OccBody):
+                result_body = ret
+            elif ret is None:
+                result_body = new_bodies[0] if new_bodies else None
+                if result_body is not None:
+                    for extra_b in new_bodies[1:]:
+                        result_body.uniteWith(extra_b)
+                        extra_b.erase()
+            else:
+                # The function returned something that is not a solid, e.g. the
+                # ``(body, port, direction, ...)`` tuples vendor helpers hand
+                # back.  That value has to reach the caller untouched.
+                result_body = None
 
             local_ports = list(s.ports)
             if result_body is not None and local_ports:
@@ -272,7 +279,15 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         rel_slash = fullname.replace(".", "/").lower()
         init_key = rel_slash + "/__init__"
         if rel_slash in self._index or init_key in self._index or rel_slash in self._dirs:
-            is_pkg = (init_key in self._index or rel_slash in self._dirs) and (rel_slash not in self._index)
+            # A package directory may share its name with a module
+            # (``varmain/squareconduitssub/cross.py`` next to
+            # ``varmain/squareconduitssub/cross/``).  Plant 3D's own loader
+            # resolves the package, so the module's own submodules stay
+            # importable; keep the package view and load the module's
+            # exports as well.
+            is_pkg = (init_key in self._index or rel_slash in self._dirs) or (
+                rel_slash in self._index and rel_slash in self._dirs
+            )
             return importlib.machinery.ModuleSpec(fullname, self, is_package=is_pkg)
         # Content packs differ between releases: e.g. 2026 dropped
         # ``cpv3001000_plplof`` while a sibling module still does ``import *`` on it.
