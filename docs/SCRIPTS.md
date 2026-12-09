@@ -1,8 +1,8 @@
-# Open-Source Parametric Script Catalog (494 Scripts)
+# Open-Source Parametric Script Catalog (594 Scripts)
 
-[English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [Back to README](../README.md)
+[English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [Back to README](../README.en.md)
 
-P3dPyPad ships **494** open-source AutoCAD Plant 3D parametric Python component scripts (with **313** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline workbench (Python 3), and the WebAssembly 3D browser studio.
+P3dPyPad ships **594** open-source AutoCAD Plant 3D parametric Python component scripts (with **434** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script is verified with OpenCASCADE offscreen solid rendering and runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline desktop workbench (Python 3), and the WebAssembly 3D browser studio.
 
 ![P3dPyPad Open-Source Parametric Script Library Showcase](./images/scripts_showcase.png)
 
@@ -10,156 +10,267 @@ P3dPyPad ships **494** open-source AutoCAD Plant 3D parametric Python component 
 
 | Library | Directory | Scripts | CSV Spec Tables | Jump to Section |
 |---|---|---:|---:|---|
-| Custom Engineering Components | `pyscripts/custom_scripts/` | 92 | 71 | [1. Custom Engineering Components](#1-custom-engineering-components-92-scripts) |
+| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 192 | 192 | [1. Chemical Industry Custom Components](#1-chemical-industry-custom-components-192-scripts) |
 | Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | [2. Power Industry Pipe Supports - CD/ZD 2010](#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
 | Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | [3. Chemical Industry Pipe Supports - HG/T 21629](#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
 | AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | [4. AutoCAD Plant 3D System Defaults](#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **494** | **313** | All 494 scripts illustrated below |
+| **Total** | **`pyscripts/`** | **594** | **434** | All 594 scripts illustrated below |
 
-## 1. Custom Engineering Components (92 scripts)
+## 1. Chemical Industry Custom Components (192 scripts)
 
 Directory: `pyscripts/custom_scripts/`
 
-![Custom Scripts: Fittings, Flanges & Valves](./images/scripts/01_custom_fittings_flanges_valves.png)
+### 1.1 Flanges, Blinds & Gaskets (`01_flanges`, 28)
 
-### 01 Pipe Fittings (`01_pipe_fittings`, 3)
-
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`ELBOW_90`](../pyscripts/custom_scripts/01_pipe_fittings/ELBOW_90.py) | `Elbow` | [`ELBOW_90.csv`](../pyscripts/custom_scripts/01_pipe_fittings/ELBOW_90.csv) (5 sizes) | 90度长半径无缝对焊弯头（带标准对焊坡口与全贯通内流道） |
-| 2 | [`REDUCER_CONCENTRIC`](../pyscripts/custom_scripts/01_pipe_fittings/REDUCER_CONCENTRIC.py) | `Reducer` | [`REDUCER_CONCENTRIC.csv`](../pyscripts/custom_scripts/01_pipe_fittings/REDUCER_CONCENTRIC.csv) (5 sizes) | 化工标准 GB/T 12459 同心对焊异径管 (Concentric Reducer)，带两端直管段、锥形过渡段与中空内腔 |
-| 3 | [`TEE_EQUAL`](../pyscripts/custom_scripts/01_pipe_fittings/TEE_EQUAL.py) | `Tee` | [`TEE_EQUAL.csv`](../pyscripts/custom_scripts/01_pipe_fittings/TEE_EQUAL.csv) (6 sizes) | 化工标准 GB/T 12459 / ASME B16.9 锻制对焊三通，带三端坡口、拔制过渡圆领与T形贯通内腔 |
-
-### 02 Flanges & Gaskets (`02_flanges_gaskets`, 1)
+![Flanges, Blinds & Gaskets](./images/scripts/custom_01_flanges.png)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`FLANGE_WN`](../pyscripts/custom_scripts/02_flanges_gaskets/FLANGE_WN.py) | `Flange` | [`FLANGE_WN.csv`](../pyscripts/custom_scripts/02_flanges_gaskets/FLANGE_WN.csv) (6 sizes) | 带颈对焊法兰（WN/RF，突面密封，锥形高颈过渡，全贯通内孔） |
+|---:|---|---|---|---|
+| 1 | [`BLIND_FIGURE8_HGT21547`](../pyscripts/custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py) | `Blind` | [`BLIND_FIGURE8_HGT21547.csv`](../pyscripts/custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.csv) (40 sizes) | HG/T 21547-2016 管道用 8 字盲板，由通孔环、实心盲板盘与加厚连接柄组成，含中心定位吊装孔 |
+| 2 | [`BLIND_PADDLE_B1648`](../pyscripts/custom_scripts/01_flanges/BLIND_PADDLE_B1648.py) | `Blind` | [`BLIND_PADDLE_B1648.csv`](../pyscripts/custom_scripts/01_flanges/BLIND_PADDLE_B1648.csv) (40 sizes) | ASME B16.48 插板盲板(Paddle Blind)，由实心盲板盘、长操作手柄与端部圆头挂孔特征组成 |
+| 3 | [`CLAMP_TRICLAMP_ISO`](../pyscripts/custom_scripts/01_flanges/CLAMP_TRICLAMP_ISO.py) | `Flange` | [`CLAMP_TRICLAMP_ISO.csv`](../pyscripts/custom_scripts/01_flanges/CLAMP_TRICLAMP_ISO.csv) (5 sizes) | 医药/精细化工卫生级 Tri-Clamp 快装卡箍接头(ISO 2852 / DIN 32676)，含双卡箍法兰盘、中间密封垫片、快装卡箍环与蝶形螺母 |
+| 4 | [`FLANGE_BL_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_BL_HGT20592.py) | `Blind` | [`FLANGE_BL_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_BL_HGT20592.csv) (38 sizes) | HG/T 20592-2009 PN16 RF 突面法兰盖(盲法兰 BL)，实心封堵结构，含清晰 RF 突面台阶与加厚盲板盘 |
+| 5 | [`FLANGE_EQ_NBT47023`](../pyscripts/custom_scripts/01_flanges/FLANGE_EQ_NBT47023.py) | `Flange` | [`FLANGE_EQ_NBT47023.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_EQ_NBT47023.csv) (5 sizes) | NB/T 47023-2012 长颈对焊压力容器主法兰 (DN400~DN1200)，含厚重法兰盘、RF/FM 密封台阶与加长锥形容器焊颈 |
+| 6 | [`FLANGE_INSULATING_KIT`](../pyscripts/custom_scripts/01_flanges/FLANGE_INSULATING_KIT.py) | `Flange` | [`FLANGE_INSULATING_KIT.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_INSULATING_KIT.csv) (4 sizes) | 管道阴极保护绝缘法兰总成，由对称双带颈对焊法兰、中间突出绝缘密封垫盘与双侧绝缘套管视觉台阶组成 |
+| 7 | [`FLANGE_JACKET`](../pyscripts/custom_scripts/01_flanges/FLANGE_JACKET.py) | `Flange` | [`FLANGE_JACKET.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_JACKET.csv) (5 sizes) | 带蒸汽/热媒夹套的管法兰，内管法兰外再加一层同心夹套腔与夹套接管，用于易凝、高粘或需伴热的介质管线 |
+| 8 | [`FLANGE_LJ_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_LJ_HGT20592.py) | `Flange` | [`FLANGE_LJ_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_LJ_HGT20592.csv) (5 sizes) | HG/T 20592-2009 PN16 对焊环松套法兰(PJ/SE)，由翻边对焊短节、翻边密封环与活套法兰盘组成，台阶层次清晰 |
+| 9 | [`FLANGE_LOOSE_PL_GBT9121`](../pyscripts/custom_scripts/01_flanges/FLANGE_LOOSE_PL_GBT9121.py) | `Flange` | [`FLANGE_LOOSE_PL_GBT9121.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_LOOSE_PL_GBT9121.csv) (5 sizes) | GB/T 9121-2010 平焊环板式松套钢制管法兰，法兰环可自由旋转便于对孔，常与翻边短节或平焊环配套用于腐蚀介质管道 |
+| 10 | [`FLANGE_LWN_ASME`](../pyscripts/custom_scripts/01_flanges/FLANGE_LWN_ASME.py) | `Flange` | [`FLANGE_LWN_ASME.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_LWN_ASME.csv) (5 sizes) | ASME B16.5 设备接管专用长焊颈法兰(LWN)，加长厚壁直筒颈部、颈根过渡台阶与 RF 突面密封面 |
+| 11 | [`FLANGE_LWN_RF_B165`](../pyscripts/custom_scripts/01_flanges/FLANGE_LWN_RF_B165.py) | `Flange` | [`FLANGE_LWN_RF_B165.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_LWN_RF_B165.csv) (6 sizes) | ASME B16.5 Class150/300/600 长颈对焊设备接管法兰(LWN RF)，加长厚壁直颈、颈根加强过渡锥与 RF 突面密封面 |
+| 12 | [`FLANGE_ORIFICE_B1636`](../pyscripts/custom_scripts/01_flanges/FLANGE_ORIFICE_B1636.py) | `Flange` | [`FLANGE_ORIFICE_B1636.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_ORIFICE_B1636.csv) (4 sizes) | ASME B16.36 孔板法兰单件，采用加厚法兰盘、标准锥形焊颈、RF 突面与侧向对称双取压短节(含取压通孔) |
+| 13 | [`FLANGE_PL_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_PL_HGT20592.py) | `Flange` | [`FLANGE_PL_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_PL_HGT20592.csv) (5 sizes) | HG/T 20592-2009 PN16 RF 板式平焊法兰(PL)，清晰突面密封台阶、平板法兰盘与贯通平焊内孔 |
+| 14 | [`FLANGE_QUICK_CLOSURE`](../pyscripts/custom_scripts/01_flanges/FLANGE_QUICK_CLOSURE.py) | `Blind` | [`FLANGE_QUICK_CLOSURE.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_QUICK_CLOSURE.csv) (4 sizes) | 清管器收发筒/过滤器快开盲板总成，含对焊筒节、锁紧卡箍环、弧形快开盲盖与侧向单臂铰链开启机构 |
+| 15 | [`FLANGE_RED_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_RED_HGT20592.py) | `Flange` | [`FLANGE_RED_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_RED_HGT20592.csv) (5 sizes) | 异径带颈法兰(Reducing Flange)，大规格法兰盘配小口径通孔与小锥颈，直接实现法兰端变径连接 |
+| 16 | [`FLANGE_SO_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_SO_HGT20592.py) | `Flange` | [`FLANGE_SO_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_SO_HGT20592.csv) (38 sizes) | HG/T 20592-2009 PN16 RF 带颈平焊法兰(SO)，含清晰 RF 突面、法兰盘外廓与短锥形加强颈 |
+| 17 | [`FLANGE_SW_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_SW_HGT20592.py) | `Flange` | [`FLANGE_SW_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_SW_HGT20592.csv) (5 sizes) | HG/T 20592-2009 PN40 RF 承插焊法兰(SW)，含清晰 RF 突面、承插加强颈与内部阶梯承插孔台阶 |
+| 18 | [`FLANGE_TH_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_TH_HGT20592.py) | `Flange` | [`FLANGE_TH_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_TH_HGT20592.csv) (5 sizes) | HG/T 20592-2009 PN16 RF 螺纹法兰(Th)，含 RF 突面、法兰盘、加厚螺纹颈及后端螺纹导向沉口台阶 |
+| 19 | [`FLANGE_WN_ASME_B165`](../pyscripts/custom_scripts/01_flanges/FLANGE_WN_ASME_B165.py) | `Flange` | [`FLANGE_WN_ASME_B165.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_WN_ASME_B165.csv) (48 sizes) | ASME B16.5-2025 Class150/300/600 突面带颈对焊法兰(WN)，区分 1.6mm(含于厚度)与 6.4mm(另计)突面台阶，LOD300 工业美学标准 |
+| 20 | [`FLANGE_WN_B1647`](../pyscripts/custom_scripts/01_flanges/FLANGE_WN_B1647.py) | `Flange` | [`FLANGE_WN_B1647.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_WN_B1647.csv) (5 sizes) | ASME B16.47 Series A/B 大口径带颈对焊法兰 (DN700~DN1200 Class150/300)，厚重法兰盘、大锥颈与清晰突面台阶 |
+| 21 | [`FLANGE_WN_HGT20592`](../pyscripts/custom_scripts/01_flanges/FLANGE_WN_HGT20592.py) | `Flange` | [`FLANGE_WN_HGT20592.csv`](../pyscripts/custom_scripts/01_flanges/FLANGE_WN_HGT20592.csv) (38 sizes) | HG/T 20592-2009 PN16 RF 突面带颈对焊法兰(WN)，LOD300 工业美学标准（清晰突面台阶、法兰盘外廓、锥形焊颈与贯通内孔） |
+| 22 | [`GASKET_CAMPROFILE_20611`](../pyscripts/custom_scripts/01_flanges/GASKET_CAMPROFILE_20611.py) | `Flange` | [`GASKET_CAMPROFILE_20611.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_CAMPROFILE_20611.csv) (1 sizes) | HG/T 20611-2009 具有覆盖层的齿形组合垫，金属齿形骨架外覆石墨或 PTFE 层，适用于高温高压及临氢工况 |
+| 23 | [`GASKET_GRAPHITE_20609`](../pyscripts/custom_scripts/01_flanges/GASKET_GRAPHITE_20609.py) | `Flange` | [`GASKET_GRAPHITE_20609.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_GRAPHITE_20609.csv) (1 sizes) | HG/T 20609-2009 金属包覆垫片，石棉/石墨/PTFE 非金属芯外全包金属薄板，适用于中高压及高温法兰密封 |
+| 24 | [`GASKET_NONMETAL_HGT20606`](../pyscripts/custom_scripts/01_flanges/GASKET_NONMETAL_HGT20606.py) | `Flange` | [`GASKET_NONMETAL_HGT20606.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_NONMETAL_HGT20606.csv) (1 sizes) | HG/T 20606-2009 非金属平垫片，用于突面法兰的低压常温密封，可调内径外径与厚度 |
+| 25 | [`GASKET_PTFE_ENVELOPE_20607`](../pyscripts/custom_scripts/01_flanges/GASKET_PTFE_ENVELOPE_20607.py) | `Flange` | [`GASKET_PTFE_ENVELOPE_20607.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_PTFE_ENVELOPE_20607.csv) (1 sizes) | HG/T 20607-2009 聚四氟乙烯包覆垫片，金属或石棉芯外包 PTFE 薄层，适用于强腐蚀介质密封 |
+| 26 | [`GASKET_PTFE_FLAT`](../pyscripts/custom_scripts/01_flanges/GASKET_PTFE_FLAT.py) | `Flange` | [`GASKET_PTFE_FLAT.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_PTFE_FLAT.csv) (5 sizes) | HG/T 20606-2009 非金属 PTFE/非石棉突面(RF)与全平面(FF)平垫片，结构平整清晰，适配各类中低压法兰 |
+| 27 | [`GASKET_RTJ_OCTAGONAL`](../pyscripts/custom_scripts/01_flanges/GASKET_RTJ_OCTAGONAL.py) | `Flange` | [`GASKET_RTJ_OCTAGONAL.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_RTJ_OCTAGONAL.csv) (19 sizes) | ASME B16.20 高压法兰金属八角形环垫(RTJ)，精准还原上下双倒角八角截面环体 |
+| 28 | [`GASKET_SPIRAL_HGT20610`](../pyscripts/custom_scripts/01_flanges/GASKET_SPIRAL_HGT20610.py) | `Flange` | [`GASKET_SPIRAL_HGT20610.csv`](../pyscripts/custom_scripts/01_flanges/GASKET_SPIRAL_HGT20610.csv) (38 sizes) | HG/T 20610-2009 带内外环金属缠绕垫片(D型)，内外金属定位环与凸出缠绕密封带三层清晰台阶 |
 
-### 03 Valves (`03_valves`, 25)
+### 1.2 Pipe Fittings & Olets (`02_pipe_fittings`, 30)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`VALVE_ANGLE_CONTROL`](../pyscripts/custom_scripts/03_valves/VALVE_ANGLE_CONTROL.py) | `Valve` | [`VALVE_ANGLE_CONTROL.csv`](../pyscripts/custom_scripts/03_valves/VALVE_ANGLE_CONTROL.csv) (11 sizes) | 化工高压差防空化/防冲刷閃蒸工段 90° 气动薄膜高压角式调节阀 (ZJHQ / IEC 60534，含锻造球形角式阀体、上阀盖散热片、双柱开窗支架、行程刻度尺、12螺栓气动薄膜头与电气阀门定位器) |
-| 2 | [`VALVE_BALL`](../pyscripts/custom_scripts/03_valves/VALVE_BALL.py) | `Valve` | [`VALVE_BALL.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL.csv) (14 sizes) | 化工标准 GB/T 12237 / API 608 两片式分体连接法兰球阀 (Split-Body Flanged Ball Valve)，带球形阀腔、中体连接法兰、ISO 5211支架平台与折弯扳手手柄 |
-| 3 | [`VALVE_BALL_3WAY`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_3WAY.py) | `Valve` | [`VALVE_BALL_3WAY.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_3WAY.csv) (10 sizes) | 化工标准 GB/T 12237 气动双缸齿轮齿条执行机构T形/L形三通法兰球阀 (Pneumatic Actuated 3-Way Flanged Ball Valve)，含三向法兰球体腔、ISO支架、双作用气动活塞缸与顶部开度指示球 |
-| 4 | [`VALVE_BELLOWS_GLOBE`](../pyscripts/custom_scripts/03_valves/VALVE_BELLOWS_GLOBE.py) | `Valve` | [`VALVE_BELLOWS_GLOBE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BELLOWS_GLOBE.csv) (13 sizes) | 化工剧毒/易燃/导热油管线用金属波纹管双层密封法兰截止阀 (WJ41H / HG/T 4086，含球形Z型流道阀体、加高波纹管密封圆筒中腔、双法兰螺栓连接盘、副填料函、防转支架与手轮) |
-| 5 | [`VALVE_BREATHER`](../pyscripts/custom_scripts/03_valves/VALVE_BREATHER.py) | `Valve` | [`VALVE_BREATHER.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BREATHER.csv) (9 sizes) | 化工行业标准 SY/T 0511.1 / HG/T 20570 储罐顶装全天候防爆阻火呼吸阀 (Tank Flame-Arresting Breather Valve)，含罐顶安装法兰、波纹阻火芯盘腔及左右正负压双腔防雨帽 |
-| 6 | [`VALVE_BUTTERFLY`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY.py) | `Valve` | [`VALVE_BUTTERFLY.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY.csv) (12 sizes) | 化工标准 GB/T 12238 / API 609 蜗轮蜗杆传动双法兰/凸耳式蝶阀 (Gear-Operated Butterfly Valve)，带薄型阀体、微开蝶板、加长保温颈、蜗轮减速箱与侧向手轮 |
-| 7 | [`VALVE_CHECK_LIFT`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_LIFT.py) | `Valve` | [`VALVE_CHECK_LIFT.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_LIFT.csv) (13 sizes) | 化工标准 GB/T 12235 直通升降式钢制法兰止回阀 (Lift Check Valve)，带球形流道阀体、螺栓连接平顶阀盖与中心活塞导向筒帽 |
-| 8 | [`VALVE_CHECK_SWING`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_SWING.py) | `Valve` | [`VALVE_CHECK_SWING.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_SWING.csv) (12 sizes) | 化工标准 GB/T 12236 / BS 1868 旋启式钢制法兰止回阀 (Swing Check Valve)，带偏心鼓形阀腔、两侧摇杆销轴凸台、螺栓连接顶盖与中心环形吊耳 |
-| 9 | [`VALVE_CHECK_WAFER_DUAL`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER_DUAL.py) | `Valve` | [`VALVE_CHECK_WAFER_DUAL.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER_DUAL.csv) (12 sizes) | 化工标准 GB/T 12236 / API 594 对夹式双瓣旋启蝶形止回阀 (Wafer Dual-Plate Check Valve)，含紧凑圆筒对夹阀体、中心定位销轴与止回限位轴、内部双半圆阀瓣及顶部吊环耳 |
-| 10 | [`VALVE_CONTROL_PNEUMATIC`](../pyscripts/custom_scripts/03_valves/VALVE_CONTROL_PNEUMATIC.py) | `Valve` | [`VALVE_CONTROL_PNEUMATIC.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CONTROL_PNEUMATIC.csv) (12 sizes) | 化工过程控制气动薄膜直通单座/套筒调节阀 (ZJHP / IEC 60534，含球形制御阀体、上阀盖散热鳍片、双立柱支架、智能电气阀门定位器、空气过滤减压阀与12螺栓气动薄膜执行机构) |
-| 11 | [`VALVE_DIAPHRAGM`](../pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM.py) | `Valve` | [`VALVE_DIAPHRAGM.csv`](../pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM.csv) (13 sizes) | 化工强酸强碱及腐蚀性介质用堰式衬氟隔膜阀 (G41F46 / BS 5156，含鱼腹式弧形隔膜堰腔、四螺栓方形压盖法兰、阶梯式阀盖、行程指示环与手轮) |
-| 12 | [`VALVE_ECCENTRIC_ROTARY`](../pyscripts/custom_scripts/03_valves/VALVE_ECCENTRIC_ROTARY.py) | `Valve` | [`VALVE_ECCENTRIC_ROTARY.csv`](../pyscripts/custom_scripts/03_valves/VALVE_ECCENTRIC_ROTARY.csv) (11 sizes) | 化工高粘度/含颗粒介质大可调比气动偏心旋转调节阀 (凸轮挠曲阀 ZSLV / IEC 60534，含法兰连接阀体、长颈侧伸旋转阀杆轴套、曲柄连杆转换箱、立式弹簧气缸/薄膜执行机构与数字定位器) |
-| 13 | [`VALVE_FLUSH_BOTTOM`](../pyscripts/custom_scripts/03_valves/VALVE_FLUSH_BOTTOM.py) | `Valve` | [`VALVE_FLUSH_BOTTOM.csv`](../pyscripts/custom_scripts/03_valves/VALVE_FLUSH_BOTTOM.csv) (8 sizes) | 化工反应釜与结晶罐底无死角排料用 45° 斜Y型上展式/下展式法兰放料阀 (FL41H / HG5-89，含加大上法兰接釜底凸台、45°斜向出料法兰支管、柱塞阀瓣、开窗支架与下部操作手轮) |
-| 14 | [`VALVE_GATE`](../pyscripts/custom_scripts/03_valves/VALVE_GATE.py) | `Valve` | [`VALVE_GATE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GATE.csv) (13 sizes) | 工业级法兰连接明杆楔式闸阀总成（Z41H 带螺栓中法兰、双柱支架与手轮） |
-| 15 | [`VALVE_GLOBE`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE.py) | `Valve` | [`VALVE_GLOBE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE.csv) (14 sizes) | 化工标准 GB/T 12235 / BS 1873 直通式球形阀体法兰截止阀 (Globe Valve)，带典型球肚阀腔、中法兰螺栓圈、填料函、双臂支架与手轮 |
-| 16 | [`VALVE_JACKETED_BALL`](../pyscripts/custom_scripts/03_valves/VALVE_JACKETED_BALL.py) | `Valve` | [`VALVE_JACKETED_BALL.csv`](../pyscripts/custom_scripts/03_valves/VALVE_JACKETED_BALL.csv) (9 sizes) | 化工硫磺/沥青/高凝点聚合物管线用外包全夹套保温法兰球阀 (BQ41F，含外包大直径圆柱焊接蒸汽夹套筒、缩径加大连接法兰、底部进汽排凝伴热法兰管嘴、防吹出阀杆平台与长扳手) |
-| 17 | [`VALVE_KNIFE_GATE`](../pyscripts/custom_scripts/03_valves/VALVE_KNIFE_GATE.py) | `Valve` | [`VALVE_KNIFE_GATE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_KNIFE_GATE.csv) (12 sizes) | 化工矿浆/结晶母液/高固含渣浆管线用对夹式明杆刀型闸阀 (PZ73H / JB/T 8691，含U型薄体阀腔、侧向加强筋、矩形填料压盖、双侧扁钢支架、升降薄刀闸板与手轮) |
-| 18 | [`VALVE_NEEDLE`](../pyscripts/custom_scripts/03_valves/VALVE_NEEDLE.py) | `Valve` | [`VALVE_NEEDLE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_NEEDLE.csv) (7 sizes) | 化工行业标准 JB/T 7747 高压锻钢法兰连接针型截止阀/仪表取样阀 (Forged Steel Flanged Needle Valve)，带锻造方体阀腔、六角锁紧填料螺母、细长阀杆与T字形横杆手柄 |
-| 19 | [`VALVE_PINCH`](../pyscripts/custom_scripts/03_valves/VALVE_PINCH.py) | `Valve` | [`VALVE_PINCH.csv`](../pyscripts/custom_scripts/03_valves/VALVE_PINCH.csv) (11 sizes) | 化工脱硫石膏浆液/矿浆/固液两相流全通径无阻流夹管阀 (J41X，含上下对开带散热加强筋铸造全封闭外壳、橡胶内衬管法兰、侧向椭圆观察视窗、双导柱挤压横梁与顶部手轮) |
-| 20 | [`VALVE_PLUG`](../pyscripts/custom_scripts/03_valves/VALVE_PLUG.py) | `Valve` | [`VALVE_PLUG.csv`](../pyscripts/custom_scripts/03_valves/VALVE_PLUG.csv) (13 sizes) | 化工标准 GB/T 22130 / API 599 法兰连接倒锥形旋塞阀 (Lubricated / Sleeved Plug Valve)，带倒锥形塞体腔、四螺栓三角压盖、防吹出阀杆与折弯手柄 |
-| 21 | [`VALVE_SAFETY_RELIEF`](../pyscripts/custom_scripts/03_valves/VALVE_SAFETY_RELIEF.py) | `Valve` | [`VALVE_SAFETY_RELIEF.csv`](../pyscripts/custom_scripts/03_valves/VALVE_SAFETY_RELIEF.csv) (10 sizes) | 化工压力容器与管道超压泄放保护用带扳手弹簧全启式安全阀 (A42Y / API 526，含下进侧出扩径角式阀体、8螺栓中腔连接法兰、带四向散热筋高耸弹簧罩筒、顶盖及手动起跳试验扳手) |
-| 22 | [`VALVE_SAMPLING`](../pyscripts/custom_scripts/03_valves/VALVE_SAMPLING.py) | `Valve` | [`VALVE_SAMPLING.csv`](../pyscripts/custom_scripts/03_valves/VALVE_SAMPLING.csv) (8 sizes) | 化工挥发性有机物(VOCs)/有毒介质管道密闭在线取样器总成 (符合 ISO 15848，含法兰直通取样管段、顶部弹簧复位取样旋塞阀与安全手柄、下部不锈钢取样瓶防爆保护套筒与观察视窗) |
-| 23 | [`VALVE_STEAM_TRAP`](../pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP.py) | `Valve` | [`VALVE_STEAM_TRAP.csv`](../pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP.csv) (9 sizes) | 化工伴热与换热器凝结水回收用机械型浮球/倒吊桶式法兰蒸汽疏水阀 (FT43H / GB/T 22654，含水平同轴法兰进出口、下部大容量储水浮球罐、多螺栓法兰顶盖与底部排污丝堵) |
-| 24 | [`VALVE_STRAINER_BASKET`](../pyscripts/custom_scripts/03_valves/VALVE_STRAINER_BASKET.py) | `Valve` | [`VALVE_STRAINER_BASKET.csv`](../pyscripts/custom_scripts/03_valves/VALVE_STRAINER_BASKET.csv) (12 sizes) | 化工行业标准 HG/T 21637 直通高低接管提篮式（蓝式）管道过滤器 (Simplex Basket Strainer)，含立式大口径滤筒、椭圆封底、快开螺栓盲板顶盖、提手弓架与底部排污口 |
-| 25 | [`VALVE_STRAINER_Y`](../pyscripts/custom_scripts/03_valves/VALVE_STRAINER_Y.py) | `Valve` | [`VALVE_STRAINER_Y.csv`](../pyscripts/custom_scripts/03_valves/VALVE_STRAINER_Y.csv) (14 sizes) | 化工行业标准 HG/T 21637 Y型法兰管道过滤器 (Y-Pattern Flanged Strainer)，含水平直通阀体、45度斜向下排污滤网腔、盲板法兰端盖与排污螺塞 |
-
-![Custom Scripts: Process Instruments](./images/scripts/02_custom_instruments.png)
-
-### 04 Process Instruments (`04_instruments`, 19)
+![Pipe Fittings & Olets](./images/scripts/custom_02_pipe_fittings.png)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`INSTRUMENT_AIR_FILTER_REGULATOR`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_AIR_FILTER_REGULATOR.py) | `Instrument` | [`INSTRUMENT_AIR_FILTER_REGULATOR.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_AIR_FILTER_REGULATOR.csv) (5 sizes) | 化工现场气动阀门/仪表供气支路双联空气过滤减压阀组站 (AFR-Set，符合 HG/T 20510，含进出气螺纹/法兰接头、入口球阀、带排污杯空气过滤减压器、顶部调压旋钮、压力表与安装背板) |
-| 2 | [`INSTRUMENT_BIMETAL_THERMOMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_BIMETAL_THERMOMETER.py) | `Instrument` | [`INSTRUMENT_BIMETAL_THERMOMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_BIMETAL_THERMOMETER.csv) (9 sizes) | 化工行业标准 JB/T 8803 / HG/T 20507 万向型工业双金属温度计配锥形保护套管总成 (Bimetallic Thermometer with Stepped Thermowell)，含下部锥形热电偶套管、六角安装头、不锈钢波纹万向节与大表盘 |
-| 3 | [`INSTRUMENT_CORIOLIS_FLOWMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_CORIOLIS_FLOWMETER.py) | `Instrument` | [`INSTRUMENT_CORIOLIS_FLOWMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_CORIOLIS_FLOWMETER.csv) (11 sizes) | 化工标准 GB/T 31130 科里奥利力U型双弯管质量流量计 (Coriolis Mass Flowmeter)，含两端法兰分流歧管、下部标志性圆底不锈钢U型振动管密封防护箱壳与顶部智能变送表头 |
-| 4 | [`INSTRUMENT_DIFF_PRESSURE_XMTR`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_DIFF_PRESSURE_XMTR.py) | `Instrument` | [`INSTRUMENT_DIFF_PRESSURE_XMTR.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_DIFF_PRESSURE_XMTR.csv) (7 sizes) | 化工标准 HG/T 20507 智能单法兰平膜片隔膜密封差压/液位变送器 (Flanged Diaphragm-Seal Pressure/Level Transmitter)，含底部安装法兰、共面传感器膜盒室与顶部双端盖防爆电子表头 |
-| 5 | [`INSTRUMENT_FLAME_ARRESTER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_FLAME_ARRESTER.py) | `Instrument` | [`INSTRUMENT_FLAME_ARRESTER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_FLAME_ARRESTER.csv) (12 sizes) | 化工安全标准 GB/T 13347 / HG/T 20570 管道爆轰型波纹板法兰阻火器 (In-Line Deflagration/Detonation Flame Arrester)，含两端连接法兰、对称渐扩圆锥壳、中部大直径双法兰夹持波纹阻火芯盘与环周长拉杆螺柱 |
-| 6 | [`INSTRUMENT_GUIDED_WAVE_RADAR`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_GUIDED_WAVE_RADAR.py) | `Instrument` | [`INSTRUMENT_GUIDED_WAVE_RADAR.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_GUIDED_WAVE_RADAR.csv) (9 sizes) | 化工高压反应釜/界面测量与卧罐旁通管用导波雷达液位变送器 (GWR / HG/T 20507，含过程连接法兰、高温高频密封隔离脖颈、双腔智能雷达表头与下部同轴/单杆导波探头及配重锤) |
-| 7 | [`INSTRUMENT_MAG_FLOWMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_MAG_FLOWMETER.py) | `Instrument` | [`INSTRUMENT_MAG_FLOWMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_MAG_FLOWMETER.csv) (15 sizes) | 化工标准 JB/T 9248 / HG/T 20507 一体化法兰式智能电磁流量计 (Flanged Electromagnetic Flowmeter)，含PTFE内衬测量直管、两端连接法兰、中部励磁线圈金属外壳、连接立柱与双腔防爆转换器表头 |
-| 8 | [`INSTRUMENT_MAG_LEVEL_GAUGE`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_MAG_LEVEL_GAUGE.py) | `Instrument` | [`INSTRUMENT_MAG_LEVEL_GAUGE.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_MAG_LEVEL_GAUGE.csv) (11 sizes) | 化工行业标准 HG/T 21584 侧装式磁性浮子（磁翻板）液位计 (Side-Mounted Magnetic Level Gauge)，含立式不锈钢浮子室主导管、顶底排污排气法兰、侧向双过程连接法兰与前侧红白翻柱指示标尺槽 |
-| 9 | [`INSTRUMENT_ORIFICE_FLANGE`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_ORIFICE_FLANGE.py) | `Instrument` | [`INSTRUMENT_ORIFICE_FLANGE.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_ORIFICE_FLANGE.csv) (10 sizes) | 化工行业标准 ISO 5167 / HG/T 20507 一体化环室标准孔板流量计配三阀组与智能差压变送器总成 (Orifice Plate Flowmeter with 3-Valve Manifold & DP Transmitter)，含对焊取压孔板法兰、节流孔板铭牌柄、双导压立管、三阀组与顶部差压变送器 |
-| 10 | [`INSTRUMENT_PH_ANALYZER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_PH_ANALYZER.py) | `Instrument` | [`INSTRUMENT_PH_ANALYZER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_PH_ANALYZER.csv) (8 sizes) | 化工酸碱中和池/循环水/反应釜沉入式在线 pH/ORP/电导率分析电极护套与智能变送器总成 (符合 HG/T 20507，含安装法兰、顶部方形数字分析仪、冲洗接线腔、浸入护管与底部电极防撞保护笼) |
-| 11 | [`INSTRUMENT_PRESSURE_GAUGE`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_PRESSURE_GAUGE.py) | `Instrument` | [`INSTRUMENT_PRESSURE_GAUGE.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_PRESSURE_GAUGE.csv) (8 sizes) | 化工工艺管线径向直接安装耐震压力表总成 (Y-100BF / HG/T 20507，含下部过程连接螺纹接头、六角隔膜连接座、针型截止考克阀与手柄、散热缓冲颈、阶梯压盖表圈、凹入玻璃度盘与倾斜指针) |
-| 12 | [`INSTRUMENT_RADAR_LEVEL`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_RADAR_LEVEL.py) | `Instrument` | [`INSTRUMENT_RADAR_LEVEL.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_RADAR_LEVEL.csv) (8 sizes) | 化工行业标准 HG/T 20507 罐顶法兰安装非接触式喇叭口天线雷达液位计 (Flanged Horn-Antenna Radar Level Transmitter)，含罐顶连接法兰、向下伸入罐内的不锈钢锥形喇叭口天线与上部双腔隔爆电子表头 |
-| 13 | [`INSTRUMENT_ROTAMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_ROTAMETER.py) | `Instrument` | [`INSTRUMENT_ROTAMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_ROTAMETER.csv) (9 sizes) | 化工小流量及氮封吹扫管线立式金属管浮子/转子流量计 (LZ 系列，符合 JB/T 6844，含下进上出立式锥形测量管、上下连接法兰与前向磁耦合指针式转换器方圆表箱) |
-| 14 | [`INSTRUMENT_SIGHT_GLASS`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_SIGHT_GLASS.py) | `Instrument` | [`INSTRUMENT_SIGHT_GLASS.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_SIGHT_GLASS.csv) (10 sizes) | 化工凝结水/溶剂/观察管线用直通法兰式双面透光玻璃视镜 (SG-I / HG/T 21575，含十字球形观察腔、两端连接法兰、前后双面6螺栓压盖钢化硼硅玻璃视窗与顶部排气丝堵) |
-| 15 | [`INSTRUMENT_TEMP_TRANSMITTER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_TEMP_TRANSMITTER.py) | `Instrument` | [`INSTRUMENT_TEMP_TRANSMITTER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_TEMP_TRANSMITTER.csv) (9 sizes) | 化工标准 IEC 60751 / HG/T 20507 法兰安装锥形保护套管防爆一体化热电阻/热电偶温度变送器 (Flanged Explosion-Proof Temperature Transmitter with Thermowell)，含过程安装法兰、下部锥形套管、上部散热延长颈与隔爆铝合金接线表头 |
-| 16 | [`INSTRUMENT_TUNING_FORK_SWITCH`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_TUNING_FORK_SWITCH.py) | `Instrument` | [`INSTRUMENT_TUNING_FORK_SWITCH.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_TUNING_FORK_SWITCH.csv) (8 sizes) | 化工储罐与缓冲罐高/低液位联锁报警用防爆音叉液位开关 (LSH/LSL，符合 HG/T 21584，含过程安装法兰、六角隔热延长颈、斜置双腔防爆铝壳体与下部双平行不锈钢音叉谐振叉体) |
-| 17 | [`INSTRUMENT_TURBINE_FLOWMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_TURBINE_FLOWMETER.py) | `Instrument` | [`INSTRUMENT_TURBINE_FLOWMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_TURBINE_FLOWMETER.csv) (12 sizes) | 化工洁净有机溶剂/轻烃/纯水计量用法兰式液体涡轮流量计 (LWGY / JB/T 9246，含不锈钢缩腰传感器壳体、两端连接法兰、内部导流器与涡轮叶轮、带散热片磁电感应接管颈与防爆积算仪) |
-| 18 | [`INSTRUMENT_ULTRASONIC_FLOWMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_ULTRASONIC_FLOWMETER.py) | `Instrument` | [`INSTRUMENT_ULTRASONIC_FLOWMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_ULTRASONIC_FLOWMETER.csv) (12 sizes) | 化工贸易计量与大口径工艺管线四声道管段式超声波流量计 (USF / GB/T 34041，含厚壁精加工测量管段、两端高颈法兰、4对45°斜插式超声波换能器探头护套、顶部接线盒与双腔转换器表头) |
-| 19 | [`INSTRUMENT_VORTEX_FLOWMETER`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_VORTEX_FLOWMETER.py) | `Instrument` | [`INSTRUMENT_VORTEX_FLOWMETER.csv`](../pyscripts/custom_scripts/04_instruments/INSTRUMENT_VORTEX_FLOWMETER.csv) (14 sizes) | 化工标准 JB/T 9249 一体化温压补偿法兰式涡街流量计 (Flanged Vortex Shedding Flowmeter)，含带旋涡发生体三角柱的法兰测量管、细长高温散热隔离立柱与顶部防爆变送表头 |
+|---:|---|---|---|---|
+| 1 | [`BEND_3D_5D_SHT3408`](../pyscripts/custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py) | `Elbow` | [`BEND_3D_5D_SHT3408.csv`](../pyscripts/custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.csv) (20 sizes) | SH/T 3408 石油化工3D/5D大半径中频感应煨制弯管 90度，含两端直管段与贯通内流道 |
+| 2 | [`BUSHING_HEX_TH`](../pyscripts/custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.py) | `Reducer` | [`BUSHING_HEX_TH.csv`](../pyscripts/custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.csv) (16 sizes) | GB/T 14383 / ASME B16.11 锻钢六角内外螺纹补芯，含外螺纹柱体、六角扳手头台阶与贯通内螺纹孔 |
+| 3 | [`CAP_BW_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/CAP_BW_GBT12459.py) | `Cap` | [`CAP_BW_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/CAP_BW_GBT12459.csv) (42 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊标准2:1椭圆形管帽，含直边段与中空内腔 |
+| 4 | [`CAP_SW_GBT14383`](../pyscripts/custom_scripts/02_pipe_fittings/CAP_SW_GBT14383.py) | `Cap` | [`CAP_SW_GBT14383.csv`](../pyscripts/custom_scripts/02_pipe_fittings/CAP_SW_GBT14383.csv) (15 sizes) | GB/T 14383-2021 锻钢承插焊管帽 (Class 3000)，加厚圆筒本体+平顶倒角+内部承插盲孔 |
+| 5 | [`CROSS_BW_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/CROSS_BW_GBT12459.py) | `Cross` | [`CROSS_BW_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/CROSS_BW_GBT12459.csv) (42 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊等径四通 (系列I)，四端对称中心距与十字贯通内流道 |
+| 6 | [`CROSS_RED_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/CROSS_RED_GBT12459.py) | `Cross` | [`CROSS_RED_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/CROSS_RED_GBT12459.csv) (86 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊异径四通 (系列I)，主管大径、两侧支管缩径，先并外壳再并内芯一次差集 |
+| 7 | [`ELBOW_180_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py) | `Elbow` | [`ELBOW_180_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.csv) (42 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 180度长半径对焊回弯头 (1.5D, 系列I)，精准中心距 2R 与贯通内流道 |
+| 8 | [`ELBOW_45_LR_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_LR_GBT12459.py) | `Elbow` | [`ELBOW_45_LR_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_LR_GBT12459.csv) (42 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 45度长半径对焊弯头 (1.5D, 系列I)，精准中心距与贯通内流道 |
+| 9 | [`ELBOW_45_SW_GBT14383`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_SW_GBT14383.py) | `Elbow` | [`ELBOW_45_SW_GBT14383.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_SW_GBT14383.csv) (15 sizes) | GB/T 14383-2021/ASME B16.11(已核实) 锻钢承插焊45度弯头 (Class 3000)，含双端加厚承插肩与承插台阶孔 |
+| 10 | [`ELBOW_90_LR_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.py) | `Elbow` | [`ELBOW_90_LR_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.csv) (42 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 90度长半径对焊弯头 (1.5D, 系列I)，精准弯曲半径与贯通内流道 |
+| 11 | [`ELBOW_90_SR_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.py) | `Elbow` | [`ELBOW_90_SR_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.csv) (38 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 90度短半径对焊弯头 (1.0D, 系列I)，紧凑弯曲半径与贯通内流道 |
+| 12 | [`ELBOW_MITER_SEG`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_MITER_SEG.py) | `Elbow` | [`ELBOW_MITER_SEG.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_MITER_SEG.csv) (5 sizes) | 大口径90度多节焊接虾米腰弯头 (3~5节)，清晰表达斜切焊缝节段与贯通内流道 |
+| 13 | [`ELBOW_REDUCING_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_REDUCING_GBT12459.py) | `Reducer` | [`ELBOW_REDUCING_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_REDUCING_GBT12459.csv) (1 sizes) | GB/T 12459-2017 异径弯头，两端通径不同，用于既转弯又缩径的管段，可减少一个异径管与一个弯头的焊接点 |
+| 14 | [`ELBOW_RED_90_BW`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.py) | `Elbow` | [`ELBOW_RED_90_BW.csv`](../pyscripts/custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.csv) (5 sizes) | 90度长半径变径对焊弯头，基于 ARC3D2 实现大端进小端出平滑渐缩与贯通内流道 |
+| 15 | [`FITTING_LINED_PTFE_ELBOW`](../pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py) | `Elbow` | [`FITTING_LINED_PTFE_ELBOW.csv`](../pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.csv) (19 sizes) | HG/T 20592 PN16 衬氟(PTFE)/衬胶防腐 90度法兰弯头，含双端法兰、加厚衬里法兰翻边与贯通防腐内流道 |
+| 16 | [`FITTING_SW_GBT14383`](../pyscripts/custom_scripts/02_pipe_fittings/FITTING_SW_GBT14383.py) | `Elbow` | [`FITTING_SW_GBT14383.csv`](../pyscripts/custom_scripts/02_pipe_fittings/FITTING_SW_GBT14383.csv) (15 sizes) | GB/T 14383-2021/ASME B16.11(已核实) 锻钢承插焊90度弯头 (Class 3000)，含加厚承插端肩、承插台阶孔与贯通内流道 |
+| 17 | [`FITTING_TH_GBT14383`](../pyscripts/custom_scripts/02_pipe_fittings/FITTING_TH_GBT14383.py) | `Coupling` | [`FITTING_TH_GBT14383.csv`](../pyscripts/custom_scripts/02_pipe_fittings/FITTING_TH_GBT14383.csv) (18 sizes) | GB/T 14383-2021 锻钢全管箍内螺纹接头 (Class 3000)，含加厚锻钢筒体、两端倒角与阶梯内孔 |
+| 18 | [`OLET_GBT19326`](../pyscripts/custom_scripts/02_pipe_fittings/OLET_GBT19326.py) | `Tee` | [`OLET_GBT19326.csv`](../pyscripts/custom_scripts/02_pipe_fittings/OLET_GBT19326.csv) (30 sizes) | GB/T 19326-2022/MSS SP-97(已核实) 锻制对焊支管台 Weldolet，含主管马鞍裁切、锥形补强肩与贯通支管内孔 |
+| 19 | [`OLET_LATROLET_45`](../pyscripts/custom_scripts/02_pipe_fittings/OLET_LATROLET_45.py) | `Tee` | [`OLET_LATROLET_45.csv`](../pyscripts/custom_scripts/02_pipe_fittings/OLET_LATROLET_45.csv) (9 sizes) | GB/T 19326 / MSS SP-97 锻制45度斜支管台 Latrolet，含主管马鞍裁切、倾斜45度锥形补强肩与支管对焊端 |
+| 20 | [`PLUG_HEX_TH`](../pyscripts/custom_scripts/02_pipe_fittings/PLUG_HEX_TH.py) | `Cap` | [`PLUG_HEX_TH.csv`](../pyscripts/custom_scripts/02_pipe_fittings/PLUG_HEX_TH.csv) (9 sizes) | GB/T 14383 / ASME B16.11 锻钢六角头管塞丝堵，含外螺纹柱体与六角扳手头 |
+| 21 | [`REDUCER_CON_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/REDUCER_CON_GBT12459.py) | `Reducer` | [`REDUCER_CON_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/REDUCER_CON_GBT12459.csv) (98 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊同心异径管 (系列I)，含两端直边与平滑锥段贯通内腔 |
+| 22 | [`REDUCER_ECC_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/REDUCER_ECC_GBT12459.py) | `Reducer` | [`REDUCER_ECC_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/REDUCER_ECC_GBT12459.csv) (98 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊偏心异径管 (底平, 系列I)，含两端直边与贯通偏心内腔 |
+| 23 | [`STUB_END_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/STUB_END_GBT12459.py) | `Cap` | [`STUB_END_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/STUB_END_GBT12459.csv) (5 sizes) | GB/T 12459-2017 翻边短节，与松套法兰配套使用，直管端对焊、翻边端作密封面，省去焊死法兰便于对孔拆装 |
+| 24 | [`SWAGE_NIPPLE_CON`](../pyscripts/custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_CON.py) | `Reducer` | [`SWAGE_NIPPLE_CON.csv`](../pyscripts/custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_CON.csv) (5 sizes) | MSS SP-95 锻钢同心异径短节 Swage Nipple，含加长两端直管段、平滑锥段与贯通内流道 |
+| 25 | [`TEE_EQ_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_EQ_GBT12459.py) | `Tee` | [`TEE_EQ_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_EQ_GBT12459.csv) (42 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊等径三通 (系列I)，精准中心距与三端贯通内流道 |
+| 26 | [`TEE_LATERAL_45`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_LATERAL_45.py) | `Tee` | [`TEE_LATERAL_45.csv`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_LATERAL_45.csv) (5 sizes) | 钢制对焊45度斜三通 (Y型斜支管)，精准交点偏距与三端贯通内流道 |
+| 27 | [`TEE_RED_GBT12459`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_RED_GBT12459.py) | `Tee` | [`TEE_RED_GBT12459.csv`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_RED_GBT12459.csv) (86 sizes) | GB/T 12459-2017/ASME B16.9(已核实) 钢制对焊异径三通 (系列I)，含主管与减径支管贯通内流道 |
+| 28 | [`TEE_SW_GBT14383`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_SW_GBT14383.py) | `Tee` | [`TEE_SW_GBT14383.csv`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_SW_GBT14383.csv) (15 sizes) | GB/T 14383-2021/ASME B16.11(已核实) 锻钢承插焊等径三通 (Class 3000)，含三端加厚承插肩与承插台阶孔 |
+| 29 | [`TEE_WYE_45_RED`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_WYE_45_RED.py) | `Tee` | [`TEE_WYE_45_RED.csv`](../pyscripts/custom_scripts/02_pipe_fittings/TEE_WYE_45_RED.csv) (5 sizes) | 钢制对焊45度异径斜三通，主管大径与45度斜支管缩径，含精准交点偏距与三端贯通内流道 |
+| 30 | [`UNION_SW_GBT14383`](../pyscripts/custom_scripts/02_pipe_fittings/UNION_SW_GBT14383.py) | `Coupling` | [`UNION_SW_GBT14383.csv`](../pyscripts/custom_scripts/02_pipe_fittings/UNION_SW_GBT14383.csv) (8 sizes) | GB/T 14383-2021 锻钢承插焊活接头 (Class 3000)，含两端承插体、中间大直径六角锁紧螺母环与贯通流道 |
 
-![Custom Scripts: Pipe Supports](./images/scripts/03_custom_supports.png)
+### 1.3 Industrial Valves (`03_valves`, 30)
 
-### 05 Custom Pipe Supports (`05_supports`, 23)
-
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`SUPPORT_ANCHOR_CHAIR`](../pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_CHAIR.py) | `Support` | [`SUPPORT_ANCHOR_CHAIR.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_CHAIR.csv) (12 sizes) | 化工工艺管线固定点用双U型螺栓加劲肋管座 (X1/X2 型，符合 HG/T 21629，含弧形承重鞍座、纵向主腹板、前后两道加宽U型螺栓横担挑翼、双U型圆钢卡箍与双螺母及四孔底板) |
-| 2 | [`SUPPORT_AXIAL_STOP`](../pyscripts/custom_scripts/05_supports/SUPPORT_AXIAL_STOP.py) | `Support` | [`SUPPORT_AXIAL_STOP.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_AXIAL_STOP.csv) (11 sizes) | 化工热力补偿管段双向轴向止推限位固定管托 (K1 型，符合 HG/T 21629，含双环带耳抱箍止推板、H型双腹板管托、四向止推斜肋板与底部十字抗剪键) |
-| 3 | [`SUPPORT_BEAM_BOLTED_HANGER`](../pyscripts/custom_scripts/05_supports/SUPPORT_BEAM_BOLTED_HANGER.py) | `Support` | [`SUPPORT_BEAM_BOLTED_HANGER.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_BEAM_BOLTED_HANGER.csv) (15 sizes) | 标准梁夹螺栓吊杆分瓣管夹吊架总成 (Beam Bolted Hanger) |
-| 4 | [`SUPPORT_CANTILEVER_BRACKET`](../pyscripts/custom_scripts/05_supports/SUPPORT_CANTILEVER_BRACKET.py) | `Support` | [`SUPPORT_CANTILEVER_BRACKET.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_CANTILEVER_BRACKET.csv) (12 sizes) | 化工框架柱或墙面生根三角斜撑重型悬臂管道托架 (D4 型，符合 HG/T 21629，含竖直立柱贴板、水平型钢挑梁、45° 斜撑杆与管道鞍式卡座) |
-| 5 | [`SUPPORT_COLD_INSULATED_SHOE`](../pyscripts/custom_scripts/05_supports/SUPPORT_COLD_INSULATED_SHOE.py) | `Support` | [`SUPPORT_COLD_INSULATED_SHOE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_COLD_INSULATED_SHOE.csv) (13 sizes) | 化工液化烃/乙烯/LNG低温管线高密度聚异氰脲酸酯(PIR/HDPU)隔冷管托 (符合 HG/T 21629，含全圆保冷瓦块、防潮密封止水环、上下对夹外护钢箍、螺栓耳座与底座滑板) |
-| 6 | [`SUPPORT_CONSTANT_SPRING`](../pyscripts/custom_scripts/05_supports/SUPPORT_CONSTANT_SPRING.py) | `Support` | [`SUPPORT_CONSTANT_SPRING.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_CONSTANT_SPRING.csv) (11 sizes) | 化工高温蒸汽与临氢管线平卧式恒力弹簧支吊架 (符合 JB/T 8130.1 / HG/T 21629，含双耳管夹、松紧螺套吊杆、曲柄摇臂机构、卧式弹簧筒体与载荷位移刻度牌) |
-| 7 | [`SUPPORT_CRADLE_SADDLE`](../pyscripts/custom_scripts/05_supports/SUPPORT_CRADLE_SADDLE.py) | `Support` | [`SUPPORT_CRADLE_SADDLE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_CRADLE_SADDLE.csv) (9 sizes) | 化工大口径管道双腹板重型鞍式滑动管托 (J3/J4 型，符合 HG/T 21629，含 120° 弧形承重鞍板、双纵腹板、横向加劲肋与底部 PTFE 聚四氟乙烯滑板) |
-| 8 | [`SUPPORT_EAR_LUG`](../pyscripts/custom_scripts/05_supports/SUPPORT_EAR_LUG.py) | `Support` | [`SUPPORT_EAR_LUG.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_EAR_LUG.csv) (12 sizes) | 化工行业标准 HG/T 21629-2021 F6/F7 立管焊接耳式支座 (Vertical Pipe Welded Ear Support)，含立管抱瓦补强圈、对称双侧梯形立筋腹板、侧向加劲肋与带地脚孔承重底板 |
-| 9 | [`SUPPORT_ELBOW_TRUNNION`](../pyscripts/custom_scripts/05_supports/SUPPORT_ELBOW_TRUNNION.py) | `Support` | [`SUPPORT_ELBOW_TRUNNION.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_ELBOW_TRUNNION.csv) (11 sizes) | 化工泵进出口及弯头底部竖直耳轴管墩支座 (F2 型，符合 HG/T 21629，含管道补强垫板鞍座、厚壁无缝耳轴立管、四向梯形加劲肋板与四孔地脚锚固底板) |
-| 10 | [`SUPPORT_GUIDED_SHOE`](../pyscripts/custom_scripts/05_supports/SUPPORT_GUIDED_SHOE.py) | `Support` | [`SUPPORT_GUIDED_SHOE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_GUIDED_SHOE.csv) (15 sizes) | 化工管廊热膨胀管段轴向导向、横向限位防倾覆管托 (XD 型，符合 HG/T 21629，含弧形承重鞍座、T型腹板与横肋、底部PTFE滑板及两侧外包重型L型导向防掀翻卡轨底座) |
-| 11 | [`SUPPORT_HYDRAULIC_SNUBBER`](../pyscripts/custom_scripts/05_supports/SUPPORT_HYDRAULIC_SNUBBER.py) | `Support` | [`SUPPORT_HYDRAULIC_SNUBBER.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_HYDRAULIC_SNUBBER.csv) (11 sizes) | 化工往复压缩机/安全阀泄放动载管道液压阻尼器减振总成 (符合 HG/T 21629，含重型防振管抱箍、关节轴承销耳、伸缩活塞杆、主液压缸筒、储油补偿副缸与尾部梁生根支座) |
-| 12 | [`SUPPORT_INSULATED_HANGER`](../pyscripts/custom_scripts/05_supports/SUPPORT_INSULATED_HANGER.py) | `Support` | [`SUPPORT_INSULATED_HANGER.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_INSULATED_HANGER.csv) (12 sizes) | 化工低温乙烯/液氨/冷媒架空管线用高密度PIR隔冷吊架 (LH1 型，符合 HG/T 21629，含全圆高密度保冷瓦壳、防潮止水端环、外包上下对夹钢抱箍、顶部双耳吊板、花兰松紧螺套吊杆与生根顶板) |
-| 13 | [`SUPPORT_PIPE_CLAMP`](../pyscripts/custom_scripts/05_supports/SUPPORT_PIPE_CLAMP.py) | `Support` | [`SUPPORT_PIPE_CLAMP.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_PIPE_CLAMP.csv) (13 sizes) | 标准管道管卡焊接滑动管托总成（HG/T 21629 带双耳紧固螺栓、加劲肋与底座） |
-| 14 | [`SUPPORT_PIPE_RACK_TEE`](../pyscripts/custom_scripts/05_supports/SUPPORT_PIPE_RACK_TEE.py) | `Support` | [`SUPPORT_PIPE_RACK_TEE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_PIPE_RACK_TEE.csv) (11 sizes) | 化工厂区沿地面敷设管廊用 H 型钢单立柱 T 型支撑管架 (G1/G2 型，符合 HG/T 21629，含中央H型钢立柱、对称双侧斜撑、水平H型钢挑臂横梁、四向柱脚加劲肋、四孔地脚底板与管道承重鞍托) |
-| 15 | [`SUPPORT_PORTAL_FRAME`](../pyscripts/custom_scripts/05_supports/SUPPORT_PORTAL_FRAME.py) | `Support` | [`SUPPORT_PORTAL_FRAME.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_PORTAL_FRAME.csv) (12 sizes) | 化工装置地面生根 H 型钢双立柱门型管架 (G4 型，符合 HG/T 21629，含横梁顶面管道承重鞍托与U型卡箍、H型钢门型横梁、两侧H型钢立柱、节点斜撑角板与双四孔带肋柱脚底板) |
-| 16 | [`SUPPORT_RISER_SPRING_STAND`](../pyscripts/custom_scripts/05_supports/SUPPORT_RISER_SPRING_STAND.py) | `Support` | [`SUPPORT_RISER_SPRING_STAND.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_RISER_SPRING_STAND.csv) (10 sizes) | 化工重型热力主管与塔器下引管用对称双可变弹簧座架 (VS-R / HG/T 21629，含重型管道抱箍横梁、两侧对称双可变弹簧缸筒、载荷刻度牌、升降承载柱塞与公用长底板) |
-| 17 | [`SUPPORT_ROLLER_STAND`](../pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_STAND.py) | `Support` | [`SUPPORT_ROLLER_STAND.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_STAND.csv) (11 sizes) | 化工长距离热力及工艺管廊低摩擦单滚轮支座 (Y3 型，符合 HG/T 21629，含凹弧铸钢托辊、承重主轴销、双侧立板轴承座、斜撑肋板与地脚底板) |
-| 18 | [`SUPPORT_SLIDING_SHOE`](../pyscripts/custom_scripts/05_supports/SUPPORT_SLIDING_SHOE.py) | `Support` | [`SUPPORT_SLIDING_SHOE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_SLIDING_SHOE.csv) (15 sizes) | 化工行业标准 HG/T 21629-2021 J1 焊接式滑动管托 (Welded Saddle Pipe Shoe)，含底板、纵向立板、前后横向加劲肋板与120度弧形承重鞍板 |
-| 19 | [`SUPPORT_SPRING_BASE`](../pyscripts/custom_scripts/05_supports/SUPPORT_SPRING_BASE.py) | `Support` | [`SUPPORT_SPRING_BASE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_SPRING_BASE.csv) (11 sizes) | 化工管道底部支撑用座式可变弹簧支座 (VS-F 型，符合 NB/T 47039 / HG/T 21629，含弧形管托鞍板、承载柱塞顶板、带刻度窗弹簧外壳筒体与四孔地脚底板) |
-| 20 | [`SUPPORT_SPRING_HANGER`](../pyscripts/custom_scripts/05_supports/SUPPORT_SPRING_HANGER.py) | `Support` | [`SUPPORT_SPRING_HANGER.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_SPRING_HANGER.csv) (13 sizes) | 化工行业标准 HG/T 21629-2021 / NB/T 47039 串联可变弹簧支吊架 (Variable Spring Hanger)，含双耳管夹、下拉杆、可变弹簧钢筒(带载荷位移刻度牌)、花篮调节螺母与顶部生根吊耳 |
-| 21 | [`SUPPORT_SWAY_BRACE`](../pyscripts/custom_scripts/05_supports/SUPPORT_SWAY_BRACE.py) | `Support` | [`SUPPORT_SWAY_BRACE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_SWAY_BRACE.csv) (11 sizes) | 化工两相流与压缩机振动管道控制低频晃动用双向预紧弹簧减振拉撑杆 (Z1 型，符合 HG/T 21629，含双螺栓防振管夹、前铰接销耳、双向预紧弹簧圆筒罐、刻度视窗、花兰调节螺套与生根耳座) |
-| 22 | [`SUPPORT_TRUNNION_BASE`](../pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_BASE.py) | `Support` | [`SUPPORT_TRUNNION_BASE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_BASE.csv) (11 sizes) | 化工行业标准 HG/T 21629-2021 F1/J9 管道耳轴柱脚支承架 (Pipe Trunnion Base Support)，含鞍形补强板、竖向耳轴支承圆管、十字四块柱脚三角形加劲肋板与四孔地脚底板 |
-| 23 | [`SUPPORT_UBOLT_CLAMP`](../pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_CLAMP.py) | `Support` | [`SUPPORT_UBOLT_CLAMP.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_CLAMP.csv) (15 sizes) | 化工行业标准 HG/T 21629-2021 A1/A2 带弧形衬板与承重槽钢横梁的U形螺栓管架 (U-Bolt Pipe Clamp with Pad & Beam)，含圆钢U形螺栓、弧形护管衬板、槽钢横梁及梁顶梁底四颗六角锁紧螺母 |
-
-![Custom Scripts: Process Equipment](./images/scripts/04_custom_equipment.png)
-
-### 06 Process Equipment (`06_equipment`, 21)
+![Industrial Valves](./images/scripts/custom_03_valves.png)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`EQUIPMENT_AIR_COOLED_EXCHANGER`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_AIR_COOLED_EXCHANGER.py) | `Equipment` | - | 石化与化工塔顶冷凝/馏分冷却用水平鼓风式翅片管空冷式热交换器 (ACHE，符合 GB/T 15386 / GB/T 28712.6 / API 661，含水平翅片管束框架、两端丝堵管箱与进出口法兰、下部混风箱、双轴流风机风筒与叶轮及四立柱钢架) |
-| 2 | [`EQUIPMENT_BAG_FILTER_HOUSING`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_BAG_FILTER_HOUSING.py) | `Equipment` | - | 化工液相精密过滤用立式快开多袋式过滤器 (符合 HG/T 21637，含圆筒滤筒、快开环首螺栓法兰顶盖、旋臂吊杆机构、顶排气压力表口、三脚圆管支腿与高低错位进出料法兰口) |
-| 3 | [`EQUIPMENT_CENTRIFUGAL_PUMP`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_CENTRIFUGAL_PUMP.py) | `Equipment` | - | 化工行业标准 ISO 2858 / GB/T 5662 IH型单级单吸悬臂式化工离心泵组 (Horizontal End-Suction Chemical Centrifugal Pump)，含共用型钢底座、蜗壳泵体、轴向吸入法兰口、顶部中心垂直吐出法兰口、轴承悬架体、联轴器护罩与防爆电机 |
-| 4 | [`EQUIPMENT_CONICAL_STORAGE_TANK`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_CONICAL_STORAGE_TANK.py) | `Equipment` | - | 化工罐区立式圆筒形平底固定锥顶常压储罐 (符合 GB 50341 / API 650 / HG/T 21502，含边缘环形底板、带抗风圈罐壁筒体、罐顶环形安全栏杆、侧向护笼爬梯、消防泡沫室鹅颈管、自支承锥顶与下部进出料口) |
-| 5 | [`EQUIPMENT_CYCLONE_SEPARATOR`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_CYCLONE_SEPARATOR.py) | `Equipment` | - | 化工催化/干燥/煤气工段气固切向进气旋风分离器 (含上部捕集圆筒、长锥体分离段、切向蜗壳进气口、顶部中心升气管净气出口、底部卸灰锥口与三腿支承架) |
-| 6 | [`EQUIPMENT_DECANTER_CENTRIFUGE`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_DECANTER_CENTRIFUGE.py) | `Equipment` | - | 化工结晶母液/PVC树脂/催化剂固液分离用卧式螺旋卸料沉降离心机 (LW 系列，符合 JB/T 502，含减振机座大底盘、柱锥形不锈钢翻盖机壳、前后主轴承座、行星差速器、轴向进料管、底部固相排渣口与液相澄清出口及副电机) |
-| 7 | [`EQUIPMENT_DIAPHRAGM_COMPRESSOR`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_DIAPHRAGM_COMPRESSOR.py) | `Equipment` | - | 化工高纯氢气/特种气体/剧毒气体零泄漏增压用卧式曲轴箱-立式大圆盘膜头隔膜压缩机撬块 (符合 GB/T 20322 / API 618，含重型槽钢底座、曲轴箱机身、多螺栓大直径圆盘隔膜气缸头、级间冷却器、皮带飞轮护罩与防爆电机) |
-| 8 | [`EQUIPMENT_DISTILLATION_COLUMN`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_DISTILLATION_COLUMN.py) | `Equipment` | - | 化工装置立式裙座支承精馏塔/吸收塔设备 (符合 NB/T 47041 / HG/T 20592，含喇叭形裙座与检查人孔、双层环形操作平台与护栏、上下椭圆形封头、分段塔盘加强圈、双人孔与进出料口) |
-| 9 | [`EQUIPMENT_FALLING_FILM_EVAPORATOR`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_FALLING_FILM_EVAPORATOR.py) | `Equipment` | - | 化工热敏性物料浓缩用立式长管降膜蒸发器与旁置气液分离室成套设备 (符合 HG/T 3188，含细长列管加热室、顶部布膜分布器封头、下部气液切向连通斜管、旁置大直径气液分离器、耳式支座与落地支腿) |
-| 10 | [`EQUIPMENT_HORIZONTAL_DRUM`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_HORIZONTAL_DRUM.py) | `Equipment` | - | 化工行业标准 NB/T 47042 / JB/T 4712.1 卧式双鞍座压力容器/回流罐 (Horizontal Saddle-Supported Drum)，含圆筒体、左右2:1标准椭圆封头、双鞍式支座(带弧形垫板与加劲肋)、顶部人孔及进出料法兰管口 |
-| 11 | [`EQUIPMENT_JACKETED_REACTOR`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_JACKETED_REACTOR.py) | `Equipment` | - | 化工行业标准 HG/T 20569 / JB/T 4712.3 立式夹套搅拌反应釜 (Agitated Jacketed Reactor)，含内筒与上下椭圆封头、外导热夹套筒体与锥形封口环、4座耳式支座、顶部双立柱机架、行星减速机、立式防爆电机及进出料管口 |
-| 12 | [`EQUIPMENT_KETTLE_REBOILER`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_KETTLE_REBOILER.py) | `Equipment` | - | 化工精馏塔底 AKT 型釜式重沸器 (符合 GB/T 151 / TEMA AKT 标准，含前端管箱与对夹大法兰、管束圆筒段、偏心扩径锥壳、大直径气液分离釜式壳体、不等高双鞍座与管壳程4管口) |
-| 13 | [`EQUIPMENT_LIQUID_RING_VACUUM_PUMP`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_LIQUID_RING_VACUUM_PUMP.py) | `Equipment` | - | 化工减压精馏/真空抽滤用 2BV/2BE 型双级水环式真空泵机组 (符合 JB/T 7255，含公用型钢底座、圆筒工作腔泵体、前后分配器锥盖、顶部鹅颈吸排气集管弯头、联轴器护罩与电机) |
-| 14 | [`EQUIPMENT_METERING_PUMP`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_METERING_PUMP.py) | `Equipment` | - | 化工酸碱/阻垢剂/催化剂定量加注用液压隔膜计量泵撬块 (符合 GB/T 7782 / API 675，含底座撬块、蜗轮曲柄箱、冲程千分尺调节手轮、立式防爆电机、圆盘隔膜泵头、上下单向阀组与出口脉动阻尼器) |
-| 15 | [`EQUIPMENT_PLATE_HEAT_EXCHANGER`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_PLATE_HEAT_EXCHANGER.py) | `Equipment` | - | 化工紧凑型可拆式板式换热器 (PHE，符合 NB/T 47004 / ISO 15547，含前固定压紧板与四法兰接管口、人字波纹换热板片束、后活动压紧板、上下导杆横梁、后支柱与两侧夹紧长螺柱) |
-| 16 | [`EQUIPMENT_SCRUBBER_TOWER`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_SCRUBBER_TOWER.py) | `Equipment` | - | 化工酸雾/VOCs/尾气净化用立式平底填料喷淋洗涤塔 (符合 HG/T 20592，含加粗底部贮液釜段、大口径进气方形/圆形风管口、双层外环喷淋分配母管、双层透光观察视镜窗、锥形过渡顶与高空净气排放口) |
-| 17 | [`EQUIPMENT_SHELL_TUBE_EXCHANGER`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_SHELL_TUBE_EXCHANGER.py) | `Equipment` | - | 化工行业标准 GB/T 151 BEM型固定管板式列管热交换器 (Shell-and-Tube Heat Exchanger)，含壳程圆筒、前后管板设备大法兰与紧固螺柱、前后端管箱与椭圆封头、双鞍式支座及管程/壳程4个法兰接管嘴 |
-| 18 | [`EQUIPMENT_SPHERICAL_TANK`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_SPHERICAL_TANK.py) | `Equipment` | - | 化工液化石油气/丙烯/液氨高压球形储罐 (符合 GB/T 12337 / NB/T 47041，含球壳本体、6根赤道正切圆管支柱与柱脚底板、柱间抗震拉杆环梁、顶部气相安全阀管口与底部液相进出口) |
-| 19 | [`EQUIPMENT_STATIC_MIXER`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_STATIC_MIXER.py) | `Equipment` | - | 化工酸碱中和/药剂在线混合用 SK/Kenics 型法兰式静态混合器 (符合 HG/T 20570，含加厚混合管体、两端高颈对焊法兰、外部强化箍环、药剂加注副法兰口与内部正反交替螺旋混合叶片) |
-| 20 | [`EQUIPMENT_TWIN_SCREW_PUMP`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_TWIN_SCREW_PUMP.py) | `Equipment` | - | 化工高粘度聚合物/重油/沥青输送用卧式双螺杆容积泵机组 (符合 API 676，含公用型钢底座、双缸8字形保温夹套泵体、同步齿轮箱、内置安全回流阀、联轴器护罩与防爆驱动电机) |
-| 21 | [`EQUIPMENT_VERTICAL_VESSEL`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_VERTICAL_VESSEL.py) | `Equipment` | - | 化工装置立式裙座支承气液分离罐/回流罐/缓冲容器 (符合 NB/T 47041，含带地脚螺栓座的圆筒裙座、裙座检查孔、上下椭球封头、侧向带旋臂吊杆人孔、液位计上下法兰口与工艺进出料口) |
+|---:|---|---|---|---|
+| 1 | [`ACTUATOR_ELECTRIC_MULTI`](../pyscripts/custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py) | `Valve` | [`ACTUATOR_ELECTRIC_MULTI.csv`](../pyscripts/custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.csv) (4 sizes) | ISO 5210 智能多回转电动执行机构 (如 AUMA/Rotork 型)，含标准底座法兰、蜗轮箱体、散热筋水平驱动电机、防爆电气控制箱、就地操作面板、手动离合辐条手轮与明杆保护套管 |
+| 2 | [`VALVE_ANGLE_GLOBE`](../pyscripts/custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py) | `Valve` | [`VALVE_ANGLE_GLOBE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_ANGLE_GLOBE.csv) (4 sizes) | 90度法兰角式截止阀(放料阀)。两个口都在水平面内成直角，手轮朝上；请连接在管端(端点)或设备管嘴转弯接管，不可直接插入连续直管中间 |
+| 3 | [`VALVE_BALL_3WAY`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_3WAY.py) | `Valve` | [`VALVE_BALL_3WAY.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_3WAY.csv) (4 sizes) | T型三通法兰钢制球阀，含三端突面法兰(X- / X+ / Y-)、中心球腔、ISO 5211 顶台与长扳手柄 |
+| 4 | [`VALVE_BALL_CRYO_EXT`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_CRYO_EXT.py) | `Valve` | [`VALVE_BALL_CRYO_EXT.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_CRYO_EXT.csv) (4 sizes) | 低温深冷长颈法兰球阀，含突面端法兰、球形阀腔、中法兰、加长保冷长颈、环形保冷滴水盘、防静电杆与长扳手柄 |
+| 5 | [`VALVE_BALL_GBT12237`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_GBT12237.py) | `Valve` | [`VALVE_BALL_GBT12237.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_GBT12237.csv) (48 sizes) | 两片式法兰钢制浮动球阀，含突面端法兰、球形阀腔与中分合箱法兰、ISO 5211 顶台及长扳手柄 |
+| 6 | [`VALVE_BALL_JACKETED`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_JACKETED.py) | `Valve` | [`VALVE_BALL_JACKETED.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_JACKETED.csv) (4 sizes) | 夹套保温法兰球阀，含缩径加宽突面端法兰、外包加粗圆柱保温夹套壳体、上下双伴热介质小法兰口、ISO顶台与长手柄 |
+| 7 | [`VALVE_BALL_PNEU_SDV`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_PNEU_SDV.py) | `Valve` | [`VALVE_BALL_PNEU_SDV.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_PNEU_SDV.csv) (32 sizes) | 气动紧急切断法兰球阀 (XV/SDV)，含突面端法兰球阀主体、ISO 5211 支架、水平双缸气缸执行器、顶部回讯器与侧挂电磁阀 |
+| 8 | [`VALVE_BALL_WELDED_GBT30818`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_WELDED_GBT30818.py) | `Valve` | [`VALVE_BALL_WELDED_GBT30818.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BALL_WELDED_GBT30818.csv) (5 sizes) | GB/T 30818-2014 全焊接球阀，阀体为整体焊接结构、无外漏点，用于长输管线与罐区埋地敷设，含放空与排污短节 |
+| 9 | [`VALVE_BUTTERFLY_FLANGED`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_FLANGED.py) | `Valve` | [`VALVE_BUTTERFLY_FLANGED.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_FLANGED.csv) (4 sizes) | 双法兰三偏心金属密封蝶阀，含左右突面端法兰、短圆环偏心阀体、长阀杆颈、顶置蜗轮箱与侧装辐条手轮 |
+| 10 | [`VALVE_BUTTERFLY_PNEU`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_PNEU.py) | `Valve` | [`VALVE_BUTTERFLY_PNEU.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_PNEU.csv) (14 sizes) | 气动对夹式蝶阀，含短圆环对夹阀体与定位耳、长阀杆颈、ISO支架、双作用水平气缸执行器、顶部回讯器与侧挂电磁阀 |
+| 11 | [`VALVE_BUTTERFLY_WAFER`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_WAFER.py) | `Valve` | [`VALVE_BUTTERFLY_WAFER.csv`](../pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_WAFER.csv) (14 sizes) | 手柄对夹式软密封蝶阀，含短圆环阀体、4耳对中定位耳、长阀杆保温颈、ISO顶台、扇形限位齿板与长手柄 |
+| 12 | [`VALVE_CHECK_LIFT`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_LIFT.py) | `Valve` | [`VALVE_CHECK_LIFT.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_LIFT.csv) (4 sizes) | 法兰钢制升降式止回阀，含突面端法兰、球形阀体、圆形螺栓中法兰与加高圆柱导向阀盖 |
+| 13 | [`VALVE_CHECK_SWING`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_SWING.py) | `Valve` | [`VALVE_CHECK_SWING.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_SWING.csv) (46 sizes) | 法兰钢制旋启式止回阀，含突面端法兰、大容腔旋启阀体、圆形螺栓顶盖法兰、穹顶封盖、侧摇杆销轴凸台与顶部吊耳 |
+| 14 | [`VALVE_CHECK_WAFER`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER.py) | `Valve` | [`VALVE_CHECK_WAFER.csv`](../pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER.csv) (4 sizes) | 对夹式双瓣蝶形止回阀，含紧凑厚圆环阀体、双侧突面密封台阶、双销轴定位螺塞与顶部吊耳 |
+| 15 | [`VALVE_DBB_DOUBLE_BLOCK`](../pyscripts/custom_scripts/03_valves/VALVE_DBB_DOUBLE_BLOCK.py) | `Valve` | [`VALVE_DBB_DOUBLE_BLOCK.csv`](../pyscripts/custom_scripts/03_valves/VALVE_DBB_DOUBLE_BLOCK.csv) (4 sizes) | 单阀体整体式双阻塞与泄放阀(Double Block & Bleed)，含突面端法兰、整体式锻钢阀体、顶部双球阀操纵杆及侧向针型泄放阀 |
+| 16 | [`VALVE_DIAPHRAGM_PLUG`](../pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM_PLUG.py) | `Valve` | [`VALVE_DIAPHRAGM_PLUG.csv`](../pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM_PLUG.csv) (4 sizes) | 法兰堰式衬氟隔膜阀，含突面端法兰、堰式流道阀体、宽扁椭圆形隔膜压紧中法兰、钟形阀盖、阀杆与手轮 |
+| 17 | [`VALVE_GATE_CRYO_EXT`](../pyscripts/custom_scripts/03_valves/VALVE_GATE_CRYO_EXT.py) | `Valve` | [`VALVE_GATE_CRYO_EXT.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GATE_CRYO_EXT.csv) (4 sizes) | 低温深冷长颈法兰明杆闸阀，含突面端法兰、中法兰、加长保冷长颈、环形保冷滴水盘、梯形支架、明杆与手轮 |
+| 18 | [`VALVE_GATE_FORGED_API602`](../pyscripts/custom_scripts/03_valves/VALVE_GATE_FORGED_API602.py) | `Valve` | [`VALVE_GATE_FORGED_API602.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GATE_FORGED_API602.csv) (5 sizes) | API 602 高压锻钢承插焊(SW)小口径闸阀，含锻造六角/阶梯承插端、螺栓压盖中法兰、紧凑支架、明杆与小手轮 |
+| 19 | [`VALVE_GATE_GBT12221`](../pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py) | `Valve` | [`VALVE_GATE_GBT12221.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.csv) (48 sizes) | 法兰连接明杆楔式弹性闸阀，含突面端法兰、扁圆中腔、中法兰阀盖、梯形支架、明杆与辐条手轮 |
+| 20 | [`VALVE_GLOBE_BELLOWS`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE_BELLOWS.py) | `Valve` | [`VALVE_GLOBE_BELLOWS.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE_BELLOWS.csv) (22 sizes) | 防有毒/易燃介质零泄漏波纹管密封法兰截止阀，含突面端法兰、球形流道阀体、加高波纹管密封长阀盖、副填料函、支架与辐条手轮 |
+| 21 | [`VALVE_GLOBE_GBT12235`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE_GBT12235.py) | `Valve` | [`VALVE_GLOBE_GBT12235.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE_GBT12235.csv) (35 sizes) | 法兰钢制直流式截止阀，含突面端法兰、标志性球形流道阀体、圆形中法兰阀盖、上支架、阀杆与辐条手轮 |
+| 22 | [`VALVE_GLOBE_Y_TYPE`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE_Y_TYPE.py) | `Valve` | [`VALVE_GLOBE_Y_TYPE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_GLOBE_Y_TYPE.csv) (4 sizes) | Y型直流斜杆法兰截止阀，含突面端法兰、直通低阻流道、45度倾斜阀盖与支架、斜置明杆与手轮 |
+| 23 | [`VALVE_KNIFE_GATE`](../pyscripts/custom_scripts/03_valves/VALVE_KNIFE_GATE.py) | `Valve` | [`VALVE_KNIFE_GATE.csv`](../pyscripts/custom_scripts/03_valves/VALVE_KNIFE_GATE.csv) (4 sizes) | 对夹式明杆刀闸阀(料浆阀)，含超薄平板对夹阀体、压料填料函、顶部双柱龙门架、明杆与辐条手轮 |
+| 24 | [`VALVE_PINCH_FLANGED`](../pyscripts/custom_scripts/03_valves/VALVE_PINCH_FLANGED.py) | `Valve` | [`VALVE_PINCH_FLANGED.csv`](../pyscripts/custom_scripts/03_valves/VALVE_PINCH_FLANGED.csv) (4 sizes) | 法兰封闭式夹管阀，含左右突面端法兰、鼓形双半拼合弹性护壳、加强肋环、顶部压杆支架与操作手轮 |
+| 25 | [`VALVE_PLUG`](../pyscripts/custom_scripts/03_valves/VALVE_PLUG.py) | `Valve` | [`VALVE_PLUG.csv`](../pyscripts/custom_scripts/03_valves/VALVE_PLUG.csv) (1 sizes) | 直通式旋塞阀，锥形塞体 90° 旋转启闭，流道短、阻力小、启闭迅速，适用于含颗粒或高粘度介质的快速切断 |
+| 26 | [`VALVE_PRV_PILOT`](../pyscripts/custom_scripts/03_valves/VALVE_PRV_PILOT.py) | `Valve` | [`VALVE_PRV_PILOT.csv`](../pyscripts/custom_scripts/03_valves/VALVE_PRV_PILOT.csv) (4 sizes) | 先导活塞式蒸汽减压阀，含双突面端法兰、球形主活塞阀体、上置大直径蝶形先导膜片室、顶部调压弹簧帽与侧导压管 |
+| 27 | [`VALVE_REDUCING_GBT12244`](../pyscripts/custom_scripts/03_valves/VALVE_REDUCING_GBT12244.py) | `Valve` | [`VALVE_REDUCING_GBT12244.csv`](../pyscripts/custom_scripts/03_valves/VALVE_REDUCING_GBT12244.csv) (1 sizes) | GB/T 12244-2025 先导活塞式减压阀，含主阀体、先导阀、膜片室与顶部调节螺杆，用于蒸汽/气体的高压降减稳压 |
+| 28 | [`VALVE_SAFETY_PILOT`](../pyscripts/custom_scripts/03_valves/VALVE_SAFETY_PILOT.py) | `Valve` | [`VALVE_SAFETY_PILOT.csv`](../pyscripts/custom_scripts/03_valves/VALVE_SAFETY_PILOT.csv) (4 sizes) | 先导式安全阀，含90度异径底进侧出突面法兰主阀体、低矮厚重主阀穹顶盖、侧挂先导阀体组件及外部导压取压管；两口成90度，请连接在立管管端(端点)或设备管嘴，不可直接插入连续直管中间 |
+| 29 | [`VALVE_SAFETY_PSV`](../pyscripts/custom_scripts/03_valves/VALVE_SAFETY_PSV.py) | `Valve` | [`VALVE_SAFETY_PSV.csv`](../pyscripts/custom_scripts/03_valves/VALVE_SAFETY_PSV.csv) (4 sizes) | API 526 弹簧全启式安全阀 (PSV)，含90度水平面异径角式突面法兰、铸钢阀体、细高锥形弹簧罩与顶部封闭顶帽；两口成90度，请连接在管端(端点)或设备管嘴，不可直接插入连续直管中间 |
+| 30 | [`VALVE_STEAM_TRAP`](../pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP.py) | `Valve` | [`VALVE_STEAM_TRAP.csv`](../pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP.csv) (4 sizes) | 法兰连接机械式蒸汽疏水阀，含左右突面端法兰、顶部连接阀头、下沉式圆柱疏水储水桶、螺栓封盖法兰与底部排污螺塞 |
+
+### 1.4 Process Instruments (`04_instruments`, 22)
+
+![Process Instruments](./images/scripts/custom_04_instruments.png)
+
+| # | Script | Group | CSV Spec | Description |
+|---:|---|---|---|---|
+| 1 | [`INST_ANALYZER_PH_COND`](../pyscripts/custom_scripts/04_instruments/INST_ANALYZER_PH_COND.py) | `Instrument` | [`INST_ANALYZER_PH_COND.csv`](../pyscripts/custom_scripts/04_instruments/INST_ANALYZER_PH_COND.csv) (4 sizes) | 化工在线水质/过程分析仪 pH/电导率传感器总成，含过程法兰、浸入式长探杆、底部电极保护罩、上部延长颈管及防爆变送接线表头 |
+| 2 | [`INST_CONTROL_3WAY`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_3WAY.py) | `Instrument` | [`INST_CONTROL_3WAY.csv`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_3WAY.csv) (4 sizes) | 化工气动薄膜三通分流/合流调节阀，含T型三端法兰阀体、双柱支架、侧装定位器及气动薄膜执行机构 |
+| 3 | [`INST_CONTROL_ELECTRIC`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_ELECTRIC.py) | `Instrument` | [`INST_CONTROL_ELECTRIC.csv`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_ELECTRIC.csv) (4 sizes) | 化工电动单座调节阀，含双端法兰球形阀体、双柱支架、顶部电动执行机构箱体、侧装伺服电机、液晶控制盒及应急手轮 |
+| 4 | [`INST_CONTROL_ROTARY`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_ROTARY.py) | `Instrument` | [`INST_CONTROL_ROTARY.csv`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_ROTARY.csv) (4 sizes) | 化工气动V型球阀/偏心旋转调节阀，含双端法兰紧凑旋转阀体、气动双活塞齿轮齿条执行器及顶装智能定位器/回讯器 |
+| 5 | [`INST_CONTROL_VALVE`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_VALVE.py) | `Instrument` | [`INST_CONTROL_VALVE.csv`](../pyscripts/custom_scripts/04_instruments/INST_CONTROL_VALVE.csv) (4 sizes) | 化工气动薄膜单座调节阀，含双端法兰直通球形阀体、双柱支架、侧装智能定位器及顶部多弹簧气动膜头 |
+| 6 | [`INST_FLAME_DETECTOR`](../pyscripts/custom_scripts/04_instruments/INST_FLAME_DETECTOR.py) | `Instrument` | [`INST_FLAME_DETECTOR.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLAME_DETECTOR.csv) (4 sizes) | 化工防爆 UV/IR 火焰探测器，含重型安装背板、万向节调节支架、倾斜式防爆圆柱主壳、双侧电缆格兰及斜切光学视窗遮阳罩 |
+| 7 | [`INST_FLOW_CORIOLIS`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_CORIOLIS.py) | `Instrument` | [`INST_FLOW_CORIOLIS.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_CORIOLIS.csv) (4 sizes) | 化工高精度科里奥利质量流量计，含双端法兰分流器、饱满下垂梯形/U形双测量管保护壳及顶装一体化双腔变送器表头 |
+| 8 | [`INST_FLOW_MAG`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_MAG.py) | `Instrument` | [`INST_FLOW_MAG.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_MAG.csv) (5 sizes) | 化工法兰式一体型电磁流量计，含双端法兰、饱满励磁线圈鼓形外壳、加粗过渡颈及顶装方形液晶转换器表头 |
+| 9 | [`INST_FLOW_ORIFICE`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_ORIFICE.py) | `Instrument` | [`INST_FLOW_ORIFICE.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_ORIFICE.csv) (5 sizes) | 化工对焊孔板流量计法兰组，含一对重型带取压嘴孔板法兰、夹持节流孔板及顶出位号标识手柄 |
+| 10 | [`INST_FLOW_ROTAMETER`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_ROTAMETER.py) | `Instrument` | [`INST_FLOW_ROTAMETER.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_ROTAMETER.csv) (4 sizes) | 化工竖直安装金属管浮子/转子流量计，含上下双法兰、金属锥形测量管及侧装磁耦合方形指示表头 |
+| 11 | [`INST_FLOW_VENTURI`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_VENTURI.py) | `Instrument` | [`INST_FLOW_VENTURI.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_VENTURI.csv) (4 sizes) | 化工经典文丘里管流量计，含双端法兰、入口圆筒段、收缩锥、喉管段、长扩散恢复锥及上下游环形取压室与取压嘴 |
+| 12 | [`INST_FLOW_VORTEX`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_VORTEX.py) | `Instrument` | [`INST_FLOW_VORTEX.csv`](../pyscripts/custom_scripts/04_instruments/INST_FLOW_VORTEX.csv) (4 sizes) | 化工法兰式涡街流量计，含双端法兰测量管、旋涡发生体加强座、带散热片隔离颈及顶部防爆双腔圆筒表头 |
+| 13 | [`INST_GAS_DETECTOR`](../pyscripts/custom_scripts/04_instruments/INST_GAS_DETECTOR.py) | `Instrument` | [`INST_GAS_DETECTOR.csv`](../pyscripts/custom_scripts/04_instruments/INST_GAS_DETECTOR.csv) (4 sizes) | 化工防爆固定式可燃/有毒气体探测器，含背部安装板、防爆圆形显示表壳、底部防雨传感器探头罩及顶部声光报警灯 |
+| 14 | [`INST_LEVEL_DISPLACER`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_DISPLACER.py) | `Instrument` | [`INST_LEVEL_DISPLACER.csv`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_DISPLACER.csv) (4 sizes) | 化工侧装外浮筒液位/界位变送器，含加粗外浮筒承压腔、上下侧向双法兰、顶法兰、特征水平扭力管臂及智能变送器表头 |
+| 15 | [`INST_LEVEL_GLASS_GAUGE`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_GLASS_GAUGE.py) | `Instrument` | [`INST_LEVEL_GLASS_GAUGE.csv`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_GLASS_GAUGE.csv) (4 sizes) | 化工重型铠装反射/透射式玻璃板液位计，含矩形重型视窗表体、上下角型针形根部截止阀与侧向双法兰 |
+| 16 | [`INST_LEVEL_MAGNETIC`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_MAGNETIC.py) | `Instrument` | [`INST_LEVEL_MAGNETIC.csv`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_MAGNETIC.csv) (4 sizes) | 化工侧装双法兰磁翻板液位计，含比例饱满的主浮筒、前侧磁翻柱指示面板、上下侧向连接法兰及顶部放空/底部排污口 |
+| 17 | [`INST_LEVEL_RADAR`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_RADAR.py) | `Instrument` | [`INST_LEVEL_RADAR.csv`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_RADAR.csv) (4 sizes) | 化工顶装法兰式高频脉冲/调频连续波雷达液位计，含过程法兰、饱满喇叭口天线、加粗散热连接颈及防爆双腔表头 |
+| 18 | [`INST_LEVEL_TUNING_FORK`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_TUNING_FORK.py) | `Instrument` | [`INST_LEVEL_TUNING_FORK.csv`](../pyscripts/custom_scripts/04_instruments/INST_LEVEL_TUNING_FORK.csv) (4 sizes) | 化工侧装法兰式音叉液位开关，含过程连接法兰、特征双叉齿振动探头及外部防爆圆柱接线表头 |
+| 19 | [`INST_PRESSURE_GAUGE`](../pyscripts/custom_scripts/04_instruments/INST_PRESSURE_GAUGE.py) | `Instrument` | [`INST_PRESSURE_GAUGE.csv`](../pyscripts/custom_scripts/04_instruments/INST_PRESSURE_GAUGE.csv) (4 sizes) | 化工管线法兰式压力表总成，含连接法兰、重型根部针形截止阀、加粗散热连接颈及大表盘圆筒表壳 |
+| 20 | [`INST_PT_DPT_TRANSMITTER`](../pyscripts/custom_scripts/04_instruments/INST_PT_DPT_TRANSMITTER.py) | `Instrument` | [`INST_PT_DPT_TRANSMITTER.csv`](../pyscripts/custom_scripts/04_instruments/INST_PT_DPT_TRANSMITTER.csv) (4 sizes) | 化工智能压力/差压变送器总成，含底部连接法兰、三阀组阀块及手轮、双法兰膜盒传感器与防爆双腔液晶表头 |
+| 21 | [`INST_SELF_REGULATOR`](../pyscripts/custom_scripts/04_instruments/INST_SELF_REGULATOR.py) | `Instrument` | [`INST_SELF_REGULATOR.csv`](../pyscripts/custom_scripts/04_instruments/INST_SELF_REGULATOR.csv) (4 sizes) | 化工自力式微压/氮封压力调节阀，含双端法兰阀体、顶部弹簧设定筒、底部大直径执行膜室及外置取压导压管 |
+| 22 | [`INST_TEMP_THERMOWELL`](../pyscripts/custom_scripts/04_instruments/INST_TEMP_THERMOWELL.py) | `Instrument` | [`INST_TEMP_THERMOWELL.csv`](../pyscripts/custom_scripts/04_instruments/INST_TEMP_THERMOWELL.csv) (4 sizes) | 化工法兰式双金属/热电偶温度计总成，含比例饱满的锥形重型保护套管、过程法兰、加长散热颈及防爆圆盒接线表头 |
+
+### 1.5 Pipe Supports (`05_supports`, 19)
+
+![Pipe Supports](./images/scripts/custom_05_supports.png)
+
+| # | Script | Group | CSV Spec | Description |
+|---:|---|---|---|---|
+| 1 | [`HANGER_RIGID_ROD`](../pyscripts/custom_scripts/05_supports/HANGER_RIGID_ROD.py) | `Support` | [`HANGER_RIGID_ROD.csv`](../pyscripts/custom_scripts/05_supports/HANGER_RIGID_ROD.csv) (5 sizes) | 刚性单吊杆吊架，含三螺栓双耳管夹、适中高度拉杆、开窗式花篮螺母与顶部生根耳板 |
+| 2 | [`HANGER_VAR_SPRING`](../pyscripts/custom_scripts/05_supports/HANGER_VAR_SPRING.py) | `Support` | [`HANGER_VAR_SPRING.csv`](../pyscripts/custom_scripts/05_supports/HANGER_VAR_SPRING.csv) (5 sizes) | 可变弹簧吊架，含下部重型管夹、下吊杆、带载荷标尺槽圆柱弹簧筒、上拉杆与顶部生根耳板 |
+| 3 | [`SHOE_CLAMP_HGT21629`](../pyscripts/custom_scripts/05_supports/SHOE_CLAMP_HGT21629.py) | `Support` | [`SHOE_CLAMP_HGT21629.csv`](../pyscripts/custom_scripts/05_supports/SHOE_CLAMP_HGT21629.csv) (5 sizes) | HG/T 21629-2021 A4 管夹式滑动管托，含双抱箍管夹、紧固双耳螺栓、双纵向立板与滑动底板 |
+| 4 | [`SHOE_CRYOGENIC_INSUL`](../pyscripts/custom_scripts/05_supports/SHOE_CRYOGENIC_INSUL.py) | `Support` | [`SHOE_CRYOGENIC_INSUL.csv`](../pyscripts/custom_scripts/05_supports/SHOE_CRYOGENIC_INSUL.csv) (5 sizes) | 低温保冷管托，含高密度聚氨酯绝热瓦块、下半圆U形钢护壳、双道紧固抱箍、双立板与滑动底板 |
+| 5 | [`SHOE_DOUBLE_WEB_HEAVY`](../pyscripts/custom_scripts/05_supports/SHOE_DOUBLE_WEB_HEAVY.py) | `Support` | [`SHOE_DOUBLE_WEB_HEAVY.csv`](../pyscripts/custom_scripts/05_supports/SHOE_DOUBLE_WEB_HEAVY.csv) (5 sizes) | 双立板重型焊接滑动管托，含双平行马鞍弧口立板、三道横向加强筋、外侧加劲肋与重型底板 |
+| 6 | [`SHOE_SADDLE_LARGE`](../pyscripts/custom_scripts/05_supports/SHOE_SADDLE_LARGE.py) | `Support` | [`SHOE_SADDLE_LARGE.csv`](../pyscripts/custom_scripts/05_supports/SHOE_SADDLE_LARGE.csv) (5 sizes) | 大管径弧形鞍式管托，含120°弧形贴管护板、双横向鞍形肋板、中央纵肋与重型底板 |
+| 7 | [`SHOE_T_SLIDE_HGT21629`](../pyscripts/custom_scripts/05_supports/SHOE_T_SLIDE_HGT21629.py) | `Support` | [`SHOE_T_SLIDE_HGT21629.csv`](../pyscripts/custom_scripts/05_supports/SHOE_T_SLIDE_HGT21629.csv) (5 sizes) | HG/T 21629-2021 A1 T型焊接滑动管托，含弧口纵向立板、两侧三角加强筋与滑动底板 |
+| 8 | [`SUPPORT_ANCHOR_HGT21629`](../pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_HGT21629.py) | `Support` | [`SUPPORT_ANCHOR_HGT21629.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_HGT21629.csv) (5 sizes) | HG/T 21629-2021 D1 四向固定管架，含重型双抱箍、双立板焊鞍、扩展锚固底板与四向止推挡块 |
+| 9 | [`SUPPORT_BRACKET_KNEE`](../pyscripts/custom_scripts/05_supports/SUPPORT_BRACKET_KNEE.py) | `Support` | [`SUPPORT_BRACKET_KNEE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_BRACKET_KNEE.csv) (5 sizes) | 角钢三角形牛腿支架，含立墙背板、水平角钢横臂、斜撑角钢、节点板与管底垫块 |
+| 10 | [`SUPPORT_CONST_SPRING`](../pyscripts/custom_scripts/05_supports/SUPPORT_CONST_SPRING.py) | `Support` | [`SUPPORT_CONST_SPRING.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_CONST_SPRING.csv) (5 sizes) | 恒力弹簧支吊架，含矩形主弹簧箱体、侧置偏心凸轮罩壳与主轴boss、下吊杆双耳管夹与顶部生根吊耳 |
+| 11 | [`SUPPORT_GOALPOST_FRAME`](../pyscripts/custom_scripts/05_supports/SUPPORT_GOALPOST_FRAME.py) | `Support` | [`SUPPORT_GOALPOST_FRAME.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_GOALPOST_FRAME.csv) (5 sizes) | 槽钢落地门式管架，含左右槽钢立柱、顶部槽钢横梁、梁柱加劲板、管底垫块与底部锚固板 |
+| 12 | [`SUPPORT_GUIDE_HGT21629`](../pyscripts/custom_scripts/05_supports/SUPPORT_GUIDE_HGT21629.py) | `Support` | [`SUPPORT_GUIDE_HGT21629.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_GUIDE_HGT21629.csv) (5 sizes) | HG/T 21629-2021 B1 导向管托，含双立板滑动管托、公用底座垫板与两侧L型限位导向挡块 |
+| 13 | [`SUPPORT_RISER_CLAMP`](../pyscripts/custom_scripts/05_supports/SUPPORT_RISER_CLAMP.py) | `Support` | [`SUPPORT_RISER_CLAMP.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_RISER_CLAMP.csv) (5 sizes) | 立管承重双耳抱箍支架，管道沿Z轴竖直穿过，含双半圆重型抱箍、双侧长承重耳板、紧固螺栓与端部承压垫板 |
+| 14 | [`SUPPORT_ROLLER_SINGLE`](../pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_SINGLE.py) | `Support` | [`SUPPORT_ROLLER_SINGLE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_SINGLE.csv) (5 sizes) | 单滚轮滑动支座，含重型底板、两侧阶梯轴承座与加强筋、通长钢芯轴及中间双锥腰形钢滚轮 |
+| 15 | [`SUPPORT_SNUBBER_STRUT`](../pyscripts/custom_scripts/05_supports/SUPPORT_SNUBBER_STRUT.py) | `Support` | [`SUPPORT_SNUBBER_STRUT.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_SNUBBER_STRUT.csv) (5 sizes) | 刚性拉撑杆/液压阻尼器，含重型管夹、两端球铰耳环与销轴、加粗液压阻尼缸筒、储油筒凸台与结构锚固座 |
+| 16 | [`SUPPORT_TRAPEZE_FRAME`](../pyscripts/custom_scripts/05_supports/SUPPORT_TRAPEZE_FRAME.py) | `Support` | [`SUPPORT_TRAPEZE_FRAME.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_TRAPEZE_FRAME.csv) (5 sizes) | 门式双吊杆横担架，含底部槽钢横梁、管道托垫、左右双拉杆、锁紧螺母与顶部生根板 |
+| 17 | [`SUPPORT_TRUNNION_ELBOW`](../pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_ELBOW.py) | `Support` | [`SUPPORT_TRUNNION_ELBOW.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_ELBOW.csv) (5 sizes) | 弯头假管支腿/耳轴支座，含顶部管弧口假管、补强马鞍颈圈、底部四向加劲肋与重型锚固底板 |
+| 18 | [`SUPPORT_UBOLT_HGT21629`](../pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_HGT21629.py) | `Support` | [`SUPPORT_UBOLT_HGT21629.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_HGT21629.csv) (5 sizes) | HG/T 21629-2021 J1 U型螺栓管卡，含半圆弧弯杆、双竖直螺杆、双螺母垫圈与底部垫板 |
+| 19 | [`SUPPORT_WALL_SLEEVE`](../pyscripts/custom_scripts/05_supports/SUPPORT_WALL_SLEEVE.py) | `Support` | [`SUPPORT_WALL_SLEEVE.csv`](../pyscripts/custom_scripts/05_supports/SUPPORT_WALL_SLEEVE.csv) (5 sizes) | 02S404 柔性/刚性穿墙防水套管，含同心钢套管、中央止水翼环法兰、端部密封压盘法兰与四向压紧螺栓耳 |
+
+### 1.6 Process Equipment (`06_equipment`, 39)
+
+![Process Equipment](./images/scripts/custom_06_equipment.png)
+
+| # | Script | Group | CSV Spec | Description |
+|---:|---|---|---|---|
+| 1 | [`EQUIPMENT_VERTICAL_VESSEL`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_VERTICAL_VESSEL.py) | `Equipment` | [`EQUIPMENT_VERTICAL_VESSEL.csv`](../pyscripts/custom_scripts/06_equipment/EQUIPMENT_VERTICAL_VESSEL.csv) (1 sizes) | 化工装置立式裙座支承气液分离罐/回流罐/缓冲容器 (符合 NB/T 47041，含带地脚螺栓座的圆筒裙座、裙座检查孔、上下椭球封头、侧向带旋臂吊杆人孔、液位计上下法兰口与工艺进出料口) |
+| 2 | [`EQ_AGITATOR`](../pyscripts/custom_scripts/06_equipment/EQ_AGITATOR.py) | `Equipment` | [`EQ_AGITATOR.csv`](../pyscripts/custom_scripts/06_equipment/EQ_AGITATOR.csv) (1 sizes) | HG/T 3796 系列搅拌器桨型总成：桨式/推进式/涡轮式/锚式/螺带式，含搅拌轴与桨叶，按 P_TYPE 选择桨型 |
+| 3 | [`EQ_AIR_COOLER_FIN`](../pyscripts/custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py) | `Equipment` | [`EQ_AIR_COOLER_FIN.csv`](../pyscripts/custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.csv) (1 sizes) | API 661 / NB/T 47007 干式鼓风翅片管空气冷却器参数化模型，含顶部翅片管束箱、两端丝堵式管箱、下部风箱、双风机筒与风机毂、4根钢构支柱及进出口法兰 |
+| 4 | [`EQ_CENTRIFUGE_DECANTER`](../pyscripts/custom_scripts/06_equipment/EQ_CENTRIFUGE_DECANTER.py) | `Equipment` | [`EQ_CENTRIFUGE_DECANTER.csv`](../pyscripts/custom_scripts/06_equipment/EQ_CENTRIFUGE_DECANTER.csv) (1 sizes) | 卧式螺旋卸料沉降离心机，含重型减振机座、圆柱+圆锥转鼓分箱保护罩、主副双驱动电机、差速器端壳体及进料/液相/固相 3 个工艺接口 |
+| 5 | [`EQ_CHILLER_SCREW_SKID`](../pyscripts/custom_scripts/06_equipment/EQ_CHILLER_SCREW_SKID.py) | `Equipment` | [`EQ_CHILLER_SCREW_SKID.csv`](../pyscripts/custom_scripts/06_equipment/EQ_CHILLER_SCREW_SKID.csv) (1 sizes) | 工业水冷螺杆式冷冻机组撬块，含公共底座、双螺杆压缩机、卧式蒸发器、卧式冷凝器、电控柜及 4 个冷媒/冷却水接管法兰 |
+| 6 | [`EQ_COMPRESSOR_RECIP`](../pyscripts/custom_scripts/06_equipment/EQ_COMPRESSOR_RECIP.py) | `Equipment` | [`EQ_COMPRESSOR_RECIP.csv`](../pyscripts/custom_scripts/06_equipment/EQ_COMPRESSOR_RECIP.csv) (1 sizes) | 往复式活塞压缩机撬装机组，含公共槽钢底座、中央曲轴箱、驱动电机、水平对称双气缸、顶部吸气与侧部排气缓冲罐及 2 个工艺接管法兰 |
+| 7 | [`EQ_COMPRESSOR_SKID`](../pyscripts/custom_scripts/06_equipment/EQ_COMPRESSOR_SKID.py) | `Equipment` | [`EQ_COMPRESSOR_SKID.csv`](../pyscripts/custom_scripts/06_equipment/EQ_COMPRESSOR_SKID.csv) (1 sizes) | API 617 离心压缩机/鼓风机撬块参数化模型，含重型公共钢结构撬座、主驱动电机与散热轮廓、增速齿轮箱、联轴器护罩、离心压缩机蜗壳及轴向进口/顶部出口法兰 |
+| 8 | [`EQ_CYCLONE_SEPARATOR`](../pyscripts/custom_scripts/06_equipment/EQ_CYCLONE_SEPARATOR.py) | `Equipment` | [`EQ_CYCLONE_SEPARATOR.csv`](../pyscripts/custom_scripts/06_equipment/EQ_CYCLONE_SEPARATOR.csv) (1 sizes) | 工业气固旋风分离器参数化模型，含主圆柱段、长锥体、切向矩形入口风道与矩形法兰、顶部溢流排气筒、底部卸料法兰及4个耳式支座 |
+| 9 | [`EQ_DOUBLE_PIPE_HX`](../pyscripts/custom_scripts/06_equipment/EQ_DOUBLE_PIPE_HX.py) | `Equipment` | [`EQ_DOUBLE_PIPE_HX.csv`](../pyscripts/custom_scripts/06_equipment/EQ_DOUBLE_PIPE_HX.csv) (1 sizes) | 上下双层U形套管式换热器参数化模型，含双层平行外套管、后端180度回弯盒、上下层联通短管、双组钢结构支架及4个法兰工艺口 |
+| 10 | [`EQ_FILTER_BAG_VESSEL`](../pyscripts/custom_scripts/06_equipment/EQ_FILTER_BAG_VESSEL.py) | `Equipment` | [`EQ_FILTER_BAG_VESSEL.csv`](../pyscripts/custom_scripts/06_equipment/EQ_FILTER_BAG_VESSEL.csv) (1 sizes) | 多袋式精密过滤压力容器，含立式圆筒体、下椭圆封头、上部快开螺栓主法兰盖（含摇臂吊柱与手轮）、3 根均布支腿及侧进底出 2 个标准接管法兰 |
+| 11 | [`EQ_FILTER_PRESS_PLATE`](../pyscripts/custom_scripts/06_equipment/EQ_FILTER_PRESS_PLATE.py) | `Equipment` | [`EQ_FILTER_PRESS_PLATE.csv`](../pyscripts/custom_scripts/06_equipment/EQ_FILTER_PRESS_PLATE.csv) (1 sizes) | 自动液压厢式/板框压滤机，含前后立柱支架、双侧水平主梁、液压压紧油缸及油缸座、多片厢式滤板组、活动压紧板、止推板及进料/滤液 2 个标准法兰 |
+| 12 | [`EQ_FIRED_HEATER`](../pyscripts/custom_scripts/06_equipment/EQ_FIRED_HEATER.py) | `Equipment` | [`EQ_FIRED_HEATER.csv`](../pyscripts/custom_scripts/06_equipment/EQ_FIRED_HEATER.csv) (1 sizes) | HG/T 20525 立式圆筒管式炉，含炉体、内衬、底部燃烧器、水平管程进出口与顶部烟囱，用于工艺介质加热 |
+| 13 | [`EQ_HEAD_LIBRARY`](../pyscripts/custom_scripts/06_equipment/EQ_HEAD_LIBRARY.py) | `Equipment` | [`EQ_HEAD_LIBRARY.csv`](../pyscripts/custom_scripts/06_equipment/EQ_HEAD_LIBRARY.csv) (1 sizes) | GB/T 25198-2023 压力容器封头，按 H_TYPE 选择椭圆形(EHA)/碟形(DHA)/半球形/锥形/平盖封头，含直边段 |
+| 14 | [`EQ_HEAT_EXCHANGER_AES`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.py) | `Equipment` | [`EQ_HEAT_EXCHANGER_AES.csv`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.csv) (1 sizes) | GB/T 151 AES 型卧式浮头式管壳换热器，前端带可拆螺栓平盖A型管箱与吊盖旋臂，后端带显著加大直径S型浮头外头盖与对夹主法兰 |
+| 15 | [`EQ_HEAT_EXCHANGER_BEM`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEM.py) | `Equipment` | [`EQ_HEAT_EXCHANGER_BEM.csv`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEM.csv) (1 sizes) | GB/T 151 BEM 型卧式固定管板热交换器，含两端等径整体B/M型封头管箱、轴向端头管程接管、壳体中部波纹膨胀节、双鞍座及壳程上下接管 |
+| 16 | [`EQ_HEAT_EXCHANGER_BES`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BES.py) | `Equipment` | [`EQ_HEAT_EXCHANGER_BES.csv`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BES.csv) (1 sizes) | GB/T 151 BES 型卧式浮头式换热器，后端浮头可自由膨胀并带外导流筒，壳程进口配防冲板，管束可从后端整体抽出清洗 |
+| 17 | [`EQ_HEAT_EXCHANGER_BEU`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEU.py) | `Equipment` | [`EQ_HEAT_EXCHANGER_BEU.csv`](../pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEU.csv) (1 sizes) | GB/T 151 BEU 型卧式 U 形管式热交换器，一端固定管板、U 形管束可自由膨胀并从后端整体抽出，适用于管壳温差大的工况 |
+| 18 | [`EQ_HORIZONTAL_VESSEL`](../pyscripts/custom_scripts/06_equipment/EQ_HORIZONTAL_VESSEL.py) | `Equipment` | [`EQ_HORIZONTAL_VESSEL.csv`](../pyscripts/custom_scripts/06_equipment/EQ_HORIZONTAL_VESSEL.csv) (1 sizes) | NB/T 47042 卧式压力容器与气液分离器参数化模型，含卧式筒体、双 EHA 2:1 椭圆形封头、双鞍式支座、顶部人孔及 4 个工艺接管 |
+| 19 | [`EQ_KETTLE_REBOILER_BKU`](../pyscripts/custom_scripts/06_equipment/EQ_KETTLE_REBOILER_BKU.py) | `Equipment` | [`EQ_KETTLE_REBOILER_BKU.csv`](../pyscripts/custom_scripts/06_equipment/EQ_KETTLE_REBOILER_BKU.csv) (1 sizes) | GB/T 151 BKU 型卧式釜式重沸器参数化模型，含前端B型封头管箱、偏心锥形扩大段、大直径蒸发壳体、后端椭圆封头、双鞍式支座及4个工艺接管 |
+| 20 | [`EQ_MANHOLE_HGT21515`](../pyscripts/custom_scripts/06_equipment/EQ_MANHOLE_HGT21515.py) | `Equipment` | [`EQ_MANHOLE_HGT21515.csv`](../pyscripts/custom_scripts/06_equipment/EQ_MANHOLE_HGT21515.csv) (1 sizes) | HG/T 21515 常压/带颈平焊回转盖人孔组件参数化模型，含人孔筒节、法兰、回转盲盖、侧铰链轴支耳及盖顶吊耳 |
+| 21 | [`EQ_MIST_ELIMINATOR`](../pyscripts/custom_scripts/06_equipment/EQ_MIST_ELIMINATOR.py) | `Equipment` | [`EQ_MIST_ELIMINATOR.csv`](../pyscripts/custom_scripts/06_equipment/EQ_MIST_ELIMINATOR.csv) (1 sizes) | HG/T 21586 抽屉式丝网除沫器，含丝网块、上下格栅与支撑圈，安装于塔器顶部或容器气相出口以分离雾滴 |
+| 22 | [`EQ_MIXING_TANK_OPEN`](../pyscripts/custom_scripts/06_equipment/EQ_MIXING_TANK_OPEN.py) | `Equipment` | [`EQ_MIXING_TANK_OPEN.csv`](../pyscripts/custom_scripts/06_equipment/EQ_MIXING_TANK_OPEN.csv) (1 sizes) | 常压平盖搅拌配料槽参数化模型，含立式筒体、锥形排净底、顶部法兰平盖与半开检查口、顶部机架与搅拌电机减速机、4支腿底板及3个工艺接管 |
+| 23 | [`EQ_PHE_FRAME`](../pyscripts/custom_scripts/06_equipment/EQ_PHE_FRAME.py) | `Equipment` | [`EQ_PHE_FRAME.csv`](../pyscripts/custom_scripts/06_equipment/EQ_PHE_FRAME.csv) (1 sizes) | NB/T 47004 可拆式板式热交换器参数化模型，含固定压紧板、传热板片束、活动压紧板、上下导杆、夹紧螺栓、后端支柱及前端 4 个法兰口 |
+| 24 | [`EQ_PUMP_CENTRIFUGAL_H`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_CENTRIFUGAL_H.py) | `Equipment` | [`EQ_PUMP_CENTRIFUGAL_H.csv`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_CENTRIFUGAL_H.csv) (1 sizes) | GB/T 5662 / ISO 2858 卧式单级单吸离心泵总成，含公共槽钢底座、蜗壳、轴向吸入/顶部排出法兰、联轴器护罩及卧式电机 |
+| 25 | [`EQ_PUMP_INLINE_V`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_INLINE_V.py) | `Equipment` | [`EQ_PUMP_INLINE_V.csv`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_INLINE_V.csv) (1 sizes) | 立式管道离心泵参数化模型，含水平同轴进出口双法兰、立式泵体与底脚、联轴支架及顶置立式电机 |
+| 26 | [`EQ_PUMP_METERING`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_METERING.py) | `Equipment` | [`EQ_PUMP_METERING.csv`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_METERING.csv) (1 sizes) | 机械/液压隔膜计量泵总成参数化模型，含底板、蜗轮蜗杆传动箱、冲程调节手轮、立式驱动电机、竖直隔膜泵头及上下进出口法兰 |
+| 27 | [`EQ_PUMP_MULTISTAGE`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_MULTISTAGE.py) | `Equipment` | [`EQ_PUMP_MULTISTAGE.csv`](../pyscripts/custom_scripts/06_equipment/EQ_PUMP_MULTISTAGE.csv) (1 sizes) | 卧式节段式多级高压离心泵总成，含公共底座、吸入段、多级节段式泵体与拉紧凸缘环、吐出段、两端独立轴承箱、联轴器护罩、大功率电机及 2 个标准接管法兰 |
+| 28 | [`EQ_REACTOR_AGITATED`](../pyscripts/custom_scripts/06_equipment/EQ_REACTOR_AGITATED.py) | `Equipment` | [`EQ_REACTOR_AGITATED.csv`](../pyscripts/custom_scripts/06_equipment/EQ_REACTOR_AGITATED.csv) (1 sizes) | GB/T 150 夹套搅拌反应釜参数化模型，含釜体、外部 U 形夹套、4×管式支腿、顶部机架/减速机/立式电机及 6 个工艺接管 |
+| 29 | [`EQ_SPHERICAL_TANK`](../pyscripts/custom_scripts/06_equipment/EQ_SPHERICAL_TANK.py) | `Equipment` | [`EQ_SPHERICAL_TANK.csv`](../pyscripts/custom_scripts/06_equipment/EQ_SPHERICAL_TANK.csv) (1 sizes) | GB/T 12337 钢制球形储罐参数化模型，含大直径球壳、6根赤道支柱与基础环底板、中部拉杆环、顶部人孔及3个工艺进出口法兰 |
+| 30 | [`EQ_SPIRAL_PLATE_HX`](../pyscripts/custom_scripts/06_equipment/EQ_SPIRAL_PLATE_HX.py) | `Equipment` | [`EQ_SPIRAL_PLATE_HX.csv`](../pyscripts/custom_scripts/06_equipment/EQ_SPIRAL_PLATE_HX.csv) (1 sizes) | GB/T 28712 卧式可拆型螺旋板换热器参数化模型，含扁圆柱螺旋主体、双端重型法兰端盖、双支腿底板及4个轴向/切向工艺接管 |
+| 31 | [`EQ_STORAGE_TANK_ATM`](../pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_ATM.py) | `Equipment` | [`EQ_STORAGE_TANK_ATM.csv`](../pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_ATM.csv) (1 sizes) | NB/T 47003.1 立式圆筒形钢制焊接常压容器，含平底、筒体、碟形顶与顶部人孔，适用于常压储液罐、中间槽与缓冲罐 |
+| 32 | [`EQ_STORAGE_TANK_CONE`](../pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_CONE.py) | `Equipment` | [`EQ_STORAGE_TANK_CONE.csv`](../pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_CONE.csv) (1 sizes) | NB/T 47003.1 常压固定锥顶立式储罐参数化模型，含平底边缘环、大筒体、锥顶、侧人孔、顶呼吸阀口及进出口接管 |
+| 33 | [`EQ_SUPPORT_LEG`](../pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_LEG.py) | `Equipment` | [`EQ_SUPPORT_LEG.csv`](../pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_LEG.csv) (1 sizes) | NB/T 47065.2-2018 腿式支座，钢管支腿与垫板、底板组成，用于立式容器（D ≤ 4000 mm）支撑于地面或楼板 |
+| 34 | [`EQ_SUPPORT_SADDLE_LUG`](../pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_SADDLE_LUG.py) | `Equipment` | [`EQ_SUPPORT_SADDLE_LUG.csv`](../pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_SADDLE_LUG.csv) (1 sizes) | NB/T 47065.1 卧式容器标准重型/轻型 120°包角鞍式支座参数化模型，含 120°弧形包角垫板、主腹板、5道立筋板及底板 |
+| 35 | [`EQ_TANK_STAIR_PLATFORM`](../pyscripts/custom_scripts/06_equipment/EQ_TANK_STAIR_PLATFORM.py) | `Equipment` | [`EQ_TANK_STAIR_PLATFORM.csv`](../pyscripts/custom_scripts/06_equipment/EQ_TANK_STAIR_PLATFORM.csv) (1 sizes) | 立式储罐与塔器配套螺旋盘梯及顶部检修平台模块，含落地起步底板、内外双螺旋钢梯梁、防滑踏步、连续外侧双道安全护栏及无缝衔接顶部扇形平台 |
+| 36 | [`EQ_TOWER_COLUMN`](../pyscripts/custom_scripts/06_equipment/EQ_TOWER_COLUMN.py) | `Equipment` | [`EQ_TOWER_COLUMN.csv`](../pyscripts/custom_scripts/06_equipment/EQ_TOWER_COLUMN.csv) (1 sizes) | NB/T 47041 塔式容器参数化模型，含圆筒/锥形裙座、基础环与地脚螺栓座、塔体、上下封头、双人孔及 6 个工艺接管 |
+| 37 | [`EQ_TOWER_TRAY`](../pyscripts/custom_scripts/06_equipment/EQ_TOWER_TRAY.py) | `Equipment` | [`EQ_TOWER_TRAY.csv`](../pyscripts/custom_scripts/06_equipment/EQ_TOWER_TRAY.csv) (1 sizes) | 塔内件塔板总成：塔盘板、降液管、溢流堰与支撑圈，按 T_TYPE 选择筛板/浮阀/泡罩型式，用于板式塔气液传质 |
+| 38 | [`EQ_VERT_EXCHANGER`](../pyscripts/custom_scripts/06_equipment/EQ_VERT_EXCHANGER.py) | `Equipment` | [`EQ_VERT_EXCHANGER.csv`](../pyscripts/custom_scripts/06_equipment/EQ_VERT_EXCHANGER.csv) (1 sizes) | GB/T 151 立式管壳热交换器/热虹吸再沸器参数化模型，含立式壳体、上下管箱封头、4×耳式支座及 4 个工艺接管 |
+| 39 | [`EQ_VESSEL_JACKETED_V`](../pyscripts/custom_scripts/06_equipment/EQ_VESSEL_JACKETED_V.py) | `Equipment` | [`EQ_VESSEL_JACKETED_V.csv`](../pyscripts/custom_scripts/06_equipment/EQ_VESSEL_JACKETED_V.csv) (1 sizes) | 立式带外部传热夹套压力容器，含上下 2:1 椭圆封头、4 根管式支腿、外部夹套、顶部人孔及 5 个工艺/夹套接管法兰 |
+
+### 1.7 Specialty Components (`07_specialty`, 24)
+
+![Specialty Components](./images/scripts/custom_07_specialty.png)
+
+| # | Script | Group | CSV Spec | Description |
+|---:|---|---|---|---|
+| 1 | [`FLAME_ARRESTER_TANK`](../pyscripts/custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py) | `Cap` | [`FLAME_ARRESTER_TANK.csv`](../pyscripts/custom_scripts/07_specialty/FLAME_ARRESTER_TANK.csv) (1 sizes) | SY/T 0512 储罐阻火器，安装于罐顶呼吸阀下部，内含多层波纹阻火芯，阻止外部火焰经呼吸口窜入罐内 |
+| 2 | [`SPEC_BREATHER_MANHOLE`](../pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py) | `Valve` | [`SPEC_BREATHER_MANHOLE.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.csv) (4 sizes) | SY/T 0511 储罐顶紧急泄压呼吸人孔，含大直径筒节、安装底法兰、密封法兰与加厚铰接配重盖 |
+| 3 | [`SPEC_BREATHER_VALVE`](../pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_VALVE.py) | `Valve` | [`SPEC_BREATHER_VALVE.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_VALVE.csv) (4 sizes) | SY/T 0511 储罐顶用阻火呼吸阀，含底部单法兰、阻火盘与双侧正负压呼吸阀罩壳 |
+| 4 | [`SPEC_EXPANSION_JOINT`](../pyscripts/custom_scripts/07_specialty/SPEC_EXPANSION_JOINT.py) | `Instrument` | [`SPEC_EXPANSION_JOINT.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_EXPANSION_JOINT.csv) (4 sizes) | GB/T 12777 PN16 法兰连接轴向型金属波纹膨胀节，含双端法兰、多道环状波纹管与外置双限位拉杆耳板 |
+| 5 | [`SPEC_FLAME_ARRESTER`](../pyscripts/custom_scripts/07_specialty/SPEC_FLAME_ARRESTER.py) | `Valve` | [`SPEC_FLAME_ARRESTER.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_FLAME_ARRESTER.csv) (4 sizes) | GB/T 13347 PN16 法兰连接管道阻火器，含双端法兰、对称锥形扩径段与中间加大阻火芯法兰壳体 |
+| 6 | [`SPEC_FLEX_HOSE`](../pyscripts/custom_scripts/07_specialty/SPEC_FLEX_HOSE.py) | `Instrument` | [`SPEC_FLEX_HOSE.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_FLEX_HOSE.csv) (4 sizes) | GB/T 14525 PN16 法兰连接不锈钢金属软管总成，含双端法兰、扣压护套环与波纹网套直管段 |
+| 7 | [`SPEC_FLOOR_DRAIN`](../pyscripts/custom_scripts/07_specialty/SPEC_FLOOR_DRAIN.py) | `Cap` | [`SPEC_FLOOR_DRAIN.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_FLOOR_DRAIN.csv) (3 sizes) | 化工防爆工业水封地漏，含方形带格栅顶盘、锥形集水漏斗腔、圆柱防爆水封筒及底部直出排水管 |
+| 8 | [`SPEC_GOOSENECK_VENT`](../pyscripts/custom_scripts/07_specialty/SPEC_GOOSENECK_VENT.py) | `Cap` | [`SPEC_GOOSENECK_VENT.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_GOOSENECK_VENT.csv) (4 sizes) | 带底法兰与防雨防虫网口的 180 度回弯鹅颈放空管，含安装底法兰、竖直立管、180 度回弯段及喇叭防雨网口 |
+| 9 | [`SPEC_LOADING_ARM`](../pyscripts/custom_scripts/07_specialty/SPEC_LOADING_ARM.py) | `Instrument` | [`SPEC_LOADING_ARM.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_LOADING_ARM.csv) (3 sizes) | 顶部装车用化工鹤管装车臂，含底立柱安装法兰、旋转接头组、弹簧平衡缸、水平外臂、外端旋转弯头及带密闭锥的竖直垂管 |
+| 10 | [`SPEC_MIXER_DYNAMIC_LINE`](../pyscripts/custom_scripts/07_specialty/SPEC_MIXER_DYNAMIC_LINE.py) | `Instrument` | [`SPEC_MIXER_DYNAMIC_LINE.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_MIXER_DYNAMIC_LINE.csv) (4 sizes) | 化工管道在线动态混合器，含双端HG/T 20592 PN16法兰、扩径混料腔、排净口与径向驱动电机减速机 |
+| 11 | [`SPEC_RUPTURE_DISC`](../pyscripts/custom_scripts/07_specialty/SPEC_RUPTURE_DISC.py) | `Valve` | [`SPEC_RUPTURE_DISC.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_RUPTURE_DISC.csv) (4 sizes) | GB/T 567 对夹式爆破片安全装置，含进口/出口夹持器双环与侧向标牌手柄 |
+| 12 | [`SPEC_SAFETY_SHOWER`](../pyscripts/custom_scripts/07_specialty/SPEC_SAFETY_SHOWER.py) | `Instrument` | [`SPEC_SAFETY_SHOWER.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_SAFETY_SHOWER.csv) (3 sizes) | 复合式紧急冲淋洗眼器，含圆形落地底板、主立管、顶部冲淋横臂与莲蓬头、拉杆开关、中部洗眼盆与手推阀板及侧向进水法兰口 |
+| 13 | [`SPEC_SAMPLE_COOLER`](../pyscripts/custom_scripts/07_specialty/SPEC_SAMPLE_COOLER.py) | `Valve` | [`SPEC_SAMPLE_COOLER.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_SAMPLE_COOLER.csv) (4 sizes) | 立式蛇管高压取样冷却器，含圆柱冷却壳体、上下端法兰盖、上下样液进出口、双侧冷却水接口与后置安装背板 |
+| 14 | [`SPEC_SIGHT_GLASS`](../pyscripts/custom_scripts/07_specialty/SPEC_SIGHT_GLASS.py) | `Instrument` | [`SPEC_SIGHT_GLASS.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_SIGHT_GLASS.csv) (4 sizes) | HG/T 21619 PN16 直通法兰连接管道视镜，含双端法兰、方形/圆筒观察窗体与双侧玻璃压盖环 |
+| 15 | [`SPEC_SILENCER_VENT`](../pyscripts/custom_scripts/07_specialty/SPEC_SILENCER_VENT.py) | `Cap` | [`SPEC_SILENCER_VENT.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_SILENCER_VENT.csv) (4 sizes) | 化工安全阀/放空管用立式放空消声器，含底部单法兰、锥形扩口、大直径消声筒体与顶部防雨帽 |
+| 16 | [`SPEC_STATIC_MIXER`](../pyscripts/custom_scripts/07_specialty/SPEC_STATIC_MIXER.py) | `Instrument` | [`SPEC_STATIC_MIXER.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_STATIC_MIXER.csv) (4 sizes) | SV/SX 型化工管式法兰静态混合器，含双端法兰、直管主体、外表面混合节段标识环与上部加药支口 |
+| 17 | [`SPEC_STEAM_EJECTOR`](../pyscripts/custom_scripts/07_specialty/SPEC_STEAM_EJECTOR.py) | `Instrument` | [`SPEC_STEAM_EJECTOR.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_STEAM_EJECTOR.csv) (4 sizes) | 拉瓦尔喷嘴型蒸汽喷射器/混合器，含动力蒸汽入口法兰、吸气室与顶部吸气法兰、收缩混合喉管、扩散管与出口法兰 |
+| 18 | [`SPEC_STRAINER_BASKET`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_BASKET.py) | `Valve` | [`SPEC_STRAINER_BASKET.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_BASKET.csv) (4 sizes) | HG/T 21637 PN16 法兰连接立式篮式过滤器，含双端法兰、立式加大滤筒、顶部快开盲法兰盖与底部支腿 |
+| 19 | [`SPEC_STRAINER_CONE`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_CONE.py) | `Valve` | [`SPEC_STRAINER_CONE.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_CONE.csv) (4 sizes) | HG/T 21637 法兰夹持式锥形临时过滤器，含夹持环、加长锥形滤网壳体、加强环与侧向标识提柄 |
+| 20 | [`SPEC_STRAINER_T_TYPE`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_T_TYPE.py) | `Valve` | [`SPEC_STRAINER_T_TYPE.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_T_TYPE.csv) (4 sizes) | HG/T 21637 法兰连接 T 型管道过滤器，含水平直通法兰管体、垂直下伸滤筒与快开盲法兰排污盖 |
+| 21 | [`SPEC_STRAINER_Y`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_Y.py) | `Valve` | [`SPEC_STRAINER_Y.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_Y.csv) (4 sizes) | HG/T 21637 PN16 法兰连接 Y 型管道过滤器，含双端法兰、直管体、45度向下斜滤筒与盲法兰排污盖 |
+| 22 | [`SPEC_TRAP_AIR_ELIMINATOR`](../pyscripts/custom_scripts/07_specialty/SPEC_TRAP_AIR_ELIMINATOR.py) | `Valve` | [`SPEC_TRAP_AIR_ELIMINATOR.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_TRAP_AIR_ELIMINATOR.csv) (3 sizes) | 化工管道自动排气阀（空气消除器），含底部HG/T 20592 PN16法兰、立式浮筒腔体、螺栓顶盖与顶部排气帽 |
+| 23 | [`SPEC_UTILITY_STATION`](../pyscripts/custom_scripts/07_specialty/SPEC_UTILITY_STATION.py) | `Instrument` | [`SPEC_UTILITY_STATION.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_UTILITY_STATION.csv) (3 sizes) | 落地立柱式公用工程四路软管站，含底座立柱支架、软管挂架、水/汽/氮/风 4 路分配管汇、球阀与快装接头 |
+| 24 | [`SPEC_VACUUM_BREAKER`](../pyscripts/custom_scripts/07_specialty/SPEC_VACUUM_BREAKER.py) | `Valve` | [`SPEC_VACUUM_BREAKER.csv`](../pyscripts/custom_scripts/07_specialty/SPEC_VACUUM_BREAKER.csv) (4 sizes) | 化工储罐顶用真空破坏阀，含底部HG/T 20592 PN16法兰、阀座、四柱导向罩与配重阀盖 |
 
 ## 2. Power Industry Pipe Supports - CD/ZD 2010 (83 scripts)
 
-Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.csv` specification tables).
+Directory: `pyscripts/supports/cd_zd2010/`
 
-![Power Industry Pipe Supports - CD/ZD 2010](./images/scripts/05_supports_cd_zd2010.png)
+![Power Industry Pipe Supports CD/ZD 2010](./images/scripts/05_supports_cd_zd2010.png)
 
 ### Vol.1 Non-Integral Pipe Attachments (`vol1_non_integral_pipes`, 15)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_101`](../pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py) | `Support` | [`ZD_101.csv`](../pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.csv) (54 sizes) | CD-ZD2010 101 双孔管夹（水平管无保温双孔抱箍） |
 | 2 | [`ZD_102`](../pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_102.py) | `Support` | [`ZD_102.csv`](../pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_102.csv) (164 sizes) | CD-ZD2010 102 三孔管夹（水平管三孔承重抱箍） |
 | 3 | [`ZD_103`](../pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_103.py) | `Support` | [`ZD_103.csv`](../pyscripts/supports/cd_zd2010/vol1_non_integral_pipes/ZD_103.csv) (11 sizes) | CD-ZD2010 103 C形螺杆管夹 |
@@ -179,7 +290,7 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 ### Vol.2 Integral Pipe Attachments (`vol2_integral_pipes`, 12)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_201`](../pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_201.py) | `Support` | [`ZD_201.csv`](../pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_201.csv) (17 sizes) | CD-ZD2010 201 焊接吊板 |
 | 2 | [`ZD_202`](../pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_202.py) | `Support` | [`ZD_202.csv`](../pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_202.csv) (17 sizes) | CD-ZD2010 202 加强焊接吊板（带弧形马鞍补强垫板） |
 | 3 | [`ZD_207`](../pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_207.py) | `Support` | [`ZD_207.csv`](../pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_207.csv) (15 sizes) | CD-ZD2010 207 立管焊接吊板 |
@@ -196,7 +307,7 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 ### Vol.3 Intermediate Connectors (`vol3_intermediate_connectors`, 4)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_305`](../pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_305.py) | `Support` | [`ZD_305.csv`](../pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_305.csv) (56 sizes) | CD-ZD2010 305~308 螺纹拉杆 |
 | 2 | [`ZD_313`](../pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_313.py) | `Support` | [`ZD_313.csv`](../pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_313.csv) (15 sizes) | CD-ZD2010 313 双孔连接板 |
 | 3 | [`ZD_314`](../pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_314.py) | `Support` | [`ZD_314.csv`](../pyscripts/supports/cd_zd2010/vol3_intermediate_connectors/ZD_314.csv) (24 sizes) | CD-ZD2010 314 三孔连接板（圆角三角形三孔板） |
@@ -205,7 +316,7 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 ### Vol.4 Structural Attachments (`vol4_structural_connectors`, 14)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_401`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_401.py) | `Support` | [`ZD_401.csv`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_401.csv) (16 sizes) | CD-ZD2010 401 单槽钢吊杆座 |
 | 2 | [`ZD_402`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_402.py) | `Support` | [`ZD_402.csv`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_402.csv) (9 sizes) | CD-ZD2010 402 焊缝加强板 |
 | 3 | [`ZD_403`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_403.py) | `Support` | [`ZD_403.csv`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_403.csv) (40 sizes) | CD-ZD2010 403/405 H型钢及工字钢补强板 |
@@ -221,20 +332,20 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 | 13 | [`ZD_421`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_421.py) | `Support` | [`ZD_421.csv`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_421.csv) (60 sizes) | CD-ZD2010 421 单向滚动轴承吊板 |
 | 14 | [`ZD_422`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_422.py) | `Support` | [`ZD_422.csv`](../pyscripts/supports/cd_zd2010/vol4_structural_connectors/ZD_422.csv) (88 sizes) | CD-ZD2010 422 双向滚动轴承吊板 |
 
-### Vol.5 Variable Spring Hangers & Supports (`vol5_variable_springs`, 5)
+### Vol.5 Variable Spring Hangers (`vol5_variable_springs`, 5)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_511`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_511.py) | `Support` | [`ZD_511.csv`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_511.csv) (41 sizes) | CD-ZD2010 511 吊杆连接变力弹簧组件 |
 | 2 | [`ZD_521`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_521.py) | `Support` | [`ZD_521.csv`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_521.csv) (41 sizes) | CD-ZD2010 521 单吊板连接变力弹簧组件 |
 | 3 | [`ZD_531`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_531.py) | `Support` | [`ZD_531.csv`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_531.csv) (41 sizes) | CD-ZD2010 531 双吊板连接变力弹簧组件 |
 | 4 | [`ZD_541`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_541.py) | `Support` | [`ZD_541.csv`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_541.csv) (41 sizes) | CD-ZD2010 541 吊杆调节支撑式变力弹簧组件 |
 | 5 | [`ZD_561`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_561.py) | `Support` | [`ZD_561.csv`](../pyscripts/supports/cd_zd2010/vol5_variable_springs/ZD_561.csv) (41 sizes) | CD-ZD2010 561 支架式变力弹簧组件 |
 
-### Vol.6 Constant Spring Hangers & Supports (`vol6_constant_springs`, 11)
+### Vol.6 Constant Spring Hangers (`vol6_constant_springs`, 11)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_6A`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6A.py) | `Support` | [`ZD_6A.csv`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6A.csv) (12 sizes) | CD-ZD2010 6A 平卧双拉杆连接恒力弹簧组件 |
 | 2 | [`ZD_6B`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6B.py) | `Support` | [`ZD_6B.csv`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6B.csv) (12 sizes) | CD-ZD2010 6B 平卧单吊板连接恒力弹簧组件 |
 | 3 | [`ZD_6C`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6C.py) | `Support` | [`ZD_6C.csv`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6C.csv) (12 sizes) | CD-ZD2010 6C 平卧双吊板连接恒力弹簧组件 |
@@ -247,10 +358,10 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 | 10 | [`ZD_6T`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6T.py) | `Support` | [`ZD_6T.csv`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6T.csv) (11 sizes) | CD-ZD2010 6T 直立并联连接恒力弹簧组件 |
 | 11 | [`ZD_6V`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6V.py) | `Support` | [`ZD_6V.csv`](../pyscripts/supports/cd_zd2010/vol6_constant_springs/ZD_6V.csv) (11 sizes) | CD-ZD2010 6V 下支式恒力弹簧组件（顶撑式恒吊） |
 
-### Vol.7 Dynamic Load & Snubber Supports (`vol7_dynamic_load`, 9)
+### Vol.7 Dynamic Load Restraints (`vol7_dynamic_load`, 9)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_700`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_700.py) | `Support` | [`ZD_700.csv`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_700.csv) (15 sizes) | CD-ZD2010 700~702 液压阻尼器 |
 | 2 | [`ZD_711`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_711.py) | `Support` | [`ZD_711.csv`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_711.csv) (10 sizes) | CD-ZD2010 711 液压阻尼器辅助加长件 |
 | 3 | [`ZD_720`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_720.py) | `Support` | [`ZD_720.csv`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_720.csv) (12 sizes) | CD-ZD2010 720~721 弹簧减振器 |
@@ -261,10 +372,10 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 | 8 | [`ZD_792`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_792.py) | `Support` | [`ZD_792.csv`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_792.csv) (10 sizes) | CD-ZD2010 792 横担式动载管夹 |
 | 9 | [`ZD_795`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_795.py) | `Support` | [`ZD_795.csv`](../pyscripts/supports/cd_zd2010/vol7_dynamic_load/ZD_795.csv) (10 sizes) | CD-ZD2010 795 轴向动载管夹（防轴向水击冲击） |
 
-### Vol.8 Structural Steel Frames (`vol8_structural_steel`, 13)
+### Vol.8 Auxiliary Structural Steel (`vol8_structural_steel`, 13)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`ZD_80000`](../pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80000.py) | `Support` | [`ZD_80000.csv`](../pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80000.csv) (393 sizes) | CD-ZD2010 80000 混凝土梁端悬臂梁（单槽钢） |
 | 2 | [`ZD_80001`](../pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80001.py) | `Support` | [`ZD_80001.csv`](../pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80001.csv) (451 sizes) | CD-ZD2010 80001 混凝土梁端悬臂梁（双槽钢） |
 | 3 | [`ZD_80002`](../pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80002.py) | `Support` | [`ZD_80002.csv`](../pyscripts/supports/cd_zd2010/vol8_structural_steel/ZD_80002.csv) (649 sizes) | CD-ZD2010 80002 混凝土梁端悬臂梁（工字钢） |
@@ -281,16 +392,16 @@ Directory: `pyscripts/supports/cd_zd2010/` (all 83 scripts include co-located `.
 
 ## 3. Chemical Industry Pipe Supports - HG/T 21629 (159 scripts)
 
-Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `.csv` specification tables).
+Directory: `pyscripts/supports/hgt_21629/`
 
-![Chemical Industry Pipe Supports - HG/T 21629 Part 1](./images/scripts/06_supports_hgt_21629_part1.png)
+![Chemical Industry Pipe Supports HG/T 21629 Part 1](./images/scripts/06_supports_hgt_21629_part1.png)
 
-![Chemical Industry Pipe Supports - HG/T 21629 Part 2](./images/scripts/07_supports_hgt_21629_part2.png)
+![Chemical Industry Pipe Supports HG/T 21629 Part 2](./images/scripts/07_supports_hgt_21629_part2.png)
 
-### A-Series Parts & Rod Components (`a_parts`, 17)
+### `a_parts` (17)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_A11`](../pyscripts/supports/hgt_21629/a_parts/HG_A11.py) | `Support` | [`HG_A11.csv`](../pyscripts/supports/hgt_21629/a_parts/HG_A11.csv) (16 sizes) | HG/T 21629-2021 A11 单孔吊板 图C.1-11 |
 | 2 | [`HG_A12`](../pyscripts/supports/hgt_21629/a_parts/HG_A12.py) | `Support` | [`HG_A12.csv`](../pyscripts/supports/hgt_21629/a_parts/HG_A12.csv) (14 sizes) | HG/T 21629-2021 A12 直管用吊板 图C.1-12 |
 | 3 | [`HG_A13`](../pyscripts/supports/hgt_21629/a_parts/HG_A13.py) | `Support` | [`HG_A13.csv`](../pyscripts/supports/hgt_21629/a_parts/HG_A13.csv) (14 sizes) | HG/T 21629-2021 A13 90°弯头用吊板 图C.1-13 |
@@ -309,18 +420,18 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 16 | [`HG_A6`](../pyscripts/supports/hgt_21629/a_parts/HG_A6.py) | `Support` | [`HG_A6.csv`](../pyscripts/supports/hgt_21629/a_parts/HG_A6.csv) (24 sizes) | HG/T 21629-2021 A6 可调节的U形管夹 图C.1-6 |
 | 17 | [`HG_A7`](../pyscripts/supports/hgt_21629/a_parts/HG_A7.py) | `Support` | [`HG_A7.csv`](../pyscripts/supports/hgt_21629/a_parts/HG_A7.csv) (120 sizes) | HG/T 21629-2021 A7 标准型3螺栓管夹 图C.1-7 |
 
-### B-Series Rigid Hangers (`b_rigid_hangers`, 3)
+### `b_rigid_hangers` (3)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_B1`](../pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B1.py) | `Support` | [`HG_B1.csv`](../pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B1.csv) (27 sizes) | HG/T 21629-2021 B1~B4 管夹式刚性吊架（1/2~36） 图C.2-1 |
 | 2 | [`HG_B5`](../pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B5.py) | `Support` | [`HG_B5.csv`](../pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B5.csv) (19 sizes) | HG/T 21629-2021 B5~B8 吊杆式刚性吊架 图C.2-2 |
 | 3 | [`HG_B9`](../pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B9.py) | `Support` | [`HG_B9.csv`](../pyscripts/supports/hgt_21629/b_rigid_hangers/HG_B9.csv) (13 sizes) | HG/T 21629-2021 B9~B12 秋千式刚性吊架 图C.2-3 |
 
-### C-Series Spring Hangers & Supports (`c_springs`, 11)
+### `c_springs` (11)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_C1`](../pyscripts/supports/hgt_21629/c_springs/HG_C1.py) | `Support` | [`HG_C1.csv`](../pyscripts/supports/hgt_21629/c_springs/HG_C1.csv) (15 sizes) | HG/T 21629-2021 C1 上螺纹连接式可变弹簧吊架 图C.3-1 |
 | 2 | [`HG_C12`](../pyscripts/supports/hgt_21629/c_springs/HG_C12.py) | `Support` | [`HG_C12.csv`](../pyscripts/supports/hgt_21629/c_springs/HG_C12.csv) (15 sizes) | HG/T 21629-2021 C12~C13 主辅弹簧式恒力吊架 图C.3-6 |
 | 3 | [`HG_C14`](../pyscripts/supports/hgt_21629/c_springs/HG_C14.py) | `Support` | [`HG_C14.csv`](../pyscripts/supports/hgt_21629/c_springs/HG_C14.csv) (15 sizes) | HG/T 21629-2021 C14~C15 主辅弹簧式多簧并联恒力吊架 图C.3-7 |
@@ -333,10 +444,10 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 10 | [`HG_C7`](../pyscripts/supports/hgt_21629/c_springs/HG_C7.py) | `Support` | [`HG_C7.csv`](../pyscripts/supports/hgt_21629/c_springs/HG_C7.csv) (15 sizes) | HG/T 21629-2021 C7 秋千式可变弹簧吊架 图C.3-4 |
 | 11 | [`HG_C8`](../pyscripts/supports/hgt_21629/c_springs/HG_C8.py) | `Support` | [`HG_C8.csv`](../pyscripts/supports/hgt_21629/c_springs/HG_C8.csv) (15 sizes) | HG/T 21629-2021 C8~C11 力矩平衡式恒力吊架 图C.3-5 |
 
-### D-Series Steel Embedments & Brackets (`d_steel_embed`, 14)
+### `d_steel_embed` (14)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_D1`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D1.py) | `Support` | [`HG_D1.csv`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D1.csv) (15 sizes) | HG/T 21629-2021 D1 筋板和垫板 图C.4-1 |
 | 2 | [`HG_D10`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D10.py) | `Support` | [`HG_D10.csv`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D10.csv) (15 sizes) | HG/T 21629-2021 D10 辅助梁 图C.4-10 |
 | 3 | [`HG_D11`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D11.py) | `Support` | [`HG_D11.csv`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D11.csv) (15 sizes) | HG/T 21629-2021 D11 辅助柱 图C.4-11 |
@@ -352,10 +463,10 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 13 | [`HG_D8`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D8.py) | `Support` | [`HG_D8.csv`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D8.csv) (45 sizes) | HG/T 21629-2021 D8 门形/倒门形架（角钢和槽钢） 图C.4-8 |
 | 14 | [`HG_D9`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D9.py) | `Support` | [`HG_D9.csv`](../pyscripts/supports/hgt_21629/d_steel_embed/HG_D9.csv) (30 sizes) | HG/T 21629-2021 D9 半门形/倒半门形架（角钢和槽钢） 图C.4-9 |
 
-### E-Series Guide Supports (`e_guides`, 11)
+### `e_guides` (11)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_E1`](../pyscripts/supports/hgt_21629/e_guides/HG_E1.py) | `Support` | [`HG_E1.csv`](../pyscripts/supports/hgt_21629/e_guides/HG_E1.csv) (26 sizes) | HG/T 21629-2021 E1 不保温管的导向架（1/2~36) 图C.5-1 |
 | 2 | [`HG_E10`](../pyscripts/supports/hgt_21629/e_guides/HG_E10.py) | `Support` | [`HG_E10.csv`](../pyscripts/supports/hgt_21629/e_guides/HG_E10.csv) (12 sizes) | HG/T 21629-2021 E10 保温/保冷立管的承重/导向架（1/2~6) 图C.5-10 |
 | 3 | [`HG_E11`](../pyscripts/supports/hgt_21629/e_guides/HG_E11.py) | `Support` | [`HG_E11.csv`](../pyscripts/supports/hgt_21629/e_guides/HG_E11.csv) (15 sizes) | HG/T 21629-2021 E11 立管的两方向导向架 图C.5-11 |
@@ -368,10 +479,10 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 10 | [`HG_E8`](../pyscripts/supports/hgt_21629/e_guides/HG_E8.py) | `Support` | [`HG_E8.csv`](../pyscripts/supports/hgt_21629/e_guides/HG_E8.csv) (15 sizes) | HG/T 21629-2021 E8 水平双耳轴的导向架 图C.5-8 |
 | 11 | [`HG_E9`](../pyscripts/supports/hgt_21629/e_guides/HG_E9.py) | `Support` | [`HG_E9.csv`](../pyscripts/supports/hgt_21629/e_guides/HG_E9.csv) (10 sizes) | HG/T 21629-2021 E9 不保温管的管夹型导向架（6~24) 图C.5-9 |
 
-### F-Series Pipe Trunnions (`f_trunnions`, 12)
+### `f_trunnions` (12)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_F1`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F1.py) | `Support` | [`HG_F1.csv`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F1.csv) (15 sizes) | HG/T 21629-2021 F1 耳轴的补强板 图C.6-1 |
 | 2 | [`HG_F10`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F10.py) | `Support` | [`HG_F10.csv`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F10.csv) (6 sizes) | HG/T 21629-2021 F10 小管径立管的耳板（1/2～2) 图C.6-8 |
 | 3 | [`HG_F11`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F11.py) | `Support` | [`HG_F11.csv`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F11.csv) (37 sizes) | HG/T 21629-2021 F11~F12 立管的L形耳轴 图C.6-9 |
@@ -385,10 +496,10 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 11 | [`HG_F4`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F4.py) | `Support` | [`HG_F4.csv`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F4.csv) (38 sizes) | HG/T 21629-2021 F4 竖直弯头的水平耳轴 图C.6-4 |
 | 12 | [`HG_F6`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F6.py) | `Support` | [`HG_F6.csv`](../pyscripts/supports/hgt_21629/f_trunnions/HG_F6.csv) (36 sizes) | HG/T 21629-2021 F6~F7 立管的耳轴 图C.6-6 |
 
-### G-Series Structural Steel Brackets (`g_steel_grade`, 11)
+### `g_steel_grade` (11)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_G1`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G1.py) | `Support` | [`HG_G1.csv`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G1.csv) (15 sizes) | HG/T 21629-2021 G1 地面锚板 图C.7-1 |
 | 2 | [`HG_G10`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G10.py) | `Support` | [`HG_G10.csv`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G10.csv) (15 sizes) | HG/T 21629-2021 G10 软管站用支架 图C.7-10 |
 | 3 | [`HG_G11`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G11.py) | `Support` | [`HG_G11.csv`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G11.csv) (15 sizes) | HG/T 21629-2021 G11 混凝土上生根的悬臂架 图C.7-11 |
@@ -401,18 +512,18 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 10 | [`HG_G8`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G8.py) | `Support` | [`HG_G8.csv`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G8.csv) (12 sizes) | HG/T 21629-2021 G8 U形螺栓/管卡型管道支腿(1/2~6) 图C.7-8 |
 | 11 | [`HG_G9`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G9.py) | `Support` | [`HG_G9.csv`](../pyscripts/supports/hgt_21629/g_steel_grade/HG_G9.csv) (15 sizes) | HG/T 21629-2021 G9 罐的支腿（-20℃~300℃） 图C.7-9 |
 
-### H-Series Adjustable Supports (`h_adjustable`, 3)
+### `h_adjustable` (3)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_H1`](../pyscripts/supports/hgt_21629/h_adjustable/HG_H1.py) | `Support` | [`HG_H1.csv`](../pyscripts/supports/hgt_21629/h_adjustable/HG_H1.csv) (16 sizes) | HG/T 21629-2021 H1 可调支架（2~24) 图C.8-1 |
 | 2 | [`HG_H2`](../pyscripts/supports/hgt_21629/h_adjustable/HG_H2.py) | `Support` | [`HG_H2.csv`](../pyscripts/supports/hgt_21629/h_adjustable/HG_H2.csv) (15 sizes) | HG/T 21629-2021 H2 短可调支架（2～24) 图C.8-2 |
 | 3 | [`HG_H3`](../pyscripts/supports/hgt_21629/h_adjustable/HG_H3.py) | `Support` | [`HG_H3.csv`](../pyscripts/supports/hgt_21629/h_adjustable/HG_H3.csv) (13 sizes) | HG/T 21629-2021 H3 大管用可调支架 图C.8-3 |
 
-### J-Series Pipe Shoes (`j_shoes`, 6)
+### `j_shoes` (6)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_J1`](../pyscripts/supports/hgt_21629/j_shoes/HG_J1.py) | `Support` | [`HG_J1.csv`](../pyscripts/supports/hgt_21629/j_shoes/HG_J1.csv) (30 sizes) | HG/T 21629-2021 J1 焊接式管托（1/2~24) 图C.9-1 |
 | 2 | [`HG_J15`](../pyscripts/supports/hgt_21629/j_shoes/HG_J15.py) | `Support` | [`HG_J15.csv`](../pyscripts/supports/hgt_21629/j_shoes/HG_J15.csv) (13 sizes) | HG/T 21629-2021 J15~J16 8及以上立管用焊接式管托 图C.9-9 |
 | 3 | [`HG_J2`](../pyscripts/supports/hgt_21629/j_shoes/HG_J2.py) | `Support` | [`HG_J2.csv`](../pyscripts/supports/hgt_21629/j_shoes/HG_J2.csv) (22 sizes) | HG/T 21629-2021 J2 管夹式管托（1/2~24) 图C.9-2 |
@@ -420,19 +531,19 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 5 | [`HG_J4`](../pyscripts/supports/hgt_21629/j_shoes/HG_J4.py) | `Support` | [`HG_J4.csv`](../pyscripts/supports/hgt_21629/j_shoes/HG_J4.csv) (12 sizes) | HG/T 21629-2021 J4 大管管夹式管托（26~72) 图C.9-4 |
 | 6 | [`HG_J5`](../pyscripts/supports/hgt_21629/j_shoes/HG_J5.py) | `Support` | [`HG_J5.csv`](../pyscripts/supports/hgt_21629/j_shoes/HG_J5.csv) (28 sizes) | HG/T 21629-2021 J5~J8 多向管夹式管托（1/2~24） 图C.9-5 |
 
-### K-Series Limit & Anchor Stops (`k_limits`, 4)
+### `k_limits` (4)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_K1`](../pyscripts/supports/hgt_21629/k_limits/HG_K1.py) | `Support` | [`HG_K1.csv`](../pyscripts/supports/hgt_21629/k_limits/HG_K1.csv) (26 sizes) | HG/T 21629-2021 K1 不保温管的限位架（1/2~36） 图C.10-1 |
 | 2 | [`HG_K2`](../pyscripts/supports/hgt_21629/k_limits/HG_K2.py) | `Support` | [`HG_K2.csv`](../pyscripts/supports/hgt_21629/k_limits/HG_K2.csv) (15 sizes) | HG/T 21629-2021 K2 绝热管的限位架（1/2~24) 图C.10-2 |
 | 3 | [`HG_K3`](../pyscripts/supports/hgt_21629/k_limits/HG_K3.py) | `Support` | [`HG_K3.csv`](../pyscripts/supports/hgt_21629/k_limits/HG_K3.csv) (13 sizes) | HG/T 21629-2021 K3 大管的限位架 图C.10-3 |
 | 4 | [`HG_K4`](../pyscripts/supports/hgt_21629/k_limits/HG_K4.py) | `Support` | [`HG_K4.csv`](../pyscripts/supports/hgt_21629/k_limits/HG_K4.csv) (15 sizes) | HG/T 21629-2021 K4 焊接型固定架 图C.10-4 |
 
-### L-Series Cold-Insulated Pipe Supports (`l_cold`, 12)
+### `l_cold` (12)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_L1`](../pyscripts/supports/hgt_21629/l_cold/HG_L1.py) | `Support` | [`HG_L1.csv`](../pyscripts/supports/hgt_21629/l_cold/HG_L1.csv) (94 sizes) | HG/T 21629-2021 L1 标准长度的保冷管托(1/2~72) 图C.11-1 |
 | 2 | [`HG_L10`](../pyscripts/supports/hgt_21629/l_cold/HG_L10.py) | `Support` | [`HG_L10.csv`](../pyscripts/supports/hgt_21629/l_cold/HG_L10.csv) (26 sizes) | HG/T 21629-2021 L10 地面上生根的保冷管架（1/2~36） 图C.11-10 |
 | 3 | [`HG_L11`](../pyscripts/supports/hgt_21629/l_cold/HG_L11.py) | `Support` | [`HG_L11.csv`](../pyscripts/supports/hgt_21629/l_cold/HG_L11.csv) (24 sizes) | HG/T 21629-2021 L11 温度低于-40℃的不保冷管管夹式管托(3~40) 图C.11-11 |
@@ -446,10 +557,10 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 11 | [`HG_L6`](../pyscripts/supports/hgt_21629/l_cold/HG_L6.py) | `Support` | [`HG_L6.csv`](../pyscripts/supports/hgt_21629/l_cold/HG_L6.csv) (18 sizes) | HG/T 21629-2021 L6 保冷管道的耳轴型限位架（3～72，大荷载，非首选） 图C.11-6 |
 | 12 | [`HG_L9`](../pyscripts/supports/hgt_21629/l_cold/HG_L9.py) | `Support` | [`HG_L9.csv`](../pyscripts/supports/hgt_21629/l_cold/HG_L9.csv) (6 sizes) | HG/T 21629-2021 L9 地面上生根的保冷管固定架（1/2~2) 图C.11-9 |
 
-### M-Series Non-Metallic Pipe Supports (`m_nonmetal`, 8)
+### `m_nonmetal` (8)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_MA4`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MA4.py) | `Support` | [`HG_MA4.csv`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MA4.csv) (25 sizes) | HG/T 21629-2021 MA4 管夹用橡胶套（非金属管） 图C.12-4 |
 | 2 | [`HG_MA5`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MA5.py) | `Support` | [`HG_MA5.csv`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MA5.csv) (12 sizes) | HG/T 21629-2021 MA5 法兰用U形管夹（1/2~2，-20°℃~120℃，非金属管） 图C.12-5 |
 | 3 | [`HG_MB1`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MB1.py) | `Support` | [`HG_MB1.csv`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MB1.csv) (27 sizes) | HG/T 21629-2021 MB1~MB4 管夹式刚性吊架（1/2~36，-20℃～120℃，非金属管） 图C.12-6 |
@@ -459,57 +570,57 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 7 | [`HG_MJ1`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MJ1.py) | `Support` | [`HG_MJ1.csv`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MJ1.csv) (92 sizes) | HG/T 21629-2021 MJ1 管夹式管托(1/2~24，-20℃~120℃，非金属管） 图C.12-14 |
 | 8 | [`HG_MY1`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MY1.py) | `Support` | [`HG_MY1.csv`](../pyscripts/supports/hgt_21629/m_nonmetal/HG_MY1.csv) (71 sizes) | HG/T 21629-2021 MY1 弧形垫板（1/2~36，非金属管） 图C.12-26 |
 
-### N-Series Equipment-Mounted Supports (`n_equipment_steel`, 5)
+### `n_equipment_steel` (5)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_N1`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N1.py) | `Support` | [`HG_N1.csv`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N1.csv) (30 sizes) | HG/T 21629-2021 N1 设备上生根的单悬臂架 图C.13-1 |
 | 2 | [`HG_N3`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N3.py) | `Support` | [`HG_N3.csv`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N3.csv) (30 sizes) | HG/T 21629-2021 N3 设备上生根的单三角架 图C.13-3 |
 | 3 | [`HG_N5`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N5.py) | `Support` | [`HG_N5.csv`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N5.csv) (15 sizes) | HG/T 21629-2021 N5 设备上生根的T形架 图C.13-5 |
 | 4 | [`HG_N6`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N6.py) | `Support` | [`HG_N6.csv`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N6.csv) (30 sizes) | HG/T 21629-2021 N6 设备上生根的等高门形架 图C.13-6 |
 | 5 | [`HG_N8`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N8.py) | `Support` | [`HG_N8.csv`](../pyscripts/supports/hgt_21629/n_equipment_steel/HG_N8.csv) (15 sizes) | HG/T 21629-2021 N8 设备预焊件用连接板和螺栓 图C.13-8 |
 
-### P-Series PTFE Sliding Supports (`p_ptfe`, 2)
+### `p_ptfe` (2)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_P1`](../pyscripts/supports/hgt_21629/p_ptfe/HG_P1.py) | `Support` | [`HG_P1.csv`](../pyscripts/supports/hgt_21629/p_ptfe/HG_P1.csv) (9 sizes) | HG/T 21629-2021 P1 尺寸固定的PTFE滑板 图C.14-1 |
 | 2 | [`HG_P2`](../pyscripts/supports/hgt_21629/p_ptfe/HG_P2.py) | `Support` | [`HG_P2.csv`](../pyscripts/supports/hgt_21629/p_ptfe/HG_P2.csv) (9 sizes) | HG/T 21629-2021 P2 尺寸可变的PTFE滑板 图C.14-2 |
 
-### Q-Series Branch & Elbow Supports (`q_branch`, 5)
+### `q_branch` (5)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_Q1`](../pyscripts/supports/hgt_21629/q_branch/HG_Q1.py) | `Support` | [`HG_Q1.csv`](../pyscripts/supports/hgt_21629/q_branch/HG_Q1.csv) (30 sizes) | HG/T 21629-2021 Q1 大管用角钢支撑小管(1/2~4 不保温管） 图C.15-1 |
 | 2 | [`HG_Q12`](../pyscripts/supports/hgt_21629/q_branch/HG_Q12.py) | `Support` | [`HG_Q12.csv`](../pyscripts/supports/hgt_21629/q_branch/HG_Q12.csv) (18 sizes) | HG/T 21629-2021 Q12 小支管加强架（排净、放空和仪表，1/2~2) 图C.15-12 |
 | 3 | [`HG_Q15`](../pyscripts/supports/hgt_21629/q_branch/HG_Q15.py) | `Support` | [`HG_Q15.csv`](../pyscripts/supports/hgt_21629/q_branch/HG_Q15.csv) (12 sizes) | HG/T 21629-2021 Q15 小支管加强架（钢管撑，1/2~2) 图C.15-15 |
 | 4 | [`HG_Q5`](../pyscripts/supports/hgt_21629/q_branch/HG_Q5.py) | `Support` | [`HG_Q5.csv`](../pyscripts/supports/hgt_21629/q_branch/HG_Q5.csv) (51 sizes) | HG/T 21629-2021 Q5 在大管的管托或耳轴上支撑小管（1/2~6) 图C.15-5 |
 | 5 | [`HG_Q9`](../pyscripts/supports/hgt_21629/q_branch/HG_Q9.py) | `Support` | [`HG_Q9.csv`](../pyscripts/supports/hgt_21629/q_branch/HG_Q9.csv) (18 sizes) | HG/T 21629-2021 Q9 小支管加强架（安全阀，1/2~2) 图C.15-9 |
 
-### R-Series Rigid Struts (`r_struts`, 5)
+### `r_struts` (5)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_R1`](../pyscripts/supports/hgt_21629/r_struts/HG_R1.py) | `Support` | [`HG_R1.csv`](../pyscripts/supports/hgt_21629/r_struts/HG_R1.csv) (15 sizes) | HG/T 21629-2021 R1 管夹型刚性拉撑杆 图C.16-1 |
 | 2 | [`HG_R2`](../pyscripts/supports/hgt_21629/r_struts/HG_R2.py) | `Support` | [`HG_R2.csv`](../pyscripts/supports/hgt_21629/r_struts/HG_R2.csv) (60 sizes) | HG/T 21629-2021 R2 管夹型刚性拉撑杆（直管耳轴） 图C.16-2 |
 | 3 | [`HG_R4`](../pyscripts/supports/hgt_21629/r_struts/HG_R4.py) | `Support` | [`HG_R4.csv`](../pyscripts/supports/hgt_21629/r_struts/HG_R4.csv) (30 sizes) | HG/T 21629-2021 R4 管夹型刚性拉撑杆（双耳轴） 图C.16-4 |
 | 4 | [`HG_R8`](../pyscripts/supports/hgt_21629/r_struts/HG_R8.py) | `Support` | [`HG_R8.csv`](../pyscripts/supports/hgt_21629/r_struts/HG_R8.csv) (30 sizes) | HG/T 21629-2021 R8 夹角可变的等长双刚性拉撑杆组合架 图C.16-8 |
 | 5 | [`HG_R9`](../pyscripts/supports/hgt_21629/r_struts/HG_R9.py) | `Support` | [`HG_R9.csv`](../pyscripts/supports/hgt_21629/r_struts/HG_R9.csv) (30 sizes) | HG/T 21629-2021 R9 夹角为90°的等长或不等长双刚性拉撑杆组合架 图C.16-9 |
 
-### S-Series Hydraulic/Mechanical Snubbers (`s_snubbers`, 5)
+### `s_snubbers` (5)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_S1`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S1.py) | `Support` | [`HG_S1.csv`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S1.csv) (15 sizes) | HG/T 21629-2021 S1 管夹型液压阻尼器 图C.17-1 |
 | 2 | [`HG_S2`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S2.py) | `Support` | [`HG_S2.csv`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S2.csv) (60 sizes) | HG/T 21629-2021 S2 管夹型液压阻尼器（直管耳轴） 图C.17-2 |
 | 3 | [`HG_S4`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S4.py) | `Support` | [`HG_S4.csv`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S4.csv) (30 sizes) | HG/T 21629-2021 S4 管夹型液压阻尼器（双耳轴） 图C.17-4 |
 | 4 | [`HG_S8`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S8.py) | `Support` | [`HG_S8.csv`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S8.csv) (30 sizes) | HG/T 21629-2021 S8 夹角可变的等长双液压阻尼器组合架 图C.17-8 |
 | 5 | [`HG_S9`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S9.py) | `Support` | [`HG_S9.csv`](../pyscripts/supports/hgt_21629/s_snubbers/HG_S9.csv) (30 sizes) | HG/T 21629-2021 S9 夹角为90°的等长或不等长双液压阻尼器组合架 图C.17-9 |
 
-### T-Series High-Temperature Insulated Supports (`t_hot`, 7)
+### `t_hot` (7)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_T1`](../pyscripts/supports/hgt_21629/t_hot/HG_T1.py) | `Support` | [`HG_T1.csv`](../pyscripts/supports/hgt_21629/t_hot/HG_T1.csv) (65 sizes) | HG/T 21629-2021 T1 双管夹式高温隔热管托（1/2～48) 图C.18-1 |
 | 2 | [`HG_T17`](../pyscripts/supports/hgt_21629/t_hot/HG_T17.py) | `Support` | [`HG_T17.csv`](../pyscripts/supports/hgt_21629/t_hot/HG_T17.csv) (28 sizes) | HG/T 21629-2021 T17~T18 8及以上立管用焊接式高温隔热管托 图C.18-11 |
 | 3 | [`HG_T3`](../pyscripts/supports/hgt_21629/t_hot/HG_T3.py) | `Support` | [`HG_T3.csv`](../pyscripts/supports/hgt_21629/t_hot/HG_T3.csv) (14 sizes) | HG/T 21629-2021 T3 大管焊接式高温隔热管托（26~160） 图C.18-3 |
@@ -518,44 +629,44 @@ Directory: `pyscripts/supports/hgt_21629/` (all 159 scripts include co-located `
 | 6 | [`HG_T7`](../pyscripts/supports/hgt_21629/t_hot/HG_T7.py) | `Support` | [`HG_T7.csv`](../pyscripts/supports/hgt_21629/t_hot/HG_T7.csv) (42 sizes) | HG/T 21629-2021 T7 标准型高温隔热吊架组件（1/2～36) 图C.18-7 |
 | 7 | [`HG_T9`](../pyscripts/supports/hgt_21629/t_hot/HG_T9.py) | `Support` | [`HG_T9.csv`](../pyscripts/supports/hgt_21629/t_hot/HG_T9.csv) (53 sizes) | HG/T 21629-2021 T9~T12 双管夹式多向高温隔热管托（1/2～48） 图C.18-9 |
 
-### U-Series U-Bolts & Clamps (`u_ubolts`, 3)
+### `u_ubolts` (3)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_U3`](../pyscripts/supports/hgt_21629/u_ubolts/HG_U3.py) | `Support` | [`HG_U3.csv`](../pyscripts/supports/hgt_21629/u_ubolts/HG_U3.csv) (12 sizes) | HG/T 21629-2021 U3 带承重块的U形螺栓(1/2~6) 图C.19-3 |
 | 2 | [`HG_U4`](../pyscripts/supports/hgt_21629/u_ubolts/HG_U4.py) | `Support` | [`HG_U4.csv`](../pyscripts/supports/hgt_21629/u_ubolts/HG_U4.csv) (30 sizes) | HG/T 21629-2021 U4 角钢和U形螺栓/管卡组成的托吊架（1/2~10） 图C.19-4 |
 | 3 | [`HG_U6`](../pyscripts/supports/hgt_21629/u_ubolts/HG_U6.py) | `Support` | [`HG_U6.csv`](../pyscripts/supports/hgt_21629/u_ubolts/HG_U6.csv) (6 sizes) | HG/T 21629-2021 U6 法兰用U形管夹（1/2~2，-20℃~300℃） 图C.19-6 |
 
-### V-Series Viscous Dampers (`v_viscous`, 4)
+### `v_viscous` (4)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_V1`](../pyscripts/supports/hgt_21629/v_viscous/HG_V1.py) | `Support` | [`HG_V1.csv`](../pyscripts/supports/hgt_21629/v_viscous/HG_V1.csv) (15 sizes) | HG/T 21629-2021 V1 水平管用单粘滞阻尼器 图C.20-1 |
 | 2 | [`HG_V2`](../pyscripts/supports/hgt_21629/v_viscous/HG_V2.py) | `Support` | [`HG_V2.csv`](../pyscripts/supports/hgt_21629/v_viscous/HG_V2.csv) (15 sizes) | HG/T 21629-2021 V2 水平管用双粘滞阻尼器 图C.20-2 |
 | 3 | [`HG_V3`](../pyscripts/supports/hgt_21629/v_viscous/HG_V3.py) | `Support` | [`HG_V3.csv`](../pyscripts/supports/hgt_21629/v_viscous/HG_V3.csv) (15 sizes) | HG/T 21629-2021 V3 立管用单粘滞阻尼器 图C.20-3 |
 | 4 | [`HG_V4`](../pyscripts/supports/hgt_21629/v_viscous/HG_V4.py) | `Support` | [`HG_V4.csv`](../pyscripts/supports/hgt_21629/v_viscous/HG_V4.csv) (15 sizes) | HG/T 21629-2021 V4 立管用双粘滞阻尼器 图C.20-4 |
 
-### W-Series Disc Spring Supports (`w_disc_springs`, 2)
+### `w_disc_springs` (2)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_W1`](../pyscripts/supports/hgt_21629/w_disc_springs/HG_W1.py) | `Support` | [`HG_W1.csv`](../pyscripts/supports/hgt_21629/w_disc_springs/HG_W1.csv) (30 sizes) | HG/T 21629-2021 W1 不保温管的碟簧减振架（1/2~24，无横向位移） 图C.21-1 |
 | 2 | [`HG_W3`](../pyscripts/supports/hgt_21629/w_disc_springs/HG_W3.py) | `Support` | [`HG_W3.csv`](../pyscripts/supports/hgt_21629/w_disc_springs/HG_W3.csv) (30 sizes) | HG/T 21629-2021 W3 保温/保冷管的碟簧减振架（1/2~24，无横向位移） 图C.21-3 |
 
-### X-Series Spring Vibration Dampers (`x_spring_dampers`, 5)
+### `x_spring_dampers` (5)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_X1`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X1.py) | `Support` | [`HG_X1.csv`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X1.csv) (15 sizes) | HG/T 21629-2021 X1 管夹型弹簧减振器 图C.22-1 |
 | 2 | [`HG_X2`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X2.py) | `Support` | [`HG_X2.csv`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X2.csv) (60 sizes) | HG/T 21629-2021 X2 管夹型弹簧减振器（直管耳轴） 图C.22-2 |
 | 3 | [`HG_X4`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X4.py) | `Support` | [`HG_X4.csv`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X4.csv) (30 sizes) | HG/T 21629-2021 X4 管夹型弹簧减振器（双耳轴） 图C.22-4 |
 | 4 | [`HG_X8`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X8.py) | `Support` | [`HG_X8.csv`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X8.csv) (30 sizes) | HG/T 21629-2021 X8 夹角可变的等长双弹簧减振器组合架 图C.22-8 |
 | 5 | [`HG_X9`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X9.py) | `Support` | [`HG_X9.csv`](../pyscripts/supports/hgt_21629/x_spring_dampers/HG_X9.csv) (30 sizes) | HG/T 21629-2021 X9 夹角为90°的等长或不等长双弹簧减振器组合架 图C.22-9 |
 
-### Y-Series Miscellaneous Supports (`y_misc`, 4)
+### `y_misc` (4)
 
 | # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
+|---:|---|---|---|---|
 | 1 | [`HG_Y1`](../pyscripts/supports/hgt_21629/y_misc/HG_Y1.py) | `Support` | [`HG_Y1.csv`](../pyscripts/supports/hgt_21629/y_misc/HG_Y1.csv) (26 sizes) | HG/T 21629-2021 Y1 用于不锈钢裸管的垫板 图C.23-1 |
 | 2 | [`HG_Y2`](../pyscripts/supports/hgt_21629/y_misc/HG_Y2.py) | `Support` | [`HG_Y2.csv`](../pyscripts/supports/hgt_21629/y_misc/HG_Y2.csv) (26 sizes) | HG/T 21629-2021 Y2 弧形垫板（1/2~36) 图C.23-2 |
 | 3 | [`HG_Y3`](../pyscripts/supports/hgt_21629/y_misc/HG_Y3.py) | `Support` | [`HG_Y3.csv`](../pyscripts/supports/hgt_21629/y_misc/HG_Y3.csv) (13 sizes) | HG/T 21629-2021 Y3 法兰支架（3~24) 图C.23-3 |
@@ -569,197 +680,197 @@ Directory: `pyscripts/system_defaults/`
 
 ![AutoCAD Plant 3D System Defaults Part 2](./images/scripts/09_system_defaults_part2.png)
 
-### 01 System Default Supports (`01_supports`, 49)
+### Supports (`01_supports`, 49)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CCLAMP`](../pyscripts/system_defaults/01_supports/CCLAMP.py) | `Support` | - | Support |
-| 2 | [`CCLAMPD`](../pyscripts/system_defaults/01_supports/CCLAMPD.py) | `Support` | - | Support |
-| 3 | [`CSGB000`](../pyscripts/system_defaults/01_supports/CSGB000.py) | `Support` | - | Support |
-| 4 | [`CSGB001`](../pyscripts/system_defaults/01_supports/CSGB001.py) | `Support` | - | Support |
-| 5 | [`CSGB002`](../pyscripts/system_defaults/01_supports/CSGB002.py) | `Support` | - | Support |
-| 6 | [`CSGB003`](../pyscripts/system_defaults/01_supports/CSGB003.py) | `Support` | - | Support |
-| 7 | [`CSGB004`](../pyscripts/system_defaults/01_supports/CSGB004.py) | `Support` | - | Support |
-| 8 | [`CSGB005`](../pyscripts/system_defaults/01_supports/CSGB005.py) | `Support` | - | Support |
-| 9 | [`CSGB006`](../pyscripts/system_defaults/01_supports/CSGB006.py) | `Support` | - | Support |
-| 10 | [`CSGB007`](../pyscripts/system_defaults/01_supports/CSGB007.py) | `Support` | - | Support |
-| 11 | [`CSGB008`](../pyscripts/system_defaults/01_supports/CSGB008.py) | `Support` | - | Support |
-| 12 | [`CSGB009`](../pyscripts/system_defaults/01_supports/CSGB009.py) | `Support` | - | Support |
-| 13 | [`CSGB010`](../pyscripts/system_defaults/01_supports/CSGB010.py) | `Support` | - | Support |
-| 14 | [`CSGB011`](../pyscripts/system_defaults/01_supports/CSGB011.py) | `Support` | - | Support |
-| 15 | [`CSGB012`](../pyscripts/system_defaults/01_supports/CSGB012.py) | `Support` | - | Support |
-| 16 | [`CSGB013`](../pyscripts/system_defaults/01_supports/CSGB013.py) | `Support` | - | Support |
-| 17 | [`CSGC000`](../pyscripts/system_defaults/01_supports/CSGC000.py) | `Support` | - | Support |
-| 18 | [`CSGC001`](../pyscripts/system_defaults/01_supports/CSGC001.py) | `Support` | - | Support |
-| 19 | [`CSGC002`](../pyscripts/system_defaults/01_supports/CSGC002.py) | `Support` | - | Support |
-| 20 | [`CSGC003`](../pyscripts/system_defaults/01_supports/CSGC003.py) | `Support` | - | Support |
-| 21 | [`CSGC004`](../pyscripts/system_defaults/01_supports/CSGC004.py) | `Support` | - | Support |
-| 22 | [`CSGC005`](../pyscripts/system_defaults/01_supports/CSGC005.py) | `Support` | - | Support |
-| 23 | [`CSGD001`](../pyscripts/system_defaults/01_supports/CSGD001.py) | `Support` | - | Support |
-| 24 | [`CSGE001`](../pyscripts/system_defaults/01_supports/CSGE001.py) | `Support` | - | Support |
-| 25 | [`CSGE002`](../pyscripts/system_defaults/01_supports/CSGE002.py) | `Support` | - | Support |
-| 26 | [`CSGE003`](../pyscripts/system_defaults/01_supports/CSGE003.py) | `Support` | - | Support |
-| 27 | [`CSGE004`](../pyscripts/system_defaults/01_supports/CSGE004.py) | `Support` | - | Support |
-| 28 | [`CSGF001`](../pyscripts/system_defaults/01_supports/CSGF001.py) | `Support` | - | Support |
-| 29 | [`CSGF002`](../pyscripts/system_defaults/01_supports/CSGF002.py) | `Support` | - | Support |
-| 30 | [`CSGF003`](../pyscripts/system_defaults/01_supports/CSGF003.py) | `Support` | - | Support |
-| 31 | [`CSGH001`](../pyscripts/system_defaults/01_supports/CSGH001.py) | `Support` | - | Support |
-| 32 | [`CSGH002`](../pyscripts/system_defaults/01_supports/CSGH002.py) | `Support` | - | Support |
-| 33 | [`CSGH003`](../pyscripts/system_defaults/01_supports/CSGH003.py) | `Support` | - | Support |
-| 34 | [`CSGH004`](../pyscripts/system_defaults/01_supports/CSGH004.py) | `Support` | - | Support |
-| 35 | [`CSGH005`](../pyscripts/system_defaults/01_supports/CSGH005.py) | `Support` | - | Support |
-| 36 | [`CSGH006`](../pyscripts/system_defaults/01_supports/CSGH006.py) | `Support` | - | Support |
-| 37 | [`CSGH007`](../pyscripts/system_defaults/01_supports/CSGH007.py) | `Support` | - | Support |
-| 38 | [`CSGH008`](../pyscripts/system_defaults/01_supports/CSGH008.py) | `Support` | - | Support |
-| 39 | [`CSGH009`](../pyscripts/system_defaults/01_supports/CSGH009.py) | `Support` | - | Support |
-| 40 | [`CSGPRIM`](../pyscripts/system_defaults/01_supports/CSGPRIM.py) | `Support` | - | Support |
-| 41 | [`CSGR001`](../pyscripts/system_defaults/01_supports/CSGR001.py) | `Support` | - | Support |
-| 42 | [`CSGR002`](../pyscripts/system_defaults/01_supports/CSGR002.py) | `Support` | - | Support |
-| 43 | [`CSGR004`](../pyscripts/system_defaults/01_supports/CSGR004.py) | `Support` | - | Support |
-| 44 | [`CSGR005`](../pyscripts/system_defaults/01_supports/CSGR005.py) | `Support` | - | Support |
-| 45 | [`CSGR006`](../pyscripts/system_defaults/01_supports/CSGR006.py) | `Support` | - | Support |
-| 46 | [`CSGR007`](../pyscripts/system_defaults/01_supports/CSGR007.py) | `Support` | - | Support |
-| 47 | [`CSGR008`](../pyscripts/system_defaults/01_supports/CSGR008.py) | `Support` | - | Support |
-| 48 | [`CSGT001`](../pyscripts/system_defaults/01_supports/CSGT001.py) | `Support` | - | Support |
-| 49 | [`CSGT002`](../pyscripts/system_defaults/01_supports/CSGT002.py) | `Support` | - | Support |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CCLAMP`](../pyscripts/system_defaults/01_supports/CCLAMP.py) | `Support` | 管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMP） |
+| 2 | [`CCLAMPD`](../pyscripts/system_defaults/01_supports/CCLAMPD.py) | `Support` | 双孔管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMPD） |
+| 3 | [`CSGB000`](../pyscripts/system_defaults/01_supports/CSGB000.py) | `Support` | U 型螺栓管卡组件（AutoCAD Plant 3D 系统内置脚本 CSGB000） |
+| 4 | [`CSGB001`](../pyscripts/system_defaults/01_supports/CSGB001.py) | `Support` | T 型滑动管托（双抱箍）（AutoCAD Plant 3D 系统内置脚本 CSGB001） |
+| 5 | [`CSGB002`](../pyscripts/system_defaults/01_supports/CSGB002.py) | `Support` | 滑动管托（CSGB002）（AutoCAD Plant 3D 系统内置脚本 CSGB002） |
+| 6 | [`CSGB003`](../pyscripts/system_defaults/01_supports/CSGB003.py) | `Support` | 滑动管托（CSGB003）（AutoCAD Plant 3D 系统内置脚本 CSGB003） |
+| 7 | [`CSGB004`](../pyscripts/system_defaults/01_supports/CSGB004.py) | `Support` | 焊接鞍式管托（AutoCAD Plant 3D 系统内置脚本 CSGB004） |
+| 8 | [`CSGB005`](../pyscripts/system_defaults/01_supports/CSGB005.py) | `Support` | 滑动管托（CSGB005）（AutoCAD Plant 3D 系统内置脚本 CSGB005） |
+| 9 | [`CSGB006`](../pyscripts/system_defaults/01_supports/CSGB006.py) | `Support` | 滑动管托（CSGB006）（AutoCAD Plant 3D 系统内置脚本 CSGB006） |
+| 10 | [`CSGB007`](../pyscripts/system_defaults/01_supports/CSGB007.py) | `Support` | 滑动管托（CSGB007）（AutoCAD Plant 3D 系统内置脚本 CSGB007） |
+| 11 | [`CSGB008`](../pyscripts/system_defaults/01_supports/CSGB008.py) | `Support` | 滑动管托（CSGB008）（AutoCAD Plant 3D 系统内置脚本 CSGB008） |
+| 12 | [`CSGB009`](../pyscripts/system_defaults/01_supports/CSGB009.py) | `Support` | 滑动管托（CSGB009）（AutoCAD Plant 3D 系统内置脚本 CSGB009） |
+| 13 | [`CSGB010`](../pyscripts/system_defaults/01_supports/CSGB010.py) | `Support` | 滑动管托（CSGB010）（AutoCAD Plant 3D 系统内置脚本 CSGB010） |
+| 14 | [`CSGB011`](../pyscripts/system_defaults/01_supports/CSGB011.py) | `Support` | 滑动管托（CSGB011）（AutoCAD Plant 3D 系统内置脚本 CSGB011） |
+| 15 | [`CSGB012`](../pyscripts/system_defaults/01_supports/CSGB012.py) | `Support` | 四向抗剪导向滑托（AutoCAD Plant 3D 系统内置脚本 CSGB012） |
+| 16 | [`CSGB013`](../pyscripts/system_defaults/01_supports/CSGB013.py) | `Support` | 滑动管托（CSGB013）（AutoCAD Plant 3D 系统内置脚本 CSGB013） |
+| 17 | [`CSGC000`](../pyscripts/system_defaults/01_supports/CSGC000.py) | `Support` | U 型螺栓与鞍座垫块管卡（AutoCAD Plant 3D 系统内置脚本 CSGC000） |
+| 18 | [`CSGC001`](../pyscripts/system_defaults/01_supports/CSGC001.py) | `Support` | 管卡（CSGC001）（AutoCAD Plant 3D 系统内置脚本 CSGC001） |
+| 19 | [`CSGC002`](../pyscripts/system_defaults/01_supports/CSGC002.py) | `Support` | 管卡（CSGC002）（AutoCAD Plant 3D 系统内置脚本 CSGC002） |
+| 20 | [`CSGC003`](../pyscripts/system_defaults/01_supports/CSGC003.py) | `Support` | 管卡（CSGC003）（AutoCAD Plant 3D 系统内置脚本 CSGC003） |
+| 21 | [`CSGC004`](../pyscripts/system_defaults/01_supports/CSGC004.py) | `Support` | 六角轻量化管卡（AutoCAD Plant 3D 系统内置脚本 CSGC004） |
+| 22 | [`CSGC005`](../pyscripts/system_defaults/01_supports/CSGC005.py) | `Support` | 管卡（CSGC005）（AutoCAD Plant 3D 系统内置脚本 CSGC005） |
+| 23 | [`CSGD001`](../pyscripts/system_defaults/01_supports/CSGD001.py) | `Support` | 导向支座（AutoCAD Plant 3D 系统内置脚本 CSGD001） |
+| 24 | [`CSGE001`](../pyscripts/system_defaults/01_supports/CSGE001.py) | `Support` | 角钢横梁与 T 型钢立柱悬臂支架（AutoCAD Plant 3D 系统内置脚本 CSGE001） |
+| 25 | [`CSGE002`](../pyscripts/system_defaults/01_supports/CSGE002.py) | `Support` | T 型钢立柱角钢支架（AutoCAD Plant 3D 系统内置脚本 CSGE002） |
+| 26 | [`CSGE003`](../pyscripts/system_defaults/01_supports/CSGE003.py) | `Support` | 型钢支架（CSGE003）（AutoCAD Plant 3D 系统内置脚本 CSGE003） |
+| 27 | [`CSGE004`](../pyscripts/system_defaults/01_supports/CSGE004.py) | `Support` | 型钢支架（CSGE004）（AutoCAD Plant 3D 系统内置脚本 CSGE004） |
+| 28 | [`CSGF001`](../pyscripts/system_defaults/01_supports/CSGF001.py) | `Support` | 耳轴支腿（AutoCAD Plant 3D 系统内置脚本 CSGF001） |
+| 29 | [`CSGF002`](../pyscripts/system_defaults/01_supports/CSGF002.py) | `Support` | 耳轴支腿（CSGF002）（AutoCAD Plant 3D 系统内置脚本 CSGF002） |
+| 30 | [`CSGF003`](../pyscripts/system_defaults/01_supports/CSGF003.py) | `Support` | 耳轴支腿（CSGF003）（AutoCAD Plant 3D 系统内置脚本 CSGF003） |
+| 31 | [`CSGH001`](../pyscripts/system_defaults/01_supports/CSGH001.py) | `Support` | 恒力/可变弹簧吊架（AutoCAD Plant 3D 系统内置脚本 CSGH001） |
+| 32 | [`CSGH002`](../pyscripts/system_defaults/01_supports/CSGH002.py) | `Support` | 带管孔切除弹簧吊架（AutoCAD Plant 3D 系统内置脚本 CSGH002） |
+| 33 | [`CSGH003`](../pyscripts/system_defaults/01_supports/CSGH003.py) | `Support` | 弹簧吊架（CSGH003）（AutoCAD Plant 3D 系统内置脚本 CSGH003） |
+| 34 | [`CSGH004`](../pyscripts/system_defaults/01_supports/CSGH004.py) | `Support` | 弹簧吊架（CSGH004）（AutoCAD Plant 3D 系统内置脚本 CSGH004） |
+| 35 | [`CSGH005`](../pyscripts/system_defaults/01_supports/CSGH005.py) | `Support` | 弹簧吊架（CSGH005）（AutoCAD Plant 3D 系统内置脚本 CSGH005） |
+| 36 | [`CSGH006`](../pyscripts/system_defaults/01_supports/CSGH006.py) | `Support` | 弹簧吊架（CSGH006）（AutoCAD Plant 3D 系统内置脚本 CSGH006） |
+| 37 | [`CSGH007`](../pyscripts/system_defaults/01_supports/CSGH007.py) | `Support` | 弹簧吊架（CSGH007）（AutoCAD Plant 3D 系统内置脚本 CSGH007） |
+| 38 | [`CSGH008`](../pyscripts/system_defaults/01_supports/CSGH008.py) | `Support` | 弹簧吊架（CSGH008）（AutoCAD Plant 3D 系统内置脚本 CSGH008） |
+| 39 | [`CSGH009`](../pyscripts/system_defaults/01_supports/CSGH009.py) | `Support` | 弹簧吊架（CSGH009）（AutoCAD Plant 3D 系统内置脚本 CSGH009） |
+| 40 | [`CSGPRIM`](../pyscripts/system_defaults/01_supports/CSGPRIM.py) | `Support` | 基础支吊架构件（AutoCAD Plant 3D 系统内置脚本 CSGPRIM） |
+| 41 | [`CSGR001`](../pyscripts/system_defaults/01_supports/CSGR001.py) | `Support` | 滚轮支座（CSGR001）（AutoCAD Plant 3D 系统内置脚本 CSGR001） |
+| 42 | [`CSGR002`](../pyscripts/system_defaults/01_supports/CSGR002.py) | `Support` | 滚轮支座（CSGR002）（AutoCAD Plant 3D 系统内置脚本 CSGR002） |
+| 43 | [`CSGR004`](../pyscripts/system_defaults/01_supports/CSGR004.py) | `Support` | 滚轮支座（CSGR004）（AutoCAD Plant 3D 系统内置脚本 CSGR004） |
+| 44 | [`CSGR005`](../pyscripts/system_defaults/01_supports/CSGR005.py) | `Support` | 可调双螺杆滚轮架（AutoCAD Plant 3D 系统内置脚本 CSGR005） |
+| 45 | [`CSGR006`](../pyscripts/system_defaults/01_supports/CSGR006.py) | `Support` | 滚轮支座（CSGR006）（AutoCAD Plant 3D 系统内置脚本 CSGR006） |
+| 46 | [`CSGR007`](../pyscripts/system_defaults/01_supports/CSGR007.py) | `Support` | 滚轮支座（CSGR007）（AutoCAD Plant 3D 系统内置脚本 CSGR007） |
+| 47 | [`CSGR008`](../pyscripts/system_defaults/01_supports/CSGR008.py) | `Support` | 滚轮支座（CSGR008）（AutoCAD Plant 3D 系统内置脚本 CSGR008） |
+| 48 | [`CSGT001`](../pyscripts/system_defaults/01_supports/CSGT001.py) | `Support` | 门式横担吊架（AutoCAD Plant 3D 系统内置脚本 CSGT001） |
+| 49 | [`CSGT002`](../pyscripts/system_defaults/01_supports/CSGT002.py) | `Support` | 门式吊架（CSGT002）（AutoCAD Plant 3D 系统内置脚本 CSGT002） |
 
-### 02 System Default Fittings (`02_fittings`, 36)
+### Fittings (`02_fittings`, 36)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CCOUPLING`](../pyscripts/system_defaults/02_fittings/CCOUPLING.py) | `Coupling` | - | CP METRIC Coupling (Decompiled from varmain/couplingsub/ccoupling.pyc) |
-| 2 | [`CDBBEND`](../pyscripts/system_defaults/02_fittings/CDBBEND.py) | `Elbow` | - | Built-in CDBBEND (Decompiled from varmain/dummy_var.pyc) |
-| 3 | [`CDBCROSS`](../pyscripts/system_defaults/02_fittings/CDBCROSS.py) | `Cross` | - | Built-in CDBCROSS (Decompiled from varmain/dummy_var.pyc) |
-| 4 | [`CDBOX`](../pyscripts/system_defaults/02_fittings/CDBOX.py) | `Support` | - | CP METRIC Coupling (BOX) (Decompiled from varmain/dummy_var.pyc) |
-| 5 | [`CDBTEE`](../pyscripts/system_defaults/02_fittings/CDBTEE.py) | `Tee` | - | Built-in CDBTEE (Decompiled from varmain/dummy_var.pyc) |
-| 6 | [`CDCBEND`](../pyscripts/system_defaults/02_fittings/CDCBEND.py) | `Elbow` | - | Built-in CDCBEND (Decompiled from varmain/dummy_var.pyc) |
-| 7 | [`CDCCROSS`](../pyscripts/system_defaults/02_fittings/CDCCROSS.py) | `Cross` | - | Built-in CDCCROSS (Decompiled from varmain/dummy_var.pyc) |
-| 8 | [`CDCTEE`](../pyscripts/system_defaults/02_fittings/CDCTEE.py) | `Tee` | - | Built-in CDCTEE (Decompiled from varmain/dummy_var.pyc) |
-| 9 | [`CDCYLINDER`](../pyscripts/system_defaults/02_fittings/CDCYLINDER.py) | `Support` | - | CP METRIC Bleed Ring (Decompiled from varmain/dummy_var.pyc) |
-| 10 | [`CPB`](../pyscripts/system_defaults/02_fittings/CPB.py) | `Elbow` | - | CP METRIC Elbow 90.0° (Decompiled from varmain/arcsub/cpbsub/cpb.pyc) |
-| 11 | [`CPBD`](../pyscripts/system_defaults/02_fittings/CPBD.py) | `Elbow` | - | Built-in CPBD (Decompiled from varmain/arcsub/cpbdsub/cpbd.pyc) |
-| 12 | [`CPBE`](../pyscripts/system_defaults/02_fittings/CPBE.py) | `Elbow` | - | Built-in CPBE (Decompiled from varmain/arcsub/cpbesub/cpbe.pyc) |
-| 13 | [`CPBN`](../pyscripts/system_defaults/02_fittings/CPBN.py) | `Elbow` | - | Built-in CPBN (Decompiled from varmain/arcsub/cpbnsub/cpbn.pyc) |
-| 14 | [`CPBS`](../pyscripts/system_defaults/02_fittings/CPBS.py) | `Elbow` | - | Built-in CPBS (Decompiled from varmain/arcsub/cpbssub/cpbs.pyc) |
-| 15 | [`CPBT`](../pyscripts/system_defaults/02_fittings/CPBT.py) | `Elbow` | - | Built-in CPBT (Decompiled from varmain/arcsub/cpbtsub/cpbt.pyc) |
-| 16 | [`CPB_F_F_`](../pyscripts/system_defaults/02_fittings/CPB_F_F_.py) | `Elbow` | - | Nozzle, angle (45°, ASME B16.9), flanged, FF, 150, ASME B16.47 (Decompiled from varmain/arcsub/cpbsub/cpb_f_f_.pyc) |
-| 17 | [`CPC`](../pyscripts/system_defaults/02_fittings/CPC.py) | `Endcap` | - | CP METRIC Cap (Decompiled from varmain/capsub/cpc.pyc) |
-| 18 | [`CPJB`](../pyscripts/system_defaults/02_fittings/CPJB.py) | `Coupling` | - | Built-in CPJB (Decompiled from varmain/couplingsub/cpjb.pyc) |
-| 19 | [`CPJC`](../pyscripts/system_defaults/02_fittings/CPJC.py) | `Crossover` | - | Built-in CPJC (Decompiled from varmain/crossoversub/cpjc.pyc) |
-| 20 | [`CPJO`](../pyscripts/system_defaults/02_fittings/CPJO.py) | `Adapter` | - | Built-in CPJO (Decompiled from varmain/offsetsub/cpjo.pyc) |
-| 21 | [`CPJRC`](../pyscripts/system_defaults/02_fittings/CPJRC.py) | `Reducer` | - | CP METRIC Reducer conc. (Decompiled from varmain/reducersub/cpjrcsub/cpjrc.pyc) |
-| 22 | [`CPJRCL`](../pyscripts/system_defaults/02_fittings/CPJRCL.py) | `Reducer` | - | Built-in CPJRCL (Decompiled from varmain/reducersub/cpjrclsub/cpjrcl.pyc) |
-| 23 | [`CPJRE`](../pyscripts/system_defaults/02_fittings/CPJRE.py) | `Reducer` | - | CP METRIC Reducer ecc. (Decompiled from varmain/reducersub/cpjresub/cpjre.pyc) |
-| 24 | [`CPJREL`](../pyscripts/system_defaults/02_fittings/CPJREL.py) | `Reducer` | - | Built-in CPJREL (Decompiled from varmain/reducersub/cpjrelsub/cpjrel.pyc) |
-| 25 | [`CPR5V`](../pyscripts/system_defaults/02_fittings/CPR5V.py) | `MultiPort` | - | Built-in CPR5V (Decompiled from varmain/multisub/cpr5vsub/cpr5v.pyc) |
-| 26 | [`CPT2`](../pyscripts/system_defaults/02_fittings/CPT2.py) | `Tee` | - | Built-in CPT2 (Decompiled from varmain/teesub/cpt2sub/cpt2.pyc) |
-| 27 | [`CPTC`](../pyscripts/system_defaults/02_fittings/CPTC.py) | `Tee` | - | Built-in CPTC (Decompiled from varmain/teesub/cptcsub/cptc.pyc) |
-| 28 | [`CPTE`](../pyscripts/system_defaults/02_fittings/CPTE.py) | `Tee` | - | Built-in CPTE (Decompiled from varmain/teesub/cptesub/cpte.pyc) |
-| 29 | [`CPTS`](../pyscripts/system_defaults/02_fittings/CPTS.py) | `Tee` | - | CP METRIC Lateral (Decompiled from varmain/teesub/cptssub/cpts.pyc) |
-| 30 | [`CPTW`](../pyscripts/system_defaults/02_fittings/CPTW.py) | `Tee` | - | CP METRIC Elbow Side Outlet (Decompiled from varmain/teesub/cptwsub/cptw.pyc) |
-| 31 | [`CPTY`](../pyscripts/system_defaults/02_fittings/CPTY.py) | `Wye` | - | CP METRIC Wye (Decompiled from varmain/teesub/cptysub/cpty.pyc) |
-| 32 | [`CPXL`](../pyscripts/system_defaults/02_fittings/CPXL.py) | `Cross` | - | Built-in CPXL (Decompiled from varmain/crosssub/cpxlsub/cpxl.pyc) |
-| 33 | [`CPXT`](../pyscripts/system_defaults/02_fittings/CPXT.py) | `Cross` | - | CP METRIC Tee Side Outlet (Decompiled from varmain/crosssub/cpxtsub/cpxt.pyc) |
-| 34 | [`CPXX`](../pyscripts/system_defaults/02_fittings/CPXX.py) | `Cross` | - | CP METRIC Cross (Decompiled from varmain/crosssub/cpxxsub/cpxx.pyc) |
-| 35 | [`CYLSTACK002`](../pyscripts/system_defaults/02_fittings/CYLSTACK002.py) | `Coupling` | - | Built-in CYLSTACK002 (Decompiled from varmain/cylinderstacksub/cylstack002.pyc) |
-| 36 | [`CYLSTACK003`](../pyscripts/system_defaults/02_fittings/CYLSTACK003.py) | `Coupling` | - | Built-in CYLSTACK003 (Decompiled from varmain/cylinderstacksub/cylstack003.pyc) |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CCOUPLING`](../pyscripts/system_defaults/02_fittings/CCOUPLING.py) | `Coupling` | 公制联轴节（AutoCAD Plant 3D 系统内置脚本 CCOUPLING） |
+| 2 | [`CDBBEND`](../pyscripts/system_defaults/02_fittings/CDBBEND.py) | `Elbow` | 内置变径弯头（AutoCAD Plant 3D 系统内置脚本 CDBBEND） |
+| 3 | [`CDBCROSS`](../pyscripts/system_defaults/02_fittings/CDBCROSS.py) | `Cross` | 内置变径四通（AutoCAD Plant 3D 系统内置脚本 CDBCROSS） |
+| 4 | [`CDBOX`](../pyscripts/system_defaults/02_fittings/CDBOX.py) | `Support` | 内置方箱接头（AutoCAD Plant 3D 系统内置脚本 CDBOX） |
+| 5 | [`CDBTEE`](../pyscripts/system_defaults/02_fittings/CDBTEE.py) | `Tee` | 内置变径三通（AutoCAD Plant 3D 系统内置脚本 CDBTEE） |
+| 6 | [`CDCBEND`](../pyscripts/system_defaults/02_fittings/CDCBEND.py) | `Elbow` | 内置承插弯头（AutoCAD Plant 3D 系统内置脚本 CDCBEND） |
+| 7 | [`CDCCROSS`](../pyscripts/system_defaults/02_fittings/CDCCROSS.py) | `Cross` | 内置承插四通（AutoCAD Plant 3D 系统内置脚本 CDCCROSS） |
+| 8 | [`CDCTEE`](../pyscripts/system_defaults/02_fittings/CDCTEE.py) | `Tee` | 内置承插三通（AutoCAD Plant 3D 系统内置脚本 CDCTEE） |
+| 9 | [`CDCYLINDER`](../pyscripts/system_defaults/02_fittings/CDCYLINDER.py) | `Support` | 内置放空环（AutoCAD Plant 3D 系统内置脚本 CDCYLINDER） |
+| 10 | [`CPB`](../pyscripts/system_defaults/02_fittings/CPB.py) | `Elbow` | 公制 90° 弯头（AutoCAD Plant 3D 系统内置脚本 CPB） |
+| 11 | [`CPBD`](../pyscripts/system_defaults/02_fittings/CPBD.py) | `Elbow` | 带支座变径弯头（AutoCAD Plant 3D 系统内置脚本 CPBD） |
+| 12 | [`CPBE`](../pyscripts/system_defaults/02_fittings/CPBE.py) | `Elbow` | 内置弯头（CPBE）（AutoCAD Plant 3D 系统内置脚本 CPBE） |
+| 13 | [`CPBN`](../pyscripts/system_defaults/02_fittings/CPBN.py) | `Elbow` | 内置弯头（CPBN）（AutoCAD Plant 3D 系统内置脚本 CPBN） |
+| 14 | [`CPBS`](../pyscripts/system_defaults/02_fittings/CPBS.py) | `Elbow` | 内置弯头（CPBS）（AutoCAD Plant 3D 系统内置脚本 CPBS） |
+| 15 | [`CPBT`](../pyscripts/system_defaults/02_fittings/CPBT.py) | `Elbow` | 内置弯头（CPBT）（AutoCAD Plant 3D 系统内置脚本 CPBT） |
+| 16 | [`CPB_F_F_`](../pyscripts/system_defaults/02_fittings/CPB_F_F_.py) | `Elbow` | 45° 对焊法兰弯头（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPB_F_F_） |
+| 17 | [`CPC`](../pyscripts/system_defaults/02_fittings/CPC.py) | `Endcap` | 公制管帽（AutoCAD Plant 3D 系统内置脚本 CPC） |
+| 18 | [`CPJB`](../pyscripts/system_defaults/02_fittings/CPJB.py) | `Coupling` | 内置管接头（CPJB）（AutoCAD Plant 3D 系统内置脚本 CPJB） |
+| 19 | [`CPJC`](../pyscripts/system_defaults/02_fittings/CPJC.py) | `Crossover` | 内置跨越管（CPJC）（AutoCAD Plant 3D 系统内置脚本 CPJC） |
+| 20 | [`CPJO`](../pyscripts/system_defaults/02_fittings/CPJO.py) | `Adapter` | 内置偏置接头（CPJO）（AutoCAD Plant 3D 系统内置脚本 CPJO） |
+| 21 | [`CPJRC`](../pyscripts/system_defaults/02_fittings/CPJRC.py) | `Reducer` | 公制同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRC） |
+| 22 | [`CPJRCL`](../pyscripts/system_defaults/02_fittings/CPJRCL.py) | `Reducer` | 内置同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRCL） |
+| 23 | [`CPJRE`](../pyscripts/system_defaults/02_fittings/CPJRE.py) | `Reducer` | 公制偏心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRE） |
+| 24 | [`CPJREL`](../pyscripts/system_defaults/02_fittings/CPJREL.py) | `Reducer` | 内置偏心异径管（AutoCAD Plant 3D 系统内置脚本 CPJREL） |
+| 25 | [`CPR5V`](../pyscripts/system_defaults/02_fittings/CPR5V.py) | `MultiPort` | 内置五通接头（AutoCAD Plant 3D 系统内置脚本 CPR5V） |
+| 26 | [`CPT2`](../pyscripts/system_defaults/02_fittings/CPT2.py) | `Tee` | 内置三通（CPT2）（AutoCAD Plant 3D 系统内置脚本 CPT2） |
+| 27 | [`CPTC`](../pyscripts/system_defaults/02_fittings/CPTC.py) | `Tee` | 内置三通（CPTC）（AutoCAD Plant 3D 系统内置脚本 CPTC） |
+| 28 | [`CPTE`](../pyscripts/system_defaults/02_fittings/CPTE.py) | `Tee` | 内置三通（CPTE）（AutoCAD Plant 3D 系统内置脚本 CPTE） |
+| 29 | [`CPTS`](../pyscripts/system_defaults/02_fittings/CPTS.py) | `Tee` | 公制斜三通（AutoCAD Plant 3D 系统内置脚本 CPTS） |
+| 30 | [`CPTW`](../pyscripts/system_defaults/02_fittings/CPTW.py) | `Tee` | 公制侧出弯头三通（AutoCAD Plant 3D 系统内置脚本 CPTW） |
+| 31 | [`CPTY`](../pyscripts/system_defaults/02_fittings/CPTY.py) | `Wye` | 公制 Y 型三通（AutoCAD Plant 3D 系统内置脚本 CPTY） |
+| 32 | [`CPXL`](../pyscripts/system_defaults/02_fittings/CPXL.py) | `Cross` | 内置四通（CPXL）（AutoCAD Plant 3D 系统内置脚本 CPXL） |
+| 33 | [`CPXT`](../pyscripts/system_defaults/02_fittings/CPXT.py) | `Cross` | 公制侧出四通（AutoCAD Plant 3D 系统内置脚本 CPXT） |
+| 34 | [`CPXX`](../pyscripts/system_defaults/02_fittings/CPXX.py) | `Cross` | 公制四通（AutoCAD Plant 3D 系统内置脚本 CPXX） |
+| 35 | [`CYLSTACK002`](../pyscripts/system_defaults/02_fittings/CYLSTACK002.py) | `Coupling` | 内置圆柱叠接接头（002）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK002） |
+| 36 | [`CYLSTACK003`](../pyscripts/system_defaults/02_fittings/CYLSTACK003.py) | `Coupling` | 内置圆柱叠接接头（003）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK003） |
 
-### 03 System Default Flanges, Gaskets & Blinds (`03_flanges_gaskets_blinds`, 15)
+### Flanges, Gaskets & Blinds (`03_flanges_gaskets_blinds`, 15)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CGLAND`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CGLAND.py) | `Gland` | - | Built-in CGLAND (Decompiled from varmain/divsub/cgland.pyc) |
-| 2 | [`CPFBO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBO.py) | `Flange` | - | Built-in CPFBO (Decompiled from varmain/flangesub/cpfbo.pyc) |
-| 3 | [`CPFBR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBR.py) | `Flange` | - | CP METRIC Flange blind (Decompiled from varmain/flangesub/cpfbr.pyc) |
-| 4 | [`CPFLO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLO.py) | `Flange` | - | Built-in CPFLO (Decompiled from varmain/flangesub/cpflo.pyc) |
-| 5 | [`CPFLR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLR.py) | `Flange` | - | Built-in CPFLR (Decompiled from varmain/flangesub/cpflr.pyc) |
-| 6 | [`CPFWO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWO.py) | `Flange` | - | Built-in CPFWO (Decompiled from varmain/flangesub/cpfwo.pyc) |
-| 7 | [`CPFWR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWR.py) | `Flange` | - | CP METRIC Flange (Decompiled from varmain/flangesub/cpfwr.pyc) |
-| 8 | [`CPFWRI`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWRI.py) | `Flange` | - | Built-in CPFWRI (Decompiled from varmain/flangesub/cpfwri.pyc) |
-| 9 | [`CPIBL`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBL.py) | `BlindDisk` | - | Built-in CPIBL (Decompiled from varmain/blindsub/cpibl.pyc) |
-| 10 | [`CPIBP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBP.py) | `BlindDisk` | - | CP METRIC Spectacle Blind (Decompiled from varmain/blindsub/cpibp.pyc) |
-| 11 | [`CPMB`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMB.py) | `StubEnd` | - | Built-in CPMB (Decompiled from varmain/miscellaneoussub/cpmb.pyc) |
-| 12 | [`CPMGO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGO.py) | `Gasket` | - | Built-in CPMGO (Decompiled from varmain/gasketsub/cpmgo.pyc) |
-| 13 | [`CPMGP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGP.py) | `Gasket` | - | CP METRIC Gasket (Decompiled from varmain/gasketsub/cpmgp.pyc) |
-| 14 | [`CPMGR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGR.py) | `Gasket` | - | Built-in CPMGR (Decompiled from varmain/gasketsub/cpmgr.pyc) |
-| 15 | [`CPMU_`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMU_.py) | `Collar` | - | CP METRIC Collar (Decompiled from varmain/miscellaneoussub/cpmu_.pyc) |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CGLAND`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CGLAND.py) | `Gland` | 内置填料压盖（AutoCAD Plant 3D 系统内置脚本 CGLAND） |
+| 2 | [`CPFBO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBO.py) | `Flange` | 内置对焊法兰（AutoCAD Plant 3D 系统内置脚本 CPFBO） |
+| 3 | [`CPFBR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBR.py) | `Flange` | 公制法兰盖（AutoCAD Plant 3D 系统内置脚本 CPFBR） |
+| 4 | [`CPFLO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLO.py) | `Flange` | 内置松套法兰（AutoCAD Plant 3D 系统内置脚本 CPFLO） |
+| 5 | [`CPFLR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLR.py) | `Flange` | 内置法兰（CPFLR）（AutoCAD Plant 3D 系统内置脚本 CPFLR） |
+| 6 | [`CPFWO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWO.py) | `Flange` | 内置对焊法兰（CPFWO）（AutoCAD Plant 3D 系统内置脚本 CPFWO） |
+| 7 | [`CPFWR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWR.py) | `Flange` | 公制对焊法兰（AutoCAD Plant 3D 系统内置脚本 CPFWR） |
+| 8 | [`CPFWRI`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWRI.py) | `Flange` | 内置整体法兰（AutoCAD Plant 3D 系统内置脚本 CPFWRI） |
+| 9 | [`CPIBL`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBL.py) | `BlindDisk` | 内置盲板（AutoCAD Plant 3D 系统内置脚本 CPIBL） |
+| 10 | [`CPIBP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBP.py) | `BlindDisk` | 公制八字盲板（AutoCAD Plant 3D 系统内置脚本 CPIBP） |
+| 11 | [`CPMB`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMB.py) | `StubEnd` | 内置翻边短节（AutoCAD Plant 3D 系统内置脚本 CPMB） |
+| 12 | [`CPMGO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGO.py) | `Gasket` | 内置垫片（CPMGO）（AutoCAD Plant 3D 系统内置脚本 CPMGO） |
+| 13 | [`CPMGP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGP.py) | `Gasket` | 公制垫片（AutoCAD Plant 3D 系统内置脚本 CPMGP） |
+| 14 | [`CPMGR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGR.py) | `Gasket` | 内置垫片（CPMGR）（AutoCAD Plant 3D 系统内置脚本 CPMGR） |
+| 15 | [`CPMU_`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMU_.py) | `Collar` | 公制管箍（AutoCAD Plant 3D 系统内置脚本 CPMU_） |
 
-### 04 System Default Pipes, Nozzles & Olets (`04_pipes_nozzles_olets`, 10)
+### Pipes, Nozzles & Olets (`04_pipes_nozzles_olets`, 10)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CMANHOLE`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CMANHOLE.py) | `ManHandWay` | - | Nozzle, handway (Decompiled from varmain/flangesub/manhole.pyc) |
-| 2 | [`CPBP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPBP.py) | `Elbow` | - | Nozzle, vent, ASME B16.9 (Decompiled from varmain/arcsub/cpbpsub/cpbp.pyc) |
-| 3 | [`CPMH`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMH.py) | `BleedRing` | - | Built-in CPMH (Decompiled from varmain/miscellaneoussub/cpmh.pyc) |
-| 4 | [`CPMV`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMV.py) | `ReinforcementRing` | - | Built-in CPMV (Decompiled from varmain/weldentsub/cpmvsub/cpmv.pyc) |
-| 5 | [`CPMW`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMW.py) | `-` | - | - |
-| 6 | [`CPNS`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPNS.py) | `Olet` | - | CP METRIC Olet (Decompiled from varmain/weldentsub/cpnssub/cpns.pyc) |
-| 7 | [`CPP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP.py) | `Pipe` | - | CP METRIC Pipe (Decompiled from varmain/pipesub/cpp.pyc) |
-| 8 | [`CPP_F_F_`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_F_F_.py) | `Pipe` | - | Nozzle, flanged, C, 1, DIN 2630 (Decompiled from varmain/pipesub/cpp_f_f_.pyc) |
-| 9 | [`CPP_OFOF`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OFOF.py) | `Pipe` | - | Nozzle, threaded, ASME B16.11 (Decompiled from varmain/pipesub/cpp_ofof.pyc) |
-| 10 | [`CPP_OMOM`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OMOM.py) | `Pipe` | - | Nozzle, threaded (M), ASME IMPERIAL (Decompiled from varmain/pipesub/cpp_omom.pyc) |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CMANHOLE`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CMANHOLE.py) | `ManHandWay` | 手孔/人孔管嘴（AutoCAD Plant 3D 系统内置脚本 CMANHOLE） |
+| 2 | [`CPBP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPBP.py) | `Elbow` | 放空管嘴（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPBP） |
+| 3 | [`CPMH`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMH.py) | `BleedRing` | 内置放空环（AutoCAD Plant 3D 系统内置脚本 CPMH） |
+| 4 | [`CPMV`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMV.py) | `ReinforcementRing` | 内置补强圈（AutoCAD Plant 3D 系统内置脚本 CPMV） |
+| 5 | [`CPMW`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMW.py) | `ReinforcementRing` | 内置焊缝环（AutoCAD Plant 3D 系统内置脚本 CPMW） |
+| 6 | [`CPNS`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPNS.py) | `Olet` | 公制支管台（AutoCAD Plant 3D 系统内置脚本 CPNS） |
+| 7 | [`CPP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP.py) | `Pipe` | 公制直管（AutoCAD Plant 3D 系统内置脚本 CPP） |
+| 8 | [`CPP_F_F_`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_F_F_.py) | `Pipe` | 法兰管嘴（DIN 2630）（AutoCAD Plant 3D 系统内置脚本 CPP_F_F_） |
+| 9 | [`CPP_OFOF`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OFOF.py) | `Pipe` | 螺纹管嘴（ASME B16.11）（AutoCAD Plant 3D 系统内置脚本 CPP_OFOF） |
+| 10 | [`CPP_OMOM`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OMOM.py) | `Pipe` | 外螺纹管嘴（ASME 英制）（AutoCAD Plant 3D 系统内置脚本 CPP_OMOM） |
 
-### 05 System Default Valves & Actuators (`05_valves_actuators`, 33)
+### Valves & Actuators (`05_valves_actuators`, 33)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CPMDB`](../pyscripts/system_defaults/05_valves_actuators/CPMDB.py) | `Trap` | - | Built-in CPMDB (Decompiled from varmain/miscellaneoussub/cpmdsub/cpmdbsub/cpmdb.pyc) |
-| 2 | [`CPSA001`](../pyscripts/system_defaults/05_valves_actuators/CPSA001.py) | `Strainer` | - | Built-in CPSA001 (Decompiled from varmain/filtersub/cpsasub/cpsa001sub/cpsa001.pyc) |
-| 3 | [`CPSI001`](../pyscripts/system_defaults/05_valves_actuators/CPSI001.py) | `Strainer` | - | Built-in CPSI001 (Decompiled from varmain/filtersub/cpsisub/cpsi001sub/cpsi001.pyc) |
-| 4 | [`CPSY001`](../pyscripts/system_defaults/05_valves_actuators/CPSY001.py) | `Strainer` | - | CP METRIC Strainer (Decompiled from varmain/filtersub/cpsysub/cpsy001sub/cpsy001.pyc) |
-| 5 | [`CPV3000000`](../pyscripts/system_defaults/05_valves_actuators/CPV3000000.py) | `Valve` | - | Built-in CPV3000000 (Decompiled from varmain/valvsub/cpv3000sub/cpv3000000sub/cpv3000000.pyc) |
-| 6 | [`CPVA001000`](../pyscripts/system_defaults/05_valves_actuators/CPVA001000.py) | `Valve` | - | Built-in CPVA001000 (Decompiled from varmain/valvsub/cpva001sub/cpva001000sub/cpva001000.pyc) |
-| 7 | [`CPVI001000`](../pyscripts/system_defaults/05_valves_actuators/CPVI001000.py) | `Valve` | - | CP METRIC Inline Instrument (VALVE) (Decompiled from varmain/valvsub/cpvi001sub/cpvi001000sub/cpvi001000.pyc) |
-| 8 | [`CPVI064000`](../pyscripts/system_defaults/05_valves_actuators/CPVI064000.py) | `Valve` | - | MAGNETIC FLOW METER, CL 150, RF (Decompiled from varmain/valvsub/cpvi064sub/cpvi064000sub/cpvi064000.pyc) |
-| 9 | [`CPVR001000`](../pyscripts/system_defaults/05_valves_actuators/CPVR001000.py) | `Valve` | - | Built-in CPVR001000 (Decompiled from varmain/valvsub/cpvr001sub/cpvr001000sub/cpvr001000.pyc) |
-| 10 | [`CPVX001`](../pyscripts/system_defaults/05_valves_actuators/CPVX001.py) | `ValveActuator` | - | T-Crank (Decompiled from varmain/valvsub/cpvxsub/cpvx001.pyc) |
-| 11 | [`CPVX002`](../pyscripts/system_defaults/05_valves_actuators/CPVX002.py) | `ValveActuator` | - | Hand Wheel (Decompiled from varmain/valvsub/cpvxsub/cpvx002.pyc) |
-| 12 | [`CPVX003`](../pyscripts/system_defaults/05_valves_actuators/CPVX003.py) | `ValveActuator` | - | Actuator case (Decompiled from varmain/valvsub/cpvxsub/cpvx003.pyc) |
-| 13 | [`CPVX004`](../pyscripts/system_defaults/05_valves_actuators/CPVX004.py) | `ValveActuator` | - | T-Lever (Decompiled from varmain/valvsub/cpvxsub/cpvx004.pyc) |
-| 14 | [`CPVX005`](../pyscripts/system_defaults/05_valves_actuators/CPVX005.py) | `ValveActuator` | - | Actuator case w.Crank (Decompiled from varmain/valvsub/cpvxsub/cpvx005.pyc) |
-| 15 | [`CPVX006`](../pyscripts/system_defaults/05_valves_actuators/CPVX006.py) | `ValveActuator` | - | Detailed actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx006.pyc) |
-| 16 | [`CPVX007`](../pyscripts/system_defaults/05_valves_actuators/CPVX007.py) | `ValveActuator` | - | Actuator case w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx007.pyc) |
-| 17 | [`CPVX008`](../pyscripts/system_defaults/05_valves_actuators/CPVX008.py) | `ValveActuator` | - | L-Lever (Decompiled from varmain/valvsub/cpvxsub/cpvx008.pyc) |
-| 18 | [`CPVX016`](../pyscripts/system_defaults/05_valves_actuators/CPVX016.py) | `ValveActuator` | - | Vert. Cylinder actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx016.pyc) |
-| 19 | [`CPVX017`](../pyscripts/system_defaults/05_valves_actuators/CPVX017.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Extension (Decompiled from varmain/valvsub/cpvxsub/cpvx017.pyc) |
-| 20 | [`CPVX018`](../pyscripts/system_defaults/05_valves_actuators/CPVX018.py) | `ValveActuator` | - | Vertical cylinder actuator w. Extension and extra cylinder (Decompiled from varmain/valvsub/cpvxsub/cpvx018.pyc) |
-| 21 | [`CPVX019`](../pyscripts/system_defaults/05_valves_actuators/CPVX019.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx019.pyc) |
-| 22 | [`CPVX020`](../pyscripts/system_defaults/05_valves_actuators/CPVX020.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Extension and Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx020.pyc) |
-| 23 | [`CPVX021`](../pyscripts/system_defaults/05_valves_actuators/CPVX021.py) | `ValveActuator` | - | Vert. Cylinder actuator w. Extension and extra Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx021.pyc) |
-| 24 | [`CPVX032`](../pyscripts/system_defaults/05_valves_actuators/CPVX032.py) | `ValveActuator` | - | Hor. Cylinder actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx032.pyc) |
-| 25 | [`CPVX033`](../pyscripts/system_defaults/05_valves_actuators/CPVX033.py) | `ValveActuator` | - | Hor. Cylinder actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx033.pyc) |
-| 26 | [`CPVX064`](../pyscripts/system_defaults/05_valves_actuators/CPVX064.py) | `ValveActuator` | - | Box actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx064.pyc) |
-| 27 | [`CPVX065`](../pyscripts/system_defaults/05_valves_actuators/CPVX065.py) | `ValveActuator` | - | Box actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx065.pyc) |
-| 28 | [`CPVX128`](../pyscripts/system_defaults/05_valves_actuators/CPVX128.py) | `ValveActuator` | - | Cone actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx128.pyc) |
-| 29 | [`CPVX129`](../pyscripts/system_defaults/05_valves_actuators/CPVX129.py) | `ValveActuator` | - | Cone actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx129.pyc) |
-| 30 | [`CPVX256`](../pyscripts/system_defaults/05_valves_actuators/CPVX256.py) | `ValveActuator` | - | Pyramid actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx256.pyc) |
-| 31 | [`CPVX257`](../pyscripts/system_defaults/05_valves_actuators/CPVX257.py) | `ValveActuator` | - | Pyramid actuator w. Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx257.pyc) |
-| 32 | [`CPVX512`](../pyscripts/system_defaults/05_valves_actuators/CPVX512.py) | `ValveActuator` | - | Ice cone like actuator (Decompiled from varmain/valvsub/cpvxsub/cpvx512.pyc) |
-| 33 | [`CPVX513`](../pyscripts/system_defaults/05_valves_actuators/CPVX513.py) | `ValveActuator` | - | Diaphragm With Handwheel (Decompiled from varmain/valvsub/cpvxsub/cpvx513.pyc) |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CPMDB`](../pyscripts/system_defaults/05_valves_actuators/CPMDB.py) | `Trap` | 内置疏水阀（AutoCAD Plant 3D 系统内置脚本 CPMDB） |
+| 2 | [`CPSA001`](../pyscripts/system_defaults/05_valves_actuators/CPSA001.py) | `Strainer` | 内置过滤器（CPSA001）（AutoCAD Plant 3D 系统内置脚本 CPSA001） |
+| 3 | [`CPSI001`](../pyscripts/system_defaults/05_valves_actuators/CPSI001.py) | `Strainer` | 内置过滤器（CPSI001）（AutoCAD Plant 3D 系统内置脚本 CPSI001） |
+| 4 | [`CPSY001`](../pyscripts/system_defaults/05_valves_actuators/CPSY001.py) | `Strainer` | 公制过滤器（AutoCAD Plant 3D 系统内置脚本 CPSY001） |
+| 5 | [`CPV3000000`](../pyscripts/system_defaults/05_valves_actuators/CPV3000000.py) | `Valve` | 内置阀门（CPV3000000）（AutoCAD Plant 3D 系统内置脚本 CPV3000000） |
+| 6 | [`CPVA001000`](../pyscripts/system_defaults/05_valves_actuators/CPVA001000.py) | `Valve` | 内置阀门（CPVA001000）（AutoCAD Plant 3D 系统内置脚本 CPVA001000） |
+| 7 | [`CPVI001000`](../pyscripts/system_defaults/05_valves_actuators/CPVI001000.py) | `Valve` | 公制在线仪表阀（AutoCAD Plant 3D 系统内置脚本 CPVI001000） |
+| 8 | [`CPVI064000`](../pyscripts/system_defaults/05_valves_actuators/CPVI064000.py) | `Valve` | 电磁流量计（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPVI064000） |
+| 9 | [`CPVR001000`](../pyscripts/system_defaults/05_valves_actuators/CPVR001000.py) | `Valve` | 内置阀门（CPVR001000）（AutoCAD Plant 3D 系统内置脚本 CPVR001000） |
+| 10 | [`CPVX001`](../pyscripts/system_defaults/05_valves_actuators/CPVX001.py) | `ValveActuator` | T 型曲柄（AutoCAD Plant 3D 系统内置脚本 CPVX001） |
+| 11 | [`CPVX002`](../pyscripts/system_defaults/05_valves_actuators/CPVX002.py) | `ValveActuator` | 手轮（AutoCAD Plant 3D 系统内置脚本 CPVX002） |
+| 12 | [`CPVX003`](../pyscripts/system_defaults/05_valves_actuators/CPVX003.py) | `ValveActuator` | 执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX003） |
+| 13 | [`CPVX004`](../pyscripts/system_defaults/05_valves_actuators/CPVX004.py) | `ValveActuator` | T 型手柄（AutoCAD Plant 3D 系统内置脚本 CPVX004） |
+| 14 | [`CPVX005`](../pyscripts/system_defaults/05_valves_actuators/CPVX005.py) | `ValveActuator` | 带曲柄执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX005） |
+| 15 | [`CPVX006`](../pyscripts/system_defaults/05_valves_actuators/CPVX006.py) | `ValveActuator` | 带手轮精细执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX006） |
+| 16 | [`CPVX007`](../pyscripts/system_defaults/05_valves_actuators/CPVX007.py) | `ValveActuator` | 带手轮执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX007） |
+| 17 | [`CPVX008`](../pyscripts/system_defaults/05_valves_actuators/CPVX008.py) | `ValveActuator` | L 型手柄（AutoCAD Plant 3D 系统内置脚本 CPVX008） |
+| 18 | [`CPVX016`](../pyscripts/system_defaults/05_valves_actuators/CPVX016.py) | `ValveActuator` | 立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX016） |
+| 19 | [`CPVX017`](../pyscripts/system_defaults/05_valves_actuators/CPVX017.py) | `ValveActuator` | 带延伸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX017） |
+| 20 | [`CPVX018`](../pyscripts/system_defaults/05_valves_actuators/CPVX018.py) | `ValveActuator` | 带延伸及副缸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX018） |
+| 21 | [`CPVX019`](../pyscripts/system_defaults/05_valves_actuators/CPVX019.py) | `ValveActuator` | 带手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX019） |
+| 22 | [`CPVX020`](../pyscripts/system_defaults/05_valves_actuators/CPVX020.py) | `ValveActuator` | 带延伸及手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX020） |
+| 23 | [`CPVX021`](../pyscripts/system_defaults/05_valves_actuators/CPVX021.py) | `ValveActuator` | 带延伸及副手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX021） |
+| 24 | [`CPVX032`](../pyscripts/system_defaults/05_valves_actuators/CPVX032.py) | `ValveActuator` | 卧式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX032） |
+| 25 | [`CPVX033`](../pyscripts/system_defaults/05_valves_actuators/CPVX033.py) | `ValveActuator` | 带手轮卧式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX033） |
+| 26 | [`CPVX064`](../pyscripts/system_defaults/05_valves_actuators/CPVX064.py) | `ValveActuator` | 箱式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX064） |
+| 27 | [`CPVX065`](../pyscripts/system_defaults/05_valves_actuators/CPVX065.py) | `ValveActuator` | 带手轮箱式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX065） |
+| 28 | [`CPVX128`](../pyscripts/system_defaults/05_valves_actuators/CPVX128.py) | `ValveActuator` | 锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX128） |
+| 29 | [`CPVX129`](../pyscripts/system_defaults/05_valves_actuators/CPVX129.py) | `ValveActuator` | 带手轮锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX129） |
+| 30 | [`CPVX256`](../pyscripts/system_defaults/05_valves_actuators/CPVX256.py) | `ValveActuator` | 棱锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX256） |
+| 31 | [`CPVX257`](../pyscripts/system_defaults/05_valves_actuators/CPVX257.py) | `ValveActuator` | 带手轮棱锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX257） |
+| 32 | [`CPVX512`](../pyscripts/system_defaults/05_valves_actuators/CPVX512.py) | `ValveActuator` | 冰锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX512） |
+| 33 | [`CPVX513`](../pyscripts/system_defaults/05_valves_actuators/CPVX513.py) | `ValveActuator` | 带手轮隔膜执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX513） |
 
-### 06 System Default Instruments (`06_instruments`, 9)
+### Instruments (`06_instruments`, 9)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CPI001`](../pyscripts/system_defaults/06_instruments/CPI001.py) | `Instrument` | - | Built-in CPI001 (Decompiled from varmain/instrsub/cpi001sub/cpi001.pyc) |
-| 2 | [`CPI001_F_`](../pyscripts/system_defaults/06_instruments/CPI001_F_.py) | `Instrument` | - | PRESSURE GAUGE, CL 150, RF (Decompiled from varmain/instrsub/cpi001sub/cpi001_f_.pyc) |
-| 3 | [`CPI001_OF`](../pyscripts/system_defaults/06_instruments/CPI001_OF.py) | `Instrument` | - | PRESSURE GAUGE, FPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_of.pyc) |
-| 4 | [`CPI001_OM`](../pyscripts/system_defaults/06_instruments/CPI001_OM.py) | `Instrument` | - | PRESSURE GAUGE, MPT (Decompiled from varmain/instrsub/cpi001sub/cpi001_om.pyc) |
-| 5 | [`CPI002`](../pyscripts/system_defaults/06_instruments/CPI002.py) | `Instrument` | - | Built-in CPI002 (Decompiled from varmain/instrsub/cpi002sub/cpi002.pyc) |
-| 6 | [`CPI002_F_`](../pyscripts/system_defaults/06_instruments/CPI002_F_.py) | `Instrument` | - | TEMPERATURE TRANSMITTER, CL 150, RF (Decompiled from varmain/instrsub/cpi002sub/cpi002_f_.pyc) |
-| 7 | [`CPI002_OF`](../pyscripts/system_defaults/06_instruments/CPI002_OF.py) | `Instrument` | - | TEMPERATURE TRANSMITTER, FPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_of.pyc) |
-| 8 | [`CPI002_OM`](../pyscripts/system_defaults/06_instruments/CPI002_OM.py) | `Instrument` | - | TEMPERATURE TRANSMITTER, MPT (Decompiled from varmain/instrsub/cpi002sub/cpi002_om.pyc) |
-| 9 | [`CPI003`](../pyscripts/system_defaults/06_instruments/CPI003.py) | `Instrument` | - | Built-in CPI003 (Decompiled from varmain/instrsub/cpi003sub/cpi003.pyc) |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CPI001`](../pyscripts/system_defaults/06_instruments/CPI001.py) | `Instrument` | 内置压力表（AutoCAD Plant 3D 系统内置脚本 CPI001） |
+| 2 | [`CPI001_F_`](../pyscripts/system_defaults/06_instruments/CPI001_F_.py) | `Instrument` | 法兰压力表（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI001_F_） |
+| 3 | [`CPI001_OF`](../pyscripts/system_defaults/06_instruments/CPI001_OF.py) | `Instrument` | 内螺纹压力表（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OF） |
+| 4 | [`CPI001_OM`](../pyscripts/system_defaults/06_instruments/CPI001_OM.py) | `Instrument` | 外螺纹压力表（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OM） |
+| 5 | [`CPI002`](../pyscripts/system_defaults/06_instruments/CPI002.py) | `Instrument` | 内置温度变送器（AutoCAD Plant 3D 系统内置脚本 CPI002） |
+| 6 | [`CPI002_F_`](../pyscripts/system_defaults/06_instruments/CPI002_F_.py) | `Instrument` | 法兰温度变送器（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI002_F_） |
+| 7 | [`CPI002_OF`](../pyscripts/system_defaults/06_instruments/CPI002_OF.py) | `Instrument` | 内螺纹温度变送器（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OF） |
+| 8 | [`CPI002_OM`](../pyscripts/system_defaults/06_instruments/CPI002_OM.py) | `Instrument` | 外螺纹温度变送器（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OM） |
+| 9 | [`CPI003`](../pyscripts/system_defaults/06_instruments/CPI003.py) | `Instrument` | 内置仪表（CPI003）（AutoCAD Plant 3D 系统内置脚本 CPI003） |
 
-### 07 System Default Equipment & Pumps (`07_equipment_pumps`, 8)
+### Equipment & Pumps (`07_equipment_pumps`, 8)
 
-| # | Script | Group | CSV Spec | Description |
-|---|---|---|---|---|
-| 1 | [`CAPD1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPD1a.py) | `Equipment` | - | Built-in CAPD1a (Decompiled from varmain/pumpsub/capd1a.pyc) |
-| 2 | [`CAPH1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH1a.py) | `Equipment` | - | Built-in CAPH1a (Decompiled from varmain/pumpsub/caph1a.pyc) |
-| 3 | [`CAPH3a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH3a.py) | `Equipment` | - | Built-in CAPH3a (Decompiled from varmain/pumpsub/caph3a.pyc) |
-| 4 | [`CAPH4a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH4a.py) | `Equipment` | - | Built-in CAPH4a (Decompiled from varmain/pumpsub/caph4a.pyc) |
-| 5 | [`CAPI1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI1a.py) | `Equipment` | - | Built-in CAPI1a (Decompiled from varmain/pumpsub/capi1a.pyc) |
-| 6 | [`CAPI2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI2a.py) | `Equipment` | - | Built-in CAPI2a (Decompiled from varmain/pumpsub/capi2a.pyc) |
-| 7 | [`CAPS1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS1a.py) | `Equipment` | - | Built-in CAPS1a (Decompiled from varmain/pumpsub/caps1a.pyc) |
-| 8 | [`CAPS2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS2a.py) | `Equipment` | - | Built-in CAPS2a (Decompiled from varmain/pumpsub/caps2a.pyc) |
+| # | Script | Group | Description |
+|---:|---|---|---|
+| 1 | [`CAPD1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPD1a.py) | `Equipment` | 内置泵设备（CAPD1a）（AutoCAD Plant 3D 系统内置脚本 CAPD1a） |
+| 2 | [`CAPH1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH1a.py) | `Equipment` | 内置泵设备（CAPH1a）（AutoCAD Plant 3D 系统内置脚本 CAPH1a） |
+| 3 | [`CAPH3a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH3a.py) | `Equipment` | 内置泵设备（CAPH3a）（AutoCAD Plant 3D 系统内置脚本 CAPH3a） |
+| 4 | [`CAPH4a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH4a.py) | `Equipment` | 内置泵设备（CAPH4a）（AutoCAD Plant 3D 系统内置脚本 CAPH4a） |
+| 5 | [`CAPI1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI1a.py) | `Equipment` | 内置泵设备（CAPI1a）（AutoCAD Plant 3D 系统内置脚本 CAPI1a） |
+| 6 | [`CAPI2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI2a.py) | `Equipment` | 内置泵设备（CAPI2a）（AutoCAD Plant 3D 系统内置脚本 CAPI2a） |
+| 7 | [`CAPS1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS1a.py) | `Equipment` | 内置泵设备（CAPS1a）（AutoCAD Plant 3D 系统内置脚本 CAPS1a） |
+| 8 | [`CAPS2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS2a.py) | `Equipment` | 内置泵设备（CAPS2a）（AutoCAD Plant 3D 系统内置脚本 CAPS2a） |

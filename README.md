@@ -14,7 +14,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="许可证: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 与 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OpenCASCADE-3776AB?style=flat-square" alt="Python 3.10+ OpenCASCADE"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="GitHub Pages 在线演示"></a>
 </p>
 
-P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程工具集，整合了 AutoCAD Plant 3D 进程内 C#/WPF 插件、基于 Python 3 与 OpenCASCADE 内核（pythonocc-core）的独立桌面工作台、零第三方依赖的 WebAssembly 浏览器三维仿真端，以及 494 个工业参数化构件脚本资产库。
+P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程工具集，整合了 AutoCAD Plant 3D 进程内 C#/WPF 插件、基于 Python 3 与 OpenCASCADE 内核（pythonocc-core）的独立桌面工作台、零第三方依赖的 WebAssembly 浏览器三维仿真端，以及 594 个工业参数化构件脚本资产库。
 
 ## 核心亮点
 
@@ -24,7 +24,7 @@ P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程
 | 批量自动验证 (`PYBATCH` / `PYBATCH_RUN`) | 递归扫描目录下的 `.py` 脚本，批量生成轴测预览图并输出完整 Python 异常堆栈，支持命令行与 LISP 无人值守集成。 |
 | OCC 独立离线工作台 (`plant3d_occ/`) | 基于 Python 3 + OpenCASCADE 内核（pythonocc-core）与 PySide6 对齐 Plant 3D 原生几何原语，支持脱离 AutoCAD 建模、45 度建筑斜短划线轴测标注，以及 `.acat`/`.pcat`/`.peqx`/SQLite 发布管理。 |
 | WebAssembly 离线三维工作台 (`web/`) | 基于 OpenCASCADE WASM (`occt.js`) 与 Three.js，使用零外部依赖的 Node.js 静态服务器，提供正交相机交互、中英双语界面以及纯实体/带标注双模 PNG 轴测出图。 |
-| 494 个参数化构件脚本 (`pyscripts/`) | 覆盖管道管件、法兰、阀门、仪表、工艺设备、系统默认脚本及支吊架标准库（电力 CD/ZD 2010、化工 HG/T 21629），支持同目录 `.csv` 规格表自动发现。 |
+| 594 个参数化构件脚本 (`pyscripts/`) | 覆盖管道管件、法兰、阀门、仪表、工艺设备、系统默认脚本及支吊架标准库（电力 CD/ZD 2010、化工 HG/T 21629），支持同目录 `.csv` 规格表自动发现。 |
 | 双框架插件多版本兼容 | 单一项目同时面向 `net472`（AutoCAD Plant 3D 2019-2024）与 `net8.0-windows`（AutoCAD Plant 3D 2025-2026）编译，通过 `P3dPyPad.bundle` 自动加载。 |
 
 ## 架构概览
@@ -35,7 +35,7 @@ P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                 Shared Assets & Agent Skills (pyscripts/ , skills/)          │
 │  ┌───────────────────────────────────┐   ┌────────────────────────────────┐  │
-│  │ 494 Parametric Scripts            │   │ plant3d-python-cad-generator   │  │
+│  │ 594 Parametric Scripts            │   │ plant3d-python-cad-generator   │  │
 │  │ custom_scripts / supports /       │   │ Dual-end Python 2.7 / 3.x      │  │
 │  │ system_defaults + co-located CSV  │   │ modeling rules & templates     │  │
 │  └─────────────────┬─────────────────┘   └───────────────┬────────────────┘  │
@@ -91,19 +91,19 @@ P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程
 |---|---|---|
 | ![发布构件对话框](docs/images/06_publish_component.png) | ![发布设备对话框](docs/images/07_publish_equipment.png) | ![元件库管理对话框](docs/images/08_catalog_manager.png) |
 
-## 开源构件脚本库（494 个脚本）
+## 开源构件脚本库（594 个脚本）
 
-P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **572** 个参数化构件脚本（附带 **412** 份同目录 `.csv` 规格参数表）。查看 [化工行业 170 套元件库说明（简体中文）](./pyscripts/custom_scripts/README.zh-CN.md)、[AutoCAD Plant 3D 2026 成品库安装使用说明](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) 以及 [在线三维工作台与报告页面](https://zly258.github.io/P3dPyPad/) 获取详细清单、下载包与使用说明。
+P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数化构件脚本（附带 **434** 份同目录 `.csv` 规格参数表）。查看独立图文清单 [开源 594 个脚本全量图文清单（SCRIPTS.zh-CN.md）](./docs/SCRIPTS.zh-CN.md)、[化工行业自定义元件库说明（简体中文）](./pyscripts/custom_scripts/README.zh-CN.md)、[AutoCAD Plant 3D 2026 成品库安装使用说明](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) 以及 [在线三维工作台与报告页面](https://zly258.github.io/P3dPyPad/) 获取详细清单、下载包与使用说明。
 
 ![P3dPyPad 开源参数化构件脚本库总览](docs/images/scripts_showcase.png)
 
 | 脚本库 | 目录路径 | 脚本数 | CSV 规格表 | 覆盖内容 | 说明与清单 |
 |---|---|---:|---:|---|---|
-| 化工行业自定义元件库 | `pyscripts/custom_scripts/` | 170 | 170 | 法兰盲板垫片（22）、管件支管台（28）、阀门（27）、仪表（22）、支吊架（19）、工艺设备（29）、特种件（23），共 1,876 档规格 | [元件库说明（简体中文）](./pyscripts/custom_scripts/README.zh-CN.md) |
-| 电力行业支吊架标准库 (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | 第 1~8 册：非整体/整体管部、中间连接件、根部结构、可变/恒力弹簧、动力荷载与辅助型钢 | [查看全部 83 个](./docs/SCRIPTS.zh-CN.md#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
-| 化工行业支吊架标准库 (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | A~Y 全系列：刚性吊架、弹簧、预埋件、导向、耳轴、管鞋、保冷/高温支架、阻尼器、U 型螺栓等 | [查看全部 159 个](./docs/SCRIPTS.zh-CN.md#3-化工行业支吊架标准库-hgt-21629159-个脚本) |
-| AutoCAD Plant 3D 系统默认脚本 | `pyscripts/system_defaults/` | 160 | 0 | 支吊架（49）、管件（36）、法兰垫片盲板（15）、直管管嘴支管台（10）、阀门执行机构（33）、仪表（9）、设备泵（8） | [查看全部 160 个](./docs/SCRIPTS.zh-CN.md#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
-| **合计** | **`pyscripts/`** | **572** | **412** | 已通过 OpenCASCADE 离屏三维实体渲染与 Plant 3D 目录解析校验 | [查看自定义元件库说明](./pyscripts/custom_scripts/README.zh-CN.md) |
+| 化工行业自定义元件库 | `pyscripts/custom_scripts/` | 192 | 192 | 法兰盲板垫片（28）、管件支管台（30）、阀门（30）、仪表（22）、支吊架（19）、工艺设备（39）、特种件（24），共 1,914 档规格 | [查看全部 192 个图文清单](./docs/SCRIPTS.zh-CN.md#1-化工行业自定义元件库192-个脚本) |
+| 电力行业支吊架标准库 (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | 第 1~8 册：非整体/整体管部、中间连接件、根部结构、可变/恒力弹簧、动力荷载与辅助型钢 | [查看全部 83 个图文清单](./docs/SCRIPTS.zh-CN.md#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
+| 化工行业支吊架标准库 (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | A~Y 全系列：刚性吊架、弹簧、预埋件、导向、耳轴、管鞋、保冷/高温支架、阻尼器、U 型螺栓等 | [查看全部 159 个图文清单](./docs/SCRIPTS.zh-CN.md#3-化工行业支吊架标准库-hgt-21629159-个脚本) |
+| AutoCAD Plant 3D 系统默认脚本 | `pyscripts/system_defaults/` | 160 | 0 | 支吊架（49）、管件（36）、法兰垫片盲板（15）、直管管嘴支管台（10）、阀门执行机构（33）、仪表（9）、设备泵（8） | [查看全部 160 个图文清单](./docs/SCRIPTS.zh-CN.md#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
+| **合计** | **`pyscripts/`** | **594** | **434** | 已通过 OpenCASCADE 离屏三维实体渲染与 Plant 3D 目录解析校验 | [打开全量图文脚本清单](./docs/SCRIPTS.zh-CN.md) |
 
 ## 快速安装
 
@@ -166,7 +166,7 @@ pwsh -File installer/Publish-Release.ps1
 npm start
 ```
 
-在浏览器打开 `http://127.0.0.1:3000/`，从 494 个构件脚本中选择任意构件（或通过关键字搜索过滤），修改 `@param` 参数或 Python 代码后按 `F5` 即可渲染三维 B-Rep 实体。
+在浏览器打开 `http://127.0.0.1:3000/`，从 594 个构件脚本中选择任意构件（或通过关键字搜索过滤），修改 `@param` 参数或 Python 代码后按 `F5` 即可渲染三维 B-Rep 实体。
 
 ### 启动 OCC 离线桌面工作台
 
@@ -256,7 +256,7 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 
 | 主题 | 内容说明 | 链接 |
 |---|---|---|
-| 开源 494 个脚本全量目录 | 全部 494 个参数化构件脚本的分类合集大图、文件索引与 CSV 规格表清单 | [查看 SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
+| 开源 594 个脚本全量图文清单 | 全部 594 个参数化构件脚本的分类合集大图、文件索引与 CSV 规格表清单 | [查看 SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
 | 参数化脚本生成技能 | 双端 Python 2.7/3.x 建模规则、API 参考与脚本模板 | [查看 SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
 | C# 插件构建配置 | 多目标 .NET 编译路径、`CAD_LIB_*` 变量覆盖与输出目录定义 | [查看 Directory.Build.props](./Directory.Build.props) |
 | AutoCAD 自动加载清单 | AutoCAD Plant 3D 2019-2026 Bundle 注册配置 | [查看 PackageContents.xml](./installer/PackageContents.xml) |

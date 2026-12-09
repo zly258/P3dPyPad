@@ -14,7 +14,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OpenCASCADE-3776AB?style=flat-square" alt="Python 3.10+ OpenCASCADE"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
 </p>
 
-P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone OpenCASCADE desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 494 parametric component scripts.
+P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone OpenCASCADE desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 594 parametric component scripts.
 
 ## Highlights
 
@@ -24,7 +24,7 @@ P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python compon
 | Automated batch testing (`PYBATCH` / `PYBATCH_RUN`) | Recursively validates directories of `.py` scripts, captures isometric previews, and surfaces Python stack traces for unattended CI and regression checks. |
 | Standalone OCC offline workbench (`plant3d_occ/`) | Aligns Plant 3D geometric primitives on Python 3 + the OpenCASCADE kernel (pythonocc-core) and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
 | WebAssembly 3D studio (`web/`) | Runs OpenCASCADE WASM (`occt.js`) and Three.js in any modern browser with zero Node.js runtime dependencies, orthographic CAD controls, bilingual UI, and dual-mode isometric PNG export. |
-| 494 parametric component scripts (`pyscripts/`) | Covers custom fittings, flanges, valves, instruments, equipment, system defaults, and pipe supports (CD/ZD 2010 and HG/T 21629) with co-located `.csv` specification discovery. |
+| 594 parametric component scripts (`pyscripts/`) | Covers custom fittings, flanges, valves, instruments, equipment, system defaults, and pipe supports (CD/ZD 2010 and HG/T 21629) with co-located `.csv` specification discovery. |
 | Dual-target .NET plugin support | Multi-targets `net472` (AutoCAD Plant 3D 2019-2024) and `net8.0-windows` (AutoCAD Plant 3D 2025-2026) in a single `P3dPyPad.bundle` autoloader package. |
 
 ## Architecture
@@ -35,7 +35,7 @@ P3dPyPad separates shared parametric script assets from three execution frontend
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                 Shared Assets & Agent Skills (pyscripts/ , skills/)          │
 │  ┌───────────────────────────────────┐   ┌────────────────────────────────┐  │
-│  │ 494 Parametric Scripts            │   │ plant3d-python-cad-generator   │  │
+│  │ 594 Parametric Scripts            │   │ plant3d-python-cad-generator   │  │
 │  │ custom_scripts / supports /       │   │ Dual-end Python 2.7 / 3.x      │  │
 │  │ system_defaults + co-located CSV  │   │ modeling rules & templates     │  │
 │  └─────────────────┬─────────────────┘   └───────────────┬────────────────┘  │
@@ -91,19 +91,19 @@ Publish validated scripts directly into `.acat`/`.pcat` catalogs, `.peqx` equipm
 |---|---|---|
 | ![Publish Component dialog](docs/images/06_publish_component_en.png) | ![Publish Equipment dialog](docs/images/07_publish_equipment_en.png) | ![Catalog Manager dialog](docs/images/08_catalog_manager_en.png) |
 
-## Open-Source Script Library (494 Scripts)
+## Open-Source Script Library (594 Scripts)
 
-P3dPyPad open-sources **572** parametric component scripts (with **412** co-located `.csv` specification tables) under [`pyscripts/`](./pyscripts/). See the [Chemical Industry 170-Script Library README](./pyscripts/custom_scripts/README.md) (bilingual EN/ZH-CN), the [Plant 3D 2026 Ready-to-Use Bundle Guide](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md), and the [Online 3D Workbench & Report](https://zly258.github.io/P3dPyPad/) for catalog details and direct usage.
+P3dPyPad open-sources **594** parametric component scripts (with **434** co-located `.csv` specification tables) under [`pyscripts/`](./pyscripts/). See the standalone illustrated [Open-Source 594-Script Catalog (`docs/SCRIPTS.md`)](./docs/SCRIPTS.md), the [Chemical Industry Custom Library README](./pyscripts/custom_scripts/README.md) (bilingual EN/ZH-CN), the [Plant 3D 2026 Ready-to-Use Bundle Guide](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md), and the [Online 3D Workbench & Report](https://zly258.github.io/P3dPyPad/) for catalog details and direct usage.
 
 ![P3dPyPad Open-Source Parametric Script Library Showcase](docs/images/scripts_showcase.png)
 
 | Library | Directory | Scripts | CSV Specs | Coverage | Full List / Guide |
 |---|---|---:|---:|---|---|
-| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 170 | 170 | Flanges & blinds (22), pipe fittings & olets (28), valves (27), instruments (22), supports (19), equipment (29), specialty items (23) — 1,876 spec rows | [Custom Scripts README (EN/ZH)](./pyscripts/custom_scripts/README.md) |
-| Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | Vol.1-Vol.8: pipe clamps, integral attachments, connectors, variable/constant springs, dynamic loads, structural frames | [View all 83](./docs/SCRIPTS.md#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
-| Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | Series A-Y: hangers, springs, embedments, guides, trunnions, pipe shoes, cold/hot insulated supports, dampers, U-bolts | [View all 159](./docs/SCRIPTS.md#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
-| AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | Supports (49), fittings (36), flanges/gaskets/blinds (15), pipes/nozzles/olets (10), valves/actuators (33), instruments (9), equipment/pumps (8) | [View all 160](./docs/SCRIPTS.md#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **572** | **412** | Verified with OpenCASCADE 3D solid rendering and Plant 3D catalog inspection | [Custom Scripts README](./pyscripts/custom_scripts/README.md) |
+| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 192 | 192 | Flanges & blinds (28), pipe fittings & olets (30), valves (30), instruments (22), supports (19), equipment (39), specialty items (24) — 1,914 spec rows | [View all 192 with images](./docs/SCRIPTS.md#1-chemical-industry-custom-components-192-scripts) |
+| Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | Vol.1-Vol.8: pipe clamps, integral attachments, connectors, variable/constant springs, dynamic loads, structural frames | [View all 83 with images](./docs/SCRIPTS.md#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
+| Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 159 | Series A-Y: hangers, springs, embedments, guides, trunnions, pipe shoes, cold/hot insulated supports, dampers, U-bolts | [View all 159 with images](./docs/SCRIPTS.md#3-chemical-industry-pipe-supports---hgt-21629-159-scripts) |
+| AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | Supports (49), fittings (36), flanges/gaskets/blinds (15), pipes/nozzles/olets (10), valves/actuators (33), instruments (9), equipment/pumps (8) | [View all 160 with images](./docs/SCRIPTS.md#4-autocad-plant-3d-system-defaults-160-scripts) |
+| **Total** | **`pyscripts/`** | **594** | **434** | Verified with OpenCASCADE 3D solid rendering and Plant 3D catalog inspection | [Open Full Illustrated Script Catalog](./docs/SCRIPTS.md) |
 
 ## Quick Install
 
@@ -166,7 +166,7 @@ Start the local server from the repository root:
 npm start
 ```
 
-Open `http://127.0.0.1:3000/` in a modern browser. Select any component from the 494-script catalog (or filter by keyword), adjust `@param` values or Python code, and press `F5` to render the 3D B-Rep solid.
+Open `http://127.0.0.1:3000/` in a modern browser. Select any component from the 594-script catalog (or filter by keyword), adjust `@param` values or Python code, and press `F5` to render the 3D B-Rep solid.
 
 ### Launch the Pure-Python Desktop Workbench
 
@@ -251,7 +251,7 @@ Pushes to `main` touching `web/**` or `.github/workflows/pages.yml` automaticall
 
 | Topic | What it covers | Link |
 |---|---|---|
-| Open-source 494-script catalog | Complete illustrated index of all 494 parametric scripts with category contact sheets and CSV specs | [Open SCRIPTS.md](./docs/SCRIPTS.md) |
+| Open-source 594-script illustrated catalog | Complete illustrated index of all 594 parametric scripts with category contact sheets and CSV specs | [Open SCRIPTS.md](./docs/SCRIPTS.md) |
 | Parametric script authoring skill | Dual-end Python 2.7/3.x Plant 3D modeling rules, API references, and script templates | [Open SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
 | C# plugin build configuration | Multi-target .NET build paths, `CAD_LIB_*` overrides, and output layout | [Open Directory.Build.props](./Directory.Build.props) |
 | AutoCAD Autoloader manifest | Bundle registration for AutoCAD Plant 3D 2019-2026 | [Open PackageContents.xml](./installer/PackageContents.xml) |
