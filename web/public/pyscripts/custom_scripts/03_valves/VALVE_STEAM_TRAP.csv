@@ -1,5 +1,5 @@
-PartNumber,DN,D,L_FACE,D_FL,C_FL,D_POT,H_DROP,EndType,EndType2,PressureClass,Facing,Schedule,Standard,SKEY,ShortDesc,LongDesc,DataSource
-STEAM_TRAP_DN25_PN16,25,33.4,210,115,16,138,195,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN25 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核)
-STEAM_TRAP_DN20_PN16,20,26.7,190,105,16,120,175,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN20 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核)
-STEAM_TRAP_DN40_PN16,40,48.3,240,150,18,162,225,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN40 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核)
-STEAM_TRAP_DN50_PN16,50,60.3,260,165,18,178,245,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN50 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核)
+﻿PartNumber,DN,D,L_FACE,D_FL,C_FL,D_POT,H_DROP,EndType,EndType2,PressureClass,Facing,Schedule,Standard,SKEY,ShortDesc,LongDesc,DataSource,END_TYPE
+STEAM_TRAP_DN25_PN16,25,33.4,210,115,16,138,195,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN25 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核),0
+STEAM_TRAP_DN20_PN16,20,26.7,190,105,16,120,175,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN20 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核),0
+STEAM_TRAP_DN40_PN16,40,48.3,240,150,18,162,225,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN40 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核),0
+STEAM_TRAP_DN50_PN16,50,60.3,260,165,18,178,245,FL,FL,PN16,RF,,GB/T 12250 / EN 26948,VVFL,法兰蒸汽疏水阀 (倒吊桶/浮球式),法兰蒸汽疏水阀 (倒吊桶/浮球式) DN50 PN16 GB/T 12250 / EN 26948,工程参考包络(需按采购样本校核),0

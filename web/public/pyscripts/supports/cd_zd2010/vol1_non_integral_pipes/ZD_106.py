@@ -63,5 +63,5 @@ def ZD_106(s, D=219.0, L=800.0, H=120.0, W=53.0, T=8.0, ID=u"ZD_106", **kw):
         o_tie = CYLINDER(s, R=(hole_d / 2.0) * 1.05, H=yc * 2.0 + W * 1.2, O=0.0).rotateX(90.0).translate((sx * xh, yc + W * 0.6, -(H / 2.0)))
         o1.uniteWith(o_tie); o_tie.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L', (-(L / 2.0), 0.0, 0.0), ((L / 2.0), 0.0, 0.0))

@@ -46,5 +46,5 @@ def ZD_223(s, D=159.0, L=320.0, H=240.0, W=120.0, T=14.0, ID=u"ZD_223", **kw):
     o_in = CYLINDER(s, R=R1 - pipe_t, H=pipe_h + 20.0, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.35 + 10.0)))
     o1.subtractFrom(o_in); o_in.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L', (0.0, 0.0, 0.0), (arm_l, 0.0, 0.0))
