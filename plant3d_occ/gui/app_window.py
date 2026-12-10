@@ -329,6 +329,9 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # registry and config on disk, and the tree + 4 publish pages all need it.
         self._initial_scripts_root = get_default_scripts_dir()
         self._page_scripts_root = self._initial_scripts_root
+        # 原厂构件以 zip 为唯一真源（仿 Plant 3D 的 variants.zip）；
+        # 目录树需要物理路径，这里按需物化一份可再生缓存。
+        self._ensure_vendor_cache()
 
         self.setWindowTitle(tr("app_title"))
         icon = get_app_icon()
@@ -355,6 +358,19 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.load_script_file(init_target)
         else:
             self._switch_mode(0)
+
+    def _ensure_vendor_cache(self):
+        """按需把原厂构件 zip 物化成目录树可浏览的磁盘缓存。
+
+        zip（``plant3d_occ/vendor_libs/vendor_py311.zip``）是唯一真源；
+        ``pyscripts/system_defaults`` 只是可再生缓存，删掉会自动重建。
+        物化失败不阻塞启动 —— 目录树只是少一个分类而已。
+        """
+        try:
+            from ..catalog.vendor_store import ensure_materialized
+            ensure_materialized()
+        except Exception:
+            pass
 
     def _center_on_screen(self):
         screen = QtGui.QGuiApplication.primaryScreen().availableGeometry()

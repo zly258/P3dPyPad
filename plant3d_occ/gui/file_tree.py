@@ -313,13 +313,11 @@ class FileTreeWidget(QtWidgets.QWidget):
     }
 
     _SYSTEM_SUB_LABELS = {
-        "01_supports": "原厂支吊架",
-        "02_fittings": "原厂管件",
-        "03_flanges_gaskets_blinds": "原厂法兰/垫片/盲板",
-        "04_pipes_nozzles_olets": "原厂管段/接管/支管台",
-        "05_valves_actuators": "原厂阀门/执行机构",
-        "06_instruments": "原厂仪表",
-        "07_equipment_pumps": "原厂设备/泵",
+        "01_支吊架_Supports": "原厂支吊架",
+        "02_设备_Equipment": "原厂设备/泵",
+        "03_管件_PipeFittings": "原厂管件",
+        "04_阀门_Valves": "原厂阀门/执行机构",
+        "05_仪表_Instruments": "原厂仪表",
     }
 
     def _dir_label(self, name, parent_name=""):

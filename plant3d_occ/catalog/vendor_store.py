@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import zipfile
 
 MANIFEST_NAME = "components_manifest.json"
@@ -143,3 +144,62 @@ class VendorComponentStore:
 def get_vendor_store():
     """返回进程内的原厂构件 zip 仓库单例。"""
     return VendorComponentStore.instance()
+
+
+DEFAULT_CACHE_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "pyscripts", "system_defaults",
+)
+
+
+def materialize(cache_dir=None, store=None, force=False):
+    """把 zip 里的 A 级构件物化到磁盘缓存目录（按分类分目录）。
+
+    zip 是唯一真源；磁盘上的 ``pyscripts/system_defaults`` 只是**可再生缓存**
+    （不纳入 git），供 GUI 的目录树浏览、编辑器打开、发布拷贝等需要物理路径
+    的功能使用。删掉缓存不会丢东西，下次访问会自动重建。
+
+    返回 (写出文件数, 缓存目录)。
+    """
+    store = store or get_vendor_store()
+    if not store.available:
+        return 0, cache_dir or DEFAULT_CACHE_DIR
+    cache_dir = cache_dir or DEFAULT_CACHE_DIR
+
+    items = store.list_components()
+    if not force and os.path.isdir(cache_dir):
+        have = sum(
+            1 for _b, _d, files in os.walk(cache_dir) for f in files
+            if f.endswith(".py")
+        )
+        if have >= len(items):
+            return have, cache_dir
+
+    if os.path.isdir(cache_dir):
+        shutil.rmtree(cache_dir, ignore_errors=True)
+    os.makedirs(cache_dir, exist_ok=True)
+
+    written = 0
+    for item in items:
+        source = store.source_for(item["stem"])
+        if source is None:
+            continue
+        cat = item.get("category") or "未分类"
+        cat_dir = os.path.join(cache_dir, cat)
+        os.makedirs(cat_dir, exist_ok=True)
+        target = os.path.join(cat_dir, item["stem"] + ".py")
+        with open(target, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(source)
+        written += 1
+    return written, cache_dir
+
+
+def ensure_materialized(cache_dir=None, store=None):
+    """确保缓存存在；返回缓存目录（不可用时返回 None）。"""
+    store = store or get_vendor_store()
+    if not store.available:
+        return None
+    count, path = materialize(cache_dir=cache_dir, store=store)
+    if not count:
+        return None
+    return path

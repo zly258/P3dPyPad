@@ -18,10 +18,10 @@ import math
 import os
 import sys
 
-for _stream in (sys.stdout, sys.stderr):
-    if _stream is not None and hasattr(_stream, "reconfigure"):
-        _stream.reconfigure(encoding="utf-8", errors="replace")
+import numpy as np
 
+# 本文件既在 tools/shape_verify/ 下运行，也会被同步到 skills 的 scripts/ 目录，
+# 相对层级不同 —— 向上找到含 plant3d_occ 的目录再插 sys.path。
 _here = os.path.abspath(__file__)
 for _ in range(6):
     _here = os.path.dirname(_here)
@@ -29,14 +29,16 @@ for _ in range(6):
         sys.path.insert(0, _here)
         break
 
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 from plant3d_occ.core.backend import install_backend  # noqa: E402
 
 install_backend()
 
 from OCC.Core.Bnd import Bnd_Box                      # noqa: E402
 from OCC.Core.BRepBndLib import brepbndlib           # noqa: E402
-from OCC.Core.BRepGProp import brepgprop             # noqa: E402
-from OCC.Core.GProp import GProp_GProps              # noqa: E402
 
 from plant3d_occ.core.session import OccSession       # noqa: E402
 from plant3d_occ import primitives as P               # noqa: E402
@@ -57,9 +59,13 @@ def bbox(shape):
 
 
 def volume(shape):
+    """精确 B-Rep 体积（pythonocc-core 的 TopoDS_Shape 没有网格 verts/tris）。"""
+    from OCC.Core.GProp import GProp_GProps
+    from OCC.Core.BRepGProp import brepgprop
+
     props = GProp_GProps()
     brepgprop.VolumeProperties(shape, props)
-    return props.Mass()
+    return abs(float(props.Mass()))
 
 
 def check(name, shape, expect):
@@ -186,7 +192,7 @@ def main():
     b = bbox(rot.shape)
     # 旋转前 Y 跨度=10、Z 跨度=20；绕 X 转 90° 后 Y 跨度=20、Z 跨度=10
     ok = b is not None and abs((b[4] - b[1]) - 20.0) < TOL and abs((b[5] - b[2]) - 10.0) < TOL
-    results.append(("rotateX(90) 轴向正确（Y span↔Z span）", ok,
+    results.append(("rotateX(90) 轴向正确（Y/Z span 互换）", ok,
                     "Y span=%.1f(期望20) Z span=%.1f(期望10)" % (b[4] - b[1], b[5] - b[2]) if b else "包围盒为空"))
 
     # rotateY(90): 原 +Z 应转到 +X

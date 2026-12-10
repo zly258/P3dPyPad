@@ -19,6 +19,8 @@ import os
 import sys
 import traceback
 
+# 本文件既在 tools/shape_verify/ 下运行，也会被同步到 skills 的 scripts/ 目录，
+# 相对层级不同 —— 向上找到含 plant3d_occ 的目录再插 sys.path。
 _here = os.path.abspath(__file__)
 for _ in range(6):
     _here = os.path.dirname(_here)

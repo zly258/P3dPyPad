@@ -207,6 +207,18 @@ def run_unattended_test(
     src_esc = scripts_dir.replace("\\", "/")
     out_esc = output_dir.replace("\\", "/")
 
+    dll_path = os.environ.get(
+        "P3D_DLL_PATH",
+        os.path.join(
+            os.environ.get("ProgramData", r"C:\ProgramData"),
+            "Autodesk",
+            "ApplicationPlugins",
+            "P3dPyPad.bundle",
+            "Contents",
+            "P3dPyPad.dll",
+        ),
+    ).replace("\\", "/")
+
     scr_lines = [
         '(vl-load-com)',
         '(setvar "SECURELOAD" 0)',
@@ -215,7 +227,7 @@ def run_unattended_test(
         '(vla-put-graphicswinmodelbackgrndcolor (vla-get-display (vla-get-preferences (vlax-get-acad-object))) 16777215)',
         f'(setenv "P3D_BATCH_SRC" "{src_esc}")',
         f'(setenv "P3D_BATCH_OUT" "{out_esc}")',
-        '(command "netload" "C:/ProgramData/Autodesk/ApplicationPlugins/P3dPyPad.bundle/Contents/P3dPyPad.dll")',
+        f'(command "netload" "{dll_path}")',
         "PYBATCH_RUN",
     ]
     if close_after:

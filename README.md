@@ -84,7 +84,7 @@ P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数�
 | **07 管道特种元件** (`07_specialty/`) | **24** | **88** | 膨胀节、呼吸阀、阻火器、爆破片、视镜、过滤器、消声器、喷射器、混合器、鹤管、取样器 | [查看全部 24 套](./docs/SCRIPTS.zh-CN.md#17-管道特种件-07_specialty-24) |
 | **电力支吊架标准库** (`cd_zd2010/`) | **83** | **8,337** | 第 1~8 册：管部、中间连接件、根部结构、可变/恒力弹簧、动力荷载与辅助型钢 | [查看全部 83 套](./docs/SCRIPTS.zh-CN.md#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
 | **化工支吊架标准库** (`hgt_21629/`) | **159** | **4,494** | A~Y 全系列：刚性吊架、弹簧、预埋件、导向、耳轴、管鞋、保冷/高温支架、阻尼器 | [查看全部 159 套](./docs/SCRIPTS.zh-CN.md#3-化工行业支吊架标准库-hgt-21629159-个脚本) |
-| **Plant 3D 系统默认库** (`system_defaults/`) | **160** | **0** | 支吊架（49）、管件（36）、阀门执行机构（33）、法兰垫片盲板（15）、直管管嘴（10）、仪表（9）、设备泵（8） | [查看全部 160 套](./docs/SCRIPTS.zh-CN.md#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
+| **Plant 3D 原厂构件** (`vendor_py311.zip`) | **2,930** | **0** | 支吊架（56）、设备（8）、管件（1414）、阀门（1431）、仪表（21）——**以 zip 为唯一真源**，按需取用（见下节） | [保真度与校验](./skills/plant3d-python-cad-generator/references/api/09_vendor_zip_store.md) |
 
 | 01 法兰、盲板与垫片 (28 套 / 381 档) | 02 管道管件与支管台 (30 套 / 878 档) |
 |---|---|
@@ -261,6 +261,18 @@ store.count()                      # 2930
 store.categories()                 # [('01_支吊架_Supports', 56), ...]
 store.source_for("cpbd")           # 取源码（内存，不落盘）
 session, entry, shapes = store.run("cpbd")   # 直接从 zip 执行
+```
+
+> **`pyscripts/system_defaults/` 不再纳入版本库** —— 它只是 GUI 目录树用的
+> **可再生缓存**，启动时从 zip 自动物化，删掉会自动重建。仓库里不再铺开
+> 2930 个散文件。
+
+```powershell
+# 从 zip 取用并渲染某个原厂构件
+python -m plant3d_occ --vendor-component cpbd --output-dir out/
+
+# 重建磁盘缓存（GUI 启动时也会自动做）
+python tools\sync_system_defaults.py
 ```
 
 重新生成源码包：

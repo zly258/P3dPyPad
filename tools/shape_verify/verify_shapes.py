@@ -19,7 +19,14 @@ import os
 import sys
 import traceback
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+# 本文件既在 tools/shape_verify/ 下运行，也会被同步到 skills 的 scripts/ 目录，
+# 相对层级不同 —— 向上找到含 plant3d_occ 的目录再插 sys.path。
+_here = os.path.abspath(__file__)
+for _ in range(6):
+    _here = os.path.dirname(_here)
+    if os.path.isdir(os.path.join(_here, "plant3d_occ")):
+        sys.path.insert(0, _here)
+        break
 
 from plant3d_occ.runner.sandbox import run_script_in_sandbox  # noqa: E402
 
