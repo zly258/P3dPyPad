@@ -62,7 +62,15 @@ class OccBody(object):
         self._flushing_unions = False
         self.erased = False
         self._params = dict(params) if params else {}
+        # 两套连接点（原厂语义不同，必须分开存）：
+        #   _local_points —— 图元自带端口（如 ARC3D2/CYLINDER 的 addPoint），
+        #                   保存在**体局部坐标系**，不随几何变换而动；
+        #   _comp_points  —— 构件端口（构件里 s.setPoint 设的 ECS 端口），
+        #                   随几何一起变换。
+        # 原厂脚本用 mTransform 摆放多段弧/管时，依赖「图元端口保持局部坐标」
+        # 才能把首尾接上；混用会导致零件碎成几块。
         self._local_points = []
+        self._comp_points = []
         self._points = []
         self._trsf = gp_Trsf()
         if self.session is not None:
@@ -81,18 +89,36 @@ class OccBody(object):
         self._shape_box = None
 
     def _apply_trsf(self, trsf: gp_Trsf):
+        """把变换作用到几何上。
+
+        Plant 3D 原厂语义：连接点（point/direction）始终保存在**体局部坐标系**，
+        `translate/rotate*` 只改几何；`pointAt(n)` 取局部坐标，`pointAt(n, 1)`
+        才取 ECS（世界）坐标。原厂脚本大量依赖这一点把多段弧/管首尾拼接；
+        若这里把连接点一起变换，拼接位置会算错（表现为零件碎成几块）。
+        """
         if self.shape is not None:
             builder = BRepBuilderAPI_Transform(self.shape, trsf, True)
             self.shape = builder.Shape()
         if hasattr(self._trsf, "PreMultiply"):
-            self._trsf.PreMultiply(trsf)
-        updated_pts = []
-        for pt, d in self._points:
+            # 调用序复合：T1→T2→…→Tn 作用到点上等价于 Tn·…·T2·T1
+            self._trsf = self._trsf.Multiplied(trsf)
+        # 构件端口随几何一起变换；图元端口（局部坐标）保持不动
+        updated = []
+        for pt, d in self._comp_points:
             gp_p = gp_Pnt(float(pt[0]), float(pt[1]), float(pt[2])).Transformed(trsf)
             gp_d = gp_Dir(float(d[0]), float(d[1]), float(d[2])).Transformed(trsf)
-            updated_pts.append(((gp_p.X(), gp_p.Y(), gp_p.Z()), (gp_d.X(), gp_d.Y(), gp_d.Z())))
-        self._points = updated_pts
+            updated.append(((gp_p.X(), gp_p.Y(), gp_p.Z()), (gp_d.X(), gp_d.Y(), gp_d.Z())))
+        self._comp_points = updated
         return self
+
+    def _local_points_in_ecs(self):
+        """图元端口的 ECS（世界）坐标：局部坐标经累计变换。"""
+        world = []
+        for pt, d in self._local_points:
+            gp_p = gp_Pnt(float(pt[0]), float(pt[1]), float(pt[2])).Transformed(self._trsf)
+            gp_d = gp_Dir(float(d[0]), float(d[1]), float(d[2])).Transformed(self._trsf)
+            world.append(((gp_p.X(), gp_p.Y(), gp_p.Z()), (gp_d.X(), gp_d.Y(), gp_d.Z())))
+        return world
 
     def translate(self, vec, dy=None, dz=None):
         """Translates body by (dx, dy, dz) tuple/mPoint/mVector or 3 scalar arguments."""
@@ -163,9 +189,9 @@ class OccBody(object):
             if self.shape is not None:
                 self.shape = BRepBuilderAPI_GTransform(self.shape, gtrsf, True).Shape()
             updated_pts = []
-            for pt, d in self._points:
+            for pt, d in self._comp_points:
                 updated_pts.append(((pt[0] * sx, pt[1] * sy, pt[2] * sz), d))
-            self._points = updated_pts
+            self._comp_points = updated_pts
             return self
         except ImportError:
             trsf = gp_Trsf()
@@ -179,7 +205,7 @@ class OccBody(object):
         copied_shape = BRepBuilderAPI_Copy(self.shape).Shape() if self.shape is not None else None
         b = OccBody(None, copied_shape, self._params)
         b._local_points = list(self._local_points)
-        b._points = list(self._points)
+        b._comp_points = list(self._comp_points)
         return b
 
     @staticmethod
@@ -589,33 +615,39 @@ class OccBody(object):
         p = (float(pt[0]), float(pt[1]), float(pt[2]))
         d = (float(direction[0]), float(direction[1]), float(direction[2]))
         self._local_points.append((p, d))
-        gp_p = gp_Pnt(*p).Transformed(self._trsf)
-        gp_d = gp_Dir(*d).Transformed(self._trsf)
-        self._points.append(((gp_p.X(), gp_p.Y(), gp_p.Z()), (gp_d.X(), gp_d.Y(), gp_d.Z())))
         return self
 
     def setSubComponentPoints(self, ports_list):
         self._local_points = []
-        self._points = []
+        self._comp_points = []
         for p_entry in ports_list:
             pt = p_entry["point"]
             d = p_entry["dir"]
             p = (float(pt[0]), float(pt[1]), float(pt[2]))
             dv = (float(d[0]), float(d[1]), float(d[2]))
-            self._local_points.append((p, dv))
-            self._points.append((p, dv))
+            self._comp_points.append((p, dv))
         return self
 
     def numberOfPoints(self):
-        if self._points:
-            return len(self._points)
+        if self._local_points:
+            return len(self._local_points)
+        if self._comp_points:
+            return len(self._comp_points)
         if self.session is not None and self.session.ports:
             return len(self.session.ports)
         return 0
 
     def pointAt(self, n=0, inECS=0):
+        """连接点查询。
+
+        * 图元端口（addPoint）：默认返回**体局部坐标**，inECS=1 返回 ECS 坐标；
+        * 构件端口（s.setPoint）：默认即 ECS 坐标（随几何变换），inECS=1 同理。
+        """
         idx = int(n)
-        pts = self._local_points if inECS else self._points
+        if self._local_points:
+            pts = self._local_points_in_ecs() if inECS else self._local_points
+        else:
+            pts = self._comp_points
         if 0 <= idx < len(pts):
             return mPoint(*pts[idx][0])
         if self.session is not None and 0 <= idx < len(self.session.ports):
@@ -624,7 +656,10 @@ class OccBody(object):
 
     def directionAt(self, n=0, inECS=0):
         idx = int(n)
-        pts = self._local_points if inECS else self._points
+        if self._local_points:
+            pts = self._local_points_in_ecs() if inECS else self._local_points
+        else:
+            pts = self._comp_points
         if 0 <= idx < len(pts):
             return mVector(*pts[idx][1])
         if self.session is not None and 0 <= idx < len(self.session.ports):

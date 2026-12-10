@@ -217,7 +217,13 @@ class mVector(object):
 
 
 class mTransform(object):
-    """模拟 aqa.math.mTransform 空间 4x4 刚体变换矩阵。"""
+    """模拟 aqa.math.mTransform 空间 4x4 刚体变换矩阵。
+
+    复合顺序按**调用顺序**：先 `translate` 再 `rotateY` 再 `rotateX`，
+    作用到点上是「先平移、再绕 Y、再绕 X」，即矩阵 Tn·…·T2·T1。
+    原厂脚本用同一个调用序列同时变换几何体和点，两者必须完全一致，
+    否则多段弧/管的首尾拼接位置会算错。
+    """
 
     def __init__(self, trsf=None):
         self._trsf = trsf if trsf is not None else gp_Trsf()
@@ -231,28 +237,28 @@ class mTransform(object):
             dx, dy_f, dz_f = float(offset[0]), float(offset[1]), float(offset[2])
         t = gp_Trsf()
         t.SetTranslation(gp_Vec(dx, dy_f, dz_f))
-        self._trsf = self._trsf.Multiplied(t)
+        self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateX(self, rad):
         axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
         t = gp_Trsf()
         t.SetRotation(axis, float(rad))
-        self._trsf = self._trsf.Multiplied(t)
+        self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateY(self, rad):
         axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 1.0, 0.0))
         t = gp_Trsf()
         t.SetRotation(axis, float(rad))
-        self._trsf = self._trsf.Multiplied(t)
+        self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateZ(self, rad):
         axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
         t = gp_Trsf()
         t.SetRotation(axis, float(rad))
-        self._trsf = self._trsf.Multiplied(t)
+        self._trsf = t.Multiplied(self._trsf)
         return self
 
     def to_occ_trsf(self):

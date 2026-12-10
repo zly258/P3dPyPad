@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import html
+import json
 import os
 import sys
 import time
@@ -143,8 +144,8 @@ def best_iou(a, b, max_angle=30, step=5):
             (b.shape[1], b.shape[0]), Image.BILINEAR
         )
         arr = np.asarray(arr_img) > 127
-        inter = np.logical_and(a, b).sum()
-        union = np.logical_or(a, b).sum()
+        inter = np.logical_and(arr, b).sum()
+        union = np.logical_or(arr, b).sum()
         score = inter / union if union else 0.0
         if score > best:
             best = score
@@ -161,7 +162,24 @@ def main() -> int:
     ap.add_argument("--out-images", required=True, help="folder for best-view renders")
     ap.add_argument("--worst", type=int, default=120)
     ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--isolate", action="store_true",
+                    help="每个构件放到独立子进程比对：单个大件崩溃不会拖垮整个进程池")
+    ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--single", default="", help="内部使用：只比对这一个构件")
     args = ap.parse_args()
+
+    if args.single:
+        record = compare_one(tuple(args.single.split("|")))
+        saved = ""
+        image = record.get("image")
+        if image is not None:
+            stem = os.path.splitext(os.path.basename(record["script"]))[0]
+            os.makedirs(args.out_images, exist_ok=True)
+            saved = os.path.join(args.out_images, stem + "_best.png")
+            image.save(saved)
+        print(json.dumps({"ok": record["ok"], "iou": record["iou"], "view": record["view"],
+                          "error": record["error"], "image": saved}, ensure_ascii=False), flush=True)
+        return 0 if record["ok"] else 1
 
     reports = os.path.join(args.root, "reports")
     with open(os.path.join(reports, "原厂构件清单.csv"), "r", encoding="utf-8-sig", newline="") as fp:
@@ -195,18 +213,51 @@ def main() -> int:
     from concurrent.futures import ProcessPoolExecutor, as_completed
 
     records = []
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(compare_one, job): job for job in jobs}
-        for index, future in enumerate(as_completed(futures), 1):
+    if args.isolate:
+        import subprocess
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _run_isolated(job):
+            payload = "|".join(job)
+            cmd = [sys.executable, os.path.abspath(__file__), "--single", payload,
+                   "--root", args.root, "--previews", args.previews,
+                   "--out-csv", args.out_csv, "--out-html", args.out_html,
+                   "--out-images", args.out_images]
             try:
-                record = future.result()
+                proc = subprocess.run(cmd, capture_output=True, text=True,
+                                      timeout=args.timeout, encoding="utf-8",
+                                      errors="replace")
+                out = (proc.stdout or "").strip().splitlines()
+                data = json.loads(out[-1]) if out else {}
+                return {"script": job[0], "cat": job[1], "ok": bool(data.get("ok")),
+                        "iou": float(data.get("iou") or 0.0), "view": int(data.get("view") or 0),
+                        "error": data.get("error", ""), "image_path": data.get("image", "")}
+            except subprocess.TimeoutExpired:
+                return {"script": job[0], "cat": job[1], "ok": False, "iou": 0.0,
+                        "view": 0, "error": "timeout %ds" % args.timeout}
             except BaseException as exc:  # noqa: BLE001
-                script, cat, vendor = futures[future]
-                record = {"script": script, "cat": cat, "ok": False, "iou": 0.0,
-                          "view": 0, "error": "%s: %s" % (type(exc).__name__, exc)}
-            records.append(record)
-            if index % 100 == 0:
-                print("  %d/%d" % (index, len(jobs)), flush=True)
+                return {"script": job[0], "cat": job[1], "ok": False, "iou": 0.0,
+                        "view": 0, "error": "%s: %s" % (type(exc).__name__, exc)}
+
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futures = [pool.submit(_run_isolated, job) for job in jobs]
+            for index, future in enumerate(as_completed(futures), 1):
+                records.append(future.result())
+                if index % 100 == 0:
+                    print("  %d/%d" % (index, len(jobs)), flush=True)
+    else:
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            futures = {pool.submit(compare_one, job): job for job in jobs}
+            for index, future in enumerate(as_completed(futures), 1):
+                try:
+                    record = future.result()
+                except BaseException as exc:  # noqa: BLE001
+                    script, cat, vendor = futures[future]
+                    record = {"script": script, "cat": cat, "ok": False, "iou": 0.0,
+                              "view": 0, "error": "%s: %s" % (type(exc).__name__, exc)}
+                records.append(record)
+                if index % 100 == 0:
+                    print("  %d/%d" % (index, len(jobs)), flush=True)
 
     results = []
     for record in records:
@@ -217,6 +268,10 @@ def main() -> int:
             name = info["构件名称"] + "_best.png"
             image.save(os.path.join(args.out_images, name))
             ours_rel = os.path.relpath(os.path.join(args.out_images, name),
+                                       os.path.dirname(os.path.abspath(args.out_html)))
+            ours_rel = ours_rel.replace("\\", "/")
+        elif record.get("image_path"):
+            ours_rel = os.path.relpath(record["image_path"],
                                        os.path.dirname(os.path.abspath(args.out_html)))
             ours_rel = ours_rel.replace("\\", "/")
         results.append({
@@ -281,8 +336,9 @@ def main() -> int:
     parts.append("</div></header><main><div class=\"grid\">")
 
     root = args.root
+    html_dir = os.path.dirname(os.path.abspath(args.out_html))
     for r in comparable[: args.worst]:
-        ours = os.path.join(root, r["本地图"].replace("/", os.sep))
+        ours = os.path.join(html_dir, r["本地图"].replace("/", os.sep))
         vendor = os.path.join(root, r["原厂图"].replace("/", os.sep))
         parts.append(
             '<div class="card"><div class="name">%s <span class="iou">IoU %.3f</span></div>'
