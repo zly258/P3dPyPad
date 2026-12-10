@@ -422,6 +422,7 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
         cond_ctx=None,
         exc_skip=None,
         capture_stack=None,
+        capture_out=None,
     ) -> List[str]:
         out_lines: List[str] = []
         # 分支区间从跳转处开始执行，入栈状态要继承自跳转前的位置，
@@ -863,6 +864,71 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                     i += 1
                     continue
 
+                # `if A or B:` 形态：3.11 编译成
+                #     <A> POP_JUMP_FORWARD_IF_TRUE  -> body
+                #     <B> POP_JUMP_FORWARD_IF_FALSE -> end
+                # 两个跳转目标不同，既不是 `and` 链（同一目标）也不是
+                # `not (A or B)`（body 在跳转目标之前）。若不合并，条件会被
+                # 还原成嵌套 if，body 被甩到 if 外面——最典型的是
+                # `if (LFC <= 0) or (LFC <= BFC): LFC = BFC + 0.0001`
+                # 被还原成赋值无条件执行，构件尺寸直接算错。
+                if not is_false_jump and target_idx > i:
+                    def _next_cond_jump(start, limit):
+                        k = start
+                        while k < limit:
+                            opn = insts[k].opname
+                            if opn == "CACHE":
+                                k += 1
+                                continue
+                            if opn in _COND_JUMP_OPS:
+                                return k
+                            if opn in _STMT_OPS:
+                                return None
+                            k += 1
+                        return None
+
+                    def _eval_cond_expr(start, stop):
+                        captured = []
+                        try:
+                            eval_range(start, stop, cur_indent, stack,
+                                       capture_stack=captured)
+                        except Exception:
+                            return None
+                        return str(captured[-1]) if captured else None
+
+                    or_conds = [raw_cond]
+                    or_skip = None
+                    scan = i + 1
+                    while True:
+                        j = _next_cond_jump(scan, end_idx)
+                        if j is None:
+                            break
+                        op2 = insts[j].opname
+                        if op2.endswith("_IF_TRUE") and insts[j].argval == target:
+                            value = _eval_cond_expr(scan, j)
+                            if value is None:
+                                break
+                            or_conds.append(value)
+                            scan = j + 1
+                            continue
+                        if op2.endswith("_IF_FALSE"):
+                            skip_idx = addr_to_idx.get(insts[j].argval)
+                            if (skip_idx is not None and skip_idx > target_idx
+                                    and all(insts[m].opname == "CACHE"
+                                            for m in range(j + 1, target_idx))):
+                                value = _eval_cond_expr(scan, j)
+                                if value is not None:
+                                    or_conds.append(value)
+                                    or_skip = skip_idx
+                        break
+
+                    if or_skip is not None and len(or_conds) >= 2:
+                        body_lines = eval_range(target_idx, or_skip, cur_indent + 1, stack)
+                        out_lines.append(f"{pad}if {' or '.join(or_conds)}:")
+                        out_lines.extend(body_lines or [f"{pad}    pass"])
+                        i = or_skip
+                        continue
+
                 # 短路条件合并：3.11 把 `if A and B:` 编译成两个指向同一 else 的
                 # POP_JUMP_IF_FALSE（`if A or B:` 则是两个指向同一 body 的
                 # POP_JUMP_IF_TRUE）。若逐个跳转单独还原，条件会退化成嵌套 if，
@@ -1129,6 +1195,8 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
 
         if capture_stack is not None:
             capture_stack.extend(stack)
+        if capture_out is not None:
+            capture_out.extend(stack)
         return out_lines
 
     lines = eval_range(0, n_insts, indent)
