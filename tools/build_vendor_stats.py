@@ -21,8 +21,12 @@ def main() -> int:
 
     root = args.root
     manifest = os.path.join(root, "原厂构件清单.csv")
+    if not os.path.isfile(manifest):
+        manifest = os.path.join(root, "reports", "原厂构件清单.csv")
     stats_csv = os.path.join(root, "分类统计表.csv")
-    flat_dir = os.path.join(root, "all_scripts")
+    reports_dir = os.path.join(root, "reports")
+    if os.path.isdir(reports_dir):
+        stats_csv = os.path.join(reports_dir, "分类统计表.csv")
 
     with open(manifest, "r", encoding="utf-8-sig", newline="") as fp:
         rows = list(csv.DictReader(fp))
@@ -44,22 +48,8 @@ def main() -> int:
                 writer.writerow([cat, group, count])
         writer.writerow(["分类合计", "", len(rows)])
 
-    if os.path.isdir(flat_dir):
-        shutil.rmtree(flat_dir)
-    os.makedirs(flat_dir)
-    total = 0
-    for cat in cat_order:
-        cat_dir = os.path.join(root, "scripts", cat)
-        if not os.path.isdir(cat_dir):
-            continue
-        for name in sorted(os.listdir(cat_dir)):
-            if not name.endswith(".py"):
-                continue
-            shutil.copy2(os.path.join(cat_dir, name), os.path.join(flat_dir, name))
-            total += 1
-
     print("stats rows: %d categories -> %s" % (len(rows), stats_csv))
-    print("flat copy: %d scripts -> %s" % (total, flat_dir))
+    print("note: all_scripts 平铺目录由 build_vendor_index.py 维护")
     return 0
 
 
