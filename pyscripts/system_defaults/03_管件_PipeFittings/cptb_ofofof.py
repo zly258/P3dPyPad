@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.teesub.cptbsub.cptb import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPTB_OFOFOF", TooltipLong="CPTB_OFOFOF", LengthUnit="mm", Ports=1)
@@ -81,7 +73,7 @@ def CPTB_OFOFOF(s, D1=114.3, D2=114.3, D3=114.3, L1=105.0, L2=105.0, L3=105.0, L
     oTMP.uniteWith(oL3)
     oL3.erase()
     if (not PnP3dACPAdapterIgnoreWallThickness):
-        if OF > 0.0 or (OF == -1):
+        if OF > 0.0 or OF == -1:
             if I1 > 0:
                 o1x = ((CYLINDER(s, R=D1 / 2.0, H=L12, O=0.0)).rotateY(-90)).translate((-tL1, 0, 0))
                 oTMP.subtractFrom(o1x)

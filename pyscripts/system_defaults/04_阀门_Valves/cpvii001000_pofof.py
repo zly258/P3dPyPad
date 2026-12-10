@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.valvsub.cpvii001sub.cpvii001000sub.cpvii001000 import *
 from varmain.valvsub.cpvii001sub.cpvii001_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVII001000_POFOF", TooltipLong="CPVII001000_POFOF", LengthUnit="mm", Ports=1)
@@ -43,7 +35,7 @@ def CPVII001000_POFOF(s, D1=114.3, D2=0.0, L=350.0, LS=0.0, DS=0.0, H=250.0, H1=
     oTMP = ((CYLINDER(s, R=(vC[0] + 0.01) / 2.0, H=0.001, O=vC[0] / 2.0)).rotateY(90.0)).translate((vC[26] + vC[28], 0, 0))
     oTMP.uniteWith(oV)
     oV.erase()
-    if vC[15] == 0 and H1 > D1:
+    if (vC[15] == 0 and H1 > D1):
         HD1 = vC[18] + vC[17]
         HI1 = vC[17]
         if HD1 < vC[28]:
@@ -52,7 +44,7 @@ def CPVII001000_POFOF(s, D1=114.3, D2=0.0, L=350.0, LS=0.0, DS=0.0, H=250.0, H1=
         oL1 = (((CYLINDER(s, R=vC[0] / 2.0, H=HD1, O=0.0)).rotateY(90.0)).rotateZ(180.0)).translate((HI1, 0.0, 0.0))
         oTMP.subtractFrom(oL1)
         oL1.erase()
-    if vC[16] == 0 and H2 > D2:
+    if (vC[16] == 0 and H2 > D2):
         HD1 = vC[19] + vC[17]
         HI1 = vC[17]
         if HD1 < vC[29]:

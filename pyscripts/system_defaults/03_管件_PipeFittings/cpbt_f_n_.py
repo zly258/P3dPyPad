@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpflr import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBT_F_N_", TooltipLong="CPBT_F_N_", LengthUnit="mm", Ports=1)
@@ -47,7 +39,7 @@ def CPBT_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
         noLeftCon = 1
         L1 = None
         L31 = -2
-    if noLeft == 0 and L31 == -2:
+    if (noLeft == 0 and L31 == -2):
         noLeftCon = 1
         L31 = 0.0
     if W1 == -1:
@@ -55,14 +47,14 @@ def CPBT_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
     else:
         if W1 <= 0.0:
             W1 = D31
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         noRightCon = 1
         L2 = None
     OF = getThickness(D=D, OF=OF, Ever=1)
     sF = getThickness(D=D, OF=OF, Ever=1, mustCalc=True)
     if noLeft == 0:
-        if L31 == 0.0 or (L31 == -1):
+        if L31 == 0.0 or L31 == -1:
             L31 = sF
         if L31 == -2:
             noLeftCon = 1
@@ -76,7 +68,7 @@ def CPBT_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
         else:
             if L32 == -1:
                 L32 = sF
-        if L32 and L32 == -2:
+        if (L32 and L32 == -2):
             noRightCon = 1
             L32 = None
     else:
@@ -94,12 +86,12 @@ def CPBT_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
     yL31 = Pts[0]
     xL32 = L2
     yL32 = Pts[1]
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = xL31 + L31
     else:
         if L31:
             yL31 = yL31 - L31
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = xL32 + L32
     else:
         if L32:

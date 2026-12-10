@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpfwo import *
 from varmain.offsetsub.cpjo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJO_F_F_", TooltipLong="CPJO_F_F_", LengthUnit="mm", Ports=1)
@@ -42,7 +34,7 @@ def CPJO_F_F_(s, D1=114.3, D2=0.0, L=500.0, L1=100.0, H=230.0, A=0.0, R1=0.0, R2
     OF = getThickness(D=D1, OF=OF, Ever=True)
     noLeft = False
     noRight = False
-    if L11 == -2 or (B1 == -2):
+    if L11 == -2 or B1 == -2:
         L11 = 0.0
         noLeft = True
     if L12 == 0.0:
@@ -50,7 +42,7 @@ def CPJO_F_F_(s, D1=114.3, D2=0.0, L=500.0, L1=100.0, H=230.0, A=0.0, R1=0.0, R2
             L12 = -2
         else:
             L12 = L11
-    if L12 == -2 or (B2 == -2):
+    if L12 == -2 or B2 == -2:
         L12 = 0.0
         noRight = True
     if areEqual(W1, 0.0):

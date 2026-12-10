@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 import math
+import aqa.math
+from varmain.primitiv import *
 from varmain.supportssub.csgcsub.csgc003 import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGC004", TooltipLong="CSGC004", LengthUnit="mm", Ports=1)
@@ -28,7 +20,7 @@ def CSGC004(s, D=116.0, L=30.0, W=4.0, K=0.0, H=95.0, M1=10.0, M2=0.0, ID='CSGC0
     R1 = D / 2.0
     R2 = R1 + W
     H1 = H - M2
-    if H1 < (R2 + W) or (M2 == 0.0):
+    if H1 < (R2 + W) or M2 == 0.0:
         H1 = R2 + W
     KWdt = M1 * math.tan(aqa.math.asRadiants(30.0))
     H2 = H - H1

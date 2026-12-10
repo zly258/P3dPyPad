@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBS_F_MJ", TooltipLong="CPBS_F_MJ", LengthUnit="mm", Ports=1)
@@ -46,7 +38,7 @@ def CPBS_F_MJ(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, S=4, L31=44.0, B31=2
             W1 = D31
     if L2 == 0.0:
         L2 = L1
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         L2 = None
     if S == 0:
@@ -58,7 +50,7 @@ def CPBS_F_MJ(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, S=4, L31=44.0, B31=2
     xL31 = Pts[0]
     yL31 = L31
     zL31 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:

@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.flangesub.cpfwo import *
 
 
@@ -31,7 +23,7 @@ def CPJB_Q_F_(s, D=25.0, L=40.0, CW=40.0, CH=0.0, CC=0.0, L1=38.0, B=16.0, D1=10
     OF = getThickness(D=D, OF=OF, Ever=1)
     O = getInsideDiameter(D, OF=OF, Ever=1, mustCalc=True)
     noRight = False
-    if L1 == -2 or (B == -2):
+    if L1 == -2 or B == -2:
         noRight = True
         L1 = 0.0
     if L1 == 0.0:

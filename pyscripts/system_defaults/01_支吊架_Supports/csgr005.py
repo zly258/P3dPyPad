@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.supportssub.csgrsub.csgr000 import *
 from varmain.divsub.cnut6_001 import *
 from varmain.divsub.cbolt_001 import *
@@ -66,10 +58,9 @@ def CSGR005(s, D=116.0, BW=220.0, BH=0.0, RD=80.0, RL=150.0, RDI=0.0, RLI=50.0, 
     o0 = ((CYLINDER(s, R=rD * 0.01, H=rD * 0.01, O=0.0)).rotateX(180.0)).translate((0.0, bPY[0], tP))
     for pY in bPY:
         for pZ in bPZ:
-            if pZ != bPZ[0]:
-                if (not extRod):
-                    rE = rE + pZ
-                    extRod = True
+            if (pZ != bPZ[0] and (not extRod)):
+                rE = rE + pZ
+                extRod = True
             o1 = CNUT6_001(s, D=rD, W=rW, H=nH).rotateY(-90.0).translate((0.0, pY, (-RC + R3) + pZ))
             o2 = (CYLINDER(s, R=bD, H=BH * 0.2, O=0.0)).translate((0.0, pY, (-RC - BH) + pZ))
             o3 = (CYLINDER(s, R=bD * 0.75, H=BH + R3, O=0.0)).translate((0.0, pY, (-RC - BH) + pZ))
@@ -78,7 +69,7 @@ def CSGR005(s, D=116.0, BW=220.0, BH=0.0, RD=80.0, RL=150.0, RDI=0.0, RLI=50.0, 
             else:
                 rotAng = -90.0
             o4 = ((CYLINDER(s, R=bD * 0.75, H=(HB - RL) / 2.0, O=0.0)).rotateX(rotAng)).translate((0.0, pY, -RC + pZ))
-            if doAllNuts or (pZ != bPZ[0]):
+            if doAllNuts or pZ != bPZ[0]:
                 o5 = CNUT6_001(s, D=rD, W=rW, H=nH).rotateY(90.0).translate((0.0, pY, (-RC - BH) + pZ))
                 o0.uniteWith(o5)
                 o5.erase()

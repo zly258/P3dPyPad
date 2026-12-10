@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.offsetsub.cpjo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJO_OMOF", TooltipLong="CPJO_OMOF", LengthUnit="mm", Ports=1)
@@ -41,7 +33,7 @@ def CPJO_OMOF(s, D1=114.3, D2=0.0, L=500.0, L1=100.0, H=230.0, A=0.0, R1=0.0, R2
             L12 = -2
         else:
             L12 = L11
-    if L12 == -2 or (I == -2):
+    if L12 == -2 or I == -2:
         L12 = 0.0
         I = 0.0
         noRight = True

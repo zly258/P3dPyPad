@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdr2sub.cpmdr2 import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDR2_OMOMOMOF", TooltipLong="CPMDR2_OMOMOMOF", LengthUnit="mm", Ports=1)
@@ -94,12 +86,13 @@ def CPMDR2_OMOMOMOF(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L=600.0, LL=0.0, LR=0.0
             L4 = -2
         else:
             L4 = L2
-    if L4 == -2 or (I == -2):
+    if L4 == -2 or I == -2:
         L4 = 0.0
         I = 0.0
         s4 = 0.0
         noVent2 = True
-    s4 = L4 - I
+    else:
+        s4 = L4 - I
     o0 = (CPMDR2(s, D1=D1, D2=D2, D3=D3, D4=D4, L=(L - s1) - s2, LL=LL - s1, LR=LR - s2, H=H, H1=H1 - s3, H2=H2 - s4, R2=R2, OF=OF)).translate((s1, 0, 0))
     cP1 = o0.pointAt(1)
     cD1 = o0.directionAt(1)

@@ -387,6 +387,27 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         return g
 
 
+def _inject_runtime_names(g):
+    """把 Plant 3D 宿主的隐式运行时名字注入脚本/模块的全局命名空间。
+
+    原厂 3.11 字节码在模块级直接调用 ``activate(...)``、``group(...)``、
+    ``param(...)``，这些名字由宿主提供，不出现在 import 里。反编译出来的
+    源码要与原厂逐字一致，就不能再往源码里塞 ``from varmain.custom import *``，
+    只能由运行时在这里补上。
+    """
+    custom = sys.modules.get("varmain.custom")
+    for name in ("activate", "linkFuncToDbman", "group", "param", "enum",
+                 "LENGTH", "LENGTH0", "ANGLE", "INT", "BOOL", "ENUM", "STRING"):
+        if custom is not None and hasattr(custom, name):
+            g.setdefault(name, getattr(custom, name))
+    g.setdefault("activate", getattr(custom, "activate", None))
+    if g.get("activate") is None:
+        g["activate"] = lambda *a, **k: (a[0] if a and callable(a[0]) else (lambda f: f))
+    if g.get("linkFuncToDbman") is None:
+        g["linkFuncToDbman"] = lambda *a, **k: None
+    return g
+
+
 class VendorSourceZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
     """按需加载打包好的原厂库源码 zip。
 
@@ -795,6 +816,9 @@ def execute_script_source(code_text, filename_hint=None, origin="<script>"):
         "aqa": sys.modules.get("aqa"),
         "_p2_cmp": math3d._p2_cmp,
     }
+    # 原厂脚本在模块级直接调用 activate()/group()/param()，这些名字由宿主提供。
+    # 反编译源码不再注入 "from varmain.custom import *"，改由运行时补齐。
+    _inject_runtime_names(module_globals)
     added_setencoding = not hasattr(sys, "setdefaultencoding")
     if added_setencoding:
         sys.setdefaultencoding = lambda encoding=None: None  # noqa: E731
@@ -826,11 +850,21 @@ def run_script_in_sandbox(script_path, kwargs=None):
         code_text = f.read()
 
     filename_base = os.path.splitext(os.path.basename(script_path))[0]
+    return run_script_source_in_sandbox(code_text, filename_hint=filename_base,
+                                        kwargs=kwargs, origin=script_path)
+
+
+def run_script_source_in_sandbox(code_text, filename_hint=None, kwargs=None, origin="<script>"):
+    """Executes Plant 3D script *source* in the sandbox.
+
+    与 :func:`run_script_in_sandbox` 等价，但源码直接来自内存 —— 用于从原厂
+    构件 zip（``vendor_py311.zip``）按需取用，无需在磁盘上铺开 2930 个散文件。
+    """
     module_globals, entry_name = execute_script_source(
-        code_text, filename_hint=filename_base, origin=script_path
+        code_text, filename_hint=filename_hint, origin=origin
     )
     if not entry_name:
-        raise RuntimeError("未在脚本中找到可执行的主入口函数: " + script_path)
+        raise RuntimeError("未在脚本中找到可执行的主入口函数: " + (origin or "<script>"))
 
     entry_fn = module_globals[entry_name]
     s = OccSession()

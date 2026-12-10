@@ -1,14 +1,6 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
+from varmain.primitiv import *
 from aqa.math import *
 
 
@@ -21,7 +13,7 @@ from aqa.math import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CPMU_(s, B=18.0, D1=158.0, D2=114.3, I=0.0, OF=-1.0, ID='CPMU_', **kw):
-    if I <= 0.0 and OF <= 0.0:
+    if (I <= 0.0 and OF <= 0.0):
         I = getThickness(D=D2, OF=I, Ever=1)
     else:
         if OF > 0.0:

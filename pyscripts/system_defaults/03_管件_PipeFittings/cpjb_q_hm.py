@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CPJB_Q_HM", TooltipLong="CPJB_Q_HM", LengthUnit="mm", Ports=1)
@@ -34,7 +26,7 @@ def CPJB_Q_HM(s, D=25.0, H=38.5, CW=40.0, CH=0.0, CC=0.0, OF=-1.0, ID='CPJB_Q_HM
     di1 = o1.directionAt(1)
     o0.uniteWith(o1)
     o1.erase()
-    if vC[32] > 0.0 and O2 > 0.0:
+    if (vC[32] > 0.0 and O2 > 0.0):
         o2 = ((CYLINDER(s, R=O2 / 2.0, H=H, O=0.0)).rotateY(90.0)).translate((-H, 0.0, 0.0))
         o0.subtractFrom(o2)
         o2.erase()

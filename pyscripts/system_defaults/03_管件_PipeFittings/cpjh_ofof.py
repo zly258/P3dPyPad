@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.couplingsub.cpjh import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJH_OFOF", TooltipLong="CPJH_OFOF", LengthUnit="mm", Ports=1)
@@ -33,13 +25,13 @@ def CPJH_OFOF(s, D=114.3, L=150.0, HH=0.0, HL=0.0, HT=0.0, OF=-1.0, L1=35.0, I1=
         I2 = I1
     noLeft = 0
     OF = getThickness(D=D, OF=OF, Ever=1)
-    if L1 <= 0.0 or (I1 == 0.2):
+    if L1 <= 0.0 or I1 == 0.2:
         L1 = 0.0
         I1 = 0.0
         noLeft = 1
     xD = D + (getThickness(D=D, OF=OF, Ever=None) * 2.0)
     noRight = 0
-    if L2 <= 0.0 or (I2 == 0.2):
+    if L2 <= 0.0 or I2 == 0.2:
         L2 = 0.0
         I2 = 0.0
         noRight = 1

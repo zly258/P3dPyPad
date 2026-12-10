@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdr1sub.cpmdr1 import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDR1_OFOMOF", TooltipLong="CPMDR1_OFOMOF", LengthUnit="mm", Ports=1)
@@ -58,12 +50,13 @@ def CPMDR1_OFOMOF(s, D1=114.3, D2=0.0, D3=0.0, L=600.0, LL=0.0, LR=0.0, H=200.0,
         LR = LL
     if LR <= R2:
         LR = R2 + (D1 * 0.0001)
-    if L1 == -2 or (I1 == -2):
+    if L1 == -2 or I1 == -2:
         L1 = 0.0
         I1 = 0.0
         s1 = 0.0
         noLeft = True
-    s1 = L1 - I1
+    else:
+        s1 = L1 - I1
     if L2 == 0.0:
         if noLeft:
             L2 = -2
@@ -80,12 +73,13 @@ def CPMDR1_OFOMOF(s, D1=114.3, D2=0.0, D3=0.0, L=600.0, LL=0.0, LR=0.0, H=200.0,
             L3 = -2
         else:
             L3 = L2
-    if L3 == -2 or (I3 == -2):
+    if L3 == -2 or I3 == -2:
         L3 = 0.0
         I3 = 0.0
         s3 = 0.0
         noVent1 = True
-    s3 = L3 - I3
+    else:
+        s3 = L3 - I3
     if V1 == 1:
         xL1 = LL
     else:

@@ -1,18 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.divsub.cste_l import *
 from varmain.flangesub.cpfwr import *
+from varmain.primitiv import *
 from varmain.pumpsub.cap_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CAPD1a", TooltipLong="CAPD1a", LengthUnit="mm", Ports=1)
@@ -33,7 +24,7 @@ def CAPD1a(s, DC=500.0, LC=250.0, CC=200.0, HC=450.0, D1FC=220.0, D2FC=114.3, LF
     R1 = DC / 2.0
     R2 = D2FC / 2.0
     R1 = R1 - R2
-    if LFC <= 0.0 or (LFC <= BFC):
+    if LFC <= 0.0 or LFC <= BFC:
         LFC = BFC + 0.0001
     xH = CC - LFC
     oT0 = TORUS(s, R1=R1, R2=R2)

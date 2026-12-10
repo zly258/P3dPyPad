@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CSGB007", TooltipLong="CSGB007", LengthUnit="mm", Ports=1)
@@ -45,7 +37,7 @@ def CSGB007(s, D=116.0, SL=70.0, SW=0.0, ST=8.0, SH=25.0, HW=250.0, LL=30.0, LW=
     o3.erase()
     o1.uniteWith(o4)
     o4.erase()
-    if HW > 0.0 and SL > 0.0:
+    if (HW > 0.0 and SL > 0.0):
         o5 = BOX(s, L=HW, W=SL, H=ST).translate((R1 + (ST / 2.0), 0.0, 0.0))
         o1.uniteWith(o5)
         o5.erase()

@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 from varmain.divsub.cste_t import *
 
 
@@ -46,7 +38,7 @@ def CPBD_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
     else:
         if W1 <= 0.0:
             W1 = D31
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         L2 = None
     if R <= (D / 2.0):
@@ -57,7 +49,7 @@ def CPBD_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
     xL31 = Pts[0]
     yL31 = L31
     zL31 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
@@ -106,7 +98,7 @@ def CPBD_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
     if DFD <= (xR * 2.0):
         stH = DFD / 2.0
     oD2 = None
-    if DFT == 0 or (DFT == 1):
+    if DFT == 0 or DFT == 1:
         stT2 = sT / 2.0
         stH = sqrt(pow(stH, 2.0) - (pow(sT / 2.0, 2.0)))
         sPX = (sqrt((pow(R + xR, 2.0)) - (pow((R * (tan(asRadiants(A) / 2.0))) + stH, 2.0)))) - R
@@ -121,19 +113,20 @@ def CPBD_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
         oD1.erase()
         oD1 = oD2
         oD2 = oD3
-    if DFT == 2:
-        oD1 = (CYLINDER(s, R=sT / 2.0, H=sH + (sT / 2.0))).translate((0.0, 0.0, ((sT / 2.0) - sH) - sPY))
-        oD2 = ((CYLINDER(s, R=DFD / 2.0, H=sT)).rotateX(180.0)).translate((0, 0, -(DFH - sT)))
     else:
-        if DFT == 3:
+        if DFT == 2:
             oD1 = (CYLINDER(s, R=sT / 2.0, H=sH + (sT / 2.0))).translate((0.0, 0.0, ((sT / 2.0) - sH) - sPY))
-            oD2 = BOX(s, L=DFD, W=DFD, H=sT).rotateX(-90).rotateY(-90).translate((0.0, 0.0, -(DFH - (sT / 2.0))))
+            oD2 = ((CYLINDER(s, R=DFD / 2.0, H=sT)).rotateX(180.0)).translate((0, 0, -(DFH - sT)))
         else:
-            if DFT == 4:
-                oD1 = (CONE(s, R1=DFD / 2.0, R2=0.0, H=sH)).translate((0, 0, -sH - sPY))
+            if DFT == 3:
+                oD1 = (CYLINDER(s, R=sT / 2.0, H=sH + (sT / 2.0))).translate((0.0, 0.0, ((sT / 2.0) - sH) - sPY))
+                oD2 = BOX(s, L=DFD, W=DFD, H=sT).rotateX(-90).rotateY(-90).translate((0.0, 0.0, -(DFH - (sT / 2.0))))
             else:
-                if DFT == 5:
-                    oD1 = PYRAMID(s, L=DFD, W=DFD, H=sH).translate((0, 0, -sH - sPY))
+                if DFT == 4:
+                    oD1 = (CONE(s, R1=DFD / 2.0, R2=0.0, H=sH)).translate((0, 0, -sH - sPY))
+                else:
+                    if DFT == 5:
+                        oD1 = PYRAMID(s, L=DFD, W=DFD, H=sH).translate((0, 0, -sH - sPY))
     if oD2:
         oD1.uniteWith(oD2)
         oD2.erase()

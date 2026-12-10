@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.pumpsub.cap_subparts import *
 from varmain.pumpsub.cap_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CAPH1a", TooltipLong="CAPH1a", LengthUnit="mm", Ports=1)
@@ -53,7 +45,7 @@ def CAPH1a(s, SL=0.0, SB=0.0, SH=0.0, SI=0.0, SO=0.0, L1BB=361.0, D1BB=105.0, D2
         HF2C = DC - (D2F2C / 2.0)
     if LF2C <= 0.0:
         LF2C = LF1C
-    if SL > 0.0 and SB > 0.0 and SH > 0.0:
+    if (SL > 0.0 and SB > 0.0 and SH > 0.0):
         oPS = (BOX(s, L=SL, W=SB, H=SH).rotateX(-90).rotateY(-90).translate((SL / 2.0, SB / 2.0, SH / 2.0))).translate((0.0, -(SB / 2.0), 0.0))
         dX = SI
         dY = -LF2C
@@ -64,7 +56,7 @@ def CAPH1a(s, SL=0.0, SB=0.0, SH=0.0, SI=0.0, SO=0.0, L1BB=361.0, D1BB=105.0, D2
     oPC = CCASE005a(s, HC=HC, DC=DC, LF1C=LF1C, LF2C=LF2C, D1F1C=D1F1C, L1F1C=L1F1C, HF1C=HF1C, HF2C=HF2C, BC=BC, D1BB=D1BB, PBC='L', BF1C=BF1C, D2F1C=D2F1C, D1F2C=D1F2C, L1F2C=L1F2C, BF2C=BF2C, D2F2C=D2F2C)
     oPC.translate((dX, dY, SO))
     hPCBW = (SO - SH) - (DC - HF2C)
-    if SO > 0.0 and hPCBW > 0.0:
+    if (SO > 0.0 and hPCBW > 0.0):
         dPCBW = DC * 0.75
         oPCL = (((BOX(s, L=HC, W=dPCBW * 2.0, H=hPCBW)).rotateX(-90)).rotateY(-90)).translate((dX, 0.0, SH + (hPCBW / 2.0)))
     else:

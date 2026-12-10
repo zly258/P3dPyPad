@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPB_OMOF", TooltipLong="CPB_OMOF", LengthUnit="mm", Ports=1)
@@ -34,7 +26,7 @@ def CPB_OMOF(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=195.0, L2=195.0, I
         L1 = None
     if L2 == 0.0:
         L2 = L1
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         L2 = None
         I = 0.0

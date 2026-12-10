@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdr2sub.cpmdr2 import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDR2_PLMJMJPL", TooltipLong="CPMDR2_PLMJMJPL", LengthUnit="mm", Ports=1)
@@ -73,23 +65,25 @@ def CPMDR2_PLMJMJPL(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L=600.0, LL=0.0, LR=0.0
             L2 = -2
         else:
             L2 = L1
-    if L2 == -2 or (I2 == -2):
+    if L2 == -2 or I2 == -2:
         L2 = 0.0
         I2 = 0.0
         s2 = 0.0
         noRight = True
-    s2 = L2 - I2
+    else:
+        s2 = L2 - I2
     if L3 == 0.0:
         if noLeft:
             L3 = -2
         else:
             L3 = L1
-    if L3 == -2 or (I3 == -2):
+    if L3 == -2 or I3 == -2:
         L3 = 0.0
         I3 = 0.0
         s3 = 0.0
         noVent1 = True
-    s3 = L3 - I3
+    else:
+        s3 = L3 - I3
     if L4 == 0.0:
         if noRight:
             L4 = -2

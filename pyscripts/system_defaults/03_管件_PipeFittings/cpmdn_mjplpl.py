@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdnsub.cpmdn import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDN_MJPLPL", TooltipLong="CPMDN_MJPLPL", LengthUnit="mm", Ports=1)
@@ -43,12 +35,13 @@ def CPMDN_MJPLPL(s, D1=114.3, D2=0.0, D3=60.3, L=500.0, LN=650.0, H1=200.0, H2=3
         H2 = H1
     if H3 <= 0.0:
         H3 = H2 / 3.0
-    if L1 == -2 or (I == -2):
+    if L1 == -2 or I == -2:
         L1 = 0.0
         I = 0.0
         s1 = 0.0
         noLeft = True
-    s1 = L1 - I
+    else:
+        s1 = L1 - I
     if L2 == 0.0:
         if noLeft:
             L2 = -2

@@ -1,14 +1,6 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
+from varmain.primitiv import *
 from aqa.math import *
 
 
@@ -26,9 +18,10 @@ def CPMUB(s, L=54.0, B=18.0, D1=158.0, D2=114.3, I=25.0, OF=-1.0, ID='CPMUB', **
         OF = getThickness(D2, OF=OF, Ever=1)
     sF = getThickness(D2, OF=OF, Ever=1, mustCalc=True)
     R1 = D1 / 2.0
-    if PnP3dACPAdapterIgnoreWallThickness or (OF <= 0.0):
+    if PnP3dACPAdapterIgnoreWallThickness or OF <= 0.0:
         R3 = 0.0
-    R3 = D2 / 2.0
+    else:
+        R3 = D2 / 2.0
     R2 = (D2 / 2.0) + sF
     o1 = ((CYLINDER(s, R=R2, H=L - B, O=R3)).rotateY(90)).translate((B, 0, 0))
     o0 = CYLINDER(s, R=R1, H=B, O=R3).rotateY(90)

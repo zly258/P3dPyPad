@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdnsub.cpmdn import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDN_MJPLMJ", TooltipLong="CPMDN_MJPLMJ", LengthUnit="mm", Ports=1)
@@ -44,12 +36,13 @@ def CPMDN_MJPLMJ(s, D1=114.3, D2=0.0, D3=60.3, L=500.0, LN=650.0, H1=200.0, H2=3
         H2 = H1
     if H3 <= 0.0:
         H3 = H2 / 3.0
-    if L1 == -2 or (I1 == -2):
+    if L1 == -2 or I1 == -2:
         L1 = 0.0
         I1 = 0.0
         s1 = 0.0
         noLeft = True
-    s1 = L1 - I1
+    else:
+        s1 = L1 - I1
     if L2 == 0.0:
         if noLeft:
             L2 = -2
@@ -66,12 +59,13 @@ def CPMDN_MJPLMJ(s, D1=114.3, D2=0.0, D3=60.3, L=500.0, LN=650.0, H1=200.0, H2=3
             L3 = -2
         else:
             L3 = L2
-    if L3 == -2 or (I3 == -2):
+    if L3 == -2 or I3 == -2:
         L3 = 0.0
         I3 = 0.0
         s3 = 0.0
         noTap = True
-    s3 = L3 - I3
+    else:
+        s3 = L3 - I3
     o0 = (CPMDN(s, D1=D1, D2=D2, D3=D3, L=L - s1, LN=(LN - s1) - s3, H1=H1, H2=H2 - s2, H3=H3 - s2, R2=R2, OF=OF)).translate((s1, 0, 0))
     cP1 = o0.pointAt(1)
     cD1 = o0.directionAt(1)

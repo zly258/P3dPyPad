@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.supportssub.csgrsub.csgr000 import *
 
 
@@ -71,7 +63,7 @@ def CSGR000(s, D=116.0, RD=80.0, RL=150.0, RDI=0.0, RLI=50.0, RLIU=1, RTYPE=0, W
             else:
                 if RTYPE == 3:
                     o0 = CYLINDER(s, R=R2, H=RL, O=0.0).rotateX(90.0).translate((0.0, RL / 2.0, 0.0))
-    if W > 0.0 and WD > 0.0:
+    if (W > 0.0 and WD > 0.0):
         sL = (W - RL) / 2.0
         o1 = ((CYLINDER(s, R=WD / 2.0, H=sL, O=0.0)).rotateX(-90.0)).translate((0.0, RL / 2.0, 0.0))
         o2 = ((CYLINDER(s, R=WD / 2.0, H=sL, O=0.0)).rotateX(90.0)).translate((0.0, -(RL / 2.0), 0.0))

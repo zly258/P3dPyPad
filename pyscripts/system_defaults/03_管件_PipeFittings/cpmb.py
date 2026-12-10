@@ -1,14 +1,6 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
+from varmain.primitiv import *
 from aqa.math import *
 
 
@@ -28,7 +20,7 @@ def CPMB(s, L=54.0, B=4.0, D1=158.0, D2=114.3, ID='CPMB', **kw):
     o0 = (CYLINDER(s, R=D1 / 2.0, H=B, O=O)).rotateY(90)
     o0.uniteWith(o1)
     o1.erase()
-    if D2 > O and O > 0:
+    if (D2 > O and O > 0):
         o2 = ((CYLINDER(s, R=O, H=L - B, O=0.0)).rotateY(90)).translate((B, 0, 0))
         o0.subtractFrom(o2)
         o2.erase()

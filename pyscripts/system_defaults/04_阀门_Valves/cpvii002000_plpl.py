@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.valvsub.cpvii002sub.cpvii002000sub.cpvii002000 import *
 from varmain.valvsub.cpvii002sub.cpvii002_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVII002000_PLPL", TooltipLong="CPVII002000_PLPL", LengthUnit="mm", Ports=1)
@@ -35,7 +27,7 @@ from varmain.valvsub.cpvii002sub.cpvii002_util import *
 @param(ID=STRING, TooltipShort="组件标识")
 def CPVII002000_PLPL(s, D1=114.3, D2=0.0, L=350.0, DS=0.0, H=250.0, H1=220.0, H2=0.0, W1=0.0, W2=0.0, OF=-1.0, L1=30.0, L2=0.0, B1=0.0, B2=0.0, N=1, XROT=0.0, ID='CPVII002000_PLPL', **kw):
     vC = CPVII002CORRV(D1=D1, D2=D2, L=L, DS=DS, H=H, H1=H1, H2=H2, B1=B1, B2=B2, W1=W1, W2=W2, OF=OF, N=N, L1=L1, L2=L2, I1=None, I2=None)
-    oV = (CPVII002000(s, **{'D1': vC[0], 'D2': vC[1], 'L': vC[9] + vC[10], 'DS': vC[4], 'LS': vC[3], 'H': H, 'H1': vC[5], 'H2': vC[6], 'B1': vC[28], 'B2': vC[29], 'W1': vC[41], 'W2': vC[42], 'N': N, 'OF': vC[17], 'XROT': XROT})).translate((vC[26], 0, 0))
+    oV = (CPVII002000(s, D1=vC[0], D2=vC[1], L=vC[9] + vC[10], DS=vC[4], LS=vC[3], H=H, H1=vC[5], H2=vC[6], B1=vC[28], B2=vC[29], W1=vC[41], W2=vC[42], N=N, OF=vC[17], XROT=XROT)).translate((vC[26], 0, 0))
     bC = CPVII002CORRV(D1=vC[0], D2=vC[1], L=vC[9] + vC[10], DS=vC[4], H=H, H1=vC[5], H2=vC[6], B1=vC[28], B2=vC[29], W1=vC[41], W2=vC[42], OF=vC[17], N=N, L1=0.0, L2=0.0, I1=None, I2=None)
     s.setPoint(vC[11], vC[12], vC[43])
     s.setPoint(vC[13], vC[14], vC[44])

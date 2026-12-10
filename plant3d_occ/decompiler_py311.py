@@ -153,6 +153,57 @@ class _ModuleRef:
         return self.name
 
 
+def _dict_literal_to_kwargs(text: str):
+    """把 "{'D': D, 'D2': D2}" 这样的字典字面量拆成关键字实参列表。
+
+    3.11 里 `f(a, D=1)` 与 `f(**{...})` 编译成同一串指令，靠关键字名还原
+    才能与原厂源码一致。键不是合法标识符时返回空列表，由调用方退回 `**{...}`。
+    """
+    inner = text.strip()[1:-1].strip()
+    if not inner:
+        return []
+    parts = []
+    depth = 0
+    quote = None
+    buf = []
+    for ch in inner:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            continue
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+            continue
+        buf.append(ch)
+    if buf:
+        parts.append("".join(buf))
+    out = []
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        idx = part.find(":")
+        if idx < 0:
+            return []
+        key = part[:idx].strip()
+        value = part[idx + 1:].strip()
+        if len(key) >= 2 and key[0] in ("'", '"') and key[-1] == key[0]:
+            key = key[1:-1]
+        if not key.isidentifier():
+            return []
+        out.append("%s=%s" % (key, value))
+    return out
+
 def _kwarg_name(key: str) -> str:
     """MAP_ADD 还原出来的键带引号（'HC'），转成关键字参数名（HC）。"""
     k = str(key).strip()
@@ -269,6 +320,209 @@ def _group_from_aqa(type_str: str) -> str:
     tag = m.group(1).upper()
     # Keep historical mapping soft: default Support; callers may override.
     return "Support"
+
+
+_BOOL_LIT = tuple  # (cond_text, polarity)  polarity True 表示"条件为真"
+
+
+def _bool_simplify(terms):
+    """布尔析取式化简：去重 + 吸收律 + 单文字解析合并。"""
+    terms = [list(t) for t in terms]
+    for _ in range(12):
+        changed = False
+        # 1) 去重
+        seen = set()
+        uniq = []
+        for t in terms:
+            key = frozenset(t)
+            if key in seen:
+                changed = True
+                continue
+            seen.add(key)
+            uniq.append(list(t))
+        terms = uniq
+        # 2) 吸收律：A 是 B 的子集时 B 被吸收
+        i = 0
+        while i < len(terms):
+            drop = None
+            for j in range(len(terms)):
+                if i != j and set(terms[j]) <= set(terms[i]):
+                    drop = i
+                    break
+            if drop is not None:
+                del terms[drop]
+                changed = True
+                if drop < i:
+                    i -= 1
+                continue
+            i += 1
+        # 3) 解析合并：(X & L) | (X & ~L & R) -> (X & L) | (X & R)
+        merged_any = False
+        for i in range(len(terms)):
+            for j in range(i + 1, len(terms)):
+                s1, s2 = set(terms[i]), set(terms[j])
+                common = s1 & s2
+                d1 = s1 - common
+                d2 = s2 - common
+                # 规则：(X & L) | (X & ~L & R) -> (X & L) | (X & R)
+                # 两个方向都试：单文字的一侧既可能是 L，也可能是 ~L
+                lit = None
+                rest = None
+                if len(d1) == 1 and d2:
+                    cand = next(iter(d1))
+                    opp = (cand[0], not cand[1])
+                    if opp in d2:
+                        lit = cand
+                        rest = d2 - {opp}
+                        swap = False
+                elif len(d2) == 1 and d1:
+                    cand = next(iter(d2))
+                    opp = (cand[0], not cand[1])
+                    if opp in d1:
+                        lit = cand
+                        rest = d1 - {opp}
+                        swap = True
+                if lit is None:
+                    continue
+                if not rest:
+                    terms[i] = list(common)
+                    terms[j] = list(common)
+                else:
+                    merged = list(common) + list(rest)
+                    if swap:
+                        terms[i] = merged
+                    else:
+                        terms[j] = merged
+                changed = True
+                merged_any = True
+                break
+            if merged_any:
+                break
+        if not changed:
+            break
+    return terms
+
+
+def _render_bool(terms):
+    """把化简后的析取式渲染成 Python 表达式文本。"""
+    parts = []
+    for t in terms:
+        lits = []
+        for cond, pol in t:
+            lits.append(cond if pol else "(not %s)" % cond)
+        if len(lits) == 1:
+            parts.append(lits[0])
+        else:
+            parts.append("(%s)" % " and ".join(lits))
+    if not parts:
+        return None
+    if len(parts) == 1:
+        return parts[0]
+    return " or ".join(parts)
+
+
+def _reduce_bool_chain(chain, insts, addr_to_idx, end_idx):
+    """把一串短路条件跳转还原成一个布尔表达式。
+
+    chain = [(jump_idx, cond_text, target_idx, is_false_jump), ...]
+    返回 (expr, body_start, else_start, else_end, merge)；无法确定时返回 None。
+    """
+    n = len(chain)
+    fall = []
+    for (jidx, _c, _t, _f) in chain:
+        pos = jidx + 1
+        while pos < end_idx and insts[pos].opname == "CACHE":
+            pos += 1
+        fall.append(pos)
+    pos_of = {}
+    for k, pos in enumerate(fall):
+        pos_of.setdefault(pos, k + 1)
+    F = fall[-1]
+    tgts = [c[2] for c in chain]
+    E = max(tgts)
+    # then 分支一定紧接在最后一个条件之后（短路链的最后一次落空即进入分支），
+    # 否则这个"链"其实是嵌套 if：外层 if 的分支体恰好是内层 if 的条件。
+    # 那种情况下 F != B，必须放弃通用处理，交给原有的分支逻辑。
+    B = F
+    if not (B < E and F <= E):
+        return None
+    BODY = "body"
+    END = "end"
+    taken_pos = []
+    for (jidx, cond, tgt, isf) in chain:
+        if tgt == B:
+            taken_pos.append(BODY)
+        elif tgt == E:
+            taken_pos.append(END)
+        elif tgt in pos_of:
+            taken_pos.append(pos_of[tgt])
+        else:
+            return None
+
+    def lit(k, taken):
+        cond = chain[k][1]
+        isf = chain[k][3]
+        if taken:
+            return (cond, not isf)
+        return (cond, isf)
+
+    memo = {}
+
+    def dnf(k, visiting):
+        if k in memo:
+            return memo[k]
+        if k in visiting:
+            return None
+        visiting = visiting | {k}
+        if k >= n:
+            # 落空到最后一次跳转之后 = 到达 body 起点
+            res = [[]] if F == B else []
+            memo[k] = res
+            return res
+        sub_taken = None
+        tp = taken_pos[k]
+        if tp == BODY:
+            sub_taken = [[]]
+        elif tp == END:
+            sub_taken = []
+        else:
+            sub_taken = dnf(tp, visiting)
+        if sub_taken is None:
+            return None
+        sub_fall = dnf(k + 1, visiting)
+        if sub_fall is None:
+            return None
+        out = []
+        for s in sub_taken:
+            out.append([lit(k, True)] + list(s))
+        for s in sub_fall:
+            out.append([lit(k, False)] + list(s))
+        memo[k] = out
+        return out
+
+    terms = dnf(0, frozenset())
+    if terms is None or not terms:
+        return None
+    terms = _bool_simplify(terms)
+    expr = _render_bool(terms)
+    if not expr:
+        return None
+    # then 分支的收尾跳转 -> 合并点；否则 else 块在 then 之后
+    then_end = E
+    else_start = None
+    else_end = E
+    merge = E
+    k = E - 1
+    while k > B and insts[k].opname == "CACHE":
+        k -= 1
+    if k > B and insts[k].opname in ("JUMP_FORWARD", "JUMP_ABSOLUTE"):
+        dest = addr_to_idx.get(insts[k].argval, E)
+        then_end = k
+        if dest > E:
+            else_start = E
+            else_end = dest
+            merge = dest
+    return expr, B, else_start, else_end, merge
 
 
 def _cond_chain_next(insts, addr_to_idx, prev_jump: int, jump_idx: int, end_idx: int) -> bool:
@@ -429,14 +683,45 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
         # 否则分支里的 stack.pop() 会因为栈是空的而抛 IndexError。
         stack: List[Any] = list(stack_seed) if stack_seed else []
         pending_kw_names: Optional[Tuple[str, ...]] = None
+        # 链式赋值识别：COPY 之后的紧邻 STORE 用 `a = b = x` 还原
+        copied_top = False
+        pending_copy = False
         i = start_idx
         pad = "    " * cur_indent
+
+        def _next_cond_jump(start, limit):
+            """从 start 起找下一个条件跳转；遇到赋值类语句就停（条件区结束）。"""
+            k = start
+            while k < limit:
+                opn = insts[k].opname
+                if opn == "CACHE":
+                    k += 1
+                    continue
+                if opn in _COND_JUMP_OPS:
+                    return k
+                if opn in _STMT_OPS:
+                    return None
+                k += 1
+            return None
+
+        def _eval_cond_expr(start, stop):
+            """把 [start, stop) 的条件表达式求值成文本。"""
+            captured = []
+            try:
+                eval_range(start, stop, cur_indent, stack, capture_stack=captured)
+            except Exception:
+                return None
+            if not captured:
+                return None
+            return _strip_outer_parens(str(captured[-1]))
 
         while i < end_idx:
             ins = insts[i]
             op = ins.opname
             arg = ins.arg
             argval = ins.argval
+            copied_top = pending_copy
+            pending_copy = False
 
             # ---- try/except 还原 ----
             if exc_ranges and not (exc_skip and i in exc_skip):
@@ -692,6 +977,16 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                     stack.pop()
                 if isinstance(kw_obj, _DictLit):
                     kw_pairs = ["%s=%s" % (_kwarg_name(k), v) for k, v in kw_obj.pairs]
+                elif isinstance(kw_obj, str) and kw_obj.startswith("{") and kw_obj.endswith("}"):
+                    # 3.11 把 `f(a, k=1)` 编译成 BUILD_CONST_KEY_MAP + CALL_FUNCTION_EX，
+                    # 与 `f(**{...})` 用同一串指令。还原时按关键字实参展开
+                    # （原厂写法），只有键不是合法标识符时才退回 `**{...}`。
+                    pairs = _dict_literal_to_kwargs(kw_obj)
+                    if pairs:
+                        kw_pairs = pairs
+                    else:
+                        kw_pairs = []
+                        pos_items.append("**%s" % _strip_outer_parens(str(kw_obj)))
                 elif kw_obj is not None:
                     kw_pairs = []
                     pos_items.append("**%s" % _strip_outer_parens(str(kw_obj)))
@@ -727,6 +1022,25 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
             if op in ("STORE_FAST", "STORE_NAME", "STORE_GLOBAL"):
                 target = str(argval)
                 val = _strip_outer_parens(str(stack.pop())) if stack else "None"
+                # 原厂写的链式赋值 `a = b = x` 在 3.11 编译成
+                #     LOAD_CONST x; COPY 1; STORE a; STORE b
+                # 逐条还原会变成两行赋值，语法上与原厂不一致。这里识别
+                # "紧接着又一条 STORE、且值来自 COPY" 的形态，还原成链式赋值。
+                if copied_top:
+                    j = i + 1
+                    while j < end_idx and insts[j].opname in ("CACHE", "NOP"):
+                        j += 1
+                    if (
+                        j < end_idx
+                        and insts[j].opname in ("STORE_FAST", "STORE_NAME", "STORE_GLOBAL")
+                        and insts[j].argval != target
+                    ):
+                        second = str(insts[j].argval)
+                        out_lines.append(f"{pad}{target} = {second} = {val}")
+                        copied_top = False
+                        i = j + 1
+                        continue
+                copied_top = False
                 out_lines.append(f"{pad}{target} = {val}")
                 i += 1
                 continue
@@ -790,6 +1104,7 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 n = arg or 1
                 if len(stack) >= n:
                     stack.append(stack[-n])
+                pending_copy = True
                 i += 1
                 continue
 
@@ -864,6 +1179,50 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                     i += 1
                     continue
 
+                # ---- 通用布尔链还原（and / or 混合的短路表达式）----
+                # 3.11 把 `if (A and B) or (C and D):` 编译成一串目标各异的
+                # 条件跳转：
+                #     A  JUMP_IF_FALSE -> 下一个析取项
+                #     B  JUMP_IF_TRUE  -> then 分支
+                #     C  JUMP_IF_FALSE -> 下一个析取项
+                #     D  JUMP_IF_FALSE -> 跳过 then 分支
+                # 逐个跳转单独还原会把分支嵌套错、else 丢失，构件尺寸直接算错
+                # （CPBE_calc 的 noRight 判定就是这样丢掉的）。这里按 CFG 路径
+                # 枚举出完整的布尔表达式，再化简成原厂那样的写法。
+                chain = [(i, raw_cond, target_idx, is_false_jump)]
+                scan = i + 1
+                while len(chain) < 8:
+                    j = _next_cond_jump(scan, end_idx)
+                    if j is None or j <= i:
+                        break
+                    value = _eval_cond_expr(scan, j)
+                    if value is None:
+                        break
+                    tgt = addr_to_idx.get(insts[j].argval, end_idx)
+                    chain.append(
+                        (j, value, min(tgt, end_idx),
+                         insts[j].opname.endswith("_IF_FALSE"))
+                    )
+                    scan = j + 1
+                if len(chain) >= 2:
+                    reduced = _reduce_bool_chain(chain, insts, addr_to_idx, end_idx)
+                    if reduced is not None:
+                        expr, body_start, else_start, else_end, merge = reduced
+                        then_end = else_start if else_start is not None else else_end
+                        then_lines = eval_range(
+                            body_start, then_end, cur_indent + 1, stack
+                        )
+                        out_lines.append(f"{pad}if {expr}:")
+                        out_lines.extend(then_lines or [f"{pad}    pass"])
+                        if else_start is not None:
+                            else_lines = eval_range(
+                                else_start, else_end, cur_indent + 1, stack
+                            )
+                            out_lines.append(f"{pad}else:")
+                            out_lines.extend(else_lines or [f"{pad}    pass"])
+                        i = merge
+                        continue
+
                 # `if A or B:` 形态：3.11 编译成
                 #     <A> POP_JUMP_FORWARD_IF_TRUE  -> body
                 #     <B> POP_JUMP_FORWARD_IF_FALSE -> end
@@ -873,29 +1232,6 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                 # `if (LFC <= 0) or (LFC <= BFC): LFC = BFC + 0.0001`
                 # 被还原成赋值无条件执行，构件尺寸直接算错。
                 if not is_false_jump and target_idx > i:
-                    def _next_cond_jump(start, limit):
-                        k = start
-                        while k < limit:
-                            opn = insts[k].opname
-                            if opn == "CACHE":
-                                k += 1
-                                continue
-                            if opn in _COND_JUMP_OPS:
-                                return k
-                            if opn in _STMT_OPS:
-                                return None
-                            k += 1
-                        return None
-
-                    def _eval_cond_expr(start, stop):
-                        captured = []
-                        try:
-                            eval_range(start, stop, cur_indent, stack,
-                                       capture_stack=captured)
-                        except Exception:
-                            return None
-                        return str(captured[-1]) if captured else None
-
                     or_conds = [raw_cond]
                     or_skip = None
                     scan = i + 1
@@ -923,10 +1259,42 @@ def _decompile_body(co, opc, indent: int = 1) -> List[str]:
                         break
 
                     if or_skip is not None and len(or_conds) >= 2:
-                        body_lines = eval_range(target_idx, or_skip, cur_indent + 1, stack)
+                        # `if A or B: ... else: ...` 的字节码布局是
+                        #     A -> JUMP_IF_TRUE  body
+                        #     B -> JUMP_IF_FALSE else块
+                        #     body ... JUMP_FORWARD 合并点
+                        #     else块
+                        #     合并点
+                        # else 块夹在 then 分支的收尾跳转与合并点之间，早先只把
+                        # or_skip 当成"跳过的落点"，else 块被平铺成顺序代码——
+                        # 于是 `Ls = 0.0` 变成无条件执行，构件尺寸恒为 0。
+                        body_end = or_skip
+                        merge_idx = None
+                        else_lines = None
+                        k = or_skip - 1
+                        while k > target_idx and insts[k].opname == "CACHE":
+                            k -= 1
+                        if k > target_idx and insts[k].opname in (
+                            "JUMP_FORWARD",
+                            "JUMP_ABSOLUTE",
+                        ):
+                            dest = insts[k].argval
+                            m = addr_to_idx.get(dest)
+                            if isinstance(m, int) and m > or_skip:
+                                merge_idx = m
+                                body_end = k
+                                else_lines = eval_range(
+                                    or_skip, merge_idx, cur_indent + 1, stack
+                                )
+                        body_lines = eval_range(target_idx, body_end, cur_indent + 1, stack)
                         out_lines.append(f"{pad}if {' or '.join(or_conds)}:")
                         out_lines.extend(body_lines or [f"{pad}    pass"])
-                        i = or_skip
+                        if else_lines is not None:
+                            out_lines.append(f"{pad}else:")
+                            out_lines.extend(else_lines or [f"{pad}    pass"])
+                            i = merge_idx
+                        else:
+                            i = or_skip
                         continue
 
                 # 短路条件合并：3.11 把 `if A and B:` 编译成两个指向同一 else 的
@@ -1236,28 +1604,14 @@ def decompile_pyc311_bytes(
     version, opc, co = _load_code311(raw_pyc)
     insts = _iter_instrs(co, opc)
 
+    # 模块级 import 完全按原厂字节码还原（IMPORT_NAME / IMPORT_STAR /
+    # IMPORT_FROM），不再人为注入 sys/reload 兼容前导——注入的 import 会让
+    # 源码与原厂字节码在模块级对不上，"语法对齐原厂"也就无从谈起。
+    # 运行时需要的兼容垫片由 plant3d_occ.runner.sandbox 在装载时提供。
     imports = [
         "# -*- coding: utf-8 -*-",
-        "#coding=utf-8",
-        "import sys",
-        "try:",
-        "    reload(sys)",
-        "    sys.setdefaultencoding('utf-8')",
-        "except (NameError, AttributeError):",
-        "    pass",
-        "from varmain.primitiv import *",
-        "from varmain.var_basic import *",
-        "from varmain.custom import *",
-        "from aqa.math import *",
     ]
-    seen_imports = {
-        "varmain.primitiv",
-        "varmain.var_basic",
-        "varmain.custom",
-        "aqa.math",
-        "pyvariant",
-        "pybasmath",
-    }
+    seen_imports = set()
     globals_lines: List[str] = []
     functions = {}  # name -> (code, defaults)
     activate_meta = {}  # fn -> type_str
@@ -1316,7 +1670,9 @@ def decompile_pyc311_bytes(
                     j += 1
                     if j < len(insts) and insts[j].opname in ("STORE_NAME", "STORE_FAST"):
                         j += 1
-                if mod_name not in ("sys", "aqa.debug.trace"):
+                # aqa.debug.trace 是原厂调试模块，沙箱里没有，跳过；
+                # 其余 import 一律照原厂还原。
+                if mod_name != "aqa.debug.trace":
                     imports.append(f"from {mod_name} import {', '.join(names)}")
                 # optional POP_TOP after import
                 if j < len(insts) and insts[j].opname == "POP_TOP":
@@ -1461,3 +1817,4 @@ def decompile_pyc311_bytes(
         full_parts.append("\n".join(globals_lines))
     full_parts.extend(body_blocks)
     return "\n\n\n".join(full_parts) + "\n"
+

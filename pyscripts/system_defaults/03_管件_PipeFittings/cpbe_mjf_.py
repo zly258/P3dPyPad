@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 from varmain.arcsub.cpbesub.cpbe import *
 
 
@@ -34,7 +26,7 @@ from varmain.arcsub.cpbesub.cpbe import *
 @param(O32=INT, TooltipShort="O32")
 @param(ID=STRING, TooltipShort="组件标识")
 def CPBE_MJF_(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=-1.0, L21=30.0, I=20.0, L32=44.0, B32=20.0, D32=200.0, D42=165.0, W2=0.0, O32=0, ID='CPBE_MJF_', **kw):
-    vC = CPBE_calc(s, **{'D': D, 'D2': D2, 'L1': L1, 'L11': L11, 'L2': L2, 'L12': L12, 'OF': OF, 'L21': L21, 'I1': I, 'L32': L32, 'B32': B32, 'D32': D32, 'D42': D42, 'W2': W2, 'O32': O32})
+    vC = CPBE_calc(s, D=D, D2=D2, L1=L1, L11=L11, L2=L2, L12=L12, OF=OF, L21=L21, I1=I, L32=L32, B32=B32, D32=D32, D42=D42, W2=W2, O32=O32)
     o0 = CPBE(s, D=vC[0], D2=vC[1], L1=vC[2] + vC[24], L11=vC[3] + vC[24], L2=vC[4] + vC[33], L12=vC[5] + vC[33], OF=0.0)
     arc3d2TMP = CYLINDER(s, R=(vC[0] * 0.01) / 2.0, H=vC[0] * 0.01)
     arc3d2TMP.uniteWith(o0)

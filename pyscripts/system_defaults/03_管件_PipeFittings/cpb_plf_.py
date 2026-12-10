@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPB_PLF_", TooltipLong="CPB_PLF_", LengthUnit="mm", Ports=1)
@@ -37,7 +29,7 @@ def CPB_PLF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=195.0, L32=44.0, B
     if L1 == -2:
         noLeft = 1
         L1 = None
-    if L32 and L32 == -2:
+    if (L32 and L32 == -2):
         noRight = 1
         L32 = 0.0
     if R <= (D / 2.0):
@@ -53,7 +45,7 @@ def CPB_PLF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=195.0, L32=44.0, B
     xL32 = Pts[1]
     yL32 = L32
     zL32 = 0.0
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = Pts[1] + L32
     else:
         if L32:

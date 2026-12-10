@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.valvsub.cpva005sub.cpva005000sub.cpva005000 import *
 from varmain.valvsub.cpva005sub.cpva005_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVA005000_PLPL", TooltipLong="CPVA005000_PLPL", LengthUnit="mm", Ports=1)
@@ -36,7 +28,7 @@ from varmain.valvsub.cpva005sub.cpva005_util import *
 @param(ID=STRING, TooltipShort="组件标识")
 def CPVA005000_PLPL(s, D1=114.3, D2=0.0, L1=175.0, L2=0.0, H1=220.0, H2=0.0, W1=0.0, W2=0.0, HB=220.0, WB=240.0, LB=260.0, A=0.0, OF=-1.0, L3=30.0, L4=0.0, B1=0.0, B2=0.0, ID='CPVA005000_PLPL', **kw):
     vC = CPVA005CORRV(D1=D1, D2=D2, L1=L1, L2=L2, H1=H1, H2=H2, B1=B1, B2=B2, W1=W1, W2=W2, LB=LB, WB=WB, HB=HB, A=A, OF=OF, L3=L3, L4=L4, I1=None, I2=None)
-    oV = CPVA005000(s, **{'D1': vC[0], 'D2': vC[1], 'L1': vC[8], 'L2': vC[9], 'LB': vC[33], 'WB': vC[34], 'HB': vC[35], 'H1': vC[4], 'H2': vC[5], 'B1': vC[29], 'B2': vC[30], 'W1': vC[36], 'W2': vC[37], 'A': vC[11], 'OF': vC[18]})
+    oV = CPVA005000(s, D1=vC[0], D2=vC[1], L1=vC[8], L2=vC[9], LB=vC[33], WB=vC[34], HB=vC[35], H1=vC[4], H2=vC[5], B1=vC[29], B2=vC[30], W1=vC[36], W2=vC[37], A=vC[11], OF=vC[18])
     s.setPoint(vC[12], vC[13], vC[38])
     s.setPoint(vC[14], vC[15], vC[39])
     oTMP = CYLINDER(s, R=0.01, H=0.01, O=0.0)

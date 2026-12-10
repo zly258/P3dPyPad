@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpflr import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdusub.cpmdu import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDU_N_N_", TooltipLong="CPMDU_N_N_", LengthUnit="mm", Ports=1)
@@ -38,7 +30,7 @@ def CPMDU_N_N_(s, D=114.3, D2=0.0, L=500.0, H1=200.0, H2=300.0, R2=75.0, OF=-1.0
         H2 = H1
     OF = getThickness(D=D, OF=OF, Ever=1)
     sF = getThickness(D=D, OF=OF, Ever=1, mustCalc=True)
-    if L1 == 0.0 or (L1 == -1):
+    if L1 == 0.0 or L1 == -1:
         L1 = sF
     if L1 == -2:
         L1 = 0.0

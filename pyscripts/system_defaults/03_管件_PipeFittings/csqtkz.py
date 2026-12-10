@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.squareconduitssub.sq_util import *
 from varmain.squareconduitssub.tee.csqtkz_util import *
 
@@ -28,7 +20,7 @@ from varmain.squareconduitssub.tee.csqtkz_util import *
 def CSQTKZ(s, W=200.0, H=100.0, R=140.0, L1=100.0, L2=0.0, L3=0.0, OF=-1.0, TO=0, ID='CSQTKZ', **kw):
     vCT = CSQUtil(W=W, H=H, OF=OF, CP=8, L1=L1, L2=L2, L3=L3, R=R, TO=TO)
     bO = CSQTKZ_Sub(s, W=vCT['W'], H=vCT['H'], R=vCT['R'], L1=vCT['L1'], L2=vCT['L2'], L3=vCT['L3'])
-    if vCT['Drill'] or (TO > 0):
+    if vCT['Drill'] or TO > 0:
         sO = CSQTKZ_Sub(s, W=vCT['iW'], H=vCT['iH'], R=vCT['R'] + vCT['OF'], L1=vCT['L1'], L2=vCT['L2'], L3=vCT['L3'], OF=vCT['OF'], TO=TO)
         bO.subtractFrom(sO)
         sO.erase()

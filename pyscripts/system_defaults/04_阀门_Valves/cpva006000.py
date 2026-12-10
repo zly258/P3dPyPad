@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.flangesub.cpflo import *
 from varmain.valvsub.cpva006sub.cpva006_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVA006000", TooltipLong="CPVA006000", LengthUnit="mm", Ports=1)
@@ -78,10 +70,9 @@ def CPVA006000(s, D1=114.3, D2=0.0, L1=175.0, L2=0.0, H1=220.0, H2=0.0, W1=0.0, 
     if oF2:
         oC1.uniteWith(oF2)
         oF2.erase()
-    if vC[18] > 0.0:
-        if (not noDrill):
-            oC7 = CPVA006000_Drill(s, D1=vC[0], D2=vC[1], OF=vC[18], L1=vC[2], L2=vC[3], A=vC[10])
-            oC1.subtractFrom(oC7)
-            oC7.erase()
+    if (vC[18] > 0.0 and (not noDrill)):
+        oC7 = CPVA006000_Drill(s, D1=vC[0], D2=vC[1], OF=vC[18], L1=vC[2], L2=vC[3], A=vC[10])
+        oC1.subtractFrom(oC7)
+        oC7.erase()
     s.setPoint(vC[12], vC[13], vC[39])
     s.setPoint(vC[14], vC[15], vC[40])

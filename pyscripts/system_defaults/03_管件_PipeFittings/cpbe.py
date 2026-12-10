@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBE", TooltipLong="CPBE", LengthUnit="mm", Ports=1)
@@ -109,7 +101,7 @@ def CPBE_calc(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=0.0, L3
     yL31 = 0.0
     noLeft = False
     if L31 != None and B31 != None and D31 != None and D41 != None and W1 != None and O31 != None:
-        if L31 == -2 or (B31 == -2):
+        if L31 == -2 or B31 == -2:
             noLeft = True
             L31 = 0.0
         if W1 == -1:
@@ -117,20 +109,20 @@ def CPBE_calc(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=0.0, L3
         else:
             if W1 <= 0.0:
                 W1 = D31
-        if L31 and O31 == 0:
+        if (L31 and O31 == 0):
             xL31 = L31
         if W1 < D31:
             wA1 = 90.0
     else:
         if L31 != None and D31 != None and O31 != None:
-            if L31 == 0.0 or (L31 == -1):
+            if L31 == 0.0 or L31 == -1:
                 L31 = sF
             if L31 == -2:
                 noLeft = True
                 L31 = None
             if D31 <= 0.0:
                 D31 = D + (sF * 2.0)
-            if L31 and O31 == 0:
+            if (L31 and O31 == 0):
                 xL31 = L31
         else:
             if L21 != None and I1 != None:
@@ -164,47 +156,42 @@ def CPBE_calc(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=0.0, L3
     yL32 = 0.0
     noRight = False
     if L32 != None and B32 != None and D32 != None and D42 != None and W2 != None and O32 != None:
-        if L32 == 0.0 and L31 != None:
+        if (L32 == 0.0 and L31 != None):
             L32 = L31
-        if B32 <= 0.0:
-            if (not areEqual(B32, -2.0)):
-                if B31 != None:
-                    B32 = B31
-        if L32:
-            if (not L32 == -2):
-                pass
-        if B32 and B32 == -2:
+        if (B32 <= 0.0 and (not areEqual(B32, -2.0)) and B31 != None):
+            B32 = B31
+        if ((not L32) and B32 and B32 == -2) or (L32 and L32 == -2) or (B32 and B32 == -2 and (not L32 == -2)):
             noRight = True
             L32 = 0.0
-        if D32 <= 0.0 and D31 != None:
+        if (D32 <= 0.0 and D31 != None):
             D32 = D31
-        if D42 <= 0.0 and D41 != None:
+        if (D42 <= 0.0 and D41 != None):
             D42 = D41
         if W2 == -1:
             W2 = D2 + (OF * 2.0)
         else:
             if W2 <= 0.0:
                 W2 = D32
-        if L32 and O32 == 0:
+        if (L32 and O32 == 0):
             xL32 = L32
         if W2 < D32:
             wA2 = 90.0
     else:
         if L32 != None and D32 != None and O32 != None:
-            if L32 == 0.0 or (L32 == -1):
+            if L32 == 0.0 or L32 == -1:
                 L32 = sF
             if L32 == -2:
                 noRight = True
                 L32 = None
             if D32 <= 0.0:
                 D32 = D2 + (sF * 2.0)
-            if L32 and O32 == 0:
+            if (L32 and O32 == 0):
                 xL32 = L32
         else:
             if L22 != None and I2 != None:
                 if L22 == 0.0:
                     L22 = L21
-                if L22 and L22 == -2:
+                if (L22 and L22 == -2):
                     noRight = True
                     L22 = None
                 if L22:
@@ -214,7 +201,7 @@ def CPBE_calc(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=0.0, L3
                 if L22 != None:
                     if L22 == 0.0:
                         L22 = L21
-                    if L22 and L22 == -2:
+                    if (L22 and L22 == -2):
                         noRight = True
                         L22 = None
                     if L22:
@@ -224,7 +211,7 @@ def CPBE_calc(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=0.0, L3
                     if I2 != None:
                         if I2 == 0.0:
                             I2 = L21
-                        if I2 and I2 == -2:
+                        if (I2 and I2 == -2):
                             noRight = True
                             I2 = None
                         if I2:

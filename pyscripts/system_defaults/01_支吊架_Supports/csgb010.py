@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.supportssub.csgcsub.csgc002 import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGB010", TooltipLong="CSGB010", LengthUnit="mm", Ports=1)
@@ -122,7 +114,7 @@ def CSGB010_Rem(s, D=124.0, L=40.0, W=4.0, SL=180.0, SD=-1.0, SW=80.0, ST=0.0, I
     tL = R2 * 2.0
     tH = SL - (L * 2.0)
     if SD != 0 and SD >= -1.0:
-        if SD < 0.0 or (SD >= D):
+        if SD < 0.0 or SD >= D:
             SD = SW - (ST * 4.0)
             if SD > D:
                 SD = D - ST

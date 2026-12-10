@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpflr import *
 from varmain.crossoversub.cpjc import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJC_N_N_", TooltipLong="CPJC_N_N_", LengthUnit="mm", Ports=1)
@@ -33,11 +25,12 @@ def CPJC_N_N_(s, D1=114.3, D2=0.0, L1=0.0, L2=0.0, L11=0.0, D11=0.0, L12=0.0, D1
     noRight = 0
     OF = getThickness(D=D1, OF=OF, Ever=True)
     sF = getThickness(D=D1, OF=OF, Ever=1, mustCalc=True)
-    if L11 == 0.0 or (L11 == -1):
+    if L11 == 0.0 or L11 == -1:
         L11 = sF
-    if L11 == -2:
-        L11 = 0.0
-        noLeft = 1
+    else:
+        if L11 == -2:
+            L11 = 0.0
+            noLeft = 1
     if L12 == 0.0:
         if noLeft == 1:
             L12 = -2
@@ -46,7 +39,7 @@ def CPJC_N_N_(s, D1=114.3, D2=0.0, L1=0.0, L2=0.0, L11=0.0, D11=0.0, L12=0.0, D1
     if L12 == -2:
         L12 = 0.0
         noRight = 1
-    if D11 == 0.0 or (D11 == -1):
+    if D11 == 0.0 or D11 == -1:
         D11 = D1 + (sF * 2.0)
     if D12 <= 0:
         D12 = D11

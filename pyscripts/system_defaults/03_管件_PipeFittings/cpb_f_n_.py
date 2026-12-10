@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPB_F_N_", TooltipLong="CPB_F_N_", LengthUnit="mm", Ports=1)
@@ -48,7 +40,7 @@ def CPB_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=44.0, B31=20.0, D
             W1 = D31
     if L32 == 0.0:
         L32 = sF
-    if L32 and L32 == -2:
+    if (L32 and L32 == -2):
         noRight = 1
         L32 = None
     if D32 <= 0.0:
@@ -62,13 +54,13 @@ def CPB_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=44.0, B31=20.0, D
     zL31 = 0.0
     xL32 = Pts[1]
     yL32 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
             yL31 = 0.0
             zL31 = -L31
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = Pts[1] + L32
     else:
         if L32:
@@ -79,8 +71,7 @@ def CPB_F_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=44.0, B31=20.0, D
         O2 = getInsideDiameter(D=D2, OF=OF, Ever=1)
         DI2 = O2
     else:
-        DI1 = 0.0
-        DI2 = 0.0
+        DI1 = DI2 = 0.0
     Pts = CPB_CalcPts(o0, A, xL31, xL32)
     arc3d2TMP = ((CYLINDER(s, R=(D * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
     arc3d2TMP.uniteWith(o0)

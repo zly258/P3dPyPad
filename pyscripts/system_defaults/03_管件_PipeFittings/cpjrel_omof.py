@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.reducersub.cpjrelsub.cpjrel import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJREL_OMOF", TooltipLong="CPJREL_OMOF", LengthUnit="mm", Ports=1)
@@ -44,7 +36,7 @@ def CPJREL_OMOF(s, D1=114.3, D2=60.3, L=210.0, E=0.0, LL=0.0, LR=0.0, L1=35.0, L
     if E == 0.0:
         E = (D1 / 2.0) - (D2 / 2.0)
     LS = (L - L1) - (L2 - I)
-    if LL == 0.0 and LR == 0.0:
+    if (LL == 0.0 and LR == 0.0):
         LL = LS / 3.0
         LR = LL
     else:
@@ -58,7 +50,7 @@ def CPJREL_OMOF(s, D1=114.3, D2=60.3, L=210.0, E=0.0, LL=0.0, LR=0.0, L1=35.0, L
     else:
         xD2 = D2 + (getThickness(D=D2, OF=OF, Ever=None) * 2.0)
     o0 = (CPJREL(s, D1=D1, D2=xD2, L=LS, LL=LL - L1, LR=LR - (L2 - I), E=E, OF=OF)).translate((L1, 0, 0))
-    if noLeft == 0 or (noRight == 0):
+    if noLeft == 0 or noRight == 0:
         oTMP = ((CYLINDER(s, R=D1 / 2.0, H=0.001, O=(D1 - 1.0) / 2.0)).rotateY(90)).translate((L1, 0, 0))
         oTMP.uniteWith(o0)
         o0.erase()

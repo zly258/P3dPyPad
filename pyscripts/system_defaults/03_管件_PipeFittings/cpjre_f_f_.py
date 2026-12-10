@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
 from varmain.reducersub.cpjresub.cpjre import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJRE_F_F_", TooltipLong="CPJRE_F_F_", LengthUnit="mm", Ports=1)
@@ -67,7 +59,7 @@ def CPJRE_F_F_(s, D1=114.3, D2=60.3, L=210.0, E=0.0, L1=44.0, B1=22.0, D12=220.0
     else:
         WA2 = 0.0
     o0 = (CPJRE(s, D1=D1, D2=D2, L=(L - L1) - L2, E=E, OF=OF)).translate((L1, 0, 0))
-    if noLeft == 0 or (noRight == 0):
+    if noLeft == 0 or noRight == 0:
         oTMP = ((CYLINDER(s, R=D1 / 2.0, H=0.001, O=(D1 - 0.001) / 2.0)).rotateY(90)).translate((L1, 0, 0))
         oTMP.uniteWith(o0)
         o0.erase()

@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.multisub.cpr5ysub.cpr5y import *
 from varmain.multisub.cpr5ysub.cpr5y_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPR5Y_OFOMOFOMOF", TooltipLong="CPR5Y_OFOMOFOMOF", LengthUnit="mm", Ports=1)

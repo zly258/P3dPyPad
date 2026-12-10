@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.reducersub.cpjresub.cpjre import *
 
 
@@ -91,7 +83,7 @@ def CPTSE(s, D1=114.3, D2=0.0, D3=60.3, L1=105.0, L2=0.0, L3=95.0, E=0.0, A=90.0
         if Drill:
             o3 = ((CONE(s, R1=O1, R2=O2, H=L1 + L2, E=0.0)).rotateY(90)).translate((-L1, 0, 0))
     A = A - 90.0
-    if D3 <= D1 and D3 <= D2:
+    if (D3 <= D1 and D3 <= D2):
         o1 = CYLINDER(s, R=R3, H=L3, O=0.0).rotateX(270).rotateZ(A).translate((0.0, 0.0, -E))
         if Drill:
             o4 = CYLINDER(s, R=O3, H=L3, O=0.0).rotateX(270).rotateZ(A).translate((0.0, 0.0, -E))

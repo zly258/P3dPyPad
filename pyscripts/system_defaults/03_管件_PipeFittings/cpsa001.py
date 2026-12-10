@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.filtersub.cpsasub.cpsa_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPSA001", TooltipLong="CPSA001", LengthUnit="mm", Ports=1)
@@ -128,9 +120,7 @@ def CPSA001(s, D1=114.3, D2=0.0, LS=200.0, LP=0.0, D3=0.0, H3=500.0, D4=0.0, H4=
         oCC2.erase()
         oC6.uniteWith(oC7)
         oC7.erase()
-        if oCC4 and oCC5:
-            oC6.uniteWith(oCC4)
-            oCC4.erase()
+        if (oCC4 and oCC5):
             oC6.uniteWith(oCC5)
             oCC5.erase()
         oC0.subtractFrom(oC6)

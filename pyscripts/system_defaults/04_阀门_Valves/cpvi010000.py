@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.flangesub.cpfbo import *
 from varmain.valvsub.cpvi010sub.cpvi010_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVI010000", TooltipLong="CPVI010000", LengthUnit="mm", Ports=1)
@@ -46,11 +38,12 @@ def CPVI010000(s, D1=114.3, D2=0.0, L=350.0, LS=0.0, H1=220.0, H2=0.0, W1=0.0, W
     R5 = vC[29] + vC[17]
     oC1 = CONE(s, R1=R1, R2=0.0, H=vC[3]).rotateY(90).translate((vC[30], 0, 0))
     oC2 = CONE(s, R1=R2, R2=0.0, H=vC[4]).rotateY(-90).translate(((vC[3] + vC[4]) + vC[30], 0, 0))
-    if vC[41] > vC[3] or (vC[41] > vC[4]):
+    if vC[41] > vC[3] or vC[41] > vC[4]:
         oC3 = CONE(s, R1=vC[41], R2=0.0, H=vC[3]).rotateY(-90).translate((vC[30] + vC[3], 0, 0))
         oC4 = CONE(s, R1=vC[41], R2=0.0, H=vC[4]).rotateY(90).translate((vC[3] + vC[30], 0, 0))
-    oC3 = CONE(s, R1=vC[41], R2=0.0, H=vC[41]).rotateY(-90).translate((vC[30] + vC[3], 0, 0))
-    oC4 = CONE(s, R1=vC[41], R2=0.0, H=vC[41]).rotateY(90).translate((vC[3] + vC[30], 0, 0))
+    else:
+        oC3 = CONE(s, R1=vC[41], R2=0.0, H=vC[41]).rotateY(-90).translate((vC[30] + vC[3], 0, 0))
+        oC4 = CONE(s, R1=vC[41], R2=0.0, H=vC[41]).rotateY(90).translate((vC[3] + vC[30], 0, 0))
     oC1.uniteWith(oC2)
     oC2.erase()
     oC1.uniteWith(oC3)

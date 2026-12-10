@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBN_F_PLF_", TooltipLong="CPBN_F_PLF_", LengthUnit="mm", Ports=1)
@@ -54,7 +46,7 @@ def CPBN_F_PLF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     else:
         if W1 <= 0.0:
             W1 = D31
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         L2 = None
     if R <= (D / 2.0):
@@ -70,7 +62,7 @@ def CPBN_F_PLF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     xL31 = Pts[0]
     yL31 = L31
     zL31 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
@@ -103,7 +95,7 @@ def CPBN_F_PLF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
             if NW <= 0.0:
                 NW = ND1
         xNL31 = Pts[13].x()
-        if NL1 and NO == 0:
+        if (NL1 and NO == 0):
             xNL31 = xNL31 - NL1
             Pts[13] = mPoint(xNL31, Pts[13].y(), Pts[13].z())
         if (not NOF == 0.0):
@@ -128,26 +120,24 @@ def CPBN_F_PLF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     OF = getThickness(D=D, OF=OF, Ever=1)
     O1 = 0.0
     O2 = 0.0
-    if OF == 0.0:
-        if (not NOF == 0.0):
-            pass
-    O1 = getInsideDiameter(D=D, OF=OF, Ever=1)
-    O2 = getInsideDiameter(D=D2, OF=OF, Ever=1)
-    o2 = ARC3D2(s, D=O1 / 2.0, D2=O2 / 2.0, R=R, A=A)
-    arc3d2TMP = ((CYLINDER(s, R=(O1 * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
-    arc3d2TMP.uniteWith(o2)
-    o2.erase()
-    o2 = arc3d2TMP
-    o2 = None
-    if ND > 0.0:
-        if (not NOF == 0.0):
-            NO = getInsideDiameter(D=ND, OF=NOF, Ever=1)
-            if ND > D:
-                o3 = ((CONE(s, R1=NO / 2.0, R2=O1 / 2.0, H=Pts[12], E=0.0)).rotateY(90)).translate((Pts[4].x() - Pts[12], Pts[4].y(), Pts[4].z()))
-            else:
-                o3 = ((CYLINDER(s, R=NO / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
-            o2.uniteWith(o3)
-            o3.erase()
+    if (not OF == 0.0) or (not NOF == 0.0):
+        O1 = getInsideDiameter(D=D, OF=OF, Ever=1)
+        O2 = getInsideDiameter(D=D2, OF=OF, Ever=1)
+        o2 = ARC3D2(s, D=O1 / 2.0, D2=O2 / 2.0, R=R, A=A)
+        arc3d2TMP = ((CYLINDER(s, R=(O1 * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
+        arc3d2TMP.uniteWith(o2)
+        o2.erase()
+        o2 = arc3d2TMP
+    else:
+        o2 = None
+    if (ND > 0.0 and (not NOF == 0.0)):
+        NO = getInsideDiameter(D=ND, OF=NOF, Ever=1)
+        if ND > D:
+            o3 = ((CONE(s, R1=NO / 2.0, R2=O1 / 2.0, H=Pts[12], E=0.0)).rotateY(90)).translate((Pts[4].x() - Pts[12], Pts[4].y(), Pts[4].z()))
+        else:
+            o3 = ((CYLINDER(s, R=NO / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
+        o2.uniteWith(o3)
+        o3.erase()
     ox1 = None
     if noLeft == 0:
         if O31 == 0:

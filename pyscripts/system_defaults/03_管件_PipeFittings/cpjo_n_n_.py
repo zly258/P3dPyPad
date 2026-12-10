@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpflr import *
 from varmain.offsetsub.cpjo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJO_N_N_", TooltipLong="CPJO_N_N_", LengthUnit="mm", Ports=1)
@@ -37,19 +29,21 @@ def CPJO_N_N_(s, D1=114.3, D2=0.0, L=500.0, L1=100.0, H=230.0, A=0.0, R1=0.0, R2
     noRight = False
     sF1 = getThickness(D=D1, OF=OF, Ever=1, mustCalc=True)
     sF2 = getThickness(D=D2, OF=OF, Ever=1, mustCalc=True)
-    if L11 == 0.0 or (L11 == -1):
+    if L11 == 0.0 or L11 == -1:
         L11 = sF1
-    if L11 == -2:
-        L11 = 0.0
-        noLeft = True
-    if L12 == 0.0 or (L12 == -1):
+    else:
+        if L11 == -2:
+            L11 = 0.0
+            noLeft = True
+    if L12 == 0.0 or L12 == -1:
         L12 = sF2
-    if L12 == -2:
-        L12 = 0.0
-        noRight = True
-    if D11 == 0.0 or (D11 == -1):
+    else:
+        if L12 == -2:
+            L12 = 0.0
+            noRight = True
+    if D11 == 0.0 or D11 == -1:
         D11 = D1 + (sF1 * 2.0)
-    if D12 == 0.0 or (D12 == -1):
+    if D12 == 0.0 or D12 == -1:
         D12 = D2 + (sF2 * 2.0)
     OF = getThickness(D=D1, OF=OF, Ever=True)
     o0 = CPJO(s, D1=D1, D2=D2, L=L, L1=L1, H=H, A=A, R1=R1, R2=R2, OF=OF, POF=False)

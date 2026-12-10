@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.squareconduitssub.sq_util import *
 from varmain.squareconduitssub.transition.csqop_util import *
 
@@ -32,7 +24,7 @@ def CSQOPZR(s, W=200.0, H=100.0, L=500.0, L1=100.0, L2=0.0, E=-1.0, OF=-1, TO=0,
     if E <= 0.0:
         E = vCT['W']
     o0 = CSQOP_sub(s, W=vCT['H'], H=vCT['W'], L=L, L1=L1, L2=L2, E=E, Disp=1)
-    if vCT['Drill'] or (TO > 0):
+    if vCT['Drill'] or TO > 0:
         o1 = CSQOP_sub(s, W=vCT['iH'], H=vCT['iW'], L=L, L1=L1, L2=L2, E=E, OF=vCT['OF'], TO=TO, Disp=1, SO=0)
         o0.subtractFrom(o1)
         o1.erase()

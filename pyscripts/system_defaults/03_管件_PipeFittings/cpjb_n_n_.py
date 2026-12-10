@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.couplingsub.cpjb import *
 from varmain.flangesub.cpflr import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJB_N_N_", TooltipLong="CPJB_N_N_", LengthUnit="mm", Ports=1)
@@ -31,7 +23,7 @@ def CPJB_N_N_(s, D1=114.3, D2=0.0, L=100.0, OF=-1.0, L1=0.0, D12=0.0, L2=0.0, D2
     noLeft = 0
     OF = getThickness(D=D1, OF=OF, Ever=1)
     sF = getThickness(D=D1, OF=OF, Ever=1, mustCalc=True)
-    if L1 == 0.0 or (L1 == -1):
+    if L1 == 0.0 or L1 == -1:
         L1 = sF
     if L1 == -2:
         L1 = 0.0
@@ -40,7 +32,7 @@ def CPJB_N_N_(s, D1=114.3, D2=0.0, L=100.0, OF=-1.0, L1=0.0, D12=0.0, L2=0.0, D2
         D12 = D1 + (sF * 2.0)
     noRight = 0
     sF = getThickness(D=D1, OF=OF, Ever=1, mustCalc=True)
-    if L2 == 0.0 or (L2 == -1):
+    if L2 == 0.0 or L2 == -1:
         L2 = sF
     if L2 == -2:
         L2 = 0.0

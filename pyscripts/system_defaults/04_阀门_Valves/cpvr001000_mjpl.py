@@ -1,19 +1,11 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.valvsub.cpva001sub.cpva001000sub.cpva001000_plmj import *
 from varmain.valvsub.cpva001sub.cpva001_util import *
 from varmain.valvsub.cpvxsub.cpvx201 import *
 from varmain.valvsub.cpvxsub.cpvx202 import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVR001000_MJPL", TooltipLong="CPVR001000_MJPL", LengthUnit="mm", Ports=1)
@@ -39,7 +31,7 @@ from varmain.valvsub.cpvxsub.cpvx202 import *
 @param(ID=STRING, TooltipShort="组件标识")
 def CPVR001000_MJPL(s, D1=114.3, D2=0.0, L1=175.0, L2=0.0, H1=220.0, H2=0.0, W1=0.0, W2=0.0, A=0.0, OF=-1.0, L3=30.0, L4=0.0, I=20.0, B1=0.0, B2=0.0, DA=225.0, HA=345.0, isPilot=0, ID='CPVR001000_MJPL', **kw):
     vC = CPVA001CORRV(D1=D1, D2=D2, L1=L1, L2=L2, H1=H1, H2=H2, B1=B1, B2=B2, W1=W1, W2=W2, A=A, OF=OF, L3=L3, L4=L4, I1=I, I2=None)
-    oV = CPVA001000_PLMJ(s, **{'D1': vC[1], 'D2': vC[0], 'L1': vC[3], 'L2': vC[2], 'H1': vC[5], 'H2': vC[4], 'B1': vC[30], 'B2': vC[29], 'W1': vC[32], 'W2': vC[31], 'A': vC[11], 'OF': vC[18], 'L3': vC[7], 'L4': vC[6], 'I': vC[19]})
+    oV = CPVA001000_PLMJ(s, D1=vC[1], D2=vC[0], L1=vC[3], L2=vC[2], H1=vC[5], H2=vC[4], B1=vC[30], B2=vC[29], W1=vC[32], W2=vC[31], A=vC[11], OF=vC[18], L3=vC[7], L4=vC[6], I=vC[19])
     pP1 = oV.pointAt(1)
     pD1 = oV.directionAt(1)
     pP2 = oV.pointAt(0)

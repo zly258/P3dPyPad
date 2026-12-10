@@ -23,6 +23,8 @@ def _run_cli(argv):
     parser = argparse.ArgumentParser(description="Plant 3D CLI & Desktop Workbench")
     parser.add_argument("--render-preview", metavar="SCRIPT",
                         help="使用 OpenCASCADE 渲染指定脚本的轴测着色预览图")
+    parser.add_argument("--vendor-component", metavar="STEM",
+                        help="从原厂构件 zip（vendor_py311.zip）按需取用并渲染该构件")
     parser.add_argument("--output-dir", metavar="DIR", default="", help="预览图输出目录")
     parser.add_argument("--params-json", metavar="JSON", default="", help="参数 JSON 字符串")
     parser.add_argument("--publish", metavar="TARGET", help="发布单个脚本或目录到元件库/等级库/设备包")
@@ -47,7 +49,7 @@ def _run_cli(argv):
 
     # 预览/发布都要等光栅器 JIT 预热；提前在后台启动，让预热与脚本执行重叠，
     # 单次轴测预览可省掉约 0.7s 的纯等待。
-    if args.render_preview or args.publish or args.publish_json:
+    if args.render_preview or args.publish or args.publish_json or args.vendor_component:
         try:
             from plant3d_occ.core.backend import warmup_rasterizer_async
             warmup_rasterizer_async()
@@ -56,6 +58,71 @@ def _run_cli(argv):
 
     if args.publish_json:
         return _run_publish_job(args.publish_json)
+
+    if args.vendor_component:
+        # 仿原厂 variants.zip：构件脚本在 zip 里按需取用，不落盘到工程目录。
+        from plant3d_occ.catalog.preview import (
+            close_display,
+            open_offscreen_display,
+            render_custom_script_previews,
+        )
+        from plant3d_occ.catalog.vendor_store import get_vendor_store
+
+        store = get_vendor_store()
+        source = store.source_for(args.vendor_component)
+        if source is None:
+            print("原厂构件 zip 中找不到: %s" % args.vendor_component)
+            return 1
+        item = store.find(args.vendor_component) or {}
+        stem = item.get("stem") or args.vendor_component
+        tmp_dir = tempfile.mkdtemp(prefix="p3d_vendor_")
+        tmp_py = os.path.join(tmp_dir, stem + ".py")
+        with open(tmp_py, "w", encoding="utf-8") as fp:
+            fp.write(source)
+        try:
+            from plant3d_occ.catalog.model import inspect_script
+            from plant3d_occ.runner.sandbox import run_script_in_sandbox
+
+            job = inspect_script(tmp_py, auto_generate_sizes=True)
+            params = {}
+            if job.get("sizes"):
+                params = dict(job["sizes"][len(job["sizes"]) // 2].get("call") or {})
+            elif job.get("defaults"):
+                params = dict(job["defaults"])
+            if args.params_json:
+                override = json.loads(args.params_json)
+                if isinstance(override, dict):
+                    params.update(override)
+            session, _entry, shapes = run_script_in_sandbox(tmp_py, params)
+            out_dir = args.output_dir or tmp_dir
+            os.makedirs(out_dir, exist_ok=True)
+            disp = open_offscreen_display()
+            try:
+                paths = render_custom_script_previews(
+                    disp,
+                    shapes,
+                    out_dir,
+                    stem,
+                    session=session,
+                    params_meta=job.get("params_meta") or job.get("params"),
+                    call_values=params,
+                )
+            finally:
+                close_display(disp)
+            print(json.dumps({
+                "ok": True,
+                "stem": stem,
+                "zh": item.get("zh", ""),
+                "category": item.get("category", ""),
+                "paths": {str(k): v for k, v in paths.items()},
+            }, ensure_ascii=False))
+        finally:
+            try:
+                import shutil as _shutil
+                _shutil.rmtree(tmp_dir, ignore_errors=True)
+            except Exception:
+                pass
+        return 0
 
     if args.render_preview:
         from plant3d_occ.catalog.model import inspect_script

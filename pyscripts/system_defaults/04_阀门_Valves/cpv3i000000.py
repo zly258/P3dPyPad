@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.divsub.cnut6_001 import *
 from varmain.flangesub.cpflo import *
 from varmain.valvsub.cpv3i000sub.cpv3i000_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPV3I000000", TooltipLong="CPV3I000000", LengthUnit="mm", Ports=1)
@@ -144,9 +136,10 @@ def CPV3I000000(s, D1=114.3, D2=0.0, D3=0.0, L1=175.0, L2=0.0, L3=0.0, H1=220.0,
         oG110.uniteWith(oG133)
         oG133.erase()
     if vC[49]:
-        if vC[15] >= 270 or (vC[15] <= 90.0):
+        if vC[15] >= 270 or vC[15] <= 90.0:
             xxA = abs(vC[56].x()) + abs(vC[58].x())
-        xxA = abs(vC[56].x()) - abs(vC[58].x())
+        else:
+            xxA = abs(vC[56].x()) - abs(vC[58].x())
         xxB = abs(vC[58].y())
         xxV = mVector(xxA, xxB, 0.0)
         if vC[36] >= vC[38]:
@@ -190,9 +183,10 @@ def CPV3I000000(s, D1=114.3, D2=0.0, D3=0.0, L1=175.0, L2=0.0, L3=0.0, H1=220.0,
         oG210.uniteWith(oG233)
         oG233.erase()
     if vC[50]:
-        if vC[15] >= 270 or (vC[15] <= 90.0):
+        if vC[15] >= 270 or vC[15] <= 90.0:
             xxA = abs(vC[57].x()) - abs(vC[58].x())
-        xxA = abs(vC[57].x()) + abs(vC[58].x())
+        else:
+            xxA = abs(vC[57].x()) + abs(vC[58].x())
         xxB = abs(vC[58].y())
         xxV = mVector(xxA, xxB, 0.0)
         if vC[37] >= vC[38]:

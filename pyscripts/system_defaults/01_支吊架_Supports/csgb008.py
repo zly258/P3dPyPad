@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.supportssub.csgcsub.csgc002 import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGB008", TooltipLong="CSGB008", LengthUnit="mm", Ports=1)
@@ -52,8 +44,7 @@ def CSGB008(s, D=116.0, L=120.0, W=4.0, K=0.0, SL=180.0, SW=100.0, ST=8.0, SH=15
         o5 = CSGC002(s, D=D, L=L1, W=W, K=K).rotateY(-90).translate((0, 0, 0 - (LS / 2.0)))
         o6 = CSGC002(s, D=D, L=L1, W=W, K=K).rotateY(-90).translate((0, 0, LS / 2.0))
     else:
-        o5 = None
-        o6 = None
+        o5 = o6 = None
     o7 = CYLINDER(s, R=R1, H=L, O=0.0).translate((0, 0, -(L / 2.0)))
     o8 = (BOX(s, L=K, W=L, H=W + D)).translate((-(D / 2.0), 0.0, 0.0))
     o1.uniteWith(o3)
@@ -64,7 +55,7 @@ def CSGB008(s, D=116.0, L=120.0, W=4.0, K=0.0, SL=180.0, SW=100.0, ST=8.0, SH=15
     o8.erase()
     o1.subtractFrom(o7)
     o7.erase()
-    if o5 and o6:
+    if (o5 and o6):
         o1.uniteWith(o5)
         o5.erase()
         o1.uniteWith(o6)

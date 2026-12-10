@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBS_MJMJ", TooltipLong="CPBS_MJMJ", LengthUnit="mm", Ports=1)
@@ -37,7 +29,7 @@ def CPBS_MJMJ(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, S=4, L1=195.0, I1=20
         I1 = 0.0
     if L2 == 0.0:
         L2 = L1
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         L2 = None
     if L2:

@@ -1,14 +1,6 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
+from varmain.primitiv import *
 from aqa.math import *
 from varmain.squareconduitssub.sq_util import *
 from varmain.squareconduitssub.elbow.csqkkz_util import *
@@ -28,7 +20,7 @@ from varmain.squareconduitssub.elbow.csqkkz_util import *
 def CSQKKZ(s, W=200.0, H=100.0, R=140.0, L1=100.0, L2=0.0, A=90.0, OF=-1.0, TO=0, ID='CSQKKZ', **kw):
     vCT = CSQUtil(W=W, H=H, OF=OF, CP=8, L1=L1, L2=L2, R=R, A=A, Elbow=True, TO=TO)
     bO = CSQKKZ_Sub(s, W=vCT['W'], H=vCT['H'], R=vCT['R'], A=vCT['A'], L1=vCT['L1'], L2=vCT['L2'], xTrans=vCT['xTrans'], yTrans=vCT['yTrans'])
-    if vCT['Drill'] or (TO > 0):
+    if vCT['Drill'] or TO > 0:
         sO = CSQKKZ_Sub(s, W=vCT['iW'], H=vCT['iH'], R=vCT['R'] + vCT['OF'], A=vCT['A'], L1=vCT['L1'], L2=vCT['L2'], xTrans=vCT['xTrans'], yTrans=vCT['yTrans'], OF=vCT['OF'], TO=TO, SO=1)
         bO.subtractFrom(sO)
         sO.erase()

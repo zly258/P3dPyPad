@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpf_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CMANHOLE", TooltipLong="CMANHOLE", LengthUnit="mm", Ports=1)
@@ -24,7 +16,7 @@ from varmain.flangesub.cpf_util import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CMANHOLE(s, D=114.3, DO=220.0, L=100.0, B=22.0, W=0.0, A=0.0, OF=-1.0, ID='CMANHOLE', **kw):
-    if L <= 0.0 or (L <= B):
+    if L <= 0.0 or L <= B:
         L = (B * 3.0) + 0.0001
     OF = getThickness(D=D, OF=OF)
     B2 = B * 0.05
