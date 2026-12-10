@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.teesub.cptwsub.cptw import *
+
+
+@activate(Group="Support", TooltipShort="CPTW_PLMJPL", TooltipLong="CPTW_PLMJPL", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D1=LENGTH, TooltipShort="D1")
+@param(D2=LENGTH, TooltipShort="D2")
+@param(D3=LENGTH, TooltipShort="D3")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(L2=LENGTH, TooltipShort="L2")
+@param(L3=LENGTH, TooltipShort="L3")
+@param(L12=LENGTH, TooltipShort="L12")
+@param(L22=LENGTH, TooltipShort="L22")
+@param(L32=LENGTH, TooltipShort="L32")
+@param(I2=LENGTH, TooltipShort="I2")
+@param(A=LENGTH, TooltipShort="A")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPTW_PLMJPL(s, D1=114.3, D2=0.0, D3=0.0, L1=105.0, L2=0.0, L3=0.0, L12=35.0, L22=0.0, L32=0.0, I2=20.0, A=90.0, OF=-1.0, ID='CPTW_PLMJPL', **kw):
+    if D2 == 0.0:
+        D2 = D1
+    if D3 == 0.0:
+        D3 = D1
+    if L2 == 0.0:
+        L2 = L1
+    if L3 == 0.0:
+        L3 = L1
+    if L22 == 0.0:
+        L22 = L12
+    if L32 == 0.0:
+        L32 = L12
+    tL2 = L2 - (L22 - I2)
+    if OF == 0.0:
+        OF = -1
+    o0 = CPTW(s, D1=D1, D2=D2, D3=D3, L1=L1 - L12, L2=tL2, L3=L3 - L32, I1=L12, I2=L22 - I2, I3=L32, A=A, OF=OF)
+    pA1 = o0.pointAt(0)
+    pD1 = o0.directionAt(0)
+    oL1 = CON_PL(s, D1=D1, D2=0.0, L=L12, OF=OF)
+    pP1 = mTransform().rotateZ(pD1.theta()) * (mPoint(L1 - L12, 0, 0))
+    oL1.rotateZ(asDegrees(pD1.theta())).translate(pP1)
+    pA2 = o0.pointAt(1)
+    pD2 = o0.directionAt(1)
+    oL2 = CON_MJ(s, D1=D2, D2=0.0, L=L22, OF=OF)
+    pP2 = (mTransform().rotateZ(pD2.theta()).rotateX(asRadiants(0.0 - (A / 2.0)))) * (mPoint(L2 - (L22 - I2), 0, 0))
+    (oL2.rotateZ(asDegrees(pD2.theta())).rotateX(0.0 - (A / 2.0))).translate(pP2)
+    pA3 = o0.pointAt(2)
+    pD3 = o0.directionAt(2)
+    oL3 = CON_PL(s, D1=D3, D2=0.0, L=L32, OF=OF)
+    pP3 = (mTransform().rotateZ(pD3.theta()).rotateX(asRadiants(A / 2.0))) * (mPoint(L3 - L32, 0, 0))
+    (oL3.rotateZ(asDegrees(pD3.theta())).rotateX(A / 2.0)).translate(pP3)
+    s.setPoint(pA1, pD1)
+    s.setPoint(pA2, pD2)
+    s.setPoint(pA3, pD3)
+    oTMP = ((CYLINDER(s, R=D1 / 2.0, H=0.001, O=(D1 - 0.01) / 2.0)).rotateY(-90)).translate(pP1)
+    oTMP.uniteWith(o0)
+    o0.erase()
+    oTMP.uniteWith(oL1)
+    oL1.erase()
+    oTMP.uniteWith(oL2)
+    oL2.erase()
+    oTMP.uniteWith(oL3)
+    oL3.erase()

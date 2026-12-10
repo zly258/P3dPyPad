@@ -1,0 +1,42 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.teesub.cpt2sub.cpt2 import *
+
+
+@activate(Group="Support", TooltipShort="CPT2_PLPLPL", TooltipLong="CPT2_PLPLPL", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D=LENGTH, TooltipShort="D")
+@param(R=LENGTH, TooltipShort="R")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPT2_PLPLPL(s, D=114.3, R=105.0, L1=35.0, OF=-1.0, ID='CPT2_PLPLPL', **kw):
+    sR = R - L1
+    if OF == 0.0:
+        OF = -1
+    o0 = CPT2(s, D=D, R=sR, OF=OF)
+    oL1 = CON_PL(s, D1=D, D2=0.0, L=L1, OF=OF).rotateZ(180).translate((0 - sR, 0, 0))
+    oL2 = CON_PL(s, D1=D, D2=0.0, L=L1, OF=OF).translate((sR, 0, 0))
+    oL3 = CON_PL(s, D1=D, D2=0.0, L=L1, OF=OF).rotateZ(90).translate((0, sR, 0))
+    s.setPoint((-R, 0, 0), (-1, 0, 0))
+    s.setPoint((R, 0, 0), (1, 0, 0))
+    s.setPoint((0, R, 0), (0, 1, 0))
+    oTMP = ((CYLINDER(s, R=D / 2.0, H=0.001, O=(D - 0.01) / 2.0)).rotateY(-90)).translate((-sR, 0, 0))
+    oTMP.uniteWith(oL1)
+    oL1.erase()
+    oTMP.uniteWith(oL2)
+    oL2.erase()
+    oTMP.uniteWith(oL3)
+    oL3.erase()
+    oTMP.uniteWith(o0)
+    o0.erase()
