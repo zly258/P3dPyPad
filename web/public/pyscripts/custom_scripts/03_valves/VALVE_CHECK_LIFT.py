@@ -23,6 +23,12 @@ from varmain.custom import *
 @param(D_FL=LENGTH, TooltipShort=u"法兰外径", TooltipLong=u"端法兰外径 (mm)")
 @param(C_FL=LENGTH, TooltipShort=u"法兰厚度", TooltipLong=u"端法兰总厚度含突面 (mm)")
 @param(H_TOP=LENGTH, TooltipShort=u"顶盖总高", TooltipLong=u"管道中心至加高导向顶盖顶面高度 H (mm)", Ask4Dist=True)
+
+@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
+@enum(0, u"法兰连接 (FL)")
+@enum(1, u"承插焊 (SW)")
+@enum(2, u"对焊 (BW)")
+@enum(3, u"螺纹连接 (TH)")
 def VALVE_CHECK_LIFT(
     s,
     D=88.9,
@@ -30,9 +36,19 @@ def VALVE_CHECK_LIFT(
     D_FL=200.0,
     C_FL=20.0,
     H_TOP=210.0,
+    END_TYPE=0,
     ID=u"VALVE_CHECK_LIFT",
     **kw
 ):
+
+    # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
+    END_TYPE = int(END_TYPE)
+    if END_TYPE < 0 or END_TYPE > 3:
+        END_TYPE = 0
+    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
+    _END_DIA = (1.0, 1.28, 1.06, 1.35)
+    _END_LEN = (1.0, 1.0, 1.0, 1.0)
+
     D = max(25.0, float(D))
     L_FACE = float(L_FACE)
     if L_FACE < 1.0:

@@ -52,5 +52,5 @@ def ZD_207(s, D=108.0, L=398.0, H=120.0, T=22.0, d=17.5, ID=u"ZD_207", **kw):
     o_in = CYLINDER(s, R=R1 - thk_p, H=pipe_h + 10.0, O=0.0).translate((0.0, 0.0, -(pipe_h / 2.0 + 5.0)))
     o1.subtractFrom(o_in); o_in.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L', (0.0, -(L / 2.0), z_hole), (0.0, (L / 2.0), z_hole))

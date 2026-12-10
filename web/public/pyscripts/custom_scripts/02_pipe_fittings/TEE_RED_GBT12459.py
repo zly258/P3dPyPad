@@ -24,6 +24,12 @@ from varmain.custom import *
 @param(M_LEN=LENGTH, TooltipShort=u"支管中心距", TooltipLong=u"中心至支管端面距 M (mm)")
 @param(WT1=LENGTH, TooltipShort=u"主管壁厚", TooltipLong=u"主管公称壁厚 T1 (mm)")
 @param(WT2=LENGTH, TooltipShort=u"支管壁厚", TooltipLong=u"支管公称壁厚 T2 (mm)")
+
+@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
+@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
+@enum(0, u"对焊连接 (BW)")
+@enum(1, u"承插焊 (SW)")
+@enum(2, u"螺纹连接 (TH)")
 def TEE_RED_GBT12459(
     s,
     D1=114.3,
@@ -32,10 +38,21 @@ def TEE_RED_GBT12459(
     M_LEN=89.0,
     WT1=6.0,
     WT2=3.9,
+    OF=-1.0,
+    END_TYPE=0,
     ID=u"TEE_RED_GBT12459",
     **kw
 ):
     u"""对焊异径三通 (主管沿 X 轴, 支管沿 +Z 轴)。"""
+    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
+    OF = float(OF)
+    END_TYPE = int(END_TYPE)
+    if END_TYPE < 0 or END_TYPE > 2:
+        END_TYPE = 0
+    if OF < 0.0:
+        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
+        OF = max(1.5, _D0 * 0.05)
+
     D1 = max(20.0, float(D1))
     D2 = max(15.0, min(D1 - 1.0, float(D2)))
     r1 = D1 / 2.0

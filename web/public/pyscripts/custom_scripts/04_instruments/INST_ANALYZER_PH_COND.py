@@ -67,11 +67,14 @@ def INST_ANALYZER_PH_COND(
     o_main.uniteWith(o_collar)
     o_collar.erase()
 
-    o_cage = CYLINDER(s, R=r_probe * 1.15, H=h_guard * 0.72, O=0.0).translate((0.0, 0.0, -(L_IMM - h_guard * 0.28)))
+    tip_r = r_probe * 0.88
+    z_cage_bot = -(L_IMM - tip_r - 2.0)
+    z_cage_top = -(L_IMM - h_guard)
+    o_cage = CYLINDER(s, R=r_probe * 1.15, H=max(4.0, z_cage_top - z_cage_bot), O=0.0).translate((0.0, 0.0, z_cage_bot))
     o_main.uniteWith(o_cage)
     o_cage.erase()
 
-    o_tip = HALFSPHERE(s, R=r_probe * 0.88).rotateX(180.0).translate((0.0, 0.0, -(L_IMM - r_probe * 0.88)))
+    o_tip = HALFSPHERE(s, R=tip_r).rotateX(180.0).translate((0.0, 0.0, -(L_IMM - tip_r)))
     o_main.uniteWith(o_tip)
     o_tip.erase()
 

@@ -54,12 +54,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/01_flanges/FLANGE_JACKET.py",
+    "filename": "FLANGE_JACKET.py",
+    "name": "FLANGE_JACKET",
+    "title": "FLANGE_JACKET",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_JACKET.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/01_flanges/FLANGE_LJ_HGT20592.py",
     "filename": "FLANGE_LJ_HGT20592.py",
     "name": "FLANGE_LJ_HGT20592",
     "title": "FLANGE_LJ_HGT20592",
     "category": "01 法兰垫片 (Flanges & Gaskets)",
     "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_LJ_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_LOOSE_PL_GBT9121.py",
+    "filename": "FLANGE_LOOSE_PL_GBT9121.py",
+    "name": "FLANGE_LOOSE_PL_GBT9121",
+    "title": "FLANGE_LOOSE_PL_GBT9121",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_LOOSE_PL_GBT9121.py",
     "description": ""
   },
   {
@@ -168,6 +186,42 @@
     "title": "FLANGE_WN_HGT20592",
     "category": "01 法兰垫片 (Flanges & Gaskets)",
     "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_WN_HGT20592.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_CAMPROFILE_20611.py",
+    "filename": "GASKET_CAMPROFILE_20611.py",
+    "name": "GASKET_CAMPROFILE_20611",
+    "title": "GASKET_CAMPROFILE_20611",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_CAMPROFILE_20611.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_GRAPHITE_20609.py",
+    "filename": "GASKET_GRAPHITE_20609.py",
+    "name": "GASKET_GRAPHITE_20609",
+    "title": "GASKET_GRAPHITE_20609",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_GRAPHITE_20609.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_NONMETAL_HGT20606.py",
+    "filename": "GASKET_NONMETAL_HGT20606.py",
+    "name": "GASKET_NONMETAL_HGT20606",
+    "title": "GASKET_NONMETAL_HGT20606",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_NONMETAL_HGT20606.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/GASKET_PTFE_ENVELOPE_20607.py",
+    "filename": "GASKET_PTFE_ENVELOPE_20607.py",
+    "name": "GASKET_PTFE_ENVELOPE_20607",
+    "title": "GASKET_PTFE_ENVELOPE_20607",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_PTFE_ENVELOPE_20607.py",
     "description": ""
   },
   {
@@ -342,6 +396,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_REDUCING_GBT12459.py",
+    "filename": "ELBOW_REDUCING_GBT12459.py",
+    "name": "ELBOW_REDUCING_GBT12459",
+    "title": "ELBOW_REDUCING_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_REDUCING_GBT12459.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.py",
     "filename": "ELBOW_RED_90_BW.py",
     "name": "ELBOW_RED_90_BW",
@@ -420,6 +483,15 @@
     "title": "REDUCER_ECC_GBT12459",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/REDUCER_ECC_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/STUB_END_GBT12459.py",
+    "filename": "STUB_END_GBT12459.py",
+    "name": "STUB_END_GBT12459",
+    "title": "STUB_END_GBT12459",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/STUB_END_GBT12459.py",
     "description": ""
   },
   {
@@ -564,6 +636,15 @@
     "title": "VALVE_BALL_PNEU_SDV (气动紧急切断球阀 XV/SDV)",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_PNEU_SDV.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BALL_WELDED_GBT30818.py",
+    "filename": "VALVE_BALL_WELDED_GBT30818.py",
+    "name": "VALVE_BALL_WELDED_GBT30818",
+    "title": "VALVE_BALL_WELDED_GBT30818",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_WELDED_GBT30818.py",
     "description": ""
   },
   {
@@ -843,6 +924,15 @@
     "title": "VALVE_PRV_PILOT",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PRV_PILOT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_REDUCING_GBT12244.py",
+    "filename": "VALVE_REDUCING_GBT12244.py",
+    "name": "VALVE_REDUCING_GBT12244",
+    "title": "VALVE_REDUCING_GBT12244",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_REDUCING_GBT12244.py",
     "description": ""
   },
   {
@@ -1845,6 +1935,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_AGITATOR.py",
+    "filename": "EQ_AGITATOR.py",
+    "name": "EQ_AGITATOR",
+    "title": "EQ_AGITATOR",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_AGITATOR.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py",
     "filename": "EQ_AIR_COOLER_FIN.py",
     "name": "EQ_AIR_COOLER_FIN",
@@ -1926,6 +2025,24 @@
     "description": "自动液压厢式/板框压滤机，含前后立柱支架、双侧水平主梁、液压压紧油缸及油缸座、多片厢式滤板组、活动压紧板、止推板及进料/滤液 2 个标准法兰"
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_FIRED_HEATER.py",
+    "filename": "EQ_FIRED_HEATER.py",
+    "name": "EQ_FIRED_HEATER",
+    "title": "EQ_FIRED_HEATER",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FIRED_HEATER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAD_LIBRARY.py",
+    "filename": "EQ_HEAD_LIBRARY.py",
+    "name": "EQ_HEAD_LIBRARY",
+    "title": "EQ_HEAD_LIBRARY",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAD_LIBRARY.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.py",
     "filename": "EQ_HEAT_EXCHANGER_AES.py",
     "name": "EQ_HEAT_EXCHANGER_AES",
@@ -1941,6 +2058,24 @@
     "title": "EQ_HEAT_EXCHANGER_BEM",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BES.py",
+    "filename": "EQ_HEAT_EXCHANGER_BES.py",
+    "name": "EQ_HEAT_EXCHANGER_BES",
+    "title": "EQ_HEAT_EXCHANGER_BES",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BES.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEU.py",
+    "filename": "EQ_HEAT_EXCHANGER_BEU.py",
+    "name": "EQ_HEAT_EXCHANGER_BEU",
+    "title": "EQ_HEAT_EXCHANGER_BEU",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_BEU.py",
     "description": ""
   },
   {
@@ -1968,6 +2103,15 @@
     "title": "EQ_MANHOLE_HGT21515",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_MANHOLE_HGT21515.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_MIST_ELIMINATOR.py",
+    "filename": "EQ_MIST_ELIMINATOR.py",
+    "name": "EQ_MIST_ELIMINATOR",
+    "title": "EQ_MIST_ELIMINATOR",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_MIST_ELIMINATOR.py",
     "description": ""
   },
   {
@@ -2052,12 +2196,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_STORAGE_TANK_ATM.py",
+    "filename": "EQ_STORAGE_TANK_ATM.py",
+    "name": "EQ_STORAGE_TANK_ATM",
+    "title": "EQ_STORAGE_TANK_ATM",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_ATM.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_STORAGE_TANK_CONE.py",
     "filename": "EQ_STORAGE_TANK_CONE.py",
     "name": "EQ_STORAGE_TANK_CONE",
     "title": "EQ_STORAGE_TANK_CONE",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_CONE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SUPPORT_LEG.py",
+    "filename": "EQ_SUPPORT_LEG.py",
+    "name": "EQ_SUPPORT_LEG",
+    "title": "EQ_SUPPORT_LEG",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_LEG.py",
     "description": ""
   },
   {
@@ -2088,6 +2250,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_TOWER_TRAY.py",
+    "filename": "EQ_TOWER_TRAY.py",
+    "name": "EQ_TOWER_TRAY",
+    "title": "EQ_TOWER_TRAY",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TOWER_TRAY.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_VERT_EXCHANGER.py",
     "filename": "EQ_VERT_EXCHANGER.py",
     "name": "EQ_VERT_EXCHANGER",
@@ -2104,6 +2275,15 @@
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_VESSEL_JACKETED_V.py",
     "description": "立式带外部传热夹套压力容器，含上下 2:1 椭圆封头、4 根管式支腿、外部夹套、顶部人孔及 5 个工艺/夹套接管法兰"
+  },
+  {
+    "id": "custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py",
+    "filename": "FLAME_ARRESTER_TANK.py",
+    "name": "FLAME_ARRESTER_TANK",
+    "title": "FLAME_ARRESTER_TANK",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py",
+    "description": ""
   },
   {
     "id": "custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py",

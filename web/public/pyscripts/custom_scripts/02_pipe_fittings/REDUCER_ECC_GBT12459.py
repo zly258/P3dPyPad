@@ -22,16 +22,33 @@ from varmain.custom import *
 @param(D2=LENGTH, TooltipShort=u"小端外径", TooltipLong=u"小端管子公称外径 D2 (mm)")
 @param(H_LEN=LENGTH, TooltipShort=u"总长度", TooltipLong=u"大小头端面至端面总长度 H (mm)", Ask4Dist=True)
 @param(WT=LENGTH, TooltipShort=u"壁厚", TooltipLong=u"公称壁厚 T (mm)")
+
+@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
+@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
+@enum(0, u"对焊连接 (BW)")
+@enum(1, u"承插焊 (SW)")
+@enum(2, u"螺纹连接 (TH)")
 def REDUCER_ECC_GBT12459(
     s,
     D1=168.3,
     D2=114.3,
     H_LEN=140.0,
     WT=7.1,
+    OF=-1.0,
+    END_TYPE=0,
     ID=u"REDUCER_ECC_GBT12459",
     **kw
 ):
     u"""对焊偏心大小头 (底平, Port 1=(0,0,0), Port 2=(H_LEN,0,-E))。"""
+    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
+    OF = float(OF)
+    END_TYPE = int(END_TYPE)
+    if END_TYPE < 0 or END_TYPE > 2:
+        END_TYPE = 0
+    if OF < 0.0:
+        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
+        OF = max(1.5, _D0 * 0.05)
+
     D1 = max(25.0, float(D1))
     D2 = max(15.0, min(D1 - 2.0, float(D2)))
     H_LEN = float(H_LEN)

@@ -12,19 +12,6 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-
-def _cste_l(s, W, H, T, L):
-    # 等边/不等边角钢（沿 +Z [0, L]），避免导入 varmain.divsub.cste_l 覆盖 @activate
-    w = max(2.0, float(W))
-    h = max(2.0, float(H))
-    t = max(1.0, min(min(w, h) * 0.45, float(T)))
-    l = max(1.0, float(L))
-    o1 = CORNERBOX(s, L=w, W=t, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
-    o2 = CORNERBOX(s, L=t, W=h, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
-    o1.uniteWith(o2)
-    o2.erase()
-    return o1
-
 @activate(Group="Support",
           TooltipShort=u"角钢三角形牛腿支架",
           TooltipLong=u"角钢三角形牛腿支架，含立墙背板、水平角钢横臂、斜撑角钢、节点板与管底垫块",
@@ -49,6 +36,18 @@ def SUPPORT_BRACKET_KNEE(
     **kw
 ):
     u"""角钢三角形牛腿支架 (原点在管道中心线, 管道沿 X 轴, 立墙在 -Y 侧)。"""
+    def _cste_l(s, W, H, T, L):
+        # 等边/不等边角钢（沿 +Z [0, L]），避免导入 varmain.divsub.cste_l 覆盖 @activate
+        w = max(2.0, float(W))
+        h = max(2.0, float(H))
+        t = max(1.0, min(min(w, h) * 0.45, float(T)))
+        l = max(1.0, float(L))
+        o1 = CORNERBOX(s, L=w, W=t, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+        o2 = CORNERBOX(s, L=t, W=h, H=l).translate((-w / 2.0, -h / 2.0, 0.0))
+        o1.uniteWith(o2)
+        o2.erase()
+        return o1
+
     D = max(25.0, float(D))
     r_p = D / 2.0
     L_ARM = float(L_ARM)

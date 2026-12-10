@@ -61,5 +61,5 @@ def ZD_211(s, D=219.0, L=419.0, H=250.0, T=16.0, ID=u"ZD_211", **kw):
     o_in = CYLINDER(s, R=R1 - pipe_t, H=pipe_len + 20.0, O=0.0).translate((0.0, 0.0, -(H * 0.35 + 10.0)))
     o1.subtractFrom(o_in); o_in.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L', (0.0, -(span_d2 / 2.0), 0.0), (0.0, (span_d2 / 2.0), 0.0))
