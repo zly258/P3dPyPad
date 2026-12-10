@@ -235,6 +235,28 @@ python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT1222
 | `CAD_LIB_2026` | MSBuild (`Directory.Build.props`) | 指定 AutoCAD 2025-2026 (.NET 8.0) 托管库目录。 |
 | `PLANT3D_LIB_2019` | MSBuild (`Directory.Build.props`) | 指定 Plant 3D 库目录（`PLNT3D`）。 |
 | `PORT` | Web 工作台 (`web/server.js`) | 覆盖默认本地 HTTP 监听端口（默认 `3000`）。 |
+| `PLANT3D_OCC_VENDOR_LIB` | OCC 离线工作台 | 指定「原厂构件脚本源码包」`vendor_py311.zip` 的路径；默认使用内置 `plant3d_occ/vendor_libs/vendor_py311.zip`。 |
+
+### 原厂构件脚本的按需加载（与 Plant 3D 同构）
+
+AutoCAD Plant 3D 把全部构件脚本放在 `ContentScripts/variants.zip` 里，运行时按
+`import` 需求取用。OCC 离线工作台采用同样的做法：
+
+1. `plant3d_occ/vendor_libs/vendor_py311.zip` —— 原厂 `varmain.*` / `aqa.*` 构件与
+   辅助模块的**反编译源码**（保留完整包层级），沙箱按需解压执行，不再每次现场
+   反编译 `.pyc`；
+2. 找不到源码包时自动回落到 `variants.zip` 现场反编译，行为不变；
+3. 反编译失败（stub）的模块不进源码包，仍由回落路径用备用包补齐。
+
+重新生成源码包：
+
+```powershell
+# 从已提取的原厂脚本目录重建（会重写 plant3d_occ/vendor_libs/vendor_py311.zip）
+python tools\build_vendor_lib_zip.py --src "D:\植物3D原厂提取"
+
+# 校验「源码包加载」与「现场反编译加载」几何一致
+python tools\verify_vendor_zip_equivalence.py --root "D:\植物3D原厂提取\scripts" --limit 40
+```
 
 ### 双端脚本兼容规范
 

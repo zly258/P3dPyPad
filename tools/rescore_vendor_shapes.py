@@ -40,8 +40,13 @@ def main() -> int:
     for row in rows:
         vendor_path = os.path.join(args.root, row["原厂图"].replace("/", os.sep))
         ours_rel = row.get("本地图", "")
-        ours_path = os.path.join(html_dir, ours_rel.replace("/", os.sep))
-        if not ours_rel or not os.path.isfile(vendor_path) or not os.path.isfile(ours_path):
+        if ours_rel:
+            ours_path = os.path.join(html_dir, ours_rel.replace("/", os.sep))
+        else:
+            # 约定路径：<报告目录>/外形比对图/<构件名>_best.png
+            ours_path = os.path.join(html_dir, "外形比对图",
+                                     row["构件名称"] + "_best.png")
+        if not os.path.isfile(vendor_path) or not os.path.isfile(ours_path):
             results.append(dict(row, IoU="", 状态="无可比图"))
             continue
         vendor_mask = silhouette(vendor_path)

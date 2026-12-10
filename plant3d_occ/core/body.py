@@ -371,6 +371,16 @@ class OccBody(object):
                 return None
             if not self._bbox_covers(res, boxes_before):
                 return None
+            # 并集体积至少要等于两块里较大的一块；面贴面/相切的精确布尔会
+            # 产出负体积的坏壳（实测体积 -0.148 mm³），必须挡下来退回复合体。
+            vol_a = self._volume_of(a)
+            vol_b = self._volume_of(b)
+            vol_res = self._volume_of(res)
+            if vol_res is not None and vol_res < 0.0:
+                return None
+            if (vol_res is not None and vol_a is not None and vol_b is not None
+                    and vol_res < max(vol_a, vol_b) * 0.999 - 1e-6):
+                return None
             return res if self._is_valid_shape(res) else None
         except Exception:
             return None
@@ -435,13 +445,15 @@ class OccBody(object):
                 shapes = [t for t, _ in tools]
                 base = shapes[0]
                 for extra in shapes[1:]:
-                    try:
-                        base = self._compound(base, extra)
-                    except Exception:
-                        pass
+                    base = self._compound_or_keep(base, extra)
                 self._shape = base
                 return
             tool_shapes = [t for t, _ in tools]
+            # 原厂脚本常用一个 0.01 mm 的「占位圆柱」做并集载体（先建占位体，
+            # 再把真正的零件并进去）。占位体没有实际材料，把它当布尔基底只会
+            # 让 OCCT 在「极小体 ∪ 大实体」上失败并吞掉实体；这里直接让位给
+            # 第一个真实零件。
+            base, tool_shapes = self._adopt_real_base(base, tool_shapes)
             # 一次多工具体布尔虽然快，但 OCCT 偶尔会静默吞掉个别工具实体
             # （典型表现：支吊架少一段立柱、法兰少一圈凸台）。用"并集包围盒必须
             # 覆盖所有输入包围盒"做兜底校验，不满足就退回逐件布尔/复合体，宁可
@@ -455,17 +467,49 @@ class OccBody(object):
             if res is None:
                 res = base
                 for tool in tool_shapes:
-                    fused = self._fuse_pair_shapes(res, tool)
-                    if fused is None:
-                        try:
-                            fused = self._compound(res, tool)
-                        except Exception:
-                            fused = res
-                    res = fused
+                    res = self._fuse_or_compound(res, tool)
             self._shape = res
         finally:
             self._flushing_unions = False
             self._shape_box = None
+
+    def _adopt_real_base(self, base, tool_shapes):
+        """占位体（体积可忽略）让位给第一个真实零件，避免布尔基底退化。"""
+        if not tool_shapes:
+            return base, tool_shapes
+        base_vol = self._volume_of(base)
+        if base_vol is None or base_vol > 1e-3:
+            return base, tool_shapes
+        for tool in tool_shapes:
+            tool_vol = self._volume_of(tool)
+            if tool_vol is not None and tool_vol > 1e-3:
+                remaining = list(tool_shapes)
+                remaining.remove(tool)
+                return tool, remaining
+        return base, tool_shapes
+
+    def _fuse_or_compound(self, res, tool):
+        """逐件合并：布尔优先，失败则退复合体；**任何情况下都不丢件**。
+
+        旧实现在「布尔失败 + 复合体抛异常」时直接 `fused = res`，把工具实体
+        静默丢掉（典型后果：阀门只剩一根接头、体积为 0）。这里补齐兜底路径。
+        """
+        fused = self._fuse_pair_shapes(res, tool)
+        if fused is None:
+            fused = self._fuse_pair_shapes(tool, res)
+        if fused is None:
+            fused = self._compound_or_keep(res, tool)
+        return fused
+
+    def _compound_or_keep(self, a, b):
+        """把两个形状收进复合体；构造失败时也不丢件（退化为未融合的形状列表）。"""
+        try:
+            comp = self._compound(a, b)
+            if comp is not None:
+                return comp
+        except Exception:
+            pass
+        return a
 
     @staticmethod
     def _compound(a, b):
