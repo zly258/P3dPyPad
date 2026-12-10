@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.valvsub.cpvj000sub.cpvj000000sub.cpvj000000 import *
+from varmain.valvsub.cpvj000sub.cpvj000_util import *
+
+
+@activate(Group="Support", TooltipShort="CPVJ000000_POFOFOFOF", TooltipLong="CPVJ000000_POFOFOFOF", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D1=LENGTH, TooltipShort="D1")
+@param(D2=LENGTH, TooltipShort="D2")
+@param(D3=LENGTH, TooltipShort="D3")
+@param(D4=LENGTH, TooltipShort="D4")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(L2=LENGTH, TooltipShort="L2")
+@param(L3=LENGTH, TooltipShort="L3")
+@param(L4=LENGTH, TooltipShort="L4")
+@param(H1=LENGTH, TooltipShort="H1")
+@param(H2=LENGTH, TooltipShort="H2")
+@param(H3=LENGTH, TooltipShort="H3")
+@param(H4=LENGTH, TooltipShort="H4")
+@param(W1=LENGTH, TooltipShort="W1")
+@param(W2=LENGTH, TooltipShort="W2")
+@param(W3=LENGTH, TooltipShort="W3")
+@param(W4=LENGTH, TooltipShort="W4")
+@param(D5=LENGTH, TooltipShort="D5")
+@param(H5=LENGTH, TooltipShort="H5")
+@param(H6=LENGTH, TooltipShort="H6")
+@param(A1=ANGLE, TooltipShort="A1")
+@param(A2=ANGLE, TooltipShort="A2")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(B1=LENGTH, TooltipShort="B1")
+@param(B2=LENGTH, TooltipShort="B2")
+@param(B3=LENGTH, TooltipShort="B3")
+@param(B4=LENGTH, TooltipShort="B4")
+@param(I1=LENGTH, TooltipShort="I1")
+@param(I2=LENGTH, TooltipShort="I2")
+@param(I3=LENGTH, TooltipShort="I3")
+@param(I4=LENGTH, TooltipShort="I4")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPVJ000000_POFOFOFOF(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L1=175.0, L2=0.0, L3=0.0, L4=0.0, H1=220.0, H2=0.0, H3=0.0, H4=0.0, W1=0.0, W2=0.0, W3=0.0, W4=0.0, D5=200.0, H5=0.0, H6=0.0, A1=0.0, A2=0.0, OF=-1.0, B1=0.0, B2=0.0, B3=0.0, B4=0.0, I1=20.0, I2=0.0, I3=0.0, I4=0.0, ID='CPVJ000000_POFOFOFOF', **kw):
+    vC = CPVJ000CORRV(D1=D1, D2=D2, D3=D3, D4=D4, L1=L1, L2=L2, L3=L3, L4=L4, H1=H1, H2=H2, H3=H3, H4=H4, D5=D5, H5=H5, H6=H6, B1=B1, B2=B2, B3=B3, B4=B4, W1=W1, W2=W2, W3=W3, W4=W4, A1=A1, A2=A2, OF=OF, L5=None, L6=None, L7=None, L8=None, I1=I1, I2=I2, I3=I3, I4=I4)
+    oV = CPVJ000000(s, D1=vC[0], D2=vC[1], D3=vC[2], D4=vC[3], L1=vC[16], L2=vC[17], L3=vC[18], L4=vC[19], H1=vC[8], H2=vC[9], H3=vC[10], H4=vC[11], D5=vC[30], H5=vC[31], H6=vC[63], B1=vC[57], B2=vC[58], B3=vC[59], B4=vC[60], W1=vC[66], W2=vC[67], W3=vC[68], W4=vC[69], A1=vC[29], A2=vC[64], OF=vC[36])
+    s.setPoint(vC[21], vC[22], vC[70])
+    s.setPoint(vC[23], vC[24], vC[71])
+    s.setPoint(vC[25], vC[26], vC[72])
+    s.setPoint(vC[27], vC[28], vC[73])
+    oTMP = CYLINDER(s, R=0.01, H=0.01, O=0.0)
+    oTMP.uniteWith(oV)
+    oV.erase()
+    if vC[36] > 0.0:
+        oC5 = CPVJ000000_Drill(s, D1=vC[0], D2=vC[1], D3=vC[2], D4=vC[3], L1=vC[4], L2=vC[5], L3=vC[6], L4=vC[7], H5=vC[31], H6=vC[63], OF=vC[36], A1=vC[29], A2=vC[64])
+        oTMP.subtractFrom(oC5)
+        oC5.erase()
+        return

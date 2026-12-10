@@ -1,0 +1,58 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.filtersub.cpsosub.cpso_util import *
+from varmain.filtersub.cpsosub.cpso002sub.cpso002 import *
+
+
+@activate(Group="Support", TooltipShort="CPSO002_OMOM", TooltipLong="CPSO002_OMOM", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D1=LENGTH, TooltipShort="D1")
+@param(D2=LENGTH, TooltipShort="D2")
+@param(L=LENGTH, TooltipShort="L")
+@param(LS=LENGTH, TooltipShort="LS")
+@param(D3=LENGTH, TooltipShort="D3")
+@param(H3=LENGTH, TooltipShort="H3")
+@param(D4=LENGTH, TooltipShort="D4")
+@param(H4=LENGTH, TooltipShort="H4")
+@param(D7=LENGTH, TooltipShort="D7")
+@param(H7=LENGTH, TooltipShort="H7")
+@param(HO1=LENGTH, TooltipShort="HO1")
+@param(HO2=LENGTH, TooltipShort="HO2")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(P=INT, TooltipShort="P")
+@param(H1=LENGTH, TooltipShort="H1")
+@param(H2=LENGTH, TooltipShort="H2")
+@param(B1=LENGTH, TooltipShort="B1")
+@param(B2=LENGTH, TooltipShort="B2")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(L2=LENGTH, TooltipShort="L2")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPSO002_OMOM(s, D1=114.3, D2=0.0, L=450.0, LS=0.0, D3=0.0, H3=500.0, D4=0.0, H4=0.0, D7=0.0, H7=0.0, HO1=0.0, HO2=0.0, OF=-1.0, P=1, H1=0.0, H2=0.0, B1=0.0, B2=0.0, L1=30.0, L2=0.0, ID='CPSO002_OMOM', **kw):
+    vC = CPSOCORRV(D1=D1, D2=D2, L=L, LS=LS, D3=D3, H3=H3, D4=D4, H4=H4, D7=D7, H7=H7, HO1=HO1, HO2=HO2, OF=OF, P=P, H1=H1, H2=H2, B1=B1, B2=B2, L1=L1, L2=L2, I1=None, I2=None, CPSTYPE=2)
+    oV = (CPSO002(s, D1=vC[0], D2=vC[1], L=vC[9] + vC[10], LS=vC[9], H1=vC[5], H2=vC[6], D3=vC[28], H3=H3, B1=B1, B2=B2, D4=D4, H4=H4, D7=D7, H7=H7, P=P, HO1=HO1, HO2=HO2, OF=vC[17])).translate((vC[26], 0, 0))
+    s.setPoint(vC[11], vC[12])
+    s.setPoint(vC[13], vC[14])
+    if vC[53] > 0:
+        s.setPoint(vC[43], vC[44])
+    oTMP = ((CYLINDER(s, R=vC[0] / 2.0, H=0.001, O=(vC[0] - 0.01) / 2.0)).rotateY(90.0)).translate((vC[26] + vC[32], 0, 0))
+    oTMP.uniteWith(oV)
+    oV.erase()
+    if vC[15] == 0:
+        oL1 = CON_OM(s, D1=vC[0], D2=0.0, L=vC[7], OF=vC[17]).rotateY(180).translate((vC[26], 0, 0))
+        oTMP.uniteWith(oL1)
+        oL1.erase()
+    if vC[16] == 0:
+        oL2 = CON_OM(s, D1=vC[1], D2=0.0, L=vC[8], OF=vC[17]).translate((vC[2] - vC[27], 0, vC[31]))
+        oTMP.uniteWith(oL2)
+        oL2.erase()
+        return

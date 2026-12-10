@@ -20,33 +20,33 @@ SYS_DEFAULTS_DIR = os.path.join(REPO_ROOT, "pyscripts", "system_defaults")
 class TestDecompilerAndSystemDefaults(unittest.TestCase):
 
     def test_01_system_defaults_categorized_inventory(self):
-        """确保 163 个系统默认构件按 7 大分类存放且全部存在。"""
+        """确保 Plant 3D 2026 的 2930 个可摆放构件按 5 大分类存放且全部存在。"""
         self.assertTrue(os.path.isdir(SYS_DEFAULTS_DIR))
         categories = sorted([
             d for d in os.listdir(SYS_DEFAULTS_DIR)
             if os.path.isdir(os.path.join(SYS_DEFAULTS_DIR, d))
         ])
-        self.assertEqual(len(categories), 7)
+        self.assertEqual(len(categories), 5)
         all_py = []
         for cat in categories:
             cat_dir = os.path.join(SYS_DEFAULTS_DIR, cat)
             for fn in os.listdir(cat_dir):
                 if fn.endswith(".py") and not fn.startswith("_"):
                     all_py.append(os.path.join(cat_dir, fn))
-        self.assertEqual(len(all_py), 160)
+        self.assertEqual(len(all_py), 2930)
 
     def test_02_representative_system_scripts_execute_to_3d_solids(self):
         """验证各分类代表性系统构件（含子组件调用与种子体的复杂设备/支吊架/阀门）均能生成有效 3D 实体。"""
         samples = [
-            ("01_supports", "CSGH005.py"),
-            ("01_supports", "CSGB001.py"),
-            ("02_fittings", "CPB.py"),
-            ("03_flanges_gaskets_blinds", "CPFLR.py"),
-            ("04_pipes_nozzles_olets", "CPNS.py"),
-            ("05_valves_actuators", "CPVX006.py"),
-            ("06_instruments", "CPI001.py"),
-            ("07_equipment_pumps", "CAPD1a.py"),
-            ("07_equipment_pumps", "CAPH1a.py"),
+            ("01_支吊架_Supports", "csgh005.py"),
+            ("01_支吊架_Supports", "csgb001.py"),
+            ("03_管件_PipeFittings", "cpb.py"),
+            ("03_管件_PipeFittings", "cpflr.py"),
+            ("03_管件_PipeFittings", "cpns.py"),
+            ("04_阀门_Valves", "cpvx006.py"),
+            ("05_仪表_Instruments", "cpi001.py"),
+            ("02_设备_Equipment", "capd1a.py"),
+            ("02_设备_Equipment", "caph1a.py"),
         ]
         for cat, fname in samples:
             path = os.path.join(SYS_DEFAULTS_DIR, cat, fname)

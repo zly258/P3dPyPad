@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.valvsub.cpva002sub.cpva002000sub.cpva002000 import *
+from varmain.valvsub.cpva002sub.cpva002_util import *
+
+
+@activate(Group="Support", TooltipShort="CPVA002000_MJPL", TooltipLong="CPVA002000_MJPL", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D1=LENGTH, TooltipShort="D1")
+@param(D2=LENGTH, TooltipShort="D2")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(L2=LENGTH, TooltipShort="L2")
+@param(H1=LENGTH, TooltipShort="H1")
+@param(H2=LENGTH, TooltipShort="H2")
+@param(W1=LENGTH, TooltipShort="W1")
+@param(W2=LENGTH, TooltipShort="W2")
+@param(A=ANGLE, TooltipShort="A")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(L3=LENGTH, TooltipShort="L3")
+@param(L4=LENGTH, TooltipShort="L4")
+@param(I=LENGTH, TooltipShort="I")
+@param(B1=LENGTH, TooltipShort="B1")
+@param(B2=LENGTH, TooltipShort="B2")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPVA002000_MJPL(s, D1=114.3, D2=0.0, L1=175.0, L2=0.0, H1=220.0, H2=0.0, W1=0.0, W2=0.0, A=0.0, OF=-1.0, L3=30.0, L4=0.0, I=20.0, B1=0.0, B2=0.0, ID='CPVA002000_MJPL', **kw):
+    vC = CPVA002CORRV(D1=D1, D2=D2, L1=L1, L2=L2, H1=H1, H2=H2, B1=B1, B2=B2, W1=W1, W2=W2, A=A, OF=OF, L3=L3, L4=L4, I1=I, I2=None)
+    oV = CPVA002000(s, D1=vC[0], D2=vC[1], L1=vC[8], L2=vC[9], H1=vC[4], H2=vC[5], B1=vC[29], B2=vC[30], W1=vC[33], W2=vC[34], A=vC[11], OF=vC[18])
+    s.setPoint(vC[12], vC[13], vC[35])
+    s.setPoint(vC[14], vC[15], vC[36])
+    oTMP = CYLINDER(s, R=0.01, H=0.01, O=0.0)
+    oTMP.uniteWith(oV)
+    oV.erase()
+    if vC[16] == 0:
+        oL3 = CON_MJ(s, D1=vC[0], D2=0.0, L=vC[6]).translate((vC[8], 0, 0)).rotateZ(vC[10])
+        oTMP.uniteWith(oL3)
+        oL3.erase()
+    if vC[17] == 0:
+        oL4 = CON_PL(s, D1=vC[1], D2=0.0, L=vC[7]).rotateZ(-90).translate((0, -vC[9], 0))
+        oTMP.uniteWith(oL4)
+        oL4.erase()
+    if vC[18] > 0.0:
+        oC7 = CPVA002000_Drill(s, D1=vC[0], D2=vC[1], OF=vC[18], L1=vC[2], L2=vC[3], A=vC[10])
+        oTMP.subtractFrom(oC7)
+        oC7.erase()
+        return

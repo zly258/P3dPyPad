@@ -1,0 +1,65 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.crosssub.cpxrsub.cpxr import *
+from varmain.crosssub.cpxrsub.cpxr_util import *
+
+
+@activate(Group="Support", TooltipShort="CPXR_OMOMOMOF", TooltipLong="CPXR_OMOMOMOF", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D1=LENGTH, TooltipShort="D1")
+@param(D2=LENGTH, TooltipShort="D2")
+@param(D3=LENGTH, TooltipShort="D3")
+@param(D4=LENGTH, TooltipShort="D4")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(L2=LENGTH, TooltipShort="L2")
+@param(L3=LENGTH, TooltipShort="L3")
+@param(H3=LENGTH, TooltipShort="H3")
+@param(R3=LENGTH, TooltipShort="R3")
+@param(L4=LENGTH, TooltipShort="L4")
+@param(H4=LENGTH, TooltipShort="H4")
+@param(R4=LENGTH, TooltipShort="R4")
+@param(A1=ANGLE, TooltipShort="A1")
+@param(A2=ANGLE, TooltipShort="A2")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(L11=LENGTH, TooltipShort="L11")
+@param(L12=LENGTH, TooltipShort="L12")
+@param(L13=LENGTH, TooltipShort="L13")
+@param(L14=LENGTH, TooltipShort="L14")
+@param(I=LENGTH, TooltipShort="I")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPXR_OMOMOMOF(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L1=350.0, L2=100.0, L3=250.0, H3=180.0, R3=0.0, L4=0.0, H4=0.0, R4=0.0, A1=0.0, A2=0.0, OF=-1.0, L11=30.0, L12=0.0, L13=0.0, L14=0.0, I=20.0, ID='CPXR_OMOMOMOF', **kw):
+    vC = CPXRCORRV(D1=D1, D2=D2, D3=D3, D4=D4, L1=L1, L2=L2, L3=L3, H3=H3, R3=R3, L4=L4, H4=H4, R4=R4, A1=A1, A2=A2, OF=OF, L11=L11, I1=None, L12=L12, I2=None, L13=L13, I3=None, L14=L14, I4=I, Ever=1, FN=None, CPSTYPE=None)
+    o0 = CPXR(s, **{'D1': vC[0], 'D2': vC[1], 'D3': vC[2], 'D4': vC[3], 'L1': vC[34], 'L2': vC[35], 'L3': vC[36], 'H3': vC[73], 'R3': vC[75], 'L4': vC[37], 'H4': vC[74], 'R4': vC[76], 'A1': vC[9], 'A2': vC[70], 'OF': vC[8]})
+    oTMP = ((CYLINDER(s, R=vC[1] / 2.0, H=0.01, O=(vC[1] - 0.1) / 2.0)).rotateY(270)).translate((vC[35], 0.0, 0.0))
+    oTMP.uniteWith(o0)
+    o0.erase()
+    if (not vC[30]):
+        o1 = CON_OM(s, D1=vC[0], D2=0.0, L=vC[26], OF=vC[8]).rotateY(180).translate((-vC[34], 0.0, 0.0))
+        oTMP.uniteWith(o1)
+        o1.erase()
+    if (not vC[31]):
+        o2 = CON_OM(s, D1=vC[1], D2=0.0, L=vC[27], OF=vC[8]).translate((vC[35], 0.0, 0.0))
+        oTMP.uniteWith(o2)
+        o2.erase()
+    if (not vC[32]):
+        o3 = CON_OM(s, D1=vC[2], D2=0.0, L=vC[28], OF=vC[8]).rotateZ(90.0).translate((-vC[73], vC[36], 0.0))
+        oTMP.uniteWith(o3)
+        o3.erase()
+    if (not vC[33]):
+        o4 = CON_OF(s, D1=vC[3], D2=0.0, L=vC[29], OF=vC[8]).rotateZ(-90.0).translate((-vC[74], -vC[37], 0.0))
+        oTMP.uniteWith(o4)
+        o4.erase()
+    s.setPoint(vC[18], vC[22], vC[66])
+    s.setPoint(vC[19], vC[23], vC[67])
+    s.setPoint(vC[20], vC[24], vC[68])
+    s.setPoint(vC[21], vC[25], vC[69])

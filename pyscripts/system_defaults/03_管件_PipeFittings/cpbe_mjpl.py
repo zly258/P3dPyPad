@@ -1,0 +1,50 @@
+# -*- coding: utf-8 -*-
+#coding=utf-8
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+from varmain.primitiv import *
+from varmain.var_basic import *
+from varmain.custom import *
+from aqa.math import *
+from varmain.arcsub.cpb_util import *
+from varmain.arcsub.cpbesub.cpbe import *
+
+
+@activate(Group="Support", TooltipShort="CPBE_MJPL", TooltipLong="CPBE_MJPL", LengthUnit="mm", Ports=1)
+@group("MainDimensions")
+@param(D=LENGTH, TooltipShort="D")
+@param(D2=LENGTH, TooltipShort="D2")
+@param(L1=LENGTH, TooltipShort="L1")
+@param(L11=LENGTH, TooltipShort="L11")
+@param(L2=LENGTH, TooltipShort="L2")
+@param(L12=LENGTH, TooltipShort="L12")
+@param(OF=LENGTH, TooltipShort="OF")
+@param(L21=LENGTH, TooltipShort="L21")
+@param(L22=LENGTH, TooltipShort="L22")
+@param(I=LENGTH, TooltipShort="I")
+@param(ID=STRING, TooltipShort="组件标识")
+def CPBE_MJPL(s, D=114.3, D2=0.0, L1=180.0, L11=0.0, L2=0.0, L12=0.0, OF=-1.0, L21=30.0, L22=35.0, I=20.0, ID='CPBE_MJPL', **kw):
+    vC = CPBE_calc(s, D=D, D2=D2, L1=L1, L11=L11, L2=L2, L12=L12, OF=OF, L21=L21, I1=I, L22=L22)
+    o0 = CPBE(s, D=vC[0], D2=vC[1], L1=vC[2] + vC[24], L11=vC[3] + vC[24], L2=vC[4] + vC[33], L12=vC[5] + vC[33], OF=0.0)
+    arc3d2TMP = CYLINDER(s, R=(vC[0] * 0.01) / 2.0, H=vC[0] * 0.01)
+    arc3d2TMP.uniteWith(o0)
+    o0.erase()
+    o0 = arc3d2TMP
+    if (not vC[16]):
+        oL1 = CON_MJ(s, D1=vC[0], D2=0.0, L=vC[38], OF=vC[12]).rotateZ(0.0).translate((vC[2] + vC[24], 0.0, 0.0))
+        o0.uniteWith(oL1)
+        oL1.erase()
+    if (not vC[25]):
+        oL2 = (CON_PL(s, D1=vC[1], D2=0.0, L=vC[40], OF=vC[12]).rotateZ(0.0).translate((vC[4] + vC[33], 0.0, 0.0))).rotateZ(vC[6])
+        o0.uniteWith(oL2)
+        oL2.erase()
+    if vC[12] > 0.0:
+        o3 = CPBE_sub(s, D=vC[14], D2=vC[15], L1=vC[2] + vC[24], L11=vC[3] + vC[24], L2=vC[4] + vC[33], L12=vC[5] + vC[33])
+        o0.subtractFrom(o3)
+        o3.erase()
+    s.setPoint(vC[34], vC[35], vC[23])
+    s.setPoint(vC[36], vC[37], vC[32])
