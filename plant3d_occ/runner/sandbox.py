@@ -387,7 +387,103 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         return g
 
 
+class VendorSourceZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """按需加载打包好的原厂库源码 zip。
+
+    与 AutoCAD Plant 3D 的做法一致：原厂把 `varmain.*` / `aqa.*` 放在
+    ContentScripts 的 variants.zip 里，运行时按 import 需求取用。这里直接
+    提供**同一份反编译源码**（已通过语法校验），省掉每次运行现场反编译
+    pyc 的开销，同时保证脚本文本与原厂逐字一致。
+
+    找不到 zip 时静默跳过，沙箱会回落到 variants.zip 的 pyc 现场反编译。
+    """
+
+    def __init__(self, zip_path):
+        self.zip_path = zip_path
+        self._zf = None
+        self._names = set()
+        self._names_lower = {}
+        self._stub_names = set()
+        self._module_cache = {}
+
+    def _ensure_index(self):
+        if self._zf is not None:
+            return
+        if not self.zip_path or not os.path.isfile(self.zip_path):
+            return
+        try:
+            self._zf = zipfile.ZipFile(self.zip_path, "r")
+            for name in self._zf.namelist():
+                self._names.add(name)
+                self._names_lower.setdefault(name.lower(), name)
+                if name.endswith(".py"):
+                    try:
+                        text = self._zf.read(name).decode("utf-8", "replace")
+                    except Exception:
+                        continue
+                    if _PY311_STUB_MARKER in text:
+                        self._stub_names.add(name.lower())
+        except Exception:
+            self._zf = None
+
+    def find_spec(self, fullname, path=None, target=None):
+        if not fullname.startswith(("varmain.", "aqa.")):
+            return None
+        if fullname in sys.modules:
+            return None
+        self._ensure_index()
+        if not self._zf:
+            return None
+        rel = fullname.replace(".", "/")
+        rel = rel.lower()
+        if rel + "/__init__.py" in self._names_lower \
+                and rel + "/__init__.py" not in self._stub_names:
+            return importlib.machinery.ModuleSpec(fullname, self, is_package=True)
+        if rel + ".py" in self._names_lower and rel + ".py" not in self._stub_names:
+            return importlib.machinery.ModuleSpec(fullname, self, is_package=False)
+        return None
+
+    def create_module(self, spec):
+        if spec.name in self._module_cache:
+            return self._module_cache[spec.name]
+        mod = types.ModuleType(spec.name)
+        if spec.submodule_search_locations is not None:
+            mod.__path__ = [spec.name]
+        return mod
+
+    def exec_module(self, module):
+        fullname = module.__name__
+        if fullname in self._module_cache:
+            module.__dict__.update(self._module_cache[fullname].__dict__)
+            return
+        rel = fullname.replace(".", "/")
+        key = rel.lower()
+        if key + "/__init__.py" in self._names_lower:
+            entry = self._names_lower[key + "/__init__.py"]
+        else:
+            entry = self._names_lower[key + ".py"]
+        src = self._zf.read(entry).decode("utf-8", "replace")
+        module.__dict__["range"] = _py2_range
+        module.__dict__["xrange"] = _py2_range
+        module.__dict__["aqa"] = sys.modules.get("aqa")
+        module.__dict__["_p2_cmp"] = math3d._p2_cmp
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            code = compile(src, "<vendor_libs/%s>" % entry, "exec")
+        exec(code, VariantsZipImporter._prepare_globals(self, module.__dict__))
+        for k, v in list(module.__dict__.items()):
+            if callable(v) and isinstance(v, types.FunctionType) and not k.startswith("_"):
+                co_obj = getattr(v, "__code__", None)
+                if co_obj and co_obj.co_argcount >= 1 and co_obj.co_varnames[0] == "s":
+                    module.__dict__[k] = _wrap_activated_function(v)
+        parent_name, _, child_attr = fullname.rpartition(".")
+        if parent_name and parent_name in sys.modules:
+            setattr(sys.modules[parent_name], child_attr, module)
+        self._module_cache[fullname] = module
+
+
 _VARIANTS_IMPORTER = None
+_VENDOR_SOURCE_IMPORTER = None
 _MOCK_ENV_INITIALIZED = False
 
 
@@ -418,6 +514,7 @@ def _parse_aqa_activate_meta(aqa_text):
 
 def _ensure_variants_importer():
     global _VARIANTS_IMPORTER
+    _ensure_vendor_source_importer()
     if _VARIANTS_IMPORTER is not None:
         # Ensure cached submodules remain registered in sys.modules
         for mod_name, mod_obj in _VARIANTS_IMPORTER._module_cache.items():
@@ -429,6 +526,32 @@ def _ensure_variants_importer():
         _VARIANTS_IMPORTER = VariantsZipImporter(zpath, _find_variants_fallback_zip(zpath))
         sys.meta_path.append(_VARIANTS_IMPORTER)
     return _VARIANTS_IMPORTER
+
+
+def _find_vendor_source_zip():
+    """定位打包好的原厂库源码 zip（优先环境变量，其次仓库内置副本）。"""
+    env_path = os.environ.get("PLANT3D_OCC_VENDOR_LIB")
+    if env_path and os.path.isfile(env_path):
+        return os.path.abspath(env_path)
+    pkg_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    bundled = os.path.join(pkg_dir, "vendor_libs", "vendor_py311.zip")
+    if os.path.isfile(bundled):
+        return os.path.abspath(bundled)
+    return None
+
+
+def _ensure_vendor_source_importer():
+    """注册原厂库源码 zip 加载器（优先级高于 pyc 现场反编译）。"""
+    global _VENDOR_SOURCE_IMPORTER
+    if _VENDOR_SOURCE_IMPORTER is not None:
+        return _VENDOR_SOURCE_IMPORTER
+    zpath = _find_vendor_source_zip()
+    if not zpath:
+        return None
+    _VENDOR_SOURCE_IMPORTER = VendorSourceZipImporter(zpath)
+    # meta_path 靠前者优先：源码 zip 先于 pyc 反编译命中。
+    sys.meta_path.insert(0, _VENDOR_SOURCE_IMPORTER)
+    return _VENDOR_SOURCE_IMPORTER
 
 
 def get_variants_zip_info():

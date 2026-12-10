@@ -45,6 +45,7 @@ temp/
 # PyInstaller 规格文件由 installer/build_pad_exe.py 每次重新生成（含本机绝对路径）
 installer/*.spec
 *.zip
+!plant3d_occ/vendor_libs/*.zip
 
 # ---- 编辑器 / 临时文件 ----
 .zcode/

@@ -228,7 +228,17 @@ def main() -> int:
                                       timeout=args.timeout, encoding="utf-8",
                                       errors="replace")
                 out = (proc.stdout or "").strip().splitlines()
-                data = json.loads(out[-1]) if out else {}
+                # 子进程 stdout 里混有 OCCT 初始化横幅，倒序找最后一行合法 JSON
+                data = {}
+                for line in reversed(out or []):
+                    line = line.strip()
+                    if not (line.startswith("{") and line.endswith("}")):
+                        continue
+                    try:
+                        data = json.loads(line)
+                        break
+                    except ValueError:
+                        continue
                 return {"script": job[0], "cat": job[1], "ok": bool(data.get("ok")),
                         "iou": float(data.get("iou") or 0.0), "view": int(data.get("view") or 0),
                         "error": data.get("error", ""), "image_path": data.get("image", "")}

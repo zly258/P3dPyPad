@@ -4,6 +4,79 @@
 """
 
 
+def _bbox_of(shape):
+    """形状包围盒 (xmin, ymin, zmin, xmax, ymax, zmax)，失败返回 None。"""
+    try:
+        from OCC.Core.Bnd import Bnd_Box
+        from OCC.Core.BRepBndLib import brepbndlib
+        box = Bnd_Box()
+        brepbndlib.Add(shape, box, False)
+        if box.IsVoid():
+            return None
+        return box.Get()
+    except Exception:
+        return None
+
+
+def _bbox_covers(shape, boxes):
+    """形状包围盒是否仍覆盖给定的所有包围盒。"""
+    outer = _bbox_of(shape)
+    if outer is None:
+        return False
+    ox0, oy0, oz0, ox1, oy1, oz1 = outer
+    tol = 1e-6
+    for box in boxes:
+        if box is None:
+            continue
+        x0, y0, z0, x1, y1, z1 = box
+        if (x0 < ox0 - tol or y0 < oy0 - tol or z0 < oz0 - tol
+                or x1 > ox1 + tol or y1 > oy1 + tol or z1 > oz1 + tol):
+            return False
+    return True
+
+
+def _compound_of(a, b):
+    """把两个形状装进复合体（保底路径：绝不丢件）。"""
+    try:
+        from OCC.Core.BRep import BRep_Builder
+        from OCC.Core.TopoDS import TopoDS_Compound
+        comp = TopoDS_Compound()
+        builder = BRep_Builder()
+        builder.MakeCompound(comp)
+        builder.Add(comp, a)
+        builder.Add(comp, b)
+        return comp
+    except Exception:
+        return a
+
+
+def _merge_box(a, b):
+    """合并两个包围盒。"""
+    if a is None:
+        return b
+    if b is None:
+        return a
+    return (min(a[0], b[0]), min(a[1], b[1]), min(a[2], b[2]),
+            max(a[3], b[3]), max(a[4], b[4]), max(a[5], b[5]))
+
+
+def _bbox_within(shape, expected, tol=1e-3):
+    """形状包围盒是否落在期望包围盒内（允许微小容差）。
+
+    fuzzy 布尔偶尔会产出尺度完全失控的实体（例如包围盒 2e100），
+    「不丢件」的单向校验发现不了，必须同时限制「不暴涨」。
+    """
+    outer = _bbox_of(shape)
+    if outer is None or expected is None:
+        return False
+    ox0, oy0, oz0, ox1, oy1, oz1 = outer
+    ex0, ey0, ez0, ex1, ey1, ez1 = expected
+    span = max(ex1 - ex0, ey1 - ey0, ez1 - ez0, 1.0)
+    allow = tol * span + 1e-6
+    return (ox0 >= ex0 - allow and oy0 >= ey0 - allow and oz0 >= ez0 - allow
+            and ox1 <= ex1 + allow and oy1 <= ey1 + allow and oz1 <= ez1 + allow)
+
+
 class OccSession:
     """模拟 AutoCAD Plant 3D 传递给脚本入口函数的第一个参数 `s`"""
 
@@ -143,12 +216,23 @@ class OccSession:
                         op.SetFuzzyValue(1e-4)
                     op.Build()
                     if not op.IsDone():
+                        result = _compound_of(result, other)
                         continue
                     fused = op.Shape()
                     if fused is None or (hasattr(fused, "IsNull") and fused.IsNull()):
+                        result = _compound_of(result, other)
+                        continue
+                    # OCCT 在「复合体 ∪ 实体」上会**静默丢掉不相交的实体**
+                    # （实测：16.7 万 mm³ 的阀体被砍成一根接头，体积归零）。
+                    # 融合后必须仍覆盖两边的包围盒，否则退回复合体，绝不丢件。
+                    expected = _merge_box(_bbox_of(result), _bbox_of(other))
+                    if (not _bbox_covers(fused, [_bbox_of(result), _bbox_of(other)])
+                            or not _bbox_within(fused, expected)):
+                        result = _compound_of(result, other)
                         continue
                     result = fused
                 except Exception:
+                    result = _compound_of(result, other)
                     continue
             return result
         except Exception:
