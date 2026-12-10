@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.supportssub.csgrsub.csgr000 import *
 from varmain.divsub.cnut6_001 import *
 from varmain.divsub.cbolt_001 import *
@@ -38,7 +30,7 @@ def CSGR002(s, D=116.0, SL=250.0, SW=200.0, SH=100.0, ST=10.0, RC=150.0, RD=80.0
     R1, R2, R3, RM, RD, RDI, RLI, LM = CSGR000_util(D=D, RD=RD, RL=RL, RDI=RDI, RLI=RLI, RTYPE=RTYPE)
     if SW <= 0.0:
         SW = SL
-    if SH <= 0.0 or (SH <= ((RC - RM) - R2)):
+    if SH <= 0.0 or SH <= ((RC - RM) - R2):
         SH = (RC - RM) + R3
     if ST <= 0.0:
         ST = (RC - RM) - R2

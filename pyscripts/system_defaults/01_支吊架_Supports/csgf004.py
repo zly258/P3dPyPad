@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CSGF004", TooltipLong="CSGF004", LengthUnit="mm", Ports=1)
@@ -24,7 +16,7 @@ from aqa.math import *
 @param(ST=LENGTH, TooltipShort="ST")
 @param(ID=STRING, TooltipShort="组件标识")
 def CSGF004(s, D=115.0, D1=52.5, D2=100.0, TT=5.0, L=200.0, AL=150.0, SW=150.0, ST=10.0, ID='CSGF004', **kw):
-    if AL <= 0.0 or (L < AL):
+    if AL <= 0.0 or L < AL:
         AL = (3.0 * L) / 4.0
     if TT < 0.0:
         TT = 0.0

@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpf_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPFWR", TooltipLong="CPFWR", LengthUnit="mm", Ports=1)
@@ -22,7 +14,7 @@ from varmain.flangesub.cpf_util import *
 @param(D3=LENGTH, TooltipShort="D3")
 @param(ID=STRING, TooltipShort="组件标识")
 def CPFWR(s, L=54.0, B=22.0, D1=220.0, D2=114.3, D3=0.0, ID='CPFWR', **kw):
-    if L <= 0.0 or (L < B):
+    if L <= 0.0 or L < B:
         L = B
     if D3 == 0.0:
         D3 = ((D1 - D2) / 2) + D2

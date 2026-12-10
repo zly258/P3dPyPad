@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpf_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPFWO", TooltipLong="CPFWO", LengthUnit="mm", Ports=1)
@@ -24,12 +16,12 @@ from varmain.flangesub.cpf_util import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CPFWO(s, L=54.0, B=22.0, D1=220.0, D2=114.3, D3=0.0, W=0.0, OF=-1.0, ID='CPFWO', **kw):
-    if L <= 0.0 or (L < B):
+    if L <= 0.0 or L < B:
         L = B
-    if W <= 0.0 or (W < D2):
+    if W <= 0.0 or W < D2:
         OF = getThickness(D=D2, OF=-1, Ever=1, mustCalc=True)
         W = D2 + (OF * 2.0)
-    if D3 == 0.0 or (D3 > W):
+    if D3 == 0.0 or D3 > W:
         D3 = W
     if D3 > D1:
         D3 = D1

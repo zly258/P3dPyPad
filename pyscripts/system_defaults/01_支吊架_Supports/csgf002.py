@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CSGF002", TooltipLong="CSGF002", LengthUnit="mm", Ports=1)
@@ -32,7 +24,7 @@ def CSGF002(s, D=114.3, L=500.0, SL=250.0, SW=200.0, ST=10.0, OF=-1.0, IL=0.0, I
     DI = getInsideDiameter(D=D, OF=OF, Ever=None)
     o1 = (CYLINDER(s, R=D / 2.0, H=cL, O=DI / 2.0)).translate((0.0, 0.0, -L))
     o2 = None
-    if SL > 0.0 and SW > 0.0 and ST > 0.0:
+    if (SL > 0.0 and SW > 0.0 and ST > 0.0):
         o2 = BOX(s, L=SL, H=SW, W=ST).translate((0.0, 0.0, -(L - (ST / 2.0))))
     if o2:
         o1.uniteWith(o2)

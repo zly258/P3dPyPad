@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.divsub.cste_t import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBD_N_N_", TooltipLong="CPBD_N_N_", LengthUnit="mm", Ports=1)
@@ -40,7 +32,7 @@ def CPBD_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
         D2 = D
     OF = getThickness(D=D, OF=OF, Ever=1)
     sF = getThickness(D=D, OF=OF, Ever=1, mustCalc=True)
-    if L31 == 0.0 or (L31 == -1):
+    if L31 == 0.0 or L31 == -1:
         L31 = sF
     if L31 == -2:
         noLeft = 1
@@ -50,7 +42,7 @@ def CPBD_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
     else:
         if L32 == -1:
             L32 = OF
-    if L32 and L32 == -2:
+    if (L32 and L32 == -2):
         noRight = 1
         L32 = None
     if D31 <= 0.0:
@@ -65,12 +57,12 @@ def CPBD_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
     yL31 = 0.0
     xL32 = Pts[1]
     yL32 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
             yL31 = -L31
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = Pts[1] + L32
     else:
         if L32:
@@ -81,8 +73,7 @@ def CPBD_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
         O2 = getInsideDiameter(D=D2, OF=OF, Ever=1)
         DI2 = O2
     else:
-        DI1 = 0.0
-        DI2 = 0.0
+        DI1 = DI2 = 0.0
     Pts = CPB_CalcPts(o0, A, xL31, xL32)
     arc3d2TMP = ((CYLINDER(s, R=(D * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
     arc3d2TMP.uniteWith(o0)
@@ -115,7 +106,7 @@ def CPBD_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
     if DFD <= (xR * 2.0):
         stH = DFD / 2.0
     oD2 = None
-    if DFT == 0 or (DFT == 1):
+    if DFT == 0 or DFT == 1:
         stT2 = sT / 2.0
         stH = sqrt(pow(stH, 2.0) - (pow(sT / 2.0, 2.0)))
         sPX = (sqrt((pow(R + xR, 2.0)) - (pow((R * (tan(asRadiants(A) / 2.0))) + stH, 2.0)))) - R
@@ -130,19 +121,20 @@ def CPBD_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, DFH=0.0, DFD=0.0, DFT=0, OF=-
         oD1.erase()
         oD1 = oD2
         oD2 = oD3
-    if DFT == 2:
-        oD1 = (CYLINDER(s, R=sT / 2.0, H=sH + (sT / 2.0))).translate((0.0, 0.0, ((sT / 2.0) - sH) - sPY))
-        oD2 = ((CYLINDER(s, R=DFD / 2.0, H=sT)).rotateX(180.0)).translate((0, 0, -(DFH - sT)))
     else:
-        if DFT == 3:
+        if DFT == 2:
             oD1 = (CYLINDER(s, R=sT / 2.0, H=sH + (sT / 2.0))).translate((0.0, 0.0, ((sT / 2.0) - sH) - sPY))
-            oD2 = BOX(s, L=DFD, W=DFD, H=sT).rotateX(-90).rotateY(-90).translate((0.0, 0.0, -(DFH - (sT / 2.0))))
+            oD2 = ((CYLINDER(s, R=DFD / 2.0, H=sT)).rotateX(180.0)).translate((0, 0, -(DFH - sT)))
         else:
-            if DFT == 4:
-                oD1 = (CONE(s, R1=DFD / 2.0, R2=0.0, H=sH)).translate((0, 0, -sH - sPY))
+            if DFT == 3:
+                oD1 = (CYLINDER(s, R=sT / 2.0, H=sH + (sT / 2.0))).translate((0.0, 0.0, ((sT / 2.0) - sH) - sPY))
+                oD2 = BOX(s, L=DFD, W=DFD, H=sT).rotateX(-90).rotateY(-90).translate((0.0, 0.0, -(DFH - (sT / 2.0))))
             else:
-                if DFT == 5:
-                    oD1 = PYRAMID(s, L=DFD, W=DFD, H=sH).translate((0, 0, -sH - sPY))
+                if DFT == 4:
+                    oD1 = (CONE(s, R1=DFD / 2.0, R2=0.0, H=sH)).translate((0, 0, -sH - sPY))
+                else:
+                    if DFT == 5:
+                        oD1 = PYRAMID(s, L=DFD, W=DFD, H=sH).translate((0, 0, -sH - sPY))
     if oD2:
         oD1.uniteWith(oD2)
         oD2.erase()

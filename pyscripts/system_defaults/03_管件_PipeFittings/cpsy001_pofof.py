@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.filtersub.cpsysub.cpsy001sub.cpsy001 import *
 from varmain.filtersub.cpsysub.cpsy_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPSY001_POFOF", TooltipLong="CPSY001_POFOF", LengthUnit="mm", Ports=1)
@@ -48,7 +40,7 @@ def CPSY001_POFOF(s, D1=114.3, D2=0.0, L=450.0, LS=0.0, DS=0.0, H=250.0, D4=0.0,
     oTMP = ((CYLINDER(s, R=(vC[0] + 0.01) / 2.0, H=0.001, O=vC[0] / 2.0)).rotateY(90.0)).translate((vC[26] + vC[28], 0, 0))
     oTMP.uniteWith(oV)
     oV.erase()
-    if vC[15] == 0 and H1 > D1:
+    if (vC[15] == 0 and H1 > D1):
         HD1 = vC[18] + vC[17]
         HI1 = vC[17]
         if HD1 < vC[28]:

@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpflr import *
+from varmain.primitiv import *
 from varmain.reducersub.cpjrcsub.cpjrc import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJRC_N_N_", TooltipLong="CPJRC_N_N_", LengthUnit="mm", Ports=1)
@@ -30,7 +22,7 @@ def CPJRC_N_N_(s, D1=114.3, D2=60.3, L=210.0, L1=0.0, D12=0.0, L2=0.0, D22=0.0, 
     noRight = 0
     OF = getThickness(D=D1, OF=OF, Ever=1)
     sF = getThickness(D=D1, OF=OF, Ever=1, mustCalc=True)
-    if L1 == 0.0 or (L1 == -1):
+    if L1 == 0.0 or L1 == -1:
         L1 = sF
     if L1 == -2:
         L1 = 0.0

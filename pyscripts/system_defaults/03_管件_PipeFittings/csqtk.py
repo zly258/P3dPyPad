@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.squareconduitssub.sq_util import *
 from varmain.squareconduitssub.tee.csqtk_util import *
 
@@ -27,7 +19,7 @@ from varmain.squareconduitssub.tee.csqtk_util import *
 def CSQTK(s, W=200.0, H=100.0, L1=300.0, L2=0.0, L3=0.0, OF=-1.0, TO=0, ID='CSQTK', **kw):
     vCT = CSQUtil(W=W, H=H, OF=OF, CP=8, L1=L1, L2=L2, L3=L3, TO=TO)
     bO = CSQTK_Sub(s, W=vCT['W'], H=vCT['H'], L1=vCT['L1'], L2=vCT['L2'], L3=vCT['L3'])
-    if vCT['Drill'] or (TO > 0):
+    if vCT['Drill'] or TO > 0:
         sO = CSQTK_Sub(s, W=vCT['iW'], H=vCT['iH'], L1=vCT['L1'], L2=vCT['L2'], L3=vCT['L3'], OF=vCT['OF'], TO=TO)
         bO.subtractFrom(sO)
         sO.erase()

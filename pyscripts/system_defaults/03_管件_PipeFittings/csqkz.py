@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.squareconduitssub.sq_util import *
 
 
@@ -26,11 +18,10 @@ def CSQKZ(s, W=200.0, H=100.0, L=0.0, OF=-1.0, TO=0, ID='CSQKZ', **kw):
     if L <= 0.0:
         L = defaultPipeLength
     bO = BOX(s, L=L, W=vCT['W'], H=vCT['H'])
-    if vCT['Drill'] or (TO > 0):
+    if vCT['Drill'] or TO > 0:
         mZ = 0.0
         if TO > 0:
-            mZ = getThickness(H, OF=OF, Ever=1, mustCalc=True)
-            OF = getThickness(H, OF=OF, Ever=1, mustCalc=True)
+            mZ = OF = getThickness(H, OF=OF, Ever=1, mustCalc=True)
         sO = (BOX(s, L=L, W=vCT['iW'], H=vCT['iH'] + mZ)).translate((mZ / 2.0, 0.0, 0.0))
         bO.subtractFrom(sO)
         sO.erase()

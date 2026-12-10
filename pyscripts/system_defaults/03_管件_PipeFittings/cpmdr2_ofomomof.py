@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.miscellaneoussub.cpmdsub.cpmd_util import *
 from varmain.miscellaneoussub.cpmdsub.cpmdr2sub.cpmdr2 import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPMDR2_OFOMOMOF", TooltipLong="CPMDR2_OFOMOMOF", LengthUnit="mm", Ports=1)
@@ -62,12 +54,13 @@ def CPMDR2_OFOMOMOF(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L=600.0, LL=0.0, LR=0.0
         LR = LL
     if LR <= R2:
         LR = R2 + (D1 * 0.0001)
-    if L1 == -2 or (I1 == -2):
+    if L1 == -2 or I1 == -2:
         L1 = 0.0
         I1 = 0.0
         s1 = 0.0
         noLeft = True
-    s1 = L1 - I1
+    else:
+        s1 = L1 - I1
     if L2 == 0.0:
         if noLeft:
             L2 = -2
@@ -95,12 +88,13 @@ def CPMDR2_OFOMOMOF(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L=600.0, LL=0.0, LR=0.0
             L4 = -2
         else:
             L4 = L2
-    if L4 == -2 or (I4 == -2):
+    if L4 == -2 or I4 == -2:
         L4 = 0.0
         I4 = 0.0
         s4 = 0.0
         noVent2 = True
-    s4 = L4 - I4
+    else:
+        s4 = L4 - I4
     o0 = (CPMDR2(s, D1=D1, D2=D2, D3=D3, D4=D4, L=(L - s1) - s2, LL=LL - s1, LR=LR - s2, H=H, H1=H1 - s3, H2=H2 - s4, R2=R2, OF=OF)).translate((s1, 0, 0))
     cP1 = o0.pointAt(1)
     cD1 = o0.directionAt(1)

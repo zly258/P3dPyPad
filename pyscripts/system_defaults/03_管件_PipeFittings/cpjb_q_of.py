@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CPJB_Q_OF", TooltipLong="CPJB_Q_OF", LengthUnit="mm", Ports=1)
@@ -29,7 +21,7 @@ def CPJB_Q_OF(s, D=25.0, L=0.0, H=10.0, I=7.5, CW=40.0, CH=0.0, CC=0.0, OF=-1.0,
     OF = getThickness(D=D, OF=OF, Ever=1)
     O = getInsideDiameter(D, OF=OF, Ever=1, mustCalc=True)
     noRight = False
-    if H == -2 or (I == -2):
+    if H == -2 or I == -2:
         noRight = True
         H = 0.0
         I = 0.0

@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.divsub.cbolt6_001 import *
 from varmain.divsub.cnut6_001 import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGF001", TooltipLong="CSGF001", LengthUnit="mm", Ports=1)
@@ -51,7 +43,7 @@ def CSGF001(s, D=114.3, L=500.0, AL=0.0, MD=0.0, MH=0.0, MW=0.0, SL=250.0, SW=20
         o4 = CNUT6_001(s, D=MD, W=MW, H=MH).rotateY(90.0).rotateZ(90.0).translate(o3.pointAt(1))
     o5 = (CYLINDER(s, R=R + (OF * 4.0), H=OF, O=0.0)).translate((0.0, 0.0, -L + AL))
     o6 = None
-    if SL > 0.0 and SW > 0.0 and ST > 0.0:
+    if (SL > 0.0 and SW > 0.0 and ST > 0.0):
         o6 = BOX(s, L=SL, H=SW, W=ST).translate((0.0, 0.0, -(L - (ST / 2.0))))
         o2.translate((0.0, 0.0, ST))
     o1.uniteWith(o2)

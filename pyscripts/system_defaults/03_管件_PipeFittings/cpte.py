@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CPTE", TooltipLong="CPTE", LengthUnit="mm", Ports=1)
@@ -81,10 +73,8 @@ def CPTE(s, D1=114.3, D2=114.3, D3=114.3, L1=200.0, LP1=0.0, L2=0.0, LP2=0.0, L3
             O3 = 0.0
             Drill = None
     sF = getThickness(D=D1, OF=OF, Ever=1, mustCalc=True)
-    s1 = L1 - LP1
-    b1 = L1 - LP1
-    s2 = L2 - LP2
-    b2 = L2 - LP2
+    s1 = b1 = L1 - LP1
+    s2 = b2 = L2 - LP2
     b3 = L3 - LP3
     s3 = (b3 + R1) + sF
     sH = D1 + (sF * 2.0)
@@ -184,8 +174,7 @@ def CPTE(s, D1=114.3, D2=114.3, D3=114.3, L1=200.0, LP1=0.0, L2=0.0, LP2=0.0, L3
 def CPTE_tmp(s, D1=114.3, D2=114.3, D3=114.3, I1=0.0, I2=0.0, I3=0.0, pA1=None, pA2=None, pA3=None, pD1=None, pD2=None, pD3=None, ID='CPTE_tmp', **kw):
     if PnP3dACPAdapterIgnoreWallThickness == False:
         xI1 = 0.0
-        xI2 = 0.0
-        xI3 = 0.0
+        xI2 = xI3 = 0.0
     else:
         xI1 = I1
         xI2 = I2

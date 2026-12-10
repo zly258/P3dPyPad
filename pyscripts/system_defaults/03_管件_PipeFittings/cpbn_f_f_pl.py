@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBN_F_F_PL", TooltipLong="CPBN_F_F_PL", LengthUnit="mm", Ports=1)
@@ -52,7 +44,7 @@ def CPBN_F_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
         L31 = 0.0
     if L32 == 0.0:
         L32 = L31
-    if L32 and L32 == -2:
+    if (L32 and L32 == -2):
         noRight = 1
         L32 = 0.0
     if D32 <= 0.0:
@@ -85,13 +77,13 @@ def CPBN_F_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     xL32 = Pts[1]
     yL32 = L32
     zL32 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
             yL31 = 0.0
             zL31 = -L31
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = Pts[1] + L32
     else:
         if L32:
@@ -147,30 +139,28 @@ def CPBN_F_F_PL(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
             o1 = ((CYLINDER(s, R=ND / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
         o0.uniteWith(o1)
         o1.erase()
-    if OF == 0.0:
-        if (not NOF == 0.0):
-            pass
-    o2 = ARC3D2(s, D=DI1 / 2.0, D2=DI2 / 2.0, R=R, A=A)
-    arc3d2TMP = ((CYLINDER(s, R=(DO * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
-    arc3d2TMP.uniteWith(o2)
-    o2.erase()
-    o2 = arc3d2TMP
-    o2 = None
+    if (not OF == 0.0) or (not NOF == 0.0):
+        o2 = ARC3D2(s, D=DI1 / 2.0, D2=DI2 / 2.0, R=R, A=A)
+        arc3d2TMP = ((CYLINDER(s, R=(DO * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
+        arc3d2TMP.uniteWith(o2)
+        o2.erase()
+        o2 = arc3d2TMP
+    else:
+        o2 = None
     if ox1:
         if o2:
             o2.uniteWith(ox1)
             ox1.erase()
         else:
             o2 = ox1
-    if o2 and ND > 0.0:
-        if (not NOF == 0.0):
-            NO = getInsideDiameter(D=ND, OF=NOF, Ever=1)
-            if ND > D:
-                o3 = ((CONE(s, R1=NO / 2.0, R2=DI1 / 2.0, H=Pts[12], E=0.0)).rotateY(90)).translate((Pts[4].x() - Pts[12], Pts[4].y(), Pts[4].z()))
-            else:
-                o3 = ((CYLINDER(s, R=NO / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
-            o2.uniteWith(o3)
-            o3.erase()
+    if (o2 and ND > 0.0 and (not NOF == 0.0)):
+        NO = getInsideDiameter(D=ND, OF=NOF, Ever=1)
+        if ND > D:
+            o3 = ((CONE(s, R1=NO / 2.0, R2=DI1 / 2.0, H=Pts[12], E=0.0)).rotateY(90)).translate((Pts[4].x() - Pts[12], Pts[4].y(), Pts[4].z()))
+        else:
+            o3 = ((CYLINDER(s, R=NO / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
+        o2.uniteWith(o3)
+        o3.erase()
     if o2:
         o0.subtractFrom(o2)
         o2.erase()

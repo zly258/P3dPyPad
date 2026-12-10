@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.supportssub.csgcsub.csgc002 import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGB001", TooltipLong="CSGB001", LengthUnit="mm", Ports=1)
@@ -41,7 +33,7 @@ def CSGB001(s, D=116.0, L=30.0, W=4.0, K=0.0, SL=180.0, SW=100.0, ST=8.0, SH=150
         o3 = BOX(s, L=HW, W=HL, H=HH).translate((SH - (HH / 2.0), 0, 0))
         o1.uniteWith(o3)
         o3.erase()
-    if L > 0.0 and W > 0.0:
+    if (L > 0.0 and W > 0.0):
         LS = (SL - L) - (E * 2.0)
         o4 = CSGC002(s, D=D, L=L, W=W, K=K).rotateY(-90).translate((0, 0, 0 - (LS / 2.0)))
         o1.uniteWith(o4)

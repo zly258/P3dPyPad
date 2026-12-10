@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.reducersub.cpjrclsub.cpjrcl import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJRCL_OMOF", TooltipLong="CPJRCL_OMOF", LengthUnit="mm", Ports=1)
@@ -41,7 +33,7 @@ def CPJRCL_OMOF(s, D1=114.3, D2=60.3, L=210.0, LL=0.0, LR=0.0, L1=35.0, L2=35.0,
         I = 0.0
         noRight = 1
     LS = (L - L1) - (L2 - I)
-    if LL == 0.0 and LR == 0.0:
+    if (LL == 0.0 and LR == 0.0):
         LL = LS / 3.0
         LR = LL
     else:

@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBT_OFF_", TooltipLong="CPBT_OFF_", LengthUnit="mm", Ports=1)
@@ -45,20 +37,17 @@ def CPBT_OFF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
         noLeftCon = 1
         L1 = None
         I = 0.0
-    if L2:
-        if (not L2 == -2):
-            pass
-    if (not L2):
+    if ((not L2) and (not L2)) or L2 == -2:
         noRight = 1
         noRightCon = 1
         L2 = None
     if (not L2):
         L32 = -2
-    if noLeft == 0 and L21 == -2:
+    if (noLeft == 0 and L21 == -2):
         noLeftCon = 1
         L21 = None
         I = 0.0
-    if noRight == 0 and L32 and L32 == -2:
+    if (noRight == 0 and L32 and L32 == -2):
         noRightCon = 1
         L32 = 0.0
     if S == 0:
@@ -81,7 +70,7 @@ def CPBT_OFF_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
         DI = D
         O2 = D2
     xL32 = L2
-    if xL32 and L32 and O32 == 0:
+    if (xL32 and L32 and O32 == 0):
         xL32 = xL32 + L32
     Pts = CPB_CalcPts(o0, A, L1, xL32, I1=I, I2=0.0, L21=L21, L22=0.0)
     sD = getInsideDiameter(D=D, OF=OF, Ever=1, mustCalc=True) * 0.0001

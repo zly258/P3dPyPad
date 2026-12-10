@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CYLSTACK002", TooltipLong="CYLSTACK002", LengthUnit="mm", Ports=1)
@@ -23,10 +15,8 @@ from aqa.math import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CYLSTACK002(s, D1=100.0, D2=200.0, L1=50.0, L2=100.0, I1=0.0, I2=0.0, OF=-1.0, ID='CYLSTACK002', **kw):
-    if PnP3dACPAdapterIgnoreWallThickness == False:
-        if I1 > 0 or (I2 > 0):
-            if OF == 0.0:
-                OF = -1
+    if (PnP3dACPAdapterIgnoreWallThickness == False and I1 > 0 and OF == 0.0) or (OF == 0.0 and PnP3dACPAdapterIgnoreWallThickness == False and I2 > 0):
+        OF = -1
     if D2 <= 0.0:
         D2 = D1
     o0 = (CYLINDER(s, R=D1 / 2.0, H=L1, O=0.0)).rotateY(90.0)
@@ -57,7 +47,7 @@ def CYLSTACK002(s, D1=100.0, D2=200.0, L1=50.0, L2=100.0, I1=0.0, I2=0.0, OF=-1.
                     sL1 = (L1 + L2) - OF
                     sL2 = None
         d0 = (CYLINDER(s, R=(D1 / 2.0) - OF, H=sL1, O=0.0)).rotateY(90.0)
-        if sL2 and sL2 > 0.0:
+        if (sL2 and sL2 > 0.0):
             d1 = ((CYLINDER(s, R=(D2 / 2.0) - OF, H=sL2, O=0.0)).rotateY(90.0)).translate((sL1, 0, 0))
             d0.uniteWith(d1)
             d1.erase()

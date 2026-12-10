@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.reducersub.cpjrcsub.cpjrc import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJRCL", TooltipLong="CPJRCL", LengthUnit="mm", Ports=1)
@@ -23,7 +15,7 @@ from varmain.reducersub.cpjrcsub.cpjrc import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CPJRCL(s, D1=114.3, D2=60.3, L=210.0, LL=0.0, LR=0.0, OF=-1.0, ID='CPJRCL', **kw):
-    if LL == 0.0 and LR == 0.0:
+    if (LL == 0.0 and LR == 0.0):
         LL = L / 3.0
         LR = LL
     else:

@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.flangesub.cpflr import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 from varmain.weldentsub.cpnosub.cpno import *
 from varmain.weldentsub.cpnosub.cpno_util import *
 
@@ -30,7 +22,7 @@ def CPNO_W_N_(s, D=114.3, R=300.0, L=100.0, D2=0.0, A=90.0, L1=-1, D1=-1, OF=-1.
     sF = getThickness(D=D, OF=OF, Ever=1, mustCalc=True)
     vC = CPNO_util(D=D, D2=D2, OF=OF, L=L, R=R, L1=0.0, I=0.0, A=A)
     R2 = vC[0] / 2.0
-    if L1 == 0.0 or (L1 == -1):
+    if L1 == 0.0 or L1 == -1:
         L1 = sF
     if D1 <= 0.0:
         D1 = vC[0] + (sF * 2.0)

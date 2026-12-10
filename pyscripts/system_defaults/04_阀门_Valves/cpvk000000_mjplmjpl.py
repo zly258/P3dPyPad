@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.valvsub.cpvk000sub.cpvk000000sub.cpvk000000 import *
 from varmain.valvsub.cpvk000sub.cpvk000_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVK000000_MJPLMJPL", TooltipLong="CPVK000000_MJPLMJPL", LengthUnit="mm", Ports=1)
@@ -78,7 +70,7 @@ def CPVK000000_MJPLMJPL(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L1=175.0, L2=0.0, L
         oTMP.uniteWith(oL7)
         oL7.erase()
     if vC[36] > 0.0:
-        oC5 = CPVK000000_Drill(s, **{'D1': vC[0], 'D2': vC[1], 'D3': vC[2], 'D4': vC[3], 'L1': vC[4], 'L2': vC[5], 'L3': vC[6], 'L4': vC[7], 'H5': vC[31], 'H6': vC[63], 'H7': vC[64], 'OF': vC[36], 'A1': vC[29], 'A2': vC[65], 'A3': vC[66]})
+        oC5 = CPVK000000_Drill(s, D1=vC[0], D2=vC[1], D3=vC[2], D4=vC[3], L1=vC[4], L2=vC[5], L3=vC[6], L4=vC[7], H5=vC[31], H6=vC[63], H7=vC[64], OF=vC[36], A1=vC[29], A2=vC[65], A3=vC[66])
         oTMP.subtractFrom(oC5)
         oC5.erase()
         return

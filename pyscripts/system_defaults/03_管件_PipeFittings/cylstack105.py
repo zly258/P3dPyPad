@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.cylinderstacksub.cylstack102 import *
 
 
@@ -35,10 +27,8 @@ from varmain.cylinderstacksub.cylstack102 import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CYLSTACK105(s, D1=100.0, D2=200.0, D3=300.0, D4=400.0, D5=500.0, L1=50.0, L2=100.0, L3=150.0, L4=200.0, L5=250.0, I1=0.0, I2=0.0, C1=0, C2=0, C3=0, C4=0, C5=6, OF=-1.0, ID='CYLSTACK105', **kw):
-    if PnP3dACPAdapterIgnoreWallThickness == False:
-        if I1 > 0 or (I2 > 0):
-            if OF == 0.0:
-                OF = -1
+    if (PnP3dACPAdapterIgnoreWallThickness == False and I1 > 0 and OF == 0.0) or (OF == 0.0 and PnP3dACPAdapterIgnoreWallThickness == False and I2 > 0):
+        OF = -1
     if D2 <= 0.0:
         D2 = D1
     if D3 <= 0.0:
@@ -113,7 +103,7 @@ def CYLSTACK105(s, D1=100.0, D2=200.0, D3=300.0, D4=400.0, D5=500.0, L1=50.0, L2
         d3 = ((CYLINDER(s, R=(D4 / 2.0) - OF, H=sL4, O=0.0)).rotateY(90.0)).translate(((sL1 + sL2) + sL3, 0, 0))
         d0.uniteWith(d3)
         d3.erase()
-        if sL5 and sL5 > 0.0:
+        if (sL5 and sL5 > 0.0):
             d4 = ((CYLINDER(s, R=(D5 / 2.0) - OF, H=sL5, O=0.0)).rotateY(90.0)).translate((((sL1 + sL2) + sL3) + sL4, 0, 0))
             d0.uniteWith(d4)
             d4.erase()

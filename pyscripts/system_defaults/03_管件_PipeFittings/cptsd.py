@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.divsub.cste_t import *
 
 
@@ -83,7 +75,7 @@ def CPTSD(s, D1=114.3, D2=114.3, D3=114.3, L1=105.0, L2=105.0, L3=95.0, A=90.0, 
         if Drill:
             o3 = ((CONE(s, R1=O1, R2=O2, H=L1 + L2, E=0.0)).rotateY(90)).translate((-L1, 0, 0))
     A = A - 90.0
-    if D3 <= D1 and D3 <= D2:
+    if (D3 <= D1 and D3 <= D2):
         o1 = CYLINDER(s, R=R3, H=L3, O=0.0).rotateX(270).rotateZ(A)
         if Drill:
             o4 = CYLINDER(s, R=O3, H=L3, O=0.0).rotateX(270).rotateZ(A)
@@ -124,7 +116,7 @@ def CPTSD(s, D1=114.3, D2=114.3, D3=114.3, L1=105.0, L2=105.0, L3=95.0, A=90.0, 
     if DFD <= (xR * 2.0):
         stH = DFD / 2.0
     oD2 = None
-    if DFT == 0 or (DFT == 1):
+    if DFT == 0 or DFT == 1:
         stT2 = sT / 2.0
         oD1 = (CSTE_T(s, H=stH + stT2, W=stH * 2.0, L=DFH, T=sT)).translate((0, (stH / 2.0) - (stT2 / 2.0), -DFH))
         oD3 = ((CSTE_T(s, H=stH + stT2, W=stH * 2.0, L=DFH, T=sT)).translate((0, (stH / 2.0) - (stT2 / 2.0), -DFH))).rotateZ(180.0)
@@ -137,19 +129,20 @@ def CPTSD(s, D1=114.3, D2=114.3, D3=114.3, L1=105.0, L2=105.0, L3=95.0, A=90.0, 
         oD1.erase()
         oD1 = oD2
         oD2 = oD3
-    if DFT == 2:
-        oD1 = (CYLINDER(s, R=sT / 2.0, H=DFH)).rotateX(180.0)
-        oD2 = ((CYLINDER(s, R=DFD / 2.0, H=sT)).rotateX(180.0)).translate((0, 0, -(DFH - sT)))
     else:
-        if DFT == 3:
+        if DFT == 2:
             oD1 = (CYLINDER(s, R=sT / 2.0, H=DFH)).rotateX(180.0)
-            oD2 = BOX(s, L=DFD, W=DFD, H=sT).rotateX(-90).rotateY(-90).translate((0.0, 0.0, -(DFH - (sT / 2.0))))
+            oD2 = ((CYLINDER(s, R=DFD / 2.0, H=sT)).rotateX(180.0)).translate((0, 0, -(DFH - sT)))
         else:
-            if DFT == 4:
-                oD1 = (CONE(s, R1=DFD / 2.0, R2=0.0, H=sH)).translate((0, 0, -sH - xR))
+            if DFT == 3:
+                oD1 = (CYLINDER(s, R=sT / 2.0, H=DFH)).rotateX(180.0)
+                oD2 = BOX(s, L=DFD, W=DFD, H=sT).rotateX(-90).rotateY(-90).translate((0.0, 0.0, -(DFH - (sT / 2.0))))
             else:
-                if DFT == 5:
-                    oD1 = PYRAMID(s, L=DFD, W=DFD, H=sH).translate((0, 0, -sH - xR))
+                if DFT == 4:
+                    oD1 = (CONE(s, R1=DFD / 2.0, R2=0.0, H=sH)).translate((0, 0, -sH - xR))
+                else:
+                    if DFT == 5:
+                        oD1 = PYRAMID(s, L=DFD, W=DFD, H=sH).translate((0, 0, -sH - xR))
     if oD2:
         oD1.uniteWith(oD2)
         oD2.erase()

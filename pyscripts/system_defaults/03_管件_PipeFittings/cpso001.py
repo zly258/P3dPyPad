@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.filtersub.cpsosub.cpso_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPSO001", TooltipLong="CPSO001", LengthUnit="mm", Ports=1)
@@ -127,9 +119,7 @@ def CPSO001(s, D1=114.3, D2=0.0, L=450.0, LS=0.0, D3=0.0, H3=500.0, D4=0.0, H4=0
         oCC2.erase()
         oC6.uniteWith(oC7)
         oC7.erase()
-        if oCC4 and oCC5:
-            oC6.uniteWith(oCC4)
-            oCC4.erase()
+        if (oCC4 and oCC5):
             oC6.uniteWith(oCC5)
             oCC5.erase()
         oC0.subtractFrom(oC6)

@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.divsub.cste_l import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGE004", TooltipLong="CSGE004", LengthUnit="mm", Ports=1)
@@ -53,7 +45,7 @@ def CSGE004(s, D=290.0, B=26.0, L=400.0, DI=60.0, DO=0.0, LO=0.0, LC=0.0, LL=200
     o2 = (CYLINDER(s, R=DO / 2.0, H=LO, O=0.0)).translate((tranX, 0.0, -L))
     o3 = CSTE_L(s, W=WL, H=HL, T=TL, L=LL).rotateX(90.0).translate((tranX, LL / 2.0, tranZ))
     o4 = None
-    if SL > 0.0 and SW > 0.0:
+    if (SL > 0.0 and SW > 0.0):
         o4 = BOX(s, L=SL, H=SW, W=ST).translate((tranX, TL / 2.0, -(L - (ST / 2.0))))
     o5 = BOX(s, L=cW, H=cW, W=cW).rotateX(45.0).translate((-(B + TL), 0.0, -((R - HL) + TL)))
     cH = HL - (TL * 2.0)

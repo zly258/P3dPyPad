@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 
 
 @activate(Group="Support", TooltipShort="CPTS", TooltipLong="CPTS", LengthUnit="mm", Ports=1)
@@ -79,7 +71,7 @@ def CPTS(s, D1=114.3, D2=114.3, D3=114.3, L1=105.0, L2=105.0, L3=95.0, A=90.0, O
         if Drill:
             o3 = ((CONE(s, R1=O1, R2=O2, H=L1 + L2, E=0.0)).rotateY(90)).translate((-L1, 0, 0))
     A = A - 90.0
-    if D3 <= D1 and D3 <= D2:
+    if (D3 <= D1 and D3 <= D2):
         o1 = CYLINDER(s, R=R3, H=L3, O=0.0).rotateX(270).rotateZ(A)
         if Drill:
             o4 = CYLINDER(s, R=O3, H=L3, O=0.0).rotateX(270).rotateZ(A)
@@ -119,8 +111,7 @@ def CPTS(s, D1=114.3, D2=114.3, D3=114.3, L1=105.0, L2=105.0, L3=95.0, A=90.0, O
 def CPTS_tmp(s, D1=114.3, D2=114.3, D3=114.3, I1=0.0, I2=0.0, I3=0.0, pA1=None, pA2=None, pA3=None, pD1=None, pD2=None, pD3=None, ID='CPTS_tmp', **kw):
     if PnP3dACPAdapterIgnoreWallThickness == False:
         xI1 = 0.0
-        xI2 = 0.0
-        xI3 = 0.0
+        xI2 = xI3 = 0.0
     else:
         xI1 = I1
         xI2 = I2

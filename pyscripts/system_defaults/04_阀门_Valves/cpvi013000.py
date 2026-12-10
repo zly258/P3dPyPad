@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
+from varmain.primitiv import *
 from varmain.flangesub.cpfbo import *
 from varmain.valvsub.cpvi013sub.cpvi013_util import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPVI013000", TooltipLong="CPVI013000", LengthUnit="mm", Ports=1)

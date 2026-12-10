@@ -152,12 +152,12 @@ def run_batches(variants_zip, jobs, workers, batch_size):
 
 
 def pool_map(run, batches):
+    """补跑缺失文件用的小并发映射。"""
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         for report in pool.map(run, batches):
             yield report
-    return results["ok"], results["failed"]
 
 
 def main() -> int:

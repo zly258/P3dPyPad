@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPB_N_N_", TooltipLong="CPB_N_N_", LengthUnit="mm", Ports=1)
@@ -36,7 +28,7 @@ def CPB_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=0.0, D31=0.0, O31
         D2 = D
     OF = getThickness(D=D, OF=OF, Ever=1)
     sF = getThickness(D=D, OF=OF, Ever=1, mustCalc=True)
-    if L31 == 0.0 or (L31 == -1):
+    if L31 == 0.0 or L31 == -1:
         L31 = sF
     if L31 == -2:
         noLeft = 1
@@ -46,7 +38,7 @@ def CPB_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=0.0, D31=0.0, O31
     else:
         if L32 == -1:
             L32 = OF
-    if L32 and L32 == -2:
+    if (L32 and L32 == -2):
         noRight = 1
         L32 = None
     if D31 <= 0.0:
@@ -61,12 +53,12 @@ def CPB_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=0.0, D31=0.0, O31
     yL31 = 0.0
     xL32 = Pts[1]
     yL32 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
             yL31 = -L31
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = Pts[1] + L32
     else:
         if L32:
@@ -77,8 +69,7 @@ def CPB_N_N_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L31=0.0, D31=0.0, O31
         O2 = getInsideDiameter(D=D2, OF=OF, Ever=1)
         DI2 = O2
     else:
-        DI1 = 0.0
-        DI2 = 0.0
+        DI1 = DI2 = 0.0
     Pts = CPB_CalcPts(o0, A, xL31, xL32)
     arc3d2TMP = ((CYLINDER(s, R=(D * 0.01) / 2.0, H=R * 0.01)).rotateY(-90)).translate(Pts[8])
     arc3d2TMP.uniteWith(o0)

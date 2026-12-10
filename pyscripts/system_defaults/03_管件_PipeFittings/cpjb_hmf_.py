@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.flangesub.cpfwo import *
 
 
@@ -30,7 +22,7 @@ def CPJB_HMF_(s, D=25.0, L=40.0, H=38.5, L1=38.0, B=16.0, D1=105.0, D3=40.0, W=0
     O = getInsideDiameter(D, OF=OF, Ever=1, mustCalc=True)
     O2 = getInsideDiameter(O, OF=OF, Ever=1)
     noRight = False
-    if L1 == -2 or (B == -2):
+    if L1 == -2 or B == -2:
         noRight = True
         L1 = 0.0
     if (not noRight):

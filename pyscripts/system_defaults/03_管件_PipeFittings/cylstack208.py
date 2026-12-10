@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from varmain.custom import *
-from aqa.math import *
 from varmain.cylinderstacksub.cylstack202 import *
 
 
@@ -42,10 +34,8 @@ from varmain.cylinderstacksub.cylstack202 import *
 @param(OF=LENGTH, TooltipShort="OF")
 @param(ID=STRING, TooltipShort="组件标识")
 def CYLSTACK208(s, D1=100.0, D2=200.0, D3=300.0, D4=400.0, D5=500.0, D6=600.0, D7=700.0, D8=800.0, L1=50.0, L2=100.0, L3=150.0, L4=200.0, L5=250.0, L6=300.0, L7=350.0, L8=400.0, I1=0.0, I2=0.0, C1=0, W1=0.0, H1=0.0, C2=0, W2=0.0, H2=0.0, OF=-1.0, ID='CYLSTACK208', **kw):
-    if PnP3dACPAdapterIgnoreWallThickness == False:
-        if I1 > 0 or (I2 > 0):
-            if OF == 0.0:
-                OF = -1
+    if (PnP3dACPAdapterIgnoreWallThickness == False and I1 > 0 and OF == 0.0) or (OF == 0.0 and PnP3dACPAdapterIgnoreWallThickness == False and I2 > 0):
+        OF = -1
     if D2 <= 0.0:
         D2 = D1
     if D3 <= 0.0:
@@ -165,18 +155,18 @@ def CYLSTACK208(s, D1=100.0, D2=200.0, D3=300.0, D4=400.0, D5=500.0, D6=600.0, D
         d6 = ((CYLINDER(s, R=(D7 / 2.0) - OF, H=sL7, O=0.0)).rotateY(90.0)).translate((((((sL1 + sL2) + sL3) + sL4) + sL5) + sL6, 0, 0))
         d0.uniteWith(d6)
         d6.erase()
-        if sL8 and sL8 > 0.0:
+        if (sL8 and sL8 > 0.0):
             d7 = ((CYLINDER(s, R=(D8 / 2.0) - OF, H=sL8, O=0.0)).rotateY(90.0)).translate(((((((sL1 + sL2) + sL3) + sL4) + sL5) + sL6) + sL7, 0, 0))
             d0.uniteWith(d7)
             d7.erase()
         o0.subtractFrom(d0)
         d0.erase()
     cL = ((((((L1 + L2) + L3) + +L4) + L5) + L6) + L7) + L8
-    if C1 > 0 and W1 > 0.0:
+    if (C1 > 0 and W1 > 0.0):
         h0 = CYLSTACK200_Sub(s, D=W1, L=H1, C=C1, cL=cL)
         o0.subtractFrom(h0)
         h0.erase()
-    if C2 > 0 and W2 > 0.0:
+    if (C2 > 0 and W2 > 0.0):
         h0 = CYLSTACK200_Sub(s, D=W2, L=H2, C=C2, cL=cL).rotateY(180.0).translate((cL, 0.0, 0.0))
         o0.subtractFrom(h0)
         h0.erase()

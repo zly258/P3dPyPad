@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBN_F_N_F_", TooltipLong="CPBN_F_N_F_", LengthUnit="mm", Ports=1)
@@ -63,7 +55,7 @@ def CPBN_F_N_F_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     else:
         if L32 == -1:
             L32 = sF
-    if L32 and L32 == -2:
+    if (L32 and L32 == -2):
         noRight = 1
         L32 = None
     if D32 <= 0.0:
@@ -82,13 +74,13 @@ def CPBN_F_N_F_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     zL31 = 0.0
     xL32 = Pts[1]
     yL32 = 0.0
-    if L31 and O31 == 0:
+    if (L31 and O31 == 0):
         xL31 = Pts[0] + L31
     else:
         if L31:
             yL31 = 0.0
             zL31 = -L31
-    if L32 and O32 == 0:
+    if (L32 and O32 == 0):
         xL32 = Pts[1] + L32
     else:
         if L32:
@@ -127,7 +119,7 @@ def CPBN_F_N_F_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
             if NW <= 0.0:
                 NW = ND1
         xNL31 = Pts[13].x()
-        if NL1 and NO == 0:
+        if (NL1 and NO == 0):
             xNL31 = xNL31 - NL1
             Pts[13] = mPoint(xNL31, Pts[13].y(), Pts[13].z())
         if (not NOF == 0.0):
@@ -149,12 +141,10 @@ def CPBN_F_N_F_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
                 oNx1 = ((CYLINDER(s, R=NDI1 / 2.0, H=NL1, O=0.0)).rotateY(90)).translate((xNL31, 0.0, 0.0))
             o0.uniteWith(oNF1)
             oNF1.erase()
-    if OF == 0.0:
-        if (not NOF == 0.0):
-            pass
-    o2 = ARC3D2(s, D=DI1 / 2.0, D2=DI2 / 2.0, R=R, A=A)
-    o0.subtractFrom(o2)
-    o2.erase()
+    if (not OF == 0.0) or (not NOF == 0.0):
+        o2 = ARC3D2(s, D=DI1 / 2.0, D2=DI2 / 2.0, R=R, A=A)
+        o0.subtractFrom(o2)
+        o2.erase()
     ox1 = None
     if noLeft == 0:
         if O31 == 0:
@@ -198,15 +188,14 @@ def CPBN_F_N_F_(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, ND=76.1, NL=0.0, N
     if o2:
         o0.subtractFrom(o2)
         o2.erase()
-    if ND > 0.0:
-        if (not NOF == 0.0):
-            NO = getInsideDiameter(D=ND, OF=NOF, Ever=1)
-            if ND > D:
-                o3 = ((CONE(s, R1=NO / 2.0, R2=DI1 / 2.0, H=Pts[12], E=0.0)).rotateY(90)).translate((Pts[4].x() - Pts[12], Pts[4].y(), Pts[4].z()))
-            else:
-                o3 = ((CYLINDER(s, R=NO / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
-            o0.subtractFrom(o3)
-            o3.erase()
+    if (ND > 0.0 and (not NOF == 0.0)):
+        NO = getInsideDiameter(D=ND, OF=NOF, Ever=1)
+        if ND > D:
+            o3 = ((CONE(s, R1=NO / 2.0, R2=DI1 / 2.0, H=Pts[12], E=0.0)).rotateY(90)).translate((Pts[4].x() - Pts[12], Pts[4].y(), Pts[4].z()))
+        else:
+            o3 = ((CYLINDER(s, R=NO / 2.0, H=Pts[12], O=0.0)).rotateY(-90.0)).translate(Pts[4])
+        o0.subtractFrom(o3)
+        o3.erase()
     if W1 >= D31:
         wA1 = 0.0
     else:

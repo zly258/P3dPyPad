@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.divsub.cste_l import *
 from varmain.divsub.cste_t import *
+from varmain.primitiv import *
 from varmain.supportssub.csgcsub.csgc000 import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGE002", TooltipLong="CSGE002", LengthUnit="mm", Ports=1)
@@ -68,12 +60,12 @@ def CSGE002(s, D=116.0, L=400.0, LS=30.0, WS=0.0, BL=80.0, BW=60.0, BH=10.0, MW=
     o2 = CSTE_L(s, W=WL, H=HL, T=TL, L=LL).rotateX(90.0).rotateZ(180).translate((-(R + (HL / 2.0)), -(LL / 2.0), -(TL / 2.0)))
     o3 = CSTE_T(s, W=WT, H=HT, T=TT, L=LT).rotateY(180.0).rotateZ(90.0).translate((TMP1, 0.0, LT - L))
     o4 = None
-    if NL > 0.0 and NW > 0.0:
+    if (NL > 0.0 and NW > 0.0):
         NW = NW + (D / 2.0)
         o4 = BOX(s, L=NT, H=NW, W=NL).translate((-(NW / 2.0), 0.0, ((NL / 2.0) + NO) + ((WL - TL) / 2.0)))
         r4 = CYLINDER(s, R=D / 2.0, H=(HL + NO) + NL, O=0.0)
     o5 = None
-    if SL > 0.0 and SW > 0.0:
+    if (SL > 0.0 and SW > 0.0):
         o5 = BOX(s, L=SL, H=SW, W=ST).translate((TMP1, 0.0, -(L - (ST / 2.0))))
     o0 = (BOX(s, L=TL * 0.01, H=TL * 0.01, W=TL * 0.01)).translate((-(R + (TL / 2.0)), 0.0, 0.0))
     o0.uniteWith(o1)

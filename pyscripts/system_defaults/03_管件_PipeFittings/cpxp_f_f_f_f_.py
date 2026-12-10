@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.crosssub.cpxpsub.cpxp import *
 from varmain.crosssub.cpxpsub.cpxp_util import *
 from varmain.flangesub.cpfwo import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPXP_F_F_F_F_", TooltipLong="CPXP_F_F_F_F_", LengthUnit="mm", Ports=1)
@@ -55,7 +47,7 @@ from varmain.flangesub.cpfwo import *
 @param(ID=STRING, TooltipShort="组件标识")
 def CPXP_F_F_F_F_(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L1=350.0, L2=100.0, L3=300.0, H3=230.0, R3=0.0, L4=0.0, H4=0.0, R4=0.0, A1=0.0, A2=0.0, OF=-1.0, L11=44.0, D11=220.0, B1=22.0, D21=170.0, W1=0.0, L12=0.0, D12=0.0, B2=0.0, D22=0.0, W2=0.0, L13=0.0, D13=0.0, B3=0.0, D23=0.0, W3=0.0, L14=0.0, D14=0.0, B4=0.0, D24=0.0, W4=0.0, ID='CPXP_F_F_F_F_', **kw):
     vC = CPXPCORRV(D1=D1, D2=D2, D3=D3, D4=D4, L1=L1, L2=L2, L3=L3, H3=H3, R3=R3, L4=L4, H4=H4, R4=R4, A1=A1, A2=A2, OF=OF, L11=L11, B1=B1, D11=D11, D21=D21, L12=L12, W1=W1, B2=B2, D12=D12, D22=D22, L13=L13, W2=W2, B3=B3, D13=D13, D23=D23, L14=L14, W3=W3, B4=B4, D14=D14, D24=D24, W4=W4, Ever=1, FN=1, CPSTYPE=None)
-    o0 = CPXP(s, **{'D1': vC[0], 'D2': vC[1], 'D3': vC[2], 'D4': vC[3], 'L1': vC[4], 'L2': vC[5], 'L3': vC[6], 'H3': vC[73], 'R3': vC[75], 'L4': vC[7], 'H4': vC[74], 'R4': vC[76], 'A1': vC[9], 'A2': vC[70], 'OF': vC[8]})
+    o0 = CPXP(s, D1=vC[0], D2=vC[1], D3=vC[2], D4=vC[3], L1=vC[4], L2=vC[5], L3=vC[6], H3=vC[73], R3=vC[75], L4=vC[7], H4=vC[74], R4=vC[76], A1=vC[9], A2=vC[70], OF=vC[8])
     oTMP = ((CYLINDER(s, R=vC[1] / 2.0, H=0.01, O=(vC[1] - 0.1) / 2.0)).rotateY(270)).translate((vC[35], 0.0, 0.0))
     oTMP.uniteWith(o0)
     o0.erase()

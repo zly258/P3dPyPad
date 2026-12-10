@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPJO", TooltipLong="CPJO", LengthUnit="mm", Ports=1)
@@ -59,7 +51,7 @@ def CPJO(s, D1=114.3, D2=0.0, L=500.0, L1=100.0, H=230.0, A=0.0, R1=0.0, R2=0.0,
             R1 = R1 + (R1 * 0.0001)
     if R2 == 0.0:
         R2 = R1
-    if R2 <= -1 or (R2 <= (D2 / 2.0)):
+    if R2 <= -1 or R2 <= (D2 / 2.0):
         R2 = D2 / 2.0
         R2 = R2 + (R2 * 0.0001)
     o1 = CPJO_Sub(s, D1=D1, D2=D2, L=L, L1=L1, H=H, A=A, R1=R1, R2=R2, m1=m1, m2=m2).translate((m1, 0.0, 0.0))

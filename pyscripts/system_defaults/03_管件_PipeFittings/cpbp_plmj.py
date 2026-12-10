@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.arcsub.cpb_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPBP_PLMJ", TooltipLong="CPBP_PLMJ", LengthUnit="mm", Ports=1)
@@ -39,18 +31,18 @@ def CPBP_PLMJ(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
         L1 = None
     if L2 == 0.0:
         L2 = L1
-    if L2 and L2 == -2:
+    if (L2 and L2 == -2):
         noRight = 1
         noRightCon = 1
         L2 = None
         I = 0.0
-    if noLeft == 0 and L21 == -2:
+    if (noLeft == 0 and L21 == -2):
         noLeftCon = 1
         L21 = None
     if noRight == 0:
         if L22 == 0.0:
             L22 = L21
-        if L22 and L22 == -2:
+        if (L22 and L22 == -2):
             noRightCon = 1
             L22 = None
             I = 0.0
@@ -72,21 +64,19 @@ def CPBP_PLMJ(s, D=114.3, D2=0.0, R=175.0, A=90.0, OF=-1.0, L1=200.0, L2=300.0, 
         o0.subtractFrom(o1)
         o1.erase()
     if noLeft == 0:
-        if Pts[0] > 0.0:
-            if (not areEqual(Pts[0], 0.0)):
-                oL1 = (((CYLINDER(s, R=D / 2.0, H=Pts[0], O=O1)).rotateY(90.0)).rotateZ(asDegrees(Pts[2]))).translate(Pts[8])
-                o0.uniteWith(oL1)
-                oL1.erase()
+        if (Pts[0] > 0.0 and (not areEqual(Pts[0], 0.0))):
+            oL1 = (((CYLINDER(s, R=D / 2.0, H=Pts[0], O=O1)).rotateY(90.0)).rotateZ(asDegrees(Pts[2]))).translate(Pts[8])
+            o0.uniteWith(oL1)
+            oL1.erase()
         if noLeftCon == 0:
             oL3 = CON_PL(s, D1=D, D2=0.0, L=L21, OF=OF).rotateZ(asDegrees(Pts[2])).translate(Pts[10])
             o0.uniteWith(oL3)
             oL3.erase()
     if noRight == 0:
-        if Pts[1] > 0.0:
-            if (not areEqual(Pts[1], 0.0)):
-                oL2 = (((CYLINDER(s, R=D2 / 2.0, H=Pts[1], O=O2)).rotateY(90.0)).rotateZ(asDegrees(Pts[3]))).translate(Pts[9])
-                o0.uniteWith(oL2)
-                oL2.erase()
+        if (Pts[1] > 0.0 and (not areEqual(Pts[1], 0.0))):
+            oL2 = (((CYLINDER(s, R=D2 / 2.0, H=Pts[1], O=O2)).rotateY(90.0)).rotateZ(asDegrees(Pts[3]))).translate(Pts[9])
+            o0.uniteWith(oL2)
+            oL2.erase()
         if noRightCon == 0:
             oL4 = CON_MJ(s, D1=D2, D2=0.0, L=L22, OF=OF).rotateZ(asDegrees(Pts[3])).translate(Pts[11])
             o0.uniteWith(oL4)

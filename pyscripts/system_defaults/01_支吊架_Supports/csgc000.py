@@ -1,16 +1,8 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.divsub.cnut6_001 import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CSGC000", TooltipLong="CSGC000", LengthUnit="mm", Ports=1)
@@ -50,7 +42,7 @@ def CSGC000(s, D=116.0, L=30.0, W=0.0, BL=80.0, BW=60.0, BH=10.0, MW=0.0, MH=0.0
         o6 = CYLINDER(s, R=R1, H=BW, O=0.0).translate((0.0, 0.0, -(BW / 2.0)))
     else:
         o5 = None
-    if MW > 0.0 and MH > 0.0 and L > 0.0:
+    if (MW > 0.0 and MH > 0.0 and L > 0.0):
         o7 = CNUT6_001(s, D=W, W=MW, H=MH).translate(((MD + R1) + BH, R1 + R2, 0.0))
         o8 = CNUT6_001(s, D=W, W=MW, H=MH).translate(((MD + R1) + BH, -(R1 + R2), 0.0))
     else:

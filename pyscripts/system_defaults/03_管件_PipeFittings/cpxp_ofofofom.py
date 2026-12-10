@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-#coding=utf-8
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
-from varmain.primitiv import *
-from varmain.var_basic import *
-from varmain.custom import *
 from aqa.math import *
 from varmain.crosssub.cpxpsub.cpxp import *
 from varmain.crosssub.cpxpsub.cpxp_util import *
+from varmain.primitiv import *
+from varmain.var_basic import *
 
 
 @activate(Group="Support", TooltipShort="CPXP_OFOFOFOM", TooltipLong="CPXP_OFOFOFOM", LengthUnit="mm", Ports=1)
@@ -41,7 +33,7 @@ from varmain.crosssub.cpxpsub.cpxp_util import *
 @param(ID=STRING, TooltipShort="组件标识")
 def CPXP_OFOFOFOM(s, D1=114.3, D2=0.0, D3=0.0, D4=0.0, L1=350.0, L2=100.0, L3=300.0, H3=230.0, R3=0.0, L4=0.0, H4=0.0, R4=0.0, A1=0.0, A2=0.0, OF=-1.0, L11=30.0, I1=20.0, L12=0.0, I2=0.0, L13=0.0, I3=0.0, L14=0.0, ID='CPXP_OFOFOFOM', **kw):
     vC = CPXPCORRV(D1=D1, D2=D2, D3=D3, D4=D4, L1=L1, L2=L2, L3=L3, H3=H3, R3=R3, L4=L4, H4=H4, R4=R4, A1=A1, A2=A2, OF=OF, L11=L11, I1=I1, L12=L12, I2=I2, L13=L13, I3=I3, L14=L14, I4=None, Ever=1, FN=None, CPSTYPE=None)
-    o0 = CPXP(s, **{'D1': vC[0], 'D2': vC[1], 'D3': vC[2], 'D4': vC[3], 'L1': vC[34], 'L2': vC[35], 'L3': vC[36], 'H3': vC[73], 'R3': vC[75], 'L4': vC[37], 'H4': vC[74], 'R4': vC[76], 'A1': vC[9], 'A2': vC[70], 'OF': vC[8]})
+    o0 = CPXP(s, D1=vC[0], D2=vC[1], D3=vC[2], D4=vC[3], L1=vC[34], L2=vC[35], L3=vC[36], H3=vC[73], R3=vC[75], L4=vC[37], H4=vC[74], R4=vC[76], A1=vC[9], A2=vC[70], OF=vC[8])
     oTMP = ((CYLINDER(s, R=vC[1] / 2.0, H=0.01, O=(vC[1] - 0.1) / 2.0)).rotateY(270)).translate((vC[35], 0.0, 0.0))
     oTMP.uniteWith(o0)
     o0.erase()
