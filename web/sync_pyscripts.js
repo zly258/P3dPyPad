@@ -31,6 +31,9 @@ function copyRecursive(src, dst) {
   if (!fs.existsSync(src)) return;
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
+    // 原厂构件缓存目录不入 Web 资产：它由 vendor_py311.zip 物化而来，
+    // 数量大（2930 个）且 manifest 本来就排除 system_defaults。
+    if (path.basename(src) === 'system_defaults') return;
     if (!fs.existsSync(dst)) fs.mkdirSync(dst, { recursive: true });
     for (const child of fs.readdirSync(src)) {
       copyRecursive(path.join(src, child), path.join(dst, child));

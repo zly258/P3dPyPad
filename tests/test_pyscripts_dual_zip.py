@@ -36,9 +36,19 @@ def _first(pattern, recursive=True):
     return hits[0] if hits else None
 
 
+def _materialize_vendor_cache():
+    """原厂构件真源是 vendor_py311.zip；磁盘缓存按需物化。"""
+    try:
+        from plant3d_occ.catalog.vendor_store import ensure_materialized
+        return ensure_materialized()
+    except Exception:
+        return None
+
+
 # One representative script per category
 _CUSTOM_SCRIPT = _first(os.path.join("custom_scripts", "**", "*.py"))
 _SUPPORT_SCRIPT = _first(os.path.join("supports", "**", "ZD_*.py"))
+_materialize_vendor_cache()
 _SYSDEF_SCRIPT = _first(os.path.join("system_defaults", "**", "*.py"))
 
 

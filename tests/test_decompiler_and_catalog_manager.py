@@ -4,7 +4,6 @@
 import os
 import unittest
 
-from plant3d_occ.runner.sandbox import run_script_in_sandbox
 from plant3d_occ.catalog.manager import (
     detect_default_content_dir,
     list_catalog_databases,
@@ -14,46 +13,51 @@ from plant3d_occ.catalog.manager import (
 
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SYS_DEFAULTS_DIR = os.path.join(REPO_ROOT, "pyscripts", "system_defaults")
+
+
+def _vendor_store():
+    """原厂构件的唯一真源：vendor_py311.zip（仿 Plant 3D 的 variants.zip）。"""
+    from plant3d_occ.catalog.vendor_store import get_vendor_store
+    return get_vendor_store()
 
 
 class TestDecompilerAndSystemDefaults(unittest.TestCase):
 
     def test_01_system_defaults_categorized_inventory(self):
-        """确保 Plant 3D 2026 的 2930 个可摆放构件按 5 大分类存放且全部存在。"""
-        self.assertTrue(os.path.isdir(SYS_DEFAULTS_DIR))
-        categories = sorted([
-            d for d in os.listdir(SYS_DEFAULTS_DIR)
-            if os.path.isdir(os.path.join(SYS_DEFAULTS_DIR, d))
-        ])
+        """确保原厂 zip 里 Plant 3D 2026 的 2930 个可摆放构件按 5 大分类齐全。"""
+        store = _vendor_store()
+        self.assertTrue(store.available, "原厂构件 zip 不可用: %s" % store.zip_path)
+        categories = store.categories()
         self.assertEqual(len(categories), 5)
-        all_py = []
-        for cat in categories:
-            cat_dir = os.path.join(SYS_DEFAULTS_DIR, cat)
-            for fn in os.listdir(cat_dir):
-                if fn.endswith(".py") and not fn.startswith("_"):
-                    all_py.append(os.path.join(cat_dir, fn))
-        self.assertEqual(len(all_py), 2930)
+        self.assertEqual(sum(c for _n, c in categories), 2930)
 
     def test_02_representative_system_scripts_execute_to_3d_solids(self):
         """验证各分类代表性系统构件（含子组件调用与种子体的复杂设备/支吊架/阀门）均能生成有效 3D 实体。"""
         samples = [
-            ("01_支吊架_Supports", "csgh005.py"),
-            ("01_支吊架_Supports", "csgb001.py"),
-            ("03_管件_PipeFittings", "cpb.py"),
-            ("03_管件_PipeFittings", "cpflr.py"),
-            ("03_管件_PipeFittings", "cpns.py"),
-            ("04_阀门_Valves", "cpvx006.py"),
-            ("05_仪表_Instruments", "cpi001.py"),
-            ("02_设备_Equipment", "capd1a.py"),
-            ("02_设备_Equipment", "caph1a.py"),
+            "csgh005", "csgb001", "cpb", "cpflr", "cpns",
+            "cpvx006", "cpi001", "capd1a", "caph1a",
         ]
-        for cat, fname in samples:
-            path = os.path.join(SYS_DEFAULTS_DIR, cat, fname)
-            self.assertTrue(os.path.isfile(path), f"Missing {path}")
-            session, entry_name, shapes = run_script_in_sandbox(path)
-            self.assertTrue(entry_name, f"{fname} should resolve entry function")
-            self.assertGreaterEqual(len(shapes), 1, f"{fname} should produce at least 1 3D shape")
+        store = _vendor_store()
+        for stem in samples:
+            self.assertIsNotNone(store.find(stem), f"原厂 zip 缺少构件 {stem}")
+            session, entry_name, shapes = store.run(stem)
+            self.assertTrue(entry_name, f"{stem} should resolve entry function")
+            self.assertGreaterEqual(len(shapes), 1, f"{stem} should produce at least 1 3D shape")
+
+    def test_03_vendor_cache_materializes_from_zip(self):
+        """磁盘缓存 pyscripts/system_defaults 可从 zip 完整重建（不纳入版本库）。"""
+        import shutil
+        import tempfile
+
+        from plant3d_occ.catalog.vendor_store import materialize
+
+        tmp = tempfile.mkdtemp(prefix="p3d_vendor_cache_")
+        try:
+            count, _path = materialize(cache_dir=tmp, force=True)
+            self.assertEqual(count, 2930)
+            self.assertEqual(len(os.listdir(tmp)), 5)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class TestCatalogManagerRealRetrieval(unittest.TestCase):

@@ -20,12 +20,18 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+# 本文件既在 tools/shape_verify/ 下运行，也会被同步到 skills 的 scripts/ 目录，
+# 相对层级不同 —— 向上找到含 plant3d_occ 的目录再插 sys.path。
+_here = os.path.abspath(__file__)
+for _ in range(6):
+    _here = os.path.dirname(_here)
+    if os.path.isdir(os.path.join(_here, "plant3d_occ")):
+        sys.path.insert(0, _here)
+        break
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-except Exception:
-    pass
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 
 from plant3d_occ.core.backend import install_backend  # noqa: E402
 

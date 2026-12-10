@@ -70,3 +70,9 @@ _raw/
 .shapes2.json
 .staged-shapes.json
 .staged-shapes.log
+
+# ---- 原厂构件缓存 ----
+# 真源是 plant3d_occ/vendor_libs/vendor_py311.zip（仿 Plant 3D 的 variants.zip）。
+# pyscripts/system_defaults 只是供 GUI 目录树浏览的可再生缓存，随用随建，
+# 不纳入版本库；删掉后启动 GUI 会自动从 zip 重建。
+pyscripts/system_defaults/

@@ -11,12 +11,17 @@ plant3d_occ/
 ├── primitives/      原生体素 + var_basic 子函数（与 Plant 3D 对齐的语义层）
 ├── core/            OccBody（链式 API）、OccSession（端口/握点/尺寸）、布尔与有效性判定
 ├── runner/sandbox.py 脱离 AutoCAD 执行脚本（py2.7 兼容垫片）
+├── catalog/vendor_store.py 原厂构件 zip 仓库（唯一真源，按需取源码/执行 + 磁盘缓存物化）
 ├── catalog/model.py  脚本元数据解析（@activate/@group/@param、CSV、域分类）
 ├── catalog/validate.py 发布判定
 ├── catalog/preview.py  外形图 / 轴测标注图渲染
 ├── catalog/publish.py  .acat / .peqx 打包
 └── renderer/        离屏查看器、HLR、多视图合成
 ```
+
+> 原厂构件（2930 个 A 级）的源码真源是 `plant3d_occ/vendor_libs/vendor_py311.zip`
+> （仿 Plant 3D 的 `variants.zip`），不在磁盘上铺开散文件。
+> 取用方式见 `09_vendor_zip_store.md`。
 
 ---
 

@@ -16,17 +16,6 @@ def _load_native_viewer_class():
     return qtViewer3d
 
 
-def _rgb_color(rgb):
-    from OCC.Core.Quantity import Quantity_Color, Quantity_TOC_RGB
-
-    return Quantity_Color(
-        float(rgb[0]) / 255.0,
-        float(rgb[1]) / 255.0,
-        float(rgb[2]) / 255.0,
-        Quantity_TOC_RGB,
-    )
-
-
 class SafeQtViewer3d(QtWidgets.QWidget):
     """Container that prefers the native OCC viewer and falls back to Qt raster."""
 

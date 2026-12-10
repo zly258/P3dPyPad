@@ -59,61 +59,6 @@ def _support_spec_override():
     return None
 
 
-def _instrument_spec_override():
-    """仪表等级不是 Plant 写死的。保留配置读取，仅当用户显式配置时才用。"""
-    return _fixed_spec_override("instrument_spec")
-
-
-def _fixed_spec_override(cfg_key):
-    """按配置键读取固定等级文件名（仅接受 .pspc），未配置时返回 None。"""
-    import json
-    cfg_file = os.path.expanduser("~/.plant3d_catalog_config.json")
-    try:
-        if os.path.isfile(cfg_file):
-            with open(cfg_file, "r", encoding="utf-8") as fp:
-                name = (json.load(fp) or {}).get(cfg_key) or ""
-            name = name.strip()
-            if name and name.lower().endswith(".pspc"):
-                return name
-    except Exception:
-        pass
-    return None
-
-
-def _ensure_support_spec_available(content_dir, spec_name, on_progress=None):
-    """确保配置的固定等级（支吊架/仪表）在 CPak Common 里存在。
-
-    项目自建等级（如 PipeSupports.pspc）通常只存在于项目的"等级库工作表"目录。
-    首次发布时从项目目录原样拷贝（连同 .pspx），保留其中全部既有构件，
-    之后每次发布都在这份拷贝上追加。
-    """
-    dest = os.path.join(content_dir, spec_name)
-    if os.path.isfile(dest):
-        return dest
-    import json
-    cfg_file = os.path.expanduser("~/.plant3d_catalog_config.json")
-    ps_dir = ""
-    try:
-        if os.path.isfile(cfg_file):
-            with open(cfg_file, "r", encoding="utf-8") as fp:
-                ps_dir = (json.load(fp) or {}).get("project_spec_dir") or ""
-    except Exception:
-        pass
-    import glob as _glob
-    if not ps_dir or not os.path.isdir(ps_dir):
-        return dest
-    src = os.path.join(ps_dir, spec_name)
-    if os.path.isfile(src) and os.path.getsize(src) > 0:
-        import shutil
-        shutil.copy2(src, dest)
-        src_pspx = os.path.splitext(src)[0] + ".pspx"
-        if os.path.isfile(src_pspx):
-            shutil.copy2(src_pspx, os.path.splitext(dest)[0] + ".pspx")
-        _tell(on_progress, "已从项目等级库工作表复制 %s (%.0f KB) 到 CPak Common" % (
-            spec_name, os.path.getsize(dest) / 1024.0))
-    return dest
-
-
 def publish_scripts(
     paths,
     content_dir=None,

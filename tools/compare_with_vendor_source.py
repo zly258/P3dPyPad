@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""用仓库里的 Plant 3D 原厂真源码（pyscripts/system_defaults）校验反编译质量。
+"""用 Plant 3D 原厂真源码（vendor_py311.zip）校验反编译质量。
 
 对同名词条：把原厂源码与反编译产物都归一化（去注释/空行/文档字符串，
 按 AST 结构比较），给出「逐字一致 / 结构一致但写法不同 / 语义不同」。
@@ -110,18 +110,35 @@ def read(path):
         return fp.read()
 
 
+def _read_source(entry):
+    """entry 可能是磁盘路径，也可能是 zip 里的源码文本。"""
+    if isinstance(entry, str) and ("\n" in entry or not os.path.isfile(entry)):
+        return entry
+    return read(entry)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Compare decompiled scripts with vendor sources")
-    ap.add_argument("--vendor-dir", default=os.path.join("pyscripts", "system_defaults"))
+    ap.add_argument("--vendor-dir", default="",
+                    help="原厂源码目录；留空则用原厂构件 zip（vendor_py311.zip）")
     ap.add_argument("--decompiled", default=r"D:\植物3D原厂提取\scripts")
     ap.add_argument("--out-csv", default=r"D:\植物3D原厂提取\reports\反编译与原厂源码对照.csv")
     args = ap.parse_args()
 
     vendor_files = {}
-    for dirpath, _dirnames, filenames in os.walk(args.vendor_dir):
-        for name in filenames:
-            if name.lower().endswith(".py"):
-                vendor_files[name.lower()] = os.path.join(dirpath, name)
+    if args.vendor_dir:
+        for dirpath, _dirnames, filenames in os.walk(args.vendor_dir):
+            for name in filenames:
+                if name.lower().endswith(".py"):
+                    vendor_files[name.lower()] = (os.path.join(dirpath, name), None)
+    else:
+        # 原厂真源是 zip（仿 Plant 3D 的 variants.zip）
+        from plant3d_occ.catalog.vendor_store import get_vendor_store
+        store = get_vendor_store()
+        for item in store.list_components():
+            source = store.source_for(item["stem"])
+            if source is not None:
+                vendor_files[item["stem"].lower() + ".py"] = (item["entry"], source)
 
     rows = []
     identical = 0
@@ -134,9 +151,9 @@ def main() -> int:
             key = name.lower()
             if key not in vendor_files:
                 continue
-            vpath = vendor_files[key]
+            vpath, v_text = vendor_files[key]
             dpath = os.path.join(dirpath, name)
-            v_src = read(vpath)
+            v_src = v_text if v_text is not None else _read_source(vpath)
             d_src = read(dpath)
             if v_src.strip() == d_src.strip():
                 verdict = "逐字一致"
@@ -153,7 +170,8 @@ def main() -> int:
                     different += 1
             rows.append({
                 "构件": name[:-3],
-                "原厂源码": os.path.relpath(vpath).replace("\\", "/"),
+                "原厂源码": (vpath if v_text is not None
+                             else os.path.relpath(vpath).replace("\\", "/")),
                 "反编译脚本": os.path.relpath(dpath).replace("\\", "/"),
                 "结论": verdict,
                 "原厂行数": v_src.count("\n") + 1,
