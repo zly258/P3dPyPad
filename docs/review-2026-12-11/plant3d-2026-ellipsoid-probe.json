@@ -1,0 +1,60 @@
+{
+  "generated": "2026-12-11 15:48:18",
+  "source_dir": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe",
+  "output_dir": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe_out",
+  "total": 4,
+  "success": 4,
+  "failed": 0,
+  "duration_seconds": 1.70,
+  "cancelled": false,
+  "results": [
+    {
+      "index": 1,
+      "script_name": "CAP_BW_GBT12459.py",
+      "script_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe\\CAP_BW_GBT12459.py",
+      "entry": "CAP_BW_GBT12459",
+      "success": true,
+      "entity_count": 1,
+      "duration_ms": 656,
+      "bbox": [-0.000, -57.150, -57.150, 64.511, 57.150, 57.150],
+      "image_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe_out\\CAP_BW_GBT12459_iso.png",
+      "error": ""
+    },
+    {
+      "index": 2,
+      "script_name": "EQUIPMENT_VERTICAL_VESSEL.py",
+      "script_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe\\EQUIPMENT_VERTICAL_VESSEL.py",
+      "entry": "EQUIPMENT_VERTICAL_VESSEL",
+      "success": true,
+      "entity_count": 1,
+      "duration_ms": 448,
+      "bbox": [-540.000, -510.000, 0.000, 540.000, 553.000, 2325.000],
+      "image_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe_out\\EQUIPMENT_VERTICAL_VESSEL_iso.png",
+      "error": ""
+    },
+    {
+      "index": 3,
+      "script_name": "EQ_HEAD_LIBRARY.py",
+      "script_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe\\EQ_HEAD_LIBRARY.py",
+      "entry": "EQ_HEAD_LIBRARY",
+      "success": true,
+      "entity_count": 1,
+      "duration_ms": 175,
+      "bbox": [-801.000, -801.000, 0.000, 801.000, 801.000, 445.156],
+      "image_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe_out\\EQ_HEAD_LIBRARY_iso.png",
+      "error": ""
+    },
+    {
+      "index": 4,
+      "script_name": "EQ_STORAGE_TANK_ATM.py",
+      "script_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe\\EQ_STORAGE_TANK_ATM.py",
+      "entry": "EQ_STORAGE_TANK_ATM",
+      "success": true,
+      "entity_count": 1,
+      "duration_ms": 415,
+      "bbox": [-1060.000, -1060.000, -120.000, 1200.000, 1060.000, 3646.606],
+      "image_path": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\.tmp\\p3d_probe_out\\EQ_STORAGE_TANK_ATM_iso.png",
+      "error": ""
+    }
+  ]
+}

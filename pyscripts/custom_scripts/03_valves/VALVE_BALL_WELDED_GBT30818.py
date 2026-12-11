@@ -26,11 +26,11 @@ from varmain.custom import *
 @param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管壁厚 t (mm)，0 表示实心建模")
 def VALVE_BALL_WELDED_GBT30818(
     s,
-    D=323.9,
-    L_FACE=700.0,
-    D_BODY=480.0,
-    H_STEM=260.0,
-    L_END=180.0,
+    D=60.3,
+    L_FACE=216.0,
+    D_BODY=120.0,
+    H_STEM=110.0,
+    L_END=60.0,
     OF=-1.0,
     ID=u"VALVE_BALL_WELDED_GBT30818",
     **kw
@@ -51,7 +51,7 @@ def VALVE_BALL_WELDED_GBT30818(
 
     OF = float(OF)
     r_pipe = D / 2.0
-    if OF < 0.0:
+    if OF <= 0.0:
         r_bore = max(1.0, r_pipe - max(2.0, D * 0.06))
     else:
         r_bore = max(1.0, r_pipe - OF)

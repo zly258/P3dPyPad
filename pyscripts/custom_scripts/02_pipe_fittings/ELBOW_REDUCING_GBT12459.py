@@ -26,9 +26,9 @@ from varmain.custom import *
 @param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管壁厚 t (mm)，0 表示实心建模")
 def ELBOW_REDUCING_GBT12459(
     s,
-    D1=168.3,
-    D2=114.3,
-    R=250.0,
+    D1=60.3,
+    D2=48.3,
+    R=76.0,
     A=90.0,
     OF=-1.0,
     ID=u"ELBOW_REDUCING_GBT12459",

@@ -35,7 +35,7 @@ def FLANGE_WN_HGT20592(
     N_HUB=131.0,
     D_RF=158.0,
     F_RF=2.0,
-    B_ID=106.3,
+    B_ID=107.1,
     ID=u"FLANGE_WN_HGT20592",
     **kw
 ):

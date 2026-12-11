@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipLong=u"手柄对夹式软密封蝶阀，含短圆环阀体、4耳对中定位耳、长阀杆保温颈、ISO顶台、扇形限位齿板与长手柄",
           LengthUnit="mm",
           Ports="2",
-          FirstPortEndtypes="WAF")
+          FirstPortEndtypes="WF")
 @group("MainDimensions", TooltipLong=u"对夹式蝶阀外形尺寸")
 @param(D=LENGTH, TooltipShort=u"公称管径外径", TooltipLong=u"连接管道外径 D (mm)")
 @param(L_FACE=LENGTH, TooltipShort=u"结构长度", TooltipLong=u"对夹式阀体端面至端面厚度 L (mm)", Ask4Dist=True)
@@ -28,8 +28,8 @@ def VALVE_BUTTERFLY_WAFER(
     D=114.3,
     L_FACE=52.0,
     D_BODY=156.0,
-    H_NECK=195.0,
-    L_LEVER=260.0,
+    H_NECK=179.0,
+    L_LEVER=226.0,
     ID=u"VALVE_BUTTERFLY_WAFER",
     **kw
 ):

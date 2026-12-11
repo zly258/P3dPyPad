@@ -82,7 +82,8 @@ def HANGER_VAR_SPRING(
 
     # 2. 中心拉杆贯通（下吊杆 + 穿过弹簧筒 + 上拉杆）
     z_pin_top = z_tplt_bot - max(30.0, ROD_D * 1.7)
-    o_rod = CYLINDER(s, R=ROD_D * 0.5, H=(z_pin_top - z_pin_bot) + 4.0, O=0.0).translate(
+    rod_h = max(2.0, (z_pin_top - z_pin_bot) + 4.0)
+    o_rod = CYLINDER(s, R=max(2.0, ROD_D * 0.5), H=rod_h, O=0.0).translate(
         (0.0, 0.0, z_pin_bot - 2.0))
     o_main.uniteWith(o_rod)
     o_rod.erase()

@@ -34,7 +34,7 @@ def FLANGE_SO_HGT20592(
     C_THK=20.0,
     H_TOT=40.0,
     N_HUB=140.0,
-    N_TOP=128.0,
+    N_TOP=130.2,
     D_RF=158.0,
     F_RF=2.0,
     B_ID=116.0,

@@ -129,8 +129,9 @@ def EQ_HEAT_EXCHANGER_BES(
     sad_l = max(200.0, D_SHELL * 0.32)
     base_t = max(16.0, D_SHELL * 0.025)
     for xc in (L_TUBE * 0.5 - half_a, L_TUBE * 0.5 + half_a):
-        o_web = CORNERBOX(s, L=sad_l * 0.55, W=sad_w * 0.82, H=H_SADDLE - base_t).translate(
-            (xc - sad_l * 0.275, -sad_w * 0.41, -H_SADDLE + base_t - (R_S * 0.28)))
+        web_h = max(10.0, H_SADDLE - base_t - R_S * 0.72)
+        o_web = CORNERBOX(s, L=sad_l * 0.55, W=sad_w * 0.82, H=web_h).translate(
+            (xc - sad_l * 0.275, -sad_w * 0.41, -H_SADDLE + base_t))
         o_main.uniteWith(o_web)
         o_web.erase()
         o_base = CORNERBOX(s, L=sad_l, W=sad_w, H=base_t).translate((xc - sad_l / 2.0, -sad_w / 2.0, -H_SADDLE))

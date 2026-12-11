@@ -27,12 +27,12 @@ from varmain.custom import *
 @param(D_WEIGHT=LENGTH, TooltipShort=u"配重阀盖外径", TooltipLong=u"配重阀盖/重锤盘外径 D_WEIGHT (mm)")
 def SPEC_VACUUM_BREAKER(
     s,
-    D=114.3,
-    D_FL=220.0,
-    C_FL=20.0,
-    D_CAGE=210.0,
-    H_TOTAL=390.0,
-    D_WEIGHT=175.0,
+    D=60.3,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_CAGE=135.0,
+    H_TOTAL=280.0,
+    D_WEIGHT=110.0,
     ID=u"SPEC_VACUUM_BREAKER",
     **kw
 ):

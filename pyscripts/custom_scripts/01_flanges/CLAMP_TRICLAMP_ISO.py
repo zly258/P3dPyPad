@@ -21,7 +21,7 @@ from varmain.custom import *
 @param(D_PIPE=LENGTH, TooltipShort=u"卫生管外径", TooltipLong=u"卡箍接管焊接端外径 (mm)")
 @param(B_ID=LENGTH, TooltipShort=u"通孔内径", TooltipLong=u"卫生级贯通内孔直径 (mm)")
 @param(D_FL=LENGTH, TooltipShort=u"卡盘外径", TooltipLong=u"Tri-Clamp 卡箍法兰盘外径 C (mm)")
-@param(L_FERRULE=LENGTH, TooltipShort=u"单侧卡盘长度", TooltipLong=u"单个焊接卡箍接头长度 L (mm)")
+@param(L_FERRULE=LENGTH, TooltipShort=u"单侧卡盘长度", TooltipLong=u"单个焊接卡箍接头长度 L (mm)", Ask4Dist=True)
 @param(T_GSK=LENGTH, TooltipShort=u"垫片厚度", TooltipLong=u"中间卫生垫片压缩厚度 (mm)")
 @param(D_CLAMP=LENGTH, TooltipShort=u"卡箍环外径", TooltipLong=u"外部快装卡箍抱箍外径 (mm)")
 @param(W_CLAMP=LENGTH, TooltipShort=u"卡箍环宽度", TooltipLong=u"外部快装卡箍抱箍轴向宽度 (mm)")
@@ -110,4 +110,4 @@ def CLAMP_TRICLAMP_ISO(
 
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((l_tot, 0.0, 0.0), (1.0, 0.0, 0.0))
-    s.setLinearDimension('L_TOT', (0.0, 0.0, 0.0), (l_tot, 0.0, 0.0))
+    s.setLinearDimension('L_FERRULE', (0.0, 0.0, 0.0), (l_tot, 0.0, 0.0))

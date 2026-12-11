@@ -1,0 +1,559 @@
+{
+  "occ_version": "7.9.0",
+  "1_heat_exchanger_saddles": {
+    "EQ_HEAT_EXCHANGER_BEU": {
+      "H_SADDLE": 750.0,
+      "expected_z_min": -750.0,
+      "before": {
+        "z_min": -842.0,
+        "protrusion_mm": 92.0,
+        "vol": 2726410928.108,
+        "solids": 1,
+        "valid": true
+      },
+      "after": {
+        "z_min": -750.0,
+        "protrusion_mm": 0.0,
+        "vol": 2721312382.996,
+        "solids": 1,
+        "valid": true
+      }
+    },
+    "EQ_HEAT_EXCHANGER_BES": {
+      "H_SADDLE": 750.0,
+      "expected_z_min": -750.0,
+      "before": {
+        "z_min": -842.0,
+        "protrusion_mm": 92.0,
+        "vol": 3008359762.99,
+        "solids": 1,
+        "valid": true
+      },
+      "after": {
+        "z_min": -750.0,
+        "protrusion_mm": 0.0,
+        "vol": 3003261219.371,
+        "solids": 1,
+        "valid": true
+      }
+    }
+  },
+  "2_flame_arrester_tank": {
+    "stage1_before_elem_union": {
+      "empty": false,
+      "vol": 8360590.843,
+      "bbox": [
+        -130.0,
+        -130.0,
+        0.0,
+        130.0,
+        130.0,
+        200.0
+      ],
+      "solids": 1,
+      "faces": 11,
+      "valid": true
+    },
+    "stage2_after_elem_union_before_cut": {
+      "empty": false,
+      "vol": 8360590.843,
+      "bbox": [
+        -130.0,
+        -130.0,
+        0.0,
+        130.0,
+        130.0,
+        200.0
+      ],
+      "solids": 1,
+      "faces": 11,
+      "valid": true
+    },
+    "stage3_original_final_after_cut": {
+      "empty": false,
+      "vol": 3497209.718,
+      "bbox": [
+        -0.0,
+        -110.0,
+        -110.0,
+        232.0,
+        110.0,
+        110.0
+      ],
+      "solids": 1,
+      "faces": 28,
+      "valid": true
+    },
+    "delta_vol_elem_union_stage2_minus_stage1": 0.0,
+    "delta_faces_elem_union_stage2_minus_stage1": 0,
+    "stage4_fixed_boolean_order": {
+      "empty": false,
+      "vol": 4955011.73,
+      "bbox": [
+        -130.0,
+        -130.0,
+        0.0,
+        130.0,
+        130.0,
+        200.0
+      ],
+      "solids": 1,
+      "faces": 40,
+      "valid": true
+    }
+  },
+  "3_ellipsoidhead_h": {
+    "02_pipe_fittings/CAP_BW_GBT12459": {
+      "empty": false,
+      "vol": 144083.319,
+      "bbox": [
+        -0.0,
+        -57.15,
+        -57.15,
+        64.0,
+        57.15,
+        57.15
+      ],
+      "solids": 1,
+      "faces": 5,
+      "valid": true
+    },
+    "06_equipment/EQUIPMENT_VERTICAL_VESSEL": {
+      "empty": false,
+      "vol": 1102581353.532,
+      "bbox": [
+        -540.0,
+        -510.0,
+        0.0,
+        540.0,
+        553.0,
+        2325.0
+      ],
+      "solids": 1,
+      "faces": 66,
+      "valid": true
+    },
+    "06_equipment/EQ_HEAD_LIBRARY": {
+      "empty": false,
+      "vol": 612589832.67,
+      "bbox": [
+        -801.0,
+        -801.0,
+        0.0,
+        801.0,
+        801.0,
+        438.0
+      ],
+      "solids": 1,
+      "faces": 8,
+      "valid": true
+    },
+    "06_equipment/EQ_STORAGE_TANK_ATM": {
+      "empty": false,
+      "vol": 10366551429.967,
+      "bbox": [
+        -1060.0,
+        -1060.0,
+        -120.0,
+        1200.0,
+        1060.0,
+        3646.606
+      ],
+      "solids": 1,
+      "faces": 25,
+      "valid": true
+    },
+    "primitive_comparison": {
+      "ELLIPSOIDHEAD_R400_H250": {
+        "empty": false,
+        "vol": 83775804.096,
+        "bbox": [
+          -400.0,
+          -400.0,
+          -0.0,
+          400.0,
+          400.0,
+          250.0
+        ],
+        "solids": 1,
+        "faces": 2,
+        "valid": true,
+        "measured_H": 250.0
+      },
+      "ELLIPSOIDHEAD_R400_2to1_native_safe": {
+        "empty": false,
+        "vol": 67020643.277,
+        "bbox": [
+          -400.0,
+          -400.0,
+          -0.0,
+          400.0,
+          400.0,
+          200.0
+        ],
+        "solids": 1,
+        "faces": 2,
+        "valid": true,
+        "measured_H": 200.0
+      },
+      "ELLIPSOIDSEGMENT_half_cut_R400_H250_native_safe": {
+        "empty": false,
+        "vol": 83605531.189,
+        "bbox": [
+          -400.0,
+          -400.0,
+          -0.0,
+          400.0,
+          400.0,
+          250.0
+        ],
+        "solids": 1,
+        "faces": 2,
+        "valid": true,
+        "measured_H": 250.0
+      }
+    }
+  },
+  "4_of_zero_scripts": {
+    "01_flanges/FLANGE_JACKET": {
+      "default_OF": {
+        "empty": false,
+        "vol": 1274176.702,
+        "bbox": [
+          -26.9,
+          -136.5,
+          -136.5,
+          22.4,
+          136.5,
+          207.764
+        ],
+        "solids": 1,
+        "faces": 13,
+        "valid": true
+      },
+      "original_OF_0": {
+        "empty": false,
+        "vol": 1230506.624,
+        "bbox": [
+          -26.9,
+          -136.5,
+          -136.5,
+          22.4,
+          136.5,
+          207.764
+        ],
+        "solids": 1,
+        "faces": 13,
+        "valid": true
+      },
+      "fixed_OF_0": {
+        "empty": false,
+        "vol": 1274176.702,
+        "bbox": [
+          -26.9,
+          -136.5,
+          -136.5,
+          22.4,
+          136.5,
+          207.764
+        ],
+        "solids": 1,
+        "faces": 13,
+        "valid": true
+      }
+    },
+    "03_valves/VALVE_BALL_WELDED_GBT30818": {
+      "default_OF": {
+        "empty": false,
+        "vol": 63662878.217,
+        "bbox": [
+          -350.0,
+          -244.8,
+          -301.2,
+          350.0,
+          244.8,
+          432.8
+        ],
+        "solids": 1,
+        "faces": 18,
+        "valid": true
+      },
+      "original_OF_0": {
+        "empty": false,
+        "vol": 50650732.41,
+        "bbox": [
+          -265.275,
+          -244.8,
+          -301.2,
+          265.275,
+          244.8,
+          432.8
+        ],
+        "solids": 1,
+        "faces": 14,
+        "valid": true
+      },
+      "fixed_OF_0": {
+        "empty": false,
+        "vol": 63662878.217,
+        "bbox": [
+          -350.0,
+          -244.8,
+          -301.2,
+          350.0,
+          244.8,
+          432.8
+        ],
+        "solids": 1,
+        "faces": 18,
+        "valid": true
+      }
+    },
+    "03_valves/VALVE_REDUCING_GBT12244": {
+      "default_OF": {
+        "empty": false,
+        "vol": 17887756.297,
+        "bbox": [
+          -165.0,
+          -144.0,
+          -110.0,
+          165.0,
+          144.0,
+          391.0
+        ],
+        "solids": 1,
+        "faces": 32,
+        "valid": true
+      },
+      "original_OF_0": {
+        "empty": false,
+        "vol": 17887756.297,
+        "bbox": [
+          -165.0,
+          -144.0,
+          -110.0,
+          165.0,
+          144.0,
+          391.0
+        ],
+        "solids": 1,
+        "faces": 32,
+        "valid": true
+      },
+      "fixed_OF_0": {
+        "empty": false,
+        "vol": 17887756.297,
+        "bbox": [
+          -165.0,
+          -144.0,
+          -110.0,
+          165.0,
+          144.0,
+          391.0
+        ],
+        "solids": 1,
+        "faces": 32,
+        "valid": true
+      }
+    }
+  },
+  "5_port_dist_breakdown": {
+    "total_raw_port_dist_over_tol": 87,
+    "hollow_bore_center_count": 79,
+    "truly_floating_outside_bbox_count": 8,
+    "truly_floating_list": [
+      {
+        "script": "05_supports/SHOE_DOUBLE_WEB_HEAVY",
+        "max_bbox_outside_mm": 67.921,
+        "max_brep_dist_mm": 109.55,
+        "ports_outside": [
+          [
+            1,
+            67.921,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -200.0,
+          -110.0,
+          -259.55,
+          200.0,
+          110.0,
+          -67.921
+        ]
+      },
+      {
+        "script": "05_supports/SHOE_SADDLE_LARGE",
+        "max_bbox_outside_mm": 99.6,
+        "max_brep_dist_mm": 203.2,
+        "ports_outside": [
+          [
+            1,
+            99.6,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -225.0,
+          -190.0,
+          -353.2,
+          225.0,
+          190.0,
+          -99.6
+        ]
+      },
+      {
+        "script": "05_supports/SHOE_T_SLIDE_HGT21629",
+        "max_bbox_outside_mm": 35.763,
+        "max_brep_dist_mm": 57.15,
+        "ports_outside": [
+          [
+            1,
+            35.763,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -150.0,
+          -60.0,
+          -157.15,
+          150.0,
+          60.0,
+          -35.763
+        ]
+      },
+      {
+        "script": "05_supports/SUPPORT_BRACKET_KNEE",
+        "max_bbox_outside_mm": 21.45,
+        "max_brep_dist_mm": 57.15,
+        "ports_outside": [
+          [
+            1,
+            21.45,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -75.6,
+          -380.0,
+          -449.65,
+          75.6,
+          117.15,
+          -21.45
+        ]
+      },
+      {
+        "script": "05_supports/SUPPORT_GOALPOST_FRAME",
+        "max_bbox_outside_mm": 83.15,
+        "max_brep_dist_mm": 83.15,
+        "ports_outside": [
+          [
+            1,
+            83.15,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -70.0,
+          -355.0,
+          -540.0,
+          70.0,
+          355.0,
+          -83.15
+        ]
+      },
+      {
+        "script": "05_supports/SUPPORT_GUIDE_HGT21629",
+        "max_bbox_outside_mm": 71.607,
+        "max_brep_dist_mm": 84.15,
+        "ports_outside": [
+          [
+            1,
+            71.607,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -150.0,
+          -125.0,
+          -194.15,
+          150.0,
+          125.0,
+          -71.607
+        ]
+      },
+      {
+        "script": "05_supports/SUPPORT_ROLLER_SINGLE",
+        "max_bbox_outside_mm": 95.11,
+        "max_brep_dist_mm": 109.55,
+        "ports_outside": [
+          [
+            1,
+            95.11,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -90.0,
+          -140.0,
+          -249.55,
+          90.0,
+          140.0,
+          -95.11
+        ]
+      },
+      {
+        "script": "05_supports/SUPPORT_TRUNNION_ELBOW",
+        "max_bbox_outside_mm": 84.476,
+        "max_brep_dist_mm": 109.55,
+        "ports_outside": [
+          [
+            1,
+            84.476,
+            [
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        ],
+        "bbox": [
+          -110.0,
+          -110.0,
+          -400.0,
+          110.0,
+          110.0,
+          -84.476
+        ]
+      }
+    ]
+  }
+}

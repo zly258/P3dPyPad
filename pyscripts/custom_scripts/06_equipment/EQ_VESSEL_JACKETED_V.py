@@ -75,16 +75,16 @@ def _std_noz_dims(dn_val):
 @param(NOZ_EXT=LENGTH, TooltipShort=u"接管伸出高", TooltipLong=u"接管法兰面伸出高度 (mm)")
 def EQ_VESSEL_JACKETED_V(
     s,
-    D=1200.0,
-    H_SHELL=2200.0,
-    D_JACKET=1360.0,
-    H_JACKET=1650.0,
-    H_LEG=750.0,
-    N_TOP=100.0,
-    N_IN=80.0,
-    N_BOT=100.0,
-    N_JK=50.0,
-    NOZ_EXT=240.0,
+    D=1000.0,
+    H_SHELL=1800.0,
+    D_JACKET=1140.0,
+    H_JACKET=1350.0,
+    H_LEG=650.0,
+    N_TOP=80.0,
+    N_IN=65.0,
+    N_BOT=80.0,
+    N_JK=40.0,
+    NOZ_EXT=220.0,
     ID=u"EQ_VESSEL_JACKETED_V",
     **kw
 ):

@@ -26,9 +26,9 @@ from varmain.custom import *
 @param(D_HOLE=LENGTH, TooltipShort=u"端部挂孔径", TooltipLong=u"手柄端部标识/挂孔直径 (mm)")
 def BLIND_PADDLE_B1648(
     s,
-    D_OUT=174.6,
-    T_DISC=12.7,
-    L_HANDLE=245.0,
+    D_OUT=172.0,
+    T_DISC=9.7,
+    L_HANDLE=116.0,
     W_HANDLE=38.0,
     D_HOLE=16.0,
     ID=u"BLIND_PADDLE_B1648",

@@ -24,8 +24,8 @@ from varmain.custom import *
 @param(T_G=LENGTH, TooltipShort=u"垫片厚度", TooltipLong=u"垫片厚度 T (mm)，橡胶板常用 3 mm，非石棉 1.5~3 mm", Ask4Dist=True)
 def GASKET_NONMETAL_HGT20606(
     s,
-    D_IN=114.0,
-    D_OUT=162.0,
+    D_IN=61.0,
+    D_OUT=107.0,
     T_G=3.0,
     ID=u"GASKET_NONMETAL_HGT20606",
     **kw

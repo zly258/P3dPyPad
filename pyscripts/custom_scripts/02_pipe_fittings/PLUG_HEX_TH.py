@@ -31,7 +31,7 @@ def _hex_x(s, W, H):
           TooltipLong=u"GB/T 14383 / ASME B16.11 锻钢六角头管塞丝堵，含外螺纹柱体与六角扳手头",
           LengthUnit="mm",
           Ports="1",
-          FirstPortEndtypes="THM")
+          FirstPortEndtypes="THDM")
 @group("MainDimensions", TooltipLong=u"六角丝堵主要几何参数")
 @param(D_OUT=LENGTH, TooltipShort=u"外螺纹大径", TooltipLong=u"丝堵外螺纹柱体直径 D_OUT (mm)")
 @param(W_HEX=LENGTH, TooltipShort=u"六角对边宽", TooltipLong=u"六角头对边宽度 W_HEX (mm)")
@@ -40,9 +40,9 @@ def _hex_x(s, W, H):
 def PLUG_HEX_TH(
     s,
     D_OUT=33.4,
-    W_HEX=36.0,
-    L_BODY=20.0,
-    H_HEX=11.0,
+    W_HEX=35.0,
+    L_BODY=19.0,
+    H_HEX=10.0,
     ID=u"PLUG_HEX_TH",
     **kw
 ):

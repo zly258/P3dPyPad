@@ -21,31 +21,15 @@ from varmain.custom import *
 @param(D=LENGTH, TooltipShort=u"管子外径", TooltipLong=u"弯头端部公称外径 D (mm)")
 @param(R_BEND=LENGTH, TooltipShort=u"弯曲半径", TooltipLong=u"1.0D 短半径弯头中心弯曲半径 R (mm)", Ask4Dist=True)
 @param(WT=LENGTH, TooltipShort=u"壁厚", TooltipLong=u"弯头公称壁厚 T (mm)")
-
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
-@enum(0, u"对焊连接 (BW)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"螺纹连接 (TH)")
 def ELBOW_90_SR_GBT12459(
     s,
     D=114.3,
     R_BEND=102.0,
-    WT=6.0,
-    OF=-1.0,
-    END_TYPE=0,
+    WT=6.02,
     ID=u"ELBOW_90_SR_GBT12459",
     **kw
 ):
     u"""90度短半径对焊弯头 (1.0D, GB/T 12459)。"""
-    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
-    OF = float(OF)
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 2:
-        END_TYPE = 0
-    if OF < 0.0:
-        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
-        OF = max(1.5, _D0 * 0.05)
 
     D = max(15.0, float(D))
     r_out = D / 2.0

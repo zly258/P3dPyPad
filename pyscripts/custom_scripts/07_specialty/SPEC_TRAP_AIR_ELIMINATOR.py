@@ -26,12 +26,12 @@ from varmain.custom import *
 @param(D_CAP=LENGTH, TooltipShort=u"排气帽外径", TooltipLong=u"顶部排气帽外径 D_CAP (mm)")
 def SPEC_TRAP_AIR_ELIMINATOR(
     s,
-    D=88.9,
-    D_FL=200.0,
-    C_FL=20.0,
-    D_BODY=219.0,
-    H_TOTAL=460.0,
-    D_CAP=95.0,
+    D=60.3,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_BODY=159.0,
+    H_TOTAL=380.0,
+    D_CAP=76.0,
     ID=u"SPEC_TRAP_AIR_ELIMINATOR",
     **kw
 ):

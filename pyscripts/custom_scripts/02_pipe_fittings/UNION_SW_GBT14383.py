@@ -41,12 +41,12 @@ def _hex_x(s, W, H):
 @param(J_DEP=LENGTH, TooltipShort=u"承插深度", TooltipLong=u"承插口深度 J (mm)")
 def UNION_SW_GBT14383(
     s,
-    D_HUB=48.0,
-    D_BORE=33.9,
+    D_HUB=45.5,
+    D_BORE=34.0,
     D_IN=26.6,
-    W_NUT=64.0,
+    W_NUT=78.7,
     L_LEN=62.0,
-    J_DEP=12.5,
+    J_DEP=12.7,
     ID=u"UNION_SW_GBT14383",
     **kw
 ):

@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipLong=u"化工对焊孔板流量计法兰组，含一对重型带取压嘴孔板法兰、夹持节流孔板及顶出位号标识手柄",
           LengthUnit="mm",
           Ports="2",
-          FirstPortEndtypes="BW")
+          FirstPortEndtypes="BV")
 @group("MainDimensions", TooltipLong=u"孔板法兰组总长、法兰外径、厚度及手柄高度")
 @param(D=LENGTH, TooltipShort=u"管外径", TooltipLong=u"连接管道外径 D (mm)")
 @param(L_TOTAL=LENGTH, TooltipShort=u"法兰组总长", TooltipLong=u"对焊端面总长度 L (mm)", Ask4Dist=True)

@@ -1,0 +1,29 @@
+=== DEEP AUDIT SUMMARY ===
+{
+  "csv_dim_inversions": 3,
+  "csv_dup_cols": 1,
+  "csv_single_row_only": 47,
+  "csv_unknown_cols": 180,
+  "dead_injected_vars": 24,
+  "end_type_is_dead": 44,
+  "of_is_dead": 20,
+  "uses_raw_box": 17
+}
+
+Dead OF (20): ['02_pipe_fittings/BEND_3D_5D_SHT3408', '02_pipe_fittings/CAP_BW_GBT12459', '02_pipe_fittings/CAP_SW_GBT14383', '02_pipe_fittings/CROSS_BW_GBT12459', '02_pipe_fittings/CROSS_RED_GBT12459', '02_pipe_fittings/ELBOW_180_GBT12459', '02_pipe_fittings/ELBOW_45_LR_GBT12459', '02_pipe_fittings/ELBOW_90_LR_GBT12459', '02_pipe_fittings/ELBOW_90_SR_GBT12459', '02_pipe_fittings/ELBOW_MITER_SEG', '02_pipe_fittings/ELBOW_RED_90_BW', '02_pipe_fittings/OLET_GBT19326', '02_pipe_fittings/OLET_LATROLET_45', '02_pipe_fittings/REDUCER_CON_GBT12459', '02_pipe_fittings/REDUCER_ECC_GBT12459', '02_pipe_fittings/SWAGE_NIPPLE_CON', '02_pipe_fittings/TEE_EQ_GBT12459', '02_pipe_fittings/TEE_LATERAL_45', '02_pipe_fittings/TEE_RED_GBT12459', '02_pipe_fittings/TEE_WYE_45_RED']
+
+Dead END_TYPE (44): ['02_pipe_fittings/BEND_3D_5D_SHT3408', '02_pipe_fittings/CAP_BW_GBT12459', '02_pipe_fittings/CAP_SW_GBT14383', '02_pipe_fittings/CROSS_BW_GBT12459', '02_pipe_fittings/CROSS_RED_GBT12459', '02_pipe_fittings/ELBOW_180_GBT12459', '02_pipe_fittings/ELBOW_45_LR_GBT12459', '02_pipe_fittings/ELBOW_90_LR_GBT12459', '02_pipe_fittings/ELBOW_90_SR_GBT12459', '02_pipe_fittings/ELBOW_MITER_SEG', '02_pipe_fittings/ELBOW_RED_90_BW', '02_pipe_fittings/OLET_GBT19326', '02_pipe_fittings/OLET_LATROLET_45', '02_pipe_fittings/REDUCER_CON_GBT12459', '02_pipe_fittings/REDUCER_ECC_GBT12459', '02_pipe_fittings/SWAGE_NIPPLE_CON', '02_pipe_fittings/TEE_EQ_GBT12459', '02_pipe_fittings/TEE_LATERAL_45', '02_pipe_fittings/TEE_RED_GBT12459', '02_pipe_fittings/TEE_WYE_45_RED', '03_valves/ACTUATOR_ELECTRIC_MULTI', '03_valves/VALVE_ANGLE_GLOBE', '03_valves/VALVE_BALL_3WAY', '03_valves/VALVE_BALL_CRYO_EXT', '03_valves/VALVE_BALL_GBT12237', '03_valves/VALVE_BALL_JACKETED', '03_valves/VALVE_BALL_PNEU_SDV', '03_valves/VALVE_BUTTERFLY_FLANGED', '03_valves/VALVE_CHECK_LIFT', '03_valves/VALVE_CHECK_SWING', '03_valves/VALVE_DBB_DOUBLE_BLOCK', '03_valves/VALVE_DIAPHRAGM_PLUG', '03_valves/VALVE_GATE_CRYO_EXT', '03_valves/VALVE_GATE_GBT12221', '03_valves/VALVE_GLOBE_BELLOWS', '03_valves/VALVE_GLOBE_GBT12235', '03_valves/VALVE_GLOBE_Y_TYPE', '03_valves/VALVE_PINCH_FLANGED', '03_valves/VALVE_PLUG', '03_valves/VALVE_PRV_PILOT', '03_valves/VALVE_REDUCING_GBT12244', '03_valves/VALVE_SAFETY_PILOT', '03_valves/VALVE_SAFETY_PSV', '03_valves/VALVE_STEAM_TRAP']
+
+Unused other params (0): []
+
+CSV unknown (non-param, non-meta) cols (180): [('01_flanges/BLIND_FIGURE8_HGT21547', ['DataSource']), ('01_flanges/BLIND_PADDLE_B1648', ['DataSource']), ('01_flanges/CLAMP_TRICLAMP_ISO', ['DataSource']), ('01_flanges/FLANGE_BL_HGT20592', ['DataSource']), ('01_flanges/FLANGE_EQ_NBT47023', ['DataSource']), ('01_flanges/FLANGE_INSULATING_KIT', ['DataSource']), ('01_flanges/FLANGE_LJ_HGT20592', ['DataSource']), ('01_flanges/FLANGE_LWN_ASME', ['DataSource']), ('01_flanges/FLANGE_LWN_RF_B165', ['DataSource']), ('01_flanges/FLANGE_ORIFICE_B1636', ['DataSource']), ('01_flanges/FLANGE_PL_HGT20592', ['DataSource']), ('01_flanges/FLANGE_QUICK_CLOSURE', ['DataSource']), ('01_flanges/FLANGE_RED_HGT20592', ['DataSource']), ('01_flanges/FLANGE_SO_HGT20592', ['DataSource']), ('01_flanges/FLANGE_SW_HGT20592', ['DataSource']), ('01_flanges/FLANGE_TH_HGT20592', ['DataSource']), ('01_flanges/FLANGE_WN_ASME_B165', ['DataSource']), ('01_flanges/FLANGE_WN_B1647', ['DataSource']), ('01_flanges/FLANGE_WN_HGT20592', ['DataSource']), ('01_flanges/GASKET_PTFE_FLAT', ['DataSource'])]
+
+CSV dim inversions (3): [('01_flanges/FLANGE_PL_HGT20592', [(2, 'D(114.3) < B_ID(116.0)'), (3, 'D(60.3) < B_ID(61.5)'), (4, 'D(88.9) < B_ID(90.5)'), (5, 'D(168.3) < B_ID(170.5)'), (6, 'D(219.1) < B_ID(221.5)')]), ('01_flanges/FLANGE_SO_HGT20592', [(2, 'D(114.3) < B_ID(116.0)'), (3, 'D(21.3) < B_ID(22.0)'), (4, 'D(26.9) < B_ID(27.5)'), (5, 'D(33.7) < B_ID(34.5)'), (6, 'D(42.4) < B_ID(43.5)')]), ('02_pipe_fittings/STUB_END_GBT12459', [(5, 'D_FL(162.0) < D(168.3)'), (6, 'D_FL(162.0) < D(219.1)')])]
+
+CSV empty param cells (0): []
+
+CSV non-numeric param cells (0): []
+
+CSV dup presets (0): []
+
+Invalid Group in model.py (0): []

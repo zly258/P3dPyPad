@@ -23,33 +23,17 @@ from varmain.custom import *
 @param(D_BASE=LENGTH, TooltipShort=u"补强座外径", TooltipLong=u"斜支管台底部补强锥肩外径 D_BASE (mm)")
 @param(H_LEN=LENGTH, TooltipShort=u"斜支管外伸长", TooltipLong=u"主管外壁交点沿45度轴线至支管端面长度 H_LEN (mm)", Ask4Dist=True)
 @param(WT_BR=LENGTH, TooltipShort=u"支管壁厚", TooltipLong=u"支管公称壁厚 T (mm)")
-
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
-@enum(0, u"对焊连接 (BW)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"螺纹连接 (TH)")
 def OLET_LATROLET_45(
     s,
     D_RUN=219.1,
     D_BR=60.3,
-    D_BASE=92.0,
-    H_LEN=70.0,
-    WT_BR=4.0,
-    OF=-1.0,
-    END_TYPE=0,
+    D_BASE=133.35,
+    H_LEN=80.96,
+    WT_BR=3.91,
     ID=u"OLET_LATROLET_45",
     **kw
 ):
     u"""45度斜支管台 Latrolet (主管沿 X 轴 Z=0, 斜支管沿 +45° XZ 平面)。"""
-    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
-    OF = float(OF)
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 2:
-        END_TYPE = 0
-    if OF < 0.0:
-        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
-        OF = max(1.5, _D0 * 0.05)
 
     D_RUN = max(60.0, float(D_RUN))
     D_BR = max(20.0, min(D_RUN * 0.70, float(D_BR)))

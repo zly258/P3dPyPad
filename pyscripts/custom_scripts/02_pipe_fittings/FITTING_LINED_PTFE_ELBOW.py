@@ -27,13 +27,13 @@ from varmain.custom import *
 @param(WT=LENGTH, TooltipShort=u"钢管壁厚", TooltipLong=u"碳钢基体壁厚 WT (mm)")
 def FITTING_LINED_PTFE_ELBOW(
     s,
-    D=114.3,
-    R_BEND=152.0,
-    D_FL=220.0,
-    C_FL=20.0,
-    D_RF=158.0,
-    T_LIN=3.5,
-    WT=6.0,
+    D=60.3,
+    R_BEND=76.0,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_RF=102.0,
+    T_LIN=3.0,
+    WT=3.91,
     ID=u"FITTING_LINED_PTFE_ELBOW",
     **kw
 ):

@@ -26,11 +26,11 @@ from varmain.custom import *
 @param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管壁厚 t (mm)，0 表示实心建模")
 def FLANGE_LOOSE_PL_GBT9121(
     s,
-    D=114.3,
-    D_FL=235.0,
-    C_FL=20.0,
-    D_RING=130.0,
-    T_RING=10.0,
+    D=60.3,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_RING=90.0,
+    T_RING=8.0,
     OF=-1.0,
     ID=u"FLANGE_LOOSE_PL_GBT9121",
     **kw

@@ -155,12 +155,20 @@ namespace P3dPyPad
                 }
 
                 var names = SplitHeader(header);
-                var values = new Dictionary<string, string>(StringComparer.Ordinal);
+                var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 for (var j = 0; j < names.Length; j++)
                 {
+                    var colName = names[j];
                     var rawVal = j < cells.Count ? cells[j].Trim() : string.Empty;
                     rawVal = SanitizeCellValue(rawVal);
-                    values[names[j]] = rawVal;
+                    if (values.ContainsKey(colName))
+                    {
+                        System.Diagnostics.Trace.TraceWarning(
+                            "[PresetReader] Duplicate CSV column '{0}' ignored in {1} (keeping first value '{2}', skipping '{3}').",
+                            colName, path, values[colName], rawVal);
+                        continue;
+                    }
+                    values[colName] = rawVal;
                 }
 
                 var name = CellName(cells, names);

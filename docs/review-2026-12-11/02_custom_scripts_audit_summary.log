@@ -1,0 +1,99 @@
+=== SUMMARY ===
+{
+  "total_py": 192,
+  "total_csv": 192,
+  "py_only": [],
+  "csv_only": [],
+  "catalog_index_rows": 170,
+  "not_in_catalog_index_count": 22,
+  "not_in_catalog_index": [
+    "01_flanges/FLANGE_JACKET",
+    "01_flanges/FLANGE_LOOSE_PL_GBT9121",
+    "01_flanges/GASKET_CAMPROFILE_20611",
+    "01_flanges/GASKET_GRAPHITE_20609",
+    "01_flanges/GASKET_NONMETAL_HGT20606",
+    "01_flanges/GASKET_PTFE_ENVELOPE_20607",
+    "02_pipe_fittings/ELBOW_REDUCING_GBT12459",
+    "02_pipe_fittings/STUB_END_GBT12459",
+    "03_valves/VALVE_BALL_WELDED_GBT30818",
+    "03_valves/VALVE_PLUG",
+    "03_valves/VALVE_REDUCING_GBT12244",
+    "06_equipment/EQUIPMENT_VERTICAL_VESSEL",
+    "06_equipment/EQ_AGITATOR",
+    "06_equipment/EQ_FIRED_HEATER",
+    "06_equipment/EQ_HEAD_LIBRARY",
+    "06_equipment/EQ_HEAT_EXCHANGER_BES",
+    "06_equipment/EQ_HEAT_EXCHANGER_BEU",
+    "06_equipment/EQ_MIST_ELIMINATOR",
+    "06_equipment/EQ_STORAGE_TANK_ATM",
+    "06_equipment/EQ_SUPPORT_LEG",
+    "06_equipment/EQ_TOWER_TRAY",
+    "07_specialty/FLAME_ARRESTER_TANK"
+  ],
+  "index_issue_count": 33,
+  "stats": {
+    "csv_CSV_EXTRA_COLS": 191,
+    "csv_DEFAULT_VS_CSV1_MISMATCH": 47,
+    "csv_DUPLICATE_HEADER_COL": 1,
+    "csv_EMPTY_CELLS": 159,
+    "csv_FIRST_COL_NOT_PRESET": 180,
+    "csv_NON_NUMERIC": 182,
+    "csv_UTF8_BOM": 64,
+    "csv_any_issue": 192,
+    "decorator_gap": 44,
+    "id_default_mismatch": 1,
+    "no_py2_reload": 1,
+    "ports_activate_vs_setpoint_mismatch": 6
+  }
+}
+
+=== INDEX ISSUES ===
+  GROUP_MISMATCH 02_pipe_fittings/FITTING_TH_GBT14383: index=Pipe, @activate=Coupling
+  GROUP_MISMATCH 02_pipe_fittings/UNION_SW_GBT14383: index=Pipe, @activate=Coupling
+  PORTS_MISMATCH 06_equipment/EQ_CHILLER_SCREW_SKID: index=4, @activate=4, setPoint_calls=1
+  PORTS_MISMATCH 06_equipment/EQ_PHE_FRAME: index=4, @activate=4, setPoint_calls=1
+  GROUP_MISMATCH 07_specialty/SPEC_EXPANSION_JOINT: index=Pipe, @activate=Instrument
+  GROUP_MISMATCH 07_specialty/SPEC_FLEX_HOSE: index=Pipe, @activate=Instrument
+  GROUP_MISMATCH 07_specialty/SPEC_LOADING_ARM: index=Pipe, @activate=Instrument
+  GROUP_MISMATCH 07_specialty/SPEC_MIXER_DYNAMIC_LINE: index=Pipe, @activate=Instrument
+  GROUP_MISMATCH 07_specialty/SPEC_STATIC_MIXER: index=Pipe, @activate=Instrument
+  GROUP_MISMATCH 07_specialty/SPEC_STEAM_EJECTOR: index=Pipe, @activate=Instrument
+  GROUP_MISMATCH 07_specialty/SPEC_UTILITY_STATION: index=Pipe, @activate=Instrument
+  NOT_IN_CATALOG_INDEX: 01_flanges/FLANGE_JACKET
+  NOT_IN_CATALOG_INDEX: 01_flanges/FLANGE_LOOSE_PL_GBT9121
+  NOT_IN_CATALOG_INDEX: 01_flanges/GASKET_CAMPROFILE_20611
+  NOT_IN_CATALOG_INDEX: 01_flanges/GASKET_GRAPHITE_20609
+  NOT_IN_CATALOG_INDEX: 01_flanges/GASKET_NONMETAL_HGT20606
+  NOT_IN_CATALOG_INDEX: 01_flanges/GASKET_PTFE_ENVELOPE_20607
+  NOT_IN_CATALOG_INDEX: 02_pipe_fittings/ELBOW_REDUCING_GBT12459
+  NOT_IN_CATALOG_INDEX: 02_pipe_fittings/STUB_END_GBT12459
+  NOT_IN_CATALOG_INDEX: 03_valves/VALVE_BALL_WELDED_GBT30818
+  NOT_IN_CATALOG_INDEX: 03_valves/VALVE_PLUG
+  NOT_IN_CATALOG_INDEX: 03_valves/VALVE_REDUCING_GBT12244
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQUIPMENT_VERTICAL_VESSEL
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_AGITATOR
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_FIRED_HEATER
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_HEAD_LIBRARY
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_HEAT_EXCHANGER_BES
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_HEAT_EXCHANGER_BEU
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_MIST_ELIMINATOR
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_STORAGE_TANK_ATM
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_SUPPORT_LEG
+  NOT_IN_CATALOG_INDEX: 06_equipment/EQ_TOWER_TRAY
+  NOT_IN_CATALOG_INDEX: 07_specialty/FLAME_ARRESTER_TANK
+
+=== DOCS ISSUES ===
+[
+  {
+    "doc": "SCRIPTS.md",
+    "total_scripts_on_disk": 192,
+    "missing_count": 0,
+    "missing_scripts": []
+  },
+  {
+    "doc": "SCRIPTS.zh-CN.md",
+    "total_scripts_on_disk": 192,
+    "missing_count": 0,
+    "missing_scripts": []
+  }
+]

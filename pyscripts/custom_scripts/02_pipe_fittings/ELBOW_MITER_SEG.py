@@ -22,32 +22,16 @@ from varmain.custom import *
 @param(R_BEND=LENGTH, TooltipShort=u"弯曲半径", TooltipLong=u"虾米腰弯头中心弯曲半径 R (mm)", Ask4Dist=True)
 @param(WT=LENGTH, TooltipShort=u"壁厚", TooltipLong=u"管壁厚度 T (mm)")
 @param(N_SEG=INT, TooltipShort=u"节数", TooltipLong=u"斜切拼接节数 N_SEG (3~6)")
-
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
-@enum(0, u"对焊连接 (BW)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"螺纹连接 (TH)")
 def ELBOW_MITER_SEG(
     s,
     D=323.9,
     R_BEND=457.2,
     WT=8.0,
     N_SEG=4,
-    OF=-1.0,
-    END_TYPE=0,
     ID=u"ELBOW_MITER_SEG",
     **kw
 ):
     u"""90度多节焊接虾米腰弯头 (ARC3DS)。"""
-    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
-    OF = float(OF)
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 2:
-        END_TYPE = 0
-    if OF < 0.0:
-        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
-        OF = max(1.5, _D0 * 0.05)
 
     D = max(80.0, float(D))
     r_out = D / 2.0
