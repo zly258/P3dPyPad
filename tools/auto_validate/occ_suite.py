@@ -54,7 +54,7 @@ def _shape_of(body):
 
 def _bbox(shapes):
     from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib_Add
+    from OCC.Core.BRepBndLib import brepbndlib
 
     box = Bnd_Box()
     box.SetGap(0.0)
@@ -62,7 +62,11 @@ def _bbox(shapes):
         shape = _shape_of(body)
         if shape is None or shape.IsNull():
             continue
-        brepbndlib_Add(shape, box)
+        try:
+            # 使用 AddOptimal 精确解算回转体（TORUS/SPHERE）包围盒，消除 brepbndlib.Add 的 1/cos(pi/8) 放大误差
+            brepbndlib.AddOptimal(shape, box, False, False)
+        except (AttributeError, TypeError):
+            brepbndlib.Add(shape, box)
     if box.IsVoid():
         return None
     return list(box.Get())

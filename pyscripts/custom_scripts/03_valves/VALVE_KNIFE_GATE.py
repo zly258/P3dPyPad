@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipLong=u"对夹式明杆刀闸阀(料浆阀)，含超薄平板对夹阀体、压料填料函、顶部双柱龙门架、明杆与辐条手轮",
           LengthUnit="mm",
           Ports="2",
-          FirstPortEndtypes="WAF")
+          FirstPortEndtypes="WF")
 @group("MainDimensions", TooltipLong=u"对夹刀闸阀外形尺寸")
 @param(D=LENGTH, TooltipShort=u"公称管径外径", TooltipLong=u"连接管道外径 D (mm)")
 @param(L_FACE=LENGTH, TooltipShort=u"结构长度", TooltipLong=u"对夹薄板阀体总厚度 L (mm)", Ask4Dist=True)

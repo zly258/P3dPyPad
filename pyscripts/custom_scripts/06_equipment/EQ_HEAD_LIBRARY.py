@@ -17,15 +17,15 @@ from varmain.custom import *
           LengthUnit="mm",
           Ports="1")
 @group("MainDimensions", TooltipLong=u"封头主要几何尺寸参数")
-@param(D=LENGTH, TooltipShort=u"封头外径", TooltipLong=u"封头内径对应的外径 Do (mm)")
+@param(D=LENGTH, TooltipShort=u"封头外径", TooltipLong=u"封头内径对应的外径 Do (mm)", Ask4Dist=True)
 @param(H_TYPE=ENUM, TooltipShort=u"封头型式", TooltipLong=u"封头型式代号")
 @enum(0, u"椭圆形封头 EHA")
 @enum(1, u"碟形封头 DHA")
 @enum(2, u"半球形封头")
 @enum(3, u"锥形封头")
 @enum(4, u"平盖")
-@param(H_HEAD=LENGTH, TooltipShort=u"封头深度", TooltipLong=u"封头曲面深度 h (mm)，0 表示按标准比例自动计算")
-@param(SF=LENGTH, TooltipShort=u"直边高度", TooltipLong=u"封头直边段高度 h1 (mm)，常用 25/40/50")
+@param(H_HEAD=LENGTH0, TooltipShort=u"封头深度", TooltipLong=u"封头曲面深度 h (mm)，0 表示按标准比例自动计算")
+@param(SF=LENGTH, TooltipShort=u"直边高度", TooltipLong=u"封头直边段高度 h1 (mm)，常用 25/40/50", Ask4Dist=True)
 @param(T_HEAD=LENGTH, TooltipShort=u"封头厚度", TooltipLong=u"封头壁厚 δ (mm)")
 @param(A_CONE=ANGLE, TooltipShort=u"锥顶半角", TooltipLong=u"锥形封头半顶角 α (度)，仅 H_TYPE=3 时有效")
 def EQ_HEAD_LIBRARY(

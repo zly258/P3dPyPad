@@ -1,0 +1,26 @@
+name: Verify Catalog and Pure-Python Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile all Python sources
+        run: python -m compileall -q plant3d_occ pyscripts tools tests
+
+      - name: Run catalog quality gate (strict + strict-defaults)
+        run: python tools/verify_catalog.py --strict --strict-defaults
+
+      - name: Run unit tests (skipping OCC-only tests when pythonocc-core is absent)
+        run: python -m unittest discover -s tests -v

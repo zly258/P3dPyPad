@@ -35,7 +35,25 @@ from common import (  # noqa: E402
 from tools.autocad_runner.modal_watchdog import ModalWatchdog  # noqa: E402
 
 
-def _running_acad():
+def _running_acad(exe_path=None):
+    """Return acad.exe PIDs, optionally only those matching exe_path."""
+    try:
+        import psutil
+    except Exception:  # noqa: BLE001
+        psutil = None
+    target = os.path.normcase(os.path.abspath(exe_path)) if exe_path else None
+    if psutil is not None:
+        pids = []
+        for proc in psutil.process_iter(["pid", "name", "exe"]):
+            try:
+                if (proc.info.get("name") or "").lower() != "acad.exe":
+                    continue
+                if target and os.path.normcase(os.path.abspath(proc.info.get("exe") or "")) != target:
+                    continue
+                pids.append(int(proc.info["pid"]))
+            except Exception:  # noqa: BLE001
+                continue
+        return pids
     try:
         out = subprocess.run(
             ["tasklist", "/FI", "IMAGENAME eq acad.exe", "/FO", "CSV", "/NH"],
@@ -93,7 +111,7 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
     if not os.path.isfile(dll):
         raise RuntimeError("未找到 %d 对应插件 DLL：%s" % (year, dll))
 
-    existing = _running_acad()
+    existing = _running_acad(exe)
     if existing:
         if kill_existing:
             if verbose:
@@ -103,6 +121,9 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
             raise RuntimeError(
                 "已有 AutoCAD 实例在运行 (PID %s)。无人值守测试需要独占宿主，"
                 "请关闭后重试，或加 --kill-existing。" % existing)
+    others = [pid for pid in _running_acad() if pid not in existing]
+    if others and verbose:
+        print("[Plant3D] 其他版本 AutoCAD 正在运行 (PID %s)，将保留不动" % others)
 
     equipment = (mode == "equipment")
     command = "PYEQTEST" if equipment else "PYBATCH_RUN"
@@ -200,20 +221,25 @@ def run(year, src_dir, out_dir, timeout_seconds=3600, close_after=True,
         watchdog.stop()
         if proc is not None and proc.poll() is None:
             if close_after:
-                # 通过 COM 优雅退出；失败则结束进程树
-                try:
-                    import win32com.client
+                # 有其他版本在运行时 COM 可能绑定到错误的实例，直接按 PID 结束本次宿主
+                if others:
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                                   capture_output=True, text=True)
+                else:
+                    # 通过 COM 优雅退出；失败则结束进程树
+                    try:
+                        import win32com.client
 
-                    app = win32com.client.GetActiveObject("AutoCAD.Application")
-                    for _ in range(3):
-                        try:
-                            doc = app.ActiveDocument
-                            doc.Saved = True
-                        except Exception:  # noqa: BLE001
-                            pass
-                    app.Quit()
-                except Exception:  # noqa: BLE001
-                    pass
+                        app = win32com.client.GetActiveObject("AutoCAD.Application")
+                        for _ in range(3):
+                            try:
+                                doc = app.ActiveDocument
+                                doc.Saved = True
+                            except Exception:  # noqa: BLE001
+                                pass
+                        app.Quit()
+                    except Exception:  # noqa: BLE001
+                        pass
                 try:
                     proc.wait(timeout=15)
                 except subprocess.TimeoutExpired:

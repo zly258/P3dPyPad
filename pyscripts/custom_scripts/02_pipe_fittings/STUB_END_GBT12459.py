@@ -26,10 +26,10 @@ from varmain.custom import *
 @param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管壁厚 t (mm)，0 表示实心建模")
 def STUB_END_GBT12459(
     s,
-    D=114.3,
-    D_FL=162.0,
+    D=60.3,
+    D_FL=92.0,
     L_SE=152.0,
-    T_FL=6.0,
+    T_FL=5.0,
     OF=-1.0,
     ID=u"STUB_END_GBT12459",
     **kw

@@ -25,35 +25,19 @@ from varmain.custom import *
 @param(L_BR=LENGTH, TooltipShort=u"支管长度", TooltipLong=u"轴线交点至45度斜支管端面距离 L_BR (mm)")
 @param(WT1=LENGTH, TooltipShort=u"主管壁厚", TooltipLong=u"主管公称壁厚 T1 (mm)")
 @param(WT2=LENGTH, TooltipShort=u"支管壁厚", TooltipLong=u"支管公称壁厚 T2 (mm)")
-
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
-@enum(0, u"对焊连接 (BW)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"螺纹连接 (TH)")
 def TEE_WYE_45_RED(
     s,
-    D1=168.3,
-    D2=114.3,
-    L1=89.0,
-    L2=292.0,
-    L_BR=292.0,
-    WT1=7.1,
-    WT2=6.0,
-    OF=-1.0,
-    END_TYPE=0,
+    D1=114.3,
+    D2=60.3,
+    L1=76.0,
+    L2=229.0,
+    L_BR=229.0,
+    WT1=6.0,
+    WT2=3.9,
     ID=u"TEE_WYE_45_RED",
     **kw
 ):
     u"""45度异径斜三通 (主管沿 X 轴, 缩径支管沿 +45° XZ 平面)。"""
-    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
-    OF = float(OF)
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 2:
-        END_TYPE = 0
-    if OF < 0.0:
-        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
-        OF = max(1.5, _D0 * 0.05)
 
     D1 = max(25.0, float(D1))
     D2 = max(15.0, min(D1 - 1.0, float(D2)))

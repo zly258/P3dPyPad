@@ -21,39 +21,23 @@ from varmain.custom import *
 @param(D=LENGTH, TooltipShort=u"管子外径", TooltipLong=u"弯头端部公称外径 D (mm)")
 @param(R_BEND=LENGTH, TooltipShort=u"弯曲半径", TooltipLong=u"1.5D 长半径弯头中心弯曲半径 R (mm)", Ask4Dist=True)
 @param(WT=LENGTH, TooltipShort=u"壁厚", TooltipLong=u"弯头公称壁厚 T (mm)")
-
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"管件壁厚 t (mm)，-1 表示按外径 5% 自动推导")
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=对焊(BW) 1=承插焊(SW) 2=螺纹(TH)")
-@enum(0, u"对焊连接 (BW)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"螺纹连接 (TH)")
 def ELBOW_90_LR_GBT12459(
     s,
     D=114.3,
     R_BEND=152.0,
-    WT=6.0,
-    OF=-1.0,
-    END_TYPE=0,
+    WT=6.02,
     ID=u"ELBOW_90_LR_GBT12459",
     **kw
 ):
     u"""90度长半径对焊弯头 (1.5D, GB/T 12459)。"""
-    # ---- 壁厚与连接端型式 (OF / END_TYPE) ----
-    OF = float(OF)
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 2:
-        END_TYPE = 0
-    if OF < 0.0:
-        _D0 = float(D) if "D" in dir() else float(D1) if "D1" in dir() else 100.0
-        OF = max(1.5, _D0 * 0.05)
 
     D = max(15.0, float(D))
     r_out = D / 2.0
     WT = max(1.5, min(r_out - 2.0, float(WT)))
     r_in = r_out - WT
     R_BEND = float(R_BEND)
-    if R_BEND < 1.0:
-        R_BEND = 1.0
+    if R_BEND < r_out + 2.0:
+        R_BEND = r_out + 2.0
 
     o_out = ARC3D(s, D=r_out, R=R_BEND, A=90.0)
     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
@@ -62,8 +46,8 @@ def ELBOW_90_LR_GBT12459(
     p1 = o_out.pointAt(1)
     v1 = o_out.directionAt(1)
 
-    o_ext0 = CYLINDER(s, R=r_in, H=6.0, O=0.0).rotateY(90.0).translate((p0.x() + 0.5, p0.y(), p0.z()))
-    o_ext1 = CYLINDER(s, R=r_in, H=6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() + 0.5, p1.z()))
+    o_ext0 = CYLINDER(s, R=r_in, H=8.0, O=0.0).rotateY(90.0).translate((p0.x() - 3.0, p0.y(), p0.z()))
+    o_ext1 = CYLINDER(s, R=r_in, H=8.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 3.0, p1.z()))
     o_in.uniteWith(o_ext0)
     o_ext0.erase()
     o_in.uniteWith(o_ext1)

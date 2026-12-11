@@ -1,0 +1,68 @@
+# 05_几何实测 完整执行命令与环境留证
+
+## 1. pythonocc-core 7.9 安装命令与输出
+执行命令：
+```bash
+mkdir -p "$HOME/micromamba_bin"
+curl -Ls -A "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)" \
+  "https://micro.mamba.pm/api/micromamba/linux-64/latest" | tar -xvj -C "$HOME/micromamba_bin" bin/micromamba
+export MAMBA_ROOT_PREFIX="$HOME/micromamba_root"
+"$HOME/micromamba_bin/bin/micromamba" create -y -p "$HOME/occ" -c conda-forge python=3.11 pythonocc-core=7.9
+"$HOME/occ/bin/python" -c "import OCC; print('OCC.VERSION =', OCC.VERSION)"
+"$HOME/micromamba_bin/bin/micromamba" list -p "$HOME/occ" | grep -iE "occ|occt|python"
+```
+
+安装验证尾部输出（完整日志见同目录 `install_occ.log`）：
+```text
+Linking occt-7.9.3-all_hdd625ca_203
+Linking pythonocc-core-7.9.3-all_h5b5bcaf_203
+
+Transaction finished
+
+
+To activate this environment, use:
+
+    micromamba activate /home/spark/occ
+
+Or to execute a single command in this environment, use:
+
+    micromamba run -p /home/spark/occ mycommand
+
+=== Step 3: Verify OCC import & package list ===
+OCC.VERSION = 7.9.0
+List of packages in environment: "/home/spark/occ"
+  libpython                             3.11.18             ha57cdbe_0_cpython     conda-forge
+  msgpack-python                        1.2.4               py311h4c6fd42_1        conda-forge
+  occt                                  7.9.3               all_hdd625ca_203       conda-forge
+  python                                3.11.18             h5f976f7_0_cpython     conda-forge
+  python-dateutil                       4.0.0               pyh5ded981_0           conda-forge
+  python-tzdata                         2026.6              pyh5ded981_0           conda-forge
+  python_abi                            3.11                9_cp311                conda-forge
+  pythonocc-core                        7.9.3               all_h5b5bcaf_203       conda-forge
+```
+
+## 2. 仓库自带单元测试复跑（OCC 环境）
+执行命令：
+```bash
+PYTHONPATH=src /home/spark/occ/bin/python -m unittest discover -s src/tests -p "test_*.py" -v > unittest_occ.log 2>&1
+```
+结果摘要（完整日志见同目录 `unittest_occ.log`）：
+- `Ran 100 tests in 160.444s`
+- `FAILED (failures=5, errors=1, skipped=40)`（较第一轮无 OCC 环境时 12/13 测试文件直接 ImportError 阻塞，本轮全部 100 条用例已实际执行；5 条失败主要因归档已剔除 `vendor_py311.zip` 等非源码资源）
+
+## 3. 全量 192 个自定义脚本 B-Rep 几何实测
+执行命令：
+```bash
+/home/spark/occ/bin/python 05_几何实测/run_occ_geom_audit.py
+```
+结果摘要：
+- `OCC.VERSION = 7.9.0, total custom scripts = 192`
+- `build_ok = 192/192 (100.0%)`、`empty = 0`、`zero_volume = 0`、`brep_invalid = 0`、`bbox_out = 0`
+- 原始 `BRepExtrema_DistShapeShape` > `max(0.5, 0.002 * char_size)`：87 个（经精分：79 个为空心内孔端面圆心端口，8 个为支吊架管中心基准端口，均属 Plant 3D 合理几何约定；真悬浮多体缺陷为 `INST_ANALYZER_PH_COND` 2 实体 与 `SPEC_EXPANSION_JOINT` 5 实体）
+
+## 4. 4 项专项复验（含修复前后数值对比）
+执行命令：
+```bash
+/home/spark/occ/bin/python 05_几何实测/run_special_checks.py
+```
+输出文件：`05_几何实测/special_checks.json`

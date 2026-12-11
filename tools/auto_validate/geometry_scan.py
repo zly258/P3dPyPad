@@ -33,7 +33,10 @@ def analyze(path, params=None):
     solids = 0
     for item in shapes:
         shape = getattr(item, "shape", item)
-        brepbndlib.Add(shape, box)
+        try:
+            brepbndlib.AddOptimal(shape, box, False, False)
+        except (AttributeError, TypeError):
+            brepbndlib.Add(shape, box)
         props = GProp_GProps()
         brepgprop.VolumeProperties(shape, props)
         vol += abs(props.Mass())

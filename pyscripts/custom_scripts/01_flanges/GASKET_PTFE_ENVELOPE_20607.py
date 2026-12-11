@@ -25,8 +25,8 @@ from varmain.custom import *
 @param(T_PTFE=LENGTH, TooltipShort=u"包覆层厚", TooltipLong=u"单面包覆 PTFE 层厚度 Tp (mm)，常用 0.5 mm")
 def GASKET_PTFE_ENVELOPE_20607(
     s,
-    D_IN=114.0,
-    D_OUT=162.0,
+    D_IN=61.0,
+    D_OUT=107.0,
     T_G=3.0,
     T_PTFE=0.5,
     ID=u"GASKET_PTFE_ENVELOPE_20607",

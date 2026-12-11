@@ -25,34 +25,21 @@ from varmain.custom import *
 @param(H_STEM=LENGTH, TooltipShort=u"阀杆高度", TooltipLong=u"阀体顶面至手柄中心高度 (mm)", Ask4Dist=True)
 @param(L_HANDLE=LENGTH, TooltipShort=u"手柄长度", TooltipLong=u"手柄全长 (mm)")
 @param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"阀体壁厚 t (mm)，0 表示实心建模")
-
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
-@enum(0, u"法兰连接 (FL)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"对焊 (BW)")
-@enum(3, u"螺纹连接 (TH)")
 def VALVE_PLUG(
     s,
-    L_FACE=200.0,
-    D_FL=220.0,
-    C_FL=24.0,
-    D_BODY=160.0,
-    H_STEM=180.0,
-    L_HANDLE=300.0,
+    L_FACE=178.0,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_BODY=105.0,
+    H_STEM=130.0,
+    L_HANDLE=220.0,
     OF=-1.0,
-    END_TYPE=0,
     ID=u"VALVE_PLUG",
     **kw
 ):
     u"""直通式旋塞阀 (Port 1 在 X=-L/2，Port 2 在 X=+L/2)。"""
 
     # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 3:
-        END_TYPE = 0
-    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
-    _END_DIA = (1.0, 1.28, 1.06, 1.35)
-    _END_LEN = (1.0, 1.0, 1.0, 1.0)
 
     L_FACE = max(80.0, float(L_FACE))
     D_FL = max(80.0, float(D_FL))

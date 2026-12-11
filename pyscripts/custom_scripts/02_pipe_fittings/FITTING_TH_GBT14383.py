@@ -25,11 +25,11 @@ from varmain.custom import *
 @param(J_TH=LENGTH, TooltipShort=u"螺纹深度", TooltipLong=u"单端内螺纹旋合深度 J_TH (mm)")
 def FITTING_TH_GBT14383(
     s,
-    D_OUT=44.5,
+    D_OUT=44.0,
     D_TH=33.4,
     D_IN=26.6,
-    L_LEN=51.0,
-    J_TH=17.5,
+    L_LEN=60.0,
+    J_TH=17.3,
     ID=u"FITTING_TH_GBT14383",
     **kw
 ):

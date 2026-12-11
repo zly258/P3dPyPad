@@ -25,10 +25,10 @@ from varmain.custom import *
 @param(C_CHAMFER=LENGTH, TooltipShort=u"倒角宽度", TooltipLong=u"双侧密封斜面轴向高度/径向倒角量 (mm)")
 def GASKET_RTJ_OCTAGONAL(
     s,
-    P_PITCH=149.23,
+    P_PITCH=82.55,
     A_WIDTH=11.13,
-    H_TOT=15.88,
-    C_CHAMFER=4.0,
+    H_TOT=16.0,
+    C_CHAMFER=7.75,
     ID=u"GASKET_RTJ_OCTAGONAL",
     **kw
 ):

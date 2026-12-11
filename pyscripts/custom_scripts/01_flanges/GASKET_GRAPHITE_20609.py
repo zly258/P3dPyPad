@@ -25,8 +25,8 @@ from varmain.custom import *
 @param(T_CLAD=LENGTH, TooltipShort=u"金属包覆层厚", TooltipLong=u"上下金属包覆薄板厚度 Tc (mm)，常用 0.4~0.5 mm")
 def GASKET_GRAPHITE_20609(
     s,
-    D_IN=114.0,
-    D_OUT=162.0,
+    D_IN=61.0,
+    D_OUT=107.0,
     T_G=3.0,
     T_CLAD=0.5,
     ID=u"GASKET_GRAPHITE_20609",

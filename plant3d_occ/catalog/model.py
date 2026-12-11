@@ -332,9 +332,58 @@ def inspect_script(path, auto_generate_sizes=False):
     return job
 
 
+_DIAM_SCALE_PREFIXES = ("D_", "R_", "B_", "L_", "H_", "C_", "T_")
+_DIAM_SCALE_EXACT = {"D_FL", "D_BODY", "D_HUB", "D_BORE", "D_RF", "D_BOLT", "L_FACE", "L_SE", "L_END", "H_STEM"}
+
+
+def _should_scale_with_diameter(name: str) -> bool:
+    u = name.upper()
+    if u in _DIAM_SCALE_EXACT:
+        return True
+    if u.startswith(("D_", "R_")) and u not in ("D_HOLE",):
+        return True
+    return False
+
+
+def _validate_csv_table(header, rows, csv_path="<memory>"):
+    """写盘前校验 CSV 表头与合成数据，阻断重复列、空表头、尺寸倒挂与 DN 非递增。"""
+    if not header or any(not str(h).strip() for h in header):
+        raise ValueError(f"CSV 表头为空或含空列名: {csv_path}")
+    seen = set()
+    dups = []
+    for h in header:
+        key = str(h).strip()
+        if key in seen:
+            dups.append(key)
+        seen.add(key)
+    if dups:
+        raise ValueError(f"CSV 表头存在重复列 {dups}: {csv_path}")
+
+    prev_dn = None
+    for idx, r in enumerate(rows, 1):
+        if "DN" in r and str(r["DN"]).strip() != "":
+            try:
+                dn_val = float(r["DN"])
+                if prev_dn is not None and dn_val < prev_dn:
+                    raise ValueError(f"CSV 第 {idx} 行 DN={dn_val} 非递增 (前值 {prev_dn}): {csv_path}")
+                prev_dn = dn_val
+            except ValueError as exc:
+                if "非递增" in str(exc):
+                    raise
+        d_val = None
+        if "D" in r and str(r["D"]).strip() != "":
+            d_val = float(r["D"])
+            if d_val <= 0.0:
+                raise ValueError(f"CSV 第 {idx} 行管外径 D={d_val} <= 0: {csv_path}")
+        if d_val is not None and "D_FL" in r and str(r["D_FL"]).strip() != "":
+            d_fl = float(r["D_FL"])
+            if d_fl < d_val:
+                raise ValueError(f"CSV 第 {idx} 行出现尺寸倒挂 D_FL({d_fl}) < D({d_val}): {csv_path}")
+
+
 def _synthesize_default_rows(stem, params, defaults):
     """Synthesizes multi-size preset rows from function signature defaults."""
-    header = ["预设名", "DN"] + [name for name, _ in params]
+    header = ["预设名", "DN"] + [name for name, _ in params if name != "DN"]
     rows = []
     has_d = any(name == "D" for name, _ in params)
     if has_d:
@@ -350,6 +399,8 @@ def _synthesize_default_rows(stem, params, defaults):
             row = {"预设名": "%s-DN%d" % (stem.upper(), dn), "DN": str(dn)}
             ratio = od / base_d if base_d > 1.0 else 1.0
             for name, _typ in params:
+                if name == "DN":
+                    continue
                 if name == "D":
                     row[name] = str(od)
                 elif name == "ID":
@@ -357,12 +408,24 @@ def _synthesize_default_rows(stem, params, defaults):
                 elif name == "SW" and base_d > 1.0 and float(defaults.get("SW", 0.0) or 0.0) > 0.0:
                     sw_def = float(defaults.get("SW", 0.0))
                     row[name] = str(round(min(sw_def, od * 0.72) if od < base_d else sw_def * ratio, 1))
+                elif _should_scale_with_diameter(name):
+                    base_val = defaults.get(name, 0.0)
+                    try:
+                        fval = float(base_val)
+                        scaled = round(max(1.0, fval * ratio), 1) if fval > 0.0 else fval
+                        if name.upper() == "D_FL" and scaled < od:
+                            scaled = round(od * 1.25, 1)
+                        row[name] = str(scaled)
+                    except (TypeError, ValueError):
+                        row[name] = str(base_val)
                 else:
                     row[name] = str(defaults.get(name, 0.0))
             rows.append(row)
     else:
-        row = {"预设名": "%s-STD" % stem.upper(), "DN": "100"}
+        row = {"预设名": "%s-STD" % stem.upper(), "DN": str(defaults.get("DN", "100"))}
         for name, _typ in params:
+            if name == "DN":
+                continue
             row[name] = str(defaults.get(name, 0.0))
         rows.append(row)
     return header, rows
@@ -378,10 +441,11 @@ def ensure_script_csv(script_path: str, overwrite: bool = False) -> str:
     params = _parse_params(text)
     defaults = _parse_def_defaults(text, stem)
     header, rows = _synthesize_default_rows(stem, params, defaults)
+    _validate_csv_table(header, rows, csv_path)
     lines = [",".join(header)]
     for r in rows:
         lines.append(",".join(str(r.get(col, "")) for col in header))
-    with io.open(csv_path, "w", encoding="utf-8-sig") as fp:
+    with io.open(csv_path, "w", encoding="utf-8", newline="\n") as fp:
         fp.write("\n".join(lines) + "\n")
     return csv_path
 

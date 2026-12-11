@@ -99,9 +99,16 @@ def _bbox(shapes):
     from OCC.Core.BRepBndLib import brepbndlib
 
     box = Bnd_Box()
+    box.SetGap(0.0)
     for body in shapes:
         shape = body.shape if hasattr(body, "shape") else body
-        brepbndlib.Add(shape, box)
+        if shape is None or shape.IsNull():
+            continue
+        try:
+            # 必须用 AddOptimal：brepbndlib.Add 对回转体（圆环/球面）会按多边形包络放大约 1/cos(pi/8)
+            brepbndlib.AddOptimal(shape, box, False, False)
+        except (AttributeError, TypeError):
+            brepbndlib.Add(shape, box)
     if box.IsVoid():
         return None
     return box.Get()

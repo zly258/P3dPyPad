@@ -68,7 +68,7 @@ def INST_ANALYZER_PH_COND(
     o_collar.erase()
 
     tip_r = r_probe * 0.88
-    z_cage_bot = -(L_IMM - tip_r - 2.0)
+    z_cage_bot = -(L_IMM - tip_r + 2.0)
     z_cage_top = -(L_IMM - h_guard)
     o_cage = CYLINDER(s, R=r_probe * 1.15, H=max(4.0, z_cage_top - z_cage_bot), O=0.0).translate((0.0, 0.0, z_cage_bot))
     o_main.uniteWith(o_cage)

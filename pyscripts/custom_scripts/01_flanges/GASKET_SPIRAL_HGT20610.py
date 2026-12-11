@@ -27,11 +27,11 @@ from varmain.custom import *
 @param(T_RING=LENGTH, TooltipShort=u"定位环厚度", TooltipLong=u"内外定位环厚度 Tr (mm)")
 def GASKET_SPIRAL_HGT20610(
     s,
-    D1=114.0,
+    D1=106.4,
     D2=127.0,
-    D3=149.0,
-    D4=162.0,
-    T_WIND=4.5,
+    D3=149.4,
+    D4=174.8,
+    T_WIND=4.45,
     T_RING=3.2,
     ID=u"GASKET_SPIRAL_HGT20610",
     **kw
