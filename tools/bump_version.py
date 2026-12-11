@@ -1,53 +1,60 @@
 # -*- coding: utf-8 -*-
-"""把仓库内所有版本号从旧值提升到新值（文本级精确替换，UTF-8 无 BOM 写回）。"""
+"""把仓库内所有版本号从旧值提升到新值（文本级精确替换，UTF-8 无 BOM 写回）。
+
+用法：python tools/bump_version.py 1.4.1 1.5.0
+"""
 import io
 import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OLD = "1.4.0"
-NEW = "1.4.1"
 
-# (相对路径, [(旧串, 新串), ...])
-TARGETS = [
-    ("installer/P3dPyPad.iss", [
-        ('#define MyAppVersion "1.4.0"', '#define MyAppVersion "1.4.1"'),
-        ("Plugin-Setup-v1.4.0.exe", "Plugin-Setup-v1.4.1.exe"),
-        ("P3dPyPad-Setup-v1.4.0.exe", "P3dPyPad-Setup-v1.4.1.exe"),
-        ("AllInOne-Setup-v1.4.0.exe", "AllInOne-Setup-v1.4.1.exe"),
-    ]),
-    ("installer/PackageContents.xml", [
-        ('AppVersion="1.4.0"', 'AppVersion="1.4.1"'),
-        ('FriendlyVersion="1.4.0"', 'FriendlyVersion="1.4.1"'),
-        ('Version="1.4.0"', 'Version="1.4.1"'),
-    ]),
-    ("installer/Publish-AllRelease.ps1", [
-        ("$Version = '1.4.0'", "$Version = '1.4.1'"),
-    ]),
-    ("installer/build_pad_exe.py", [
-        ('APP_VERSION = "1.4.0"', 'APP_VERSION = "1.4.1"'),
-    ]),
-    ("package.json", [
-        ('"version": "1.4.0"', '"version": "1.4.1"'),
-    ]),
-    ("plant3d_occ/__init__.py", [
-        ('__version__ = "1.4.0"', '__version__ = "1.4.1"'),
-    ]),
-    ("plant3d_occ/gui/about_dialog.py", [
-        ('return "1.4.0"', 'return "1.4.1"'),
-    ]),
-    ("src/P3dPyPad/P3dPyPad.csproj", [
-        ("<Version>1.4.0</Version>", "<Version>1.4.1</Version>"),
-    ]),
-    ("src/P3dPyPad/Core/LocalizationManager.cs", [
-        ("v1.4.0 (2026.12)", "v1.4.1 (2026.12)"),
-    ]),
-]
+
+def build_targets(old, new):
+    return [
+        ("installer/P3dPyPad.iss", [
+            ('#define MyAppVersion "%s"' % old, '#define MyAppVersion "%s"' % new),
+            ("Plugin-Setup-v%s.exe" % old, "Plugin-Setup-v%s.exe" % new),
+            ("P3dPyPad-Setup-v%s.exe" % old, "P3dPyPad-Setup-v%s.exe" % new),
+            ("AllInOne-Setup-v%s.exe" % old, "AllInOne-Setup-v%s.exe" % new),
+        ]),
+        ("installer/PackageContents.xml", [
+            ('AppVersion="%s"' % old, 'AppVersion="%s"' % new),
+            ('FriendlyVersion="%s"' % old, 'FriendlyVersion="%s"' % new),
+            ('Version="%s"' % old, 'Version="%s"' % new),
+        ]),
+        ("installer/Publish-AllRelease.ps1", [
+            ("$Version = '%s'" % old, "$Version = '%s'" % new),
+        ]),
+        ("installer/build_pad_exe.py", [
+            ('APP_VERSION = "%s"' % old, 'APP_VERSION = "%s"' % new),
+        ]),
+        ("package.json", [
+            ('"version": "%s"' % old, '"version": "%s"' % new),
+        ]),
+        ("plant3d_occ/__init__.py", [
+            ('__version__ = "%s"' % old, '__version__ = "%s"' % new),
+        ]),
+        ("plant3d_occ/gui/about_dialog.py", [
+            ('return "%s"' % old, 'return "%s"' % new),
+        ]),
+        ("src/P3dPyPad/P3dPyPad.csproj", [
+            ("<Version>%s</Version>" % old, "<Version>%s</Version>" % new),
+        ]),
+        ("src/P3dPyPad/Core/LocalizationManager.cs", [
+            ("v%s (2026.12)" % old, "v%s (2026.12)" % new),
+        ]),
+    ]
 
 
 def main():
+    if len(sys.argv) != 3:
+        print("用法：python tools/bump_version.py <old> <new>")
+        return 2
+    old, new = sys.argv[1], sys.argv[2]
+    targets = build_targets(old, new)
     changed = 0
-    for rel, pairs in TARGETS:
+    for rel, pairs in targets:
         path = os.path.join(REPO, rel.replace("/", os.sep))
         text = io.open(path, encoding="utf-8").read()
         original = text

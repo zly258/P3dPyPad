@@ -1,6 +1,6 @@
 {
   "name": "p3dpypad",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "AutoCAD Plant 3D 参数化构件设计与测试工具箱 (含 OpenCASCADE 离线引擎与 Web 工作台)",
   "private": true,
   "scripts": {
