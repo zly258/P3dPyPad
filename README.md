@@ -296,9 +296,9 @@ python tools\verify_vendor_zip_components.py --workers 8
 里的 `.pyc` 逐指令比对（跳转目标按指令序号归一，忽略 `EXTENDED_ARG`/`CACHE`）。
 
 ```powershell
-# 需要一个 Python 3.11 解释器（仓库外的便携版即可）
+# 需要一个 Python 3.11 解释器（官方安装或便携版均可，不要用 3.12，`dis` 指令表不同）
 python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
-  --py311 "D:\植物3D原厂提取\tools\py311\python\python.exe" --tiers A,C
+  --py311 "C:\Python311\python.exe" --tiers A,C
 ```
 
 当前结果（A 级 2930 + 依赖库 4319，共 7248 个模块）：

@@ -254,8 +254,9 @@ python <skill_dir>/scripts/unattended_runner.py --scripts-dir pyscripts/custom_s
 `variants.zip` 的 `.pyc` **逐指令对拍**：
 
 ```powershell
+# --py311 要指向真正的 Python 3.11（3.12 的 dis 指令表不同，会误报差异）
 python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
-  --py311 "D:\植物3D原厂提取\tools\py311\python\python.exe" --tiers A,C
+  --py311 "C:\Python311\python.exe" --tiers A,C
 ```
 
 当前基线：7248 个模块中 **7186（99.1%）函数体与原厂逐指令一致**，61 个仅等价
