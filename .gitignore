@@ -21,6 +21,7 @@ p3dpypad_crash.log
 # ---- 打包与安装发布产物 ----
 dist/
 installer/output/
+installer/build_temp/
 installer/*.spec
 installer/.venv-*/
 *.exe

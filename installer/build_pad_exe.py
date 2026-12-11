@@ -12,7 +12,7 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 APP_NAME = "P3dPyPad"
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.5.0"
 
 
 def get_repo_root():
