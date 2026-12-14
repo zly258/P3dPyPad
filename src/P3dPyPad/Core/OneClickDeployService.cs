@@ -82,7 +82,7 @@ namespace P3dPyPad
             Directory.CreateDirectory(targetEquipmentDir);
             result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir);
 
-            // 3. 拷贝元件库 (.pcat/.acat) -> <CPak Common>\
+            // 3. 拷贝元件库 (.pcat/.acat) 及等级库备份 (.pspc/.pspx) -> <CPak Common>\
             var catalogSrc = ResolveCatalogSourceDir(srcScripts);
             if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
             {
@@ -92,21 +92,24 @@ namespace P3dPyPad
                     new[] { ".pcat", ".acat" });
             }
 
-            // 4. 拷贝等级库 (.pspc/.pspx) -> 当前项目 Spec Sheets 并注册到当前项目
+            // 4. 拷贝等级库 (.pspc/.pspx) -> <CPak Common>\（与元件库同目录）及当前项目 Spec Sheets
+            var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
+            if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+            {
+                CopyFilesByExtension(specSrc, targetCpak, new[] { ".pspc", ".pspx" });
+            }
+
             object pipingPart;
             var projectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
             result.ProjectSpecDir = projectSpecDir;
-            if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir))
+            if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
+                !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
             {
-                var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
-                if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
-                {
-                    result.SpecsCopied = CopyFilesByExtension(
-                        specSrc,
-                        projectSpecDir,
-                        new[] { ".pspc", ".pspx" });
-                    TryAttachSpecsToPipingProject(pipingPart, projectSpecDir);
-                }
+                result.SpecsCopied = CopyFilesByExtension(
+                    specSrc,
+                    projectSpecDir,
+                    new[] { ".pspc", ".pspx" });
+                TryAttachSpecsToPipingProject(pipingPart, projectSpecDir);
             }
 
             // 5. 自动触发 PLANTREGISTERCUSTOMSCRIPTS
