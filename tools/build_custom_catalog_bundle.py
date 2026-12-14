@@ -106,21 +106,64 @@ def _build_pspx(cpak: Path, base_name: str):
 
 
 def _generate_specs(src: Path, spec_out: Path):
+    import sys
+
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
+    from plant3d_occ.catalog.manager import add_catalog_item_to_spec, create_project_spec
+
     spec_out.mkdir(parents=True, exist_ok=True)
     # 兼容旧源元件库名称（P3dPyPadCustom.pcat 或 ChemicalPlant170.pcat）
     pipe_cat = src / "P3dPyPadCustom.pcat"
     if not pipe_cat.is_file():
         pipe_cat = src / "ChemicalPlant170.pcat"
-    specs = []
-    if pipe_cat.is_file():
-        specs.append((pipe_cat, "P3dPyPadCustom", "P3dPyPad 通用扩展元件等级库", "Standard"))
+    if not pipe_cat.is_file():
+        return
 
-    for cat_path, base_name, display_name, content_type in specs:
-        dst = spec_out / f"{base_name}.pspc"
-        shutil.copy2(cat_path, dst)
-        _update_repo_descriptor(dst, base_name, display_name, "P3dPyPad Custom Catalog", content_type=content_type)
-        _build_pspx(spec_out, base_name)
-        print(f"  Generated spec: {base_name}.pspc/.pspx")
+    base_name = "P3dPyPadCustom"
+    dst = spec_out / f"{base_name}.pspc"
+    dst_pspx = spec_out / f"{base_name}.pspx"
+    for p in (dst, dst_pspx):
+        if p.is_file():
+            p.unlink()
+
+    # 优先选用公制标准等级库模板，确保包含 CatalogId/CatalogPartId/LookUps/Pipe 等完整结构
+    donor_candidates = [
+        src / "CustomPartsSpecs" / "CustomParts Metric.pspc",
+        Path(r"C:\AutoCAD Plant 3D 2026 Content\CPak Common\CustomPartsSpecs\CustomParts Metric.pspc"),
+    ]
+    donor = next((str(p) for p in donor_candidates if p.is_file()), None)
+
+    res = create_project_spec(
+        str(spec_out),
+        base_name,
+        donor_spec_path=donor,
+        description="P3dPyPad 通用扩展元件等级库",
+        include_pipe=True,
+    )
+
+    cat_con = sqlite3.connect(str(pipe_cat))
+    try:
+        templates = [
+            r[0]
+            for r in cat_con.execute(
+                "SELECT DISTINCT ContentGeometryTemplate FROM EngineeringItems "
+                "WHERE ContentGeometryTemplate IS NOT NULL AND TRIM(ContentGeometryTemplate) != '' "
+                "ORDER BY ContentGeometryTemplate"
+            ).fetchall()
+        ]
+    finally:
+        cat_con.close()
+
+    total_added = 0
+    for tmpl in templates:
+        info = add_catalog_item_to_spec(str(pipe_cat), str(dst), tmpl)
+        total_added += int(info.get("added_rows") or 0)
+
+    print(
+        f"  Generated spec: {base_name}.pspc/.pspx "
+        f"(pipe_rows={res.get('pipe_rows', 0)}, catalog_templates={len(templates)}, catalog_rows={total_added})"
+    )
 
 
 def build(year: str, src: Path, spec_dir: Path | None):
