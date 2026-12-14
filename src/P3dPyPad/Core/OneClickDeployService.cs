@@ -268,6 +268,37 @@ namespace P3dPyPad
             return string.Empty;
         }
 
+        private static Type FindPlantApplicationType()
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try
+                {
+                    var t = asm.GetType("Autodesk.ProcessPower.PlantInstance.PlantApplication", false);
+                    if (t != null) return t;
+                }
+                catch { }
+            }
+
+            var baseDir = AppDomain.CurrentDomain.BaseDirectory ?? string.Empty;
+            foreach (var cand in new[]
+            {
+                Path.Combine(baseDir, "PnPProjectManagerMgd.DLL"),
+                Path.Combine(baseDir, "PLNT3D", "PnPProjectManagerMgd.DLL"),
+            })
+            {
+                if (!File.Exists(cand)) continue;
+                try
+                {
+                    var asm = Assembly.LoadFrom(cand);
+                    var t = asm.GetType("Autodesk.ProcessPower.PlantInstance.PlantApplication", false);
+                    if (t != null) return t;
+                }
+                catch { }
+            }
+            return null;
+        }
+
         private static string ResolveCurrentProjectSpecDir(Document doc, out object pipingPart)
         {
             pipingPart = null;
@@ -275,61 +306,92 @@ namespace P3dPyPad
             // 方式 1：反射查询 PlantApplication.CurrentProject（兼容 Plant 3D 2019-2026）
             try
             {
-                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                var plantAppType = FindPlantApplicationType();
+                if (plantAppType != null)
                 {
-                    var plantAppType = asm.GetType("Autodesk.ProcessPower.PlantInstance.PlantApplication", false);
-                    if (plantAppType == null) continue;
                     var curProjProp = plantAppType.GetProperty("CurrentProject", BindingFlags.Public | BindingFlags.Static);
                     var curProj = curProjProp?.GetValue(null, null);
-                    if (curProj == null) continue;
-
-                    // 1a) 尝试从 ProjectParts["Piping"] 获取 PipingProject
-                    try
+                    if (curProj != null)
                     {
-                        var partsProp = curProj.GetType().GetProperty("ProjectParts", BindingFlags.Public | BindingFlags.Instance);
-                        var partsObj = partsProp?.GetValue(curProj, null) as System.Collections.IDictionary;
-                        if (partsObj != null)
+                        var candidateTargets = new List<object>();
+
+                        // 1a) 从 ProjectParts 获取 PipingProject（ProjectParts 是自定义集合，非 IDictionary）
+                        try
                         {
-                            if (partsObj.Contains("Piping"))
+                            var partsProp = curProj.GetType().GetProperty("ProjectParts", BindingFlags.Public | BindingFlags.Instance);
+                            var partsObj = partsProp?.GetValue(curProj, null);
+                            if (partsObj != null)
                             {
-                                pipingPart = partsObj["Piping"];
-                            }
-                            else
-                            {
-                                foreach (System.Collections.DictionaryEntry de in partsObj)
+                                var itemMethod = partsObj.GetType().GetMethod("get_Item", new[] { typeof(string) });
+                                if (itemMethod != null)
                                 {
-                                    if (string.Equals(de.Key?.ToString(), "Piping", StringComparison.OrdinalIgnoreCase))
+                                    try { pipingPart = itemMethod.Invoke(partsObj, new object[] { "Piping" }); } catch { }
+                                }
+                                if (pipingPart != null)
+                                {
+                                    candidateTargets.Add(pipingPart);
+                                }
+                                if (partsObj is System.Collections.IEnumerable enumerable)
+                                {
+                                    foreach (var part in enumerable)
                                     {
-                                        pipingPart = de.Value;
-                                        break;
+                                        if (part == null) continue;
+                                        if (pipingPart == null)
+                                        {
+                                            var pn = TryReadPathProperty(part, "PartName");
+                                            if (string.Equals(pn, "Piping", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                pipingPart = part;
+                                            }
+                                        }
+                                        if (!candidateTargets.Contains(part))
+                                        {
+                                            candidateTargets.Add(part);
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    catch { }
+                        catch { }
 
-                    // 1b) 从 pipingPart 或 curProj 解析项目根目录 / Spec Sheets 目录
-                    foreach (var target in new[] { pipingPart, curProj })
-                    {
-                        if (target == null) continue;
-                        foreach (var propName in new[]
+                        candidateTargets.Add(curProj);
+
+                        // 1b) 优先读取 SpecSheetsDirectory，其次读取项目根目录拼 Spec Sheets
+                        foreach (var target in candidateTargets)
                         {
-                            "SpecDirectory", "SpecsDirectory", "SpecSheetsDirectory",
-                            "ProjectFolderPath", "ProjectDirectory", "ProjectFolder",
-                            "AbsoluteFolderPath", "AbsolutePath", "FolderPath"
-                        })
-                        {
-                            var val = TryReadPathProperty(target, propName);
-                            if (string.IsNullOrEmpty(val)) continue;
-                            if (propName.IndexOf("Spec", StringComparison.OrdinalIgnoreCase) >= 0 && Directory.Exists(val))
+                            var specDir = TryReadPathProperty(target, "SpecSheetsDirectory");
+                            if (!string.IsNullOrEmpty(specDir) && Directory.Exists(specDir))
                             {
-                                return val;
+                                return specDir;
                             }
-                            var specSub = Path.Combine(val, "Spec Sheets");
-                            if (Directory.Exists(specSub))
+                        }
+
+                        foreach (var target in candidateTargets)
+                        {
+                            foreach (var propName in new[]
                             {
-                                return specSub;
+                                "ProjectFolderPath", "ProjectDirectory", "ProjectFolder",
+                                "AbsoluteFolderPath", "AbsolutePath", "FolderPath", "RootPath"
+                            })
+                            {
+                                var val = TryReadPathProperty(target, propName);
+                                if (string.IsNullOrEmpty(val)) continue;
+                                var specSub = Path.Combine(val, "Spec Sheets");
+                                if (Directory.Exists(specSub))
+                                {
+                                    return specSub;
+                                }
+                            }
+
+                            var xmlFile = TryReadPathProperty(target, "ProjectXmlFile");
+                            if (!string.IsNullOrEmpty(xmlFile) && File.Exists(xmlFile))
+                            {
+                                var projRoot = Path.GetDirectoryName(xmlFile);
+                                var specSub = string.IsNullOrEmpty(projRoot) ? string.Empty : Path.Combine(projRoot, "Spec Sheets");
+                                if (!string.IsNullOrEmpty(specSub) && Directory.Exists(specSub))
+                                {
+                                    return specSub;
+                                }
                             }
                         }
                     }
