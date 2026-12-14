@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [string]$IsccPath,
@@ -60,7 +60,33 @@ try {
     }
 
     $iscc = Resolve-Iscc -ExplicitPath $IsccPath
-    Write-Host "[2/2] 使用 Inno Setup 打包插件独立安装程序: $iscc"
+
+    # 准备元件库与等级库暂存目录，使其一并打入 Plugin-Setup.exe
+    $stageCat = Join-Path $outputDir 'catalog'
+    $stageSpec = Join-Path $outputDir 'specs'
+    New-Item -ItemType Directory -Path $stageCat -Force | Out-Null
+    New-Item -ItemType Directory -Path $stageSpec -Force | Out-Null
+
+    $distBundle = Get-ChildItem -Path (Join-Path $repoRoot 'dist') -Filter 'P3dPyPad-CustomCatalog-*' -Directory -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if ($distBundle) {
+        $cpakSrc = Join-Path $distBundle.FullName 'CPak Common'
+        if (Test-Path -LiteralPath $cpakSrc) {
+            Get-ChildItem -LiteralPath $cpakSrc -File | Where-Object { $_.Extension -in '.pcat', '.acat' } | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageCat $_.Name) -Force
+            }
+        }
+        $specSrc = Join-Path $distBundle.FullName 'Spec Sheets (等级库工作表)'
+        if (Test-Path -LiteralPath $specSrc) {
+            Get-ChildItem -LiteralPath $specSrc -Filter '*.psp*' -File | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageSpec $_.Name) -Force
+            }
+        }
+        Write-Host "[准备] 已将通用扩展元件库与等级库放入打包暂存区 ($($distBundle.Name))"
+    }
+
+    Write-Host "[2/2] 使用 Inno Setup 打包一站式插件安装程序 (含插件+脚本+元件库+等级库): $iscc"
     & $iscc '/DPACKAGE_TYPE=plugin' $issPath
     if ($LASTEXITCODE -ne 0) {
         throw "Inno Setup 打包失败 (exit $LASTEXITCODE)。"

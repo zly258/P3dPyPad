@@ -108,8 +108,8 @@ class TestCatalogIndexConsistency(unittest.TestCase):
             rows = list(csv.DictReader(f))
         py_files = sorted(glob.glob(os.path.join(custom_root, "*", "*.py")))
 
-        self.assertEqual(len(py_files), 222)
-        self.assertEqual(len(rows), 222)
+        self.assertEqual(len(py_files), 290)
+        self.assertEqual(len(rows), 290)
 
         for row in rows:
             sf = os.path.join(custom_root, row["ScriptFile"].strip())
@@ -129,8 +129,8 @@ class TestCatalogIndexConsistency(unittest.TestCase):
     def test_verify_catalog_strict_defaults_zero_errors_and_warnings(self):
         custom_root = os.path.join(REPO_ROOT, "pyscripts", "custom_scripts")
         res = vc.verify_catalog(custom_root, strict_defaults=True)
-        self.assertEqual(res["py_count"], 222)
-        self.assertEqual(res["csv_count"], 222)
+        self.assertEqual(res["py_count"], 290)
+        self.assertEqual(res["csv_count"], 290)
         self.assertEqual(res["bom_count"], 0)
         self.assertEqual(res["dec_gap_count"], 0)
         self.assertEqual(res["default_mismatch_count"], 0)

@@ -188,6 +188,43 @@ class ModalWatchdog:
         combined_text = (lower_title + " " + " ".join(t.lower() for t in texts)).strip()
 
         # -------------------------------------------------------------
+        # 场景 0：Plant 3D “图形不属于当前项目，是否保存并添加”
+        # 无人值守测试使用临时 Drawing1，不需要把它加入项目；选“否”避免 Save As 阻塞。
+        # -------------------------------------------------------------
+        is_project_assoc_dlg = (
+            "不属于当前项目" in combined_text or
+            "not part of the current project" in combined_text
+        ) and ("保存并添加" in combined_text or "save and add" in combined_text or "是否保存" in combined_text)
+        if is_project_assoc_dlg:
+            for b_hwnd, b_text, b_id in buttons:
+                clean_btn = b_text.lower().replace("&", "").strip()
+                if clean_btn.startswith("否") or clean_btn in ("no", "n"):
+                    user32.SendMessageW(b_hwnd, BM_CLICK, 0, 0)
+                    if self.verbose:
+                        print(f"[看门狗] 精准拦截【项目关联弹窗】: \"{title}\" -> 已自动点击「{b_text}」")
+                    return True
+            return False
+
+        # -------------------------------------------------------------
+        # 场景 0.5：AutoCAD 消息框（仅处理无人值守可安全确认的固定文案）
+        # -------------------------------------------------------------
+        is_autocad_message = (
+            "autocad 消息" in lower_title or "autocad message" in lower_title
+        )
+        if is_autocad_message and (
+            "找不到指定的图形文件" in combined_text or
+            "cannot find the specified drawing file" in combined_text
+        ):
+            for b_hwnd, b_text, b_id in buttons:
+                clean_btn = b_text.lower().replace("&", "").strip()
+                if clean_btn in ("确定", "ok"):
+                    user32.SendMessageW(b_hwnd, BM_CLICK, 0, 0)
+                    if self.verbose:
+                        print(f"[看门狗] 精准关闭【AutoCAD 消息】: \"{title}\" -> 已自动点击「{b_text}」")
+                    return True
+            return False
+
+        # -------------------------------------------------------------
         # 场景 1：未签名插件安全警告弹窗 (Security - Unsigned Executable)
         # -------------------------------------------------------------
         is_security_dlg = (

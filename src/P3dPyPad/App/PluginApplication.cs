@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 #if NET8_0_OR_GREATER
@@ -109,7 +111,7 @@ namespace P3dPyPad
             {
                 doc.Editor.WriteMessage(
                     "\nP3dPyPad 已加载。命令: PYPAD 单个测试 | PYBATCH 批量测试 | " +
-                    "PYEQCREATE 创建设备 | " +
+                    "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | " +
                     "PYBATCH_RUN 无人值守批量测试 | PYLANG 切换语言 | PYABOUT 关于\n");
                 _bannerPrinted = true;
                 return true;
@@ -393,6 +395,389 @@ namespace P3dPyPad
             public string ImagePath { get; set; }
             public string Error { get; set; }
             public long DurationMs { get; set; }
+        }
+
+        /// <summary>
+        /// 等级库/元件库真机闭环测试：读取 ChemicalPlant170.pspx，按真实行创建 Pipe / Elbow / Tee /
+        /// Reducer / Flange / Valve 等元件，并验证两根管道通过端口真实连接（匹配）。
+        /// 结果写入 pipetest_report.json 与 pipetest_done.flag，供无人值守脚本消费。
+        /// </summary>
+        [CommandMethod("PYPIPETEST", CommandFlags.Session)]
+        public void RunPipeSpecTestHeadless()
+        {
+            if (!EnsurePlant3D()) return;
+
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+            var ed = doc.Editor;
+
+            string srcDir, outDir, configError;
+            if (!TryResolveBatchPaths(out srcDir, out outDir, out configError))
+            {
+                ed.WriteMessage("\n[P3dPyPad] " + configError + "\n");
+                return;
+            }
+            Directory.CreateDirectory(outDir);
+
+            if (!PlantSpecTest.EnsureLoaded())
+            {
+                WritePipeFlag(outDir, "unavailable");
+                ed.WriteMessage("\n[P3dPyPad] 当前环境未加载 Plant 3D 等级库模块。\n");
+                return;
+            }
+
+            var specFile = Environment.GetEnvironmentVariable("P3D_SPEC_FILE");
+            if (string.IsNullOrEmpty(specFile))
+            {
+                var candidates = new[]
+                {
+                    @"D:\zTEMP\TestProject2026\等级库工作表\ChemicalPlant170.pspx",
+                    @"D:\zTEMP\Project 1\等级库工作表\ChemicalPlant170.pspx"
+                };
+                specFile = candidates.FirstOrDefault(File.Exists);
+            }
+            if (string.IsNullOrEmpty(specFile) || !File.Exists(specFile))
+            {
+                WritePipeFlag(outDir, "no-spec");
+                ed.WriteMessage("\n[P3dPyPad] 未找到 ChemicalPlant170.pspx，请设置 P3D_SPEC_FILE。\n");
+                return;
+            }
+
+            ed.WriteMessage(string.Format("\n[P3dPyPad] 开始等级库真机测试...\n  等级库: {0}\n  输出: {1}\n",
+                specFile, outDir));
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var results = new List<PipeTestResult>();
+            object repository = null;
+            var specName = Path.GetFileNameWithoutExtension(specFile);
+            try
+            {
+                repository = PlantSpecTest.OpenSpecification(specFile);
+
+                var available = PlantSpecTest.GetAvailablePartTypes(repository);
+                var wanted = new[] { "Pipe", "Elbow", "Tee", "Reducer", "Flange", "Valve", "Gasket", "Bolt" };
+                var targetTypes = wanted.Where(t => available.Any(a =>
+                    string.Equals(a, t, StringComparison.OrdinalIgnoreCase))).ToArray();
+                if (targetTypes.Length == 0)
+                {
+                    targetTypes = available.Take(8).ToArray();
+                }
+
+                object firstPipeWrapper = null;
+                foreach (var type in targetTypes)
+                {
+                    var item = new PipeTestResult { PartType = type };
+                    var itemSw = System.Diagnostics.Stopwatch.StartNew();
+                    try
+                    {
+                        var rows = PlantSpecTest.SelectParts(repository, type, 1);
+                        if (rows.Count == 0)
+                        {
+                            item.Error = "等级库中没有该类型行";
+                        }
+                        else
+                        {
+                            var row = rows[0];
+                            item.Part = PlantSpecTest.GetPartDisplay(row);
+                            if (string.Equals(type, "Pipe", StringComparison.OrdinalIgnoreCase))
+                            {
+                                object specPart = null;
+                                string directError = null;
+                                try
+                                {
+                                    specPart = PlantSpecTest.MakeSpecPart(row);
+                                    item.Method = "PipePart.CreatePipe + Append";
+                                    var lineGroupIds = new[] { 1, 0, -1 };
+                                    object wrapper = null;
+                                    foreach (var lineGroupId in lineGroupIds)
+                                    {
+                                        wrapper = PlantSpecTest.CreatePipe(specPart,
+                                            Point3d.Origin, new Point3d(3000.0, 0.0, 0.0),
+                                            null, lineGroupId, out directError);
+                                        if (wrapper != null) break;
+                                    }
+                                    if (wrapper != null)
+                                    {
+                                        firstPipeWrapper = wrapper;
+                                        item.Success = true;
+                                        item.Created = true;
+                                        item.NewIds = CountCreated(wrapper);
+                                        item.Bounds = FirstBounds(doc.Database, wrapper);
+                                    }
+                                    else
+                                    {
+                                        item.Error = directError;
+                                    }
+                                }
+                                catch (Exception exPipe)
+                                {
+                                    item.Error = "Pipe 直建: " + exPipe.Message;
+                                }
+                            }
+                            else
+                            {
+                                item.Method = "InsertInModel(Part)";
+                                var before = new HashSet<ObjectId>(PlantSpecTest.GetModelSpaceIds(doc.Database));
+                                try
+                                {
+                                    using (doc.LockDocument())
+                                    {
+                                        PlantSpecTest.InsertPartIntoModel(row);
+                                    }
+                                    var after = PlantSpecTest.GetModelSpaceIds(doc.Database);
+                                    var added = after.Where(id => !before.Contains(id)).ToArray();
+                                    item.NewIds = added.Length;
+                                    item.Created = added.Length > 0;
+                                    item.Success = added.Length > 0;
+                                    if (added.Length > 0)
+                                    {
+                                        item.Bounds = PlantSpecTest.GetBounds(doc.Database, added[0]);
+                                        item.CreatedTypes = DescribeEntities(doc.Database, added);
+                                    }
+                                    else
+                                    {
+                                        item.Error = "InsertInModel 未新增实体";
+                                    }
+                                }
+                                catch (Exception exIns)
+                                {
+                                    item.Error = "InsertInModel: " + (exIns.InnerException ?? exIns).Message;
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        item.Error = (ex.InnerException ?? ex).Message;
+                    }
+                    finally
+                    {
+                        itemSw.Stop();
+                        item.DurationMs = itemSw.ElapsedMilliseconds;
+                        results.Add(item);
+                        ed.WriteMessage(string.Format("\n[{0}] {1} -> {2} ({3}ms)",
+                            results.Count, type, item.Success ? "成功" : "失败", item.DurationMs));
+                    }
+                }
+
+                // 真实匹配：第二根管以第一根管的末端端口为起点创建，验证端口解析和坐标重合。
+                var match = new PipeTestResult
+                {
+                    PartType = "PipeMatch",
+                    Method = "PipePart.CreatePipe + Append(prevPort)"
+                };
+                var matchSw = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    if (firstPipeWrapper == null)
+                    {
+                        match.Error = "第一根管未创建，无法测试匹配";
+                    }
+                    else
+                    {
+                        var rows = PlantSpecTest.SelectParts(repository, "Pipe", 1);
+                        var specPart = PlantSpecTest.MakeSpecPart(rows[0]);
+                        var prevPort = firstPipeWrapper.GetType().GetProperty("LastCreatedPort")
+                            .GetValue(firstPipeWrapper, null);
+                        string matchError;
+                        var wrapper = PlantSpecTest.CreatePipe(specPart,
+                            new Point3d(3000.0, 0.0, 0.0), new Point3d(6000.0, 0.0, 0.0),
+                            prevPort, 1, out matchError);
+                        match.Created = wrapper != null;
+                        match.NewIds = wrapper == null ? 0 : CountCreated(wrapper);
+                        match.Bounds = wrapper == null ? null : FirstBounds(doc.Database, wrapper);
+                        if (wrapper == null)
+                        {
+                            match.Error = matchError;
+                        }
+                        else
+                        {
+                            var firstPort = wrapper.GetType().GetProperty("FirstCreatedPort")
+                                .GetValue(wrapper, null);
+                            var resolvedPrev = PlantSpecTest.PairResolved(prevPort);
+                            var resolvedNew = PlantSpecTest.PairResolved(firstPort);
+                            var p1 = PlantSpecTest.PairPosition(prevPort);
+                            var p2 = PlantSpecTest.PairPosition(firstPort);
+                            match.PortResolved = resolvedPrev && resolvedNew;
+                            match.PortDistance = p1.HasValue && p2.HasValue ? p1.Value.DistanceTo(p2.Value) : (double?)null;
+                            match.Success = match.Created && match.PortResolved == true &&
+                                match.PortDistance.HasValue && match.PortDistance.Value < 0.01;
+                            if (!match.Success)
+                            {
+                                match.Error = string.Format("端口解析={0}/{1}, 距离={2}",
+                                    resolvedPrev, resolvedNew,
+                                    match.PortDistance.HasValue
+                                        ? match.PortDistance.Value.ToString("F4", CultureInfo.InvariantCulture)
+                                        : "n/a");
+                            }
+                        }
+                    }
+                }
+                catch (Exception exMatch)
+                {
+                    match.Error = (exMatch.InnerException ?? exMatch).Message;
+                }
+                finally
+                {
+                    matchSw.Stop();
+                    match.DurationMs = matchSw.ElapsedMilliseconds;
+                    results.Add(match);
+                    ed.WriteMessage(string.Format("\n[{0}] PipeMatch -> {1} ({2}ms)",
+                        results.Count, match.Success ? "成功" : "失败", match.DurationMs));
+                }
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage("\n[P3dPyPad] 等级库测试异常: " + (ex.InnerException ?? ex).Message + "\n");
+                results.Add(new PipeTestResult
+                {
+                    PartType = "SpecOpen",
+                    Error = (ex.InnerException ?? ex).Message
+                });
+            }
+            finally
+            {
+                var disposable = repository as IDisposable;
+                if (disposable != null)
+                {
+                    try { disposable.Dispose(); } catch { }
+                }
+            }
+            sw.Stop();
+
+            var ok = results.Count(r => r.Success);
+            WritePipeReport(Path.Combine(outDir, "pipetest_report.json"),
+                Path.Combine(outDir, "pipetest_report.txt"),
+                specFile, results, ok, sw.Elapsed);
+            WritePipeFlag(outDir, "done");
+            MarkDocumentSaved(doc);
+
+            ed.WriteMessage(string.Format(
+                "\n[P3dPyPad] 等级库真机测试完成！总数: {0}, 成功: {1}, 失败: {2}\n",
+                results.Count, ok, results.Count - ok));
+        }
+
+        private sealed class PipeTestResult
+        {
+            public string PartType { get; set; }
+            public string Part { get; set; }
+            public string Method { get; set; }
+            public bool Success { get; set; }
+            public bool Created { get; set; }
+            public int NewIds { get; set; }
+            public string CreatedTypes { get; set; }
+            public double[] Bounds { get; set; }
+            public bool? PortResolved { get; set; }
+            public double? PortDistance { get; set; }
+            public long DurationMs { get; set; }
+            public string Error { get; set; }
+        }
+
+        private static int CountCreated(object pipeWrapper)
+        {
+            var ids = pipeWrapper.GetType().GetProperty("CreatedIds").GetValue(pipeWrapper, null) as ObjectId[];
+            return ids == null ? 0 : ids.Length;
+        }
+
+        private static double[] FirstBounds(Database db, object pipeWrapper)
+        {
+            var ids = pipeWrapper.GetType().GetProperty("CreatedIds").GetValue(pipeWrapper, null) as ObjectId[];
+            if (ids == null || ids.Length == 0) return null;
+            return PlantSpecTest.GetBounds(db, ids[0]);
+        }
+
+        private static string DescribeEntities(Database db, ObjectId[] ids)
+        {
+            var names = new List<string>();
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                foreach (var id in ids)
+                {
+                    try
+                    {
+                        var obj = tr.GetObject(id, OpenMode.ForRead, false);
+                        var ent = obj as Entity;
+                        names.Add(ent == null ? obj.GetType().Name :
+                            ent.GetType().FullName + " [" + ent.GetRXClass().DxfName + "]");
+                    }
+                    catch { }
+                }
+                tr.Commit();
+            }
+            return string.Join(" | ", names.ToArray());
+        }
+
+        private static void WritePipeFlag(string outDir, string state)
+        {
+            try
+            {
+                File.WriteAllText(Path.Combine(outDir, "pipetest_done.flag"),
+                    DateTime.Now.ToString("o") + "\n" + state);
+            }
+            catch { }
+        }
+
+        private static void WritePipeReport(string jsonPath, string textPath, string specFile,
+            List<PipeTestResult> results, int success, TimeSpan elapsed)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.AppendFormat("  \"generated\": \"{0}\",\n", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendFormat("  \"spec_file\": \"{0}\",\n", EscapeJson(specFile));
+            sb.AppendFormat("  \"total\": {0},\n", results.Count);
+            sb.AppendFormat("  \"success\": {0},\n", success);
+            sb.AppendFormat("  \"failed\": {0},\n", results.Count - success);
+            sb.AppendFormat(CultureInfo.InvariantCulture,
+                "  \"duration_seconds\": {0:F2},\n", elapsed.TotalSeconds);
+            sb.Append("  \"results\": [\n");
+            for (var i = 0; i < results.Count; i++)
+            {
+                var it = results[i];
+                sb.Append("    {\n");
+                sb.AppendFormat("      \"part_type\": \"{0}\",\n", EscapeJson(it.PartType));
+                sb.AppendFormat("      \"part\": \"{0}\",\n", EscapeJson(it.Part));
+                sb.AppendFormat("      \"method\": \"{0}\",\n", EscapeJson(it.Method));
+                sb.AppendFormat("      \"success\": {0},\n", it.Success ? "true" : "false");
+                sb.AppendFormat("      \"created\": {0},\n", it.Created ? "true" : "false");
+                sb.AppendFormat("      \"new_ids\": {0},\n", it.NewIds);
+                sb.AppendFormat("      \"created_types\": \"{0}\",\n", EscapeJson(it.CreatedTypes));
+                if (it.Bounds != null && it.Bounds.Length == 6)
+                {
+                    sb.AppendFormat(CultureInfo.InvariantCulture,
+                        "      \"bbox\": [{0:F3}, {1:F3}, {2:F3}, {3:F3}, {4:F3}, {5:F3}],\n",
+                        it.Bounds[0], it.Bounds[1], it.Bounds[2], it.Bounds[3], it.Bounds[4], it.Bounds[5]);
+                }
+                else
+                {
+                    sb.Append("      \"bbox\": null,\n");
+                }
+                sb.AppendFormat("      \"port_resolved\": {0},\n",
+                    it.PortResolved.HasValue ? (it.PortResolved.Value ? "true" : "false") : "null");
+                sb.AppendFormat(CultureInfo.InvariantCulture, "      \"port_distance\": {0},\n",
+                    it.PortDistance.HasValue ? it.PortDistance.Value.ToString("F6", CultureInfo.InvariantCulture) : "null");
+                sb.AppendFormat("      \"duration_ms\": {0},\n", it.DurationMs);
+                sb.AppendFormat("      \"error\": \"{0}\"\n", EscapeJson(it.Error));
+                sb.Append(i < results.Count - 1 ? "    },\n" : "    }\n");
+            }
+            sb.Append("  ]\n}\n");
+            File.WriteAllText(jsonPath, sb.ToString(), new UTF8Encoding(false));
+
+            var tb = new StringBuilder();
+            tb.AppendLine("P3dPyPad 等级库/元件库真机测试报告");
+            tb.AppendLine(new string('=', 66));
+            tb.AppendFormat("等级库 : {0}\n", specFile);
+            tb.AppendFormat("生成时间 : {0}\n", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            tb.AppendFormat("总数 : {0}，成功 {1}，失败 {2}\n", results.Count, success, results.Count - success);
+            tb.AppendFormat("总耗时 : {0:F1} 秒\n\n", elapsed.TotalSeconds);
+            foreach (var it in results)
+            {
+                tb.AppendFormat("{0} {1} [{2}] {3}ms\n",
+                    it.Success ? "OK  " : "FAIL", it.PartType, it.Method, it.DurationMs);
+                if (!string.IsNullOrEmpty(it.Part)) tb.AppendFormat("      part: {0}\n", it.Part);
+                if (!string.IsNullOrEmpty(it.CreatedTypes)) tb.AppendFormat("      types: {0}\n", it.CreatedTypes);
+                if (!string.IsNullOrEmpty(it.Error)) tb.AppendFormat("      {0}\n", it.Error);
+            }
+            File.WriteAllText(textPath, tb.ToString(), new UTF8Encoding(false));
         }
 
         private static void WriteEquipmentFlag(string outDir, string state)
@@ -742,6 +1127,86 @@ namespace P3dPyPad
 
             EnsureRibbon();
             return true;
+        }
+
+        [CommandMethod("PYDEPLOY", CommandFlags.Modal)]
+        public void OpenOneClickDeploy()
+        {
+            if (!EnsurePlant3D())
+            {
+                return;
+            }
+
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            var res = OneClickDeployService.Execute(doc);
+            if (!res.Success)
+            {
+                System.Windows.MessageBox.Show(
+                    res.ErrorMessage,
+                    LocalizationManager.IsChinese ? "P3dPyPad 一键部署" : "P3dPyPad One-Click Deploy",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            var sb = new StringBuilder();
+            if (LocalizationManager.IsChinese)
+            {
+                sb.AppendLine("一键部署已完成：");
+                sb.AppendLine($"• 已拷贝脚本与规格文件：{res.ScriptsCopied} 个");
+                sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
+                sb.AppendLine($"• 已自动注册设备模板（.peqx）：{res.EquipmentRegistered} 台");
+                sb.AppendLine($"• 已拷贝扩展元件库（.pcat/.acat）：{res.CatalogsCopied} 个");
+                if (!string.IsNullOrEmpty(res.ProjectSpecDir))
+                {
+                    sb.AppendLine($"• 已拷贝扩展等级库（.pspc/.pspx）至当前项目：{res.SpecsCopied} 个");
+                    sb.AppendLine($"  项目等级库目录：{res.ProjectSpecDir}");
+                }
+                else
+                {
+                    sb.AppendLine("• 提示：当前未检测到打开的 Plant 3D 项目，请打开项目后再次点击或手动拷贝 .pspc/.pspx 到项目 Spec Sheets 目录。");
+                }
+                if (res.RegisterCommandSent)
+                {
+                    sb.AppendLine("• 已自动发送 PLANTREGISTERCUSTOMSCRIPTS 注册指令，完成后建议重启 Plant 3D 使新建设备/元件库完全生效。");
+                }
+            }
+            else
+            {
+                sb.AppendLine("One-Click Deployment Completed:");
+                sb.AppendLine($"• Copied script/spec files: {res.ScriptsCopied}");
+                sb.AppendLine($"  Target: {res.TargetCpakDir}\\CustomScripts");
+                sb.AppendLine($"• Registered equipment (.peqx): {res.EquipmentRegistered}");
+                sb.AppendLine($"• Copied catalog files (.pcat/.acat): {res.CatalogsCopied}");
+                if (!string.IsNullOrEmpty(res.ProjectSpecDir))
+                {
+                    sb.AppendLine($"• Copied spec files (.pspc/.pspx) to current project: {res.SpecsCopied}");
+                    sb.AppendLine($"  Spec Sheets: {res.ProjectSpecDir}");
+                }
+                else
+                {
+                    sb.AppendLine("• Note: No active Plant 3D project detected; open a project to auto-copy specs.");
+                }
+                if (res.RegisterCommandSent)
+                {
+                    sb.AppendLine("• Sent PLANTREGISTERCUSTOMSCRIPTS automatically. Restart Plant 3D if needed for new equipment.");
+                }
+            }
+
+            if (doc != null)
+            {
+                try
+                {
+                    doc.Editor.WriteMessage("\n" + sb.ToString() + "\n");
+                }
+                catch { }
+            }
+
+            System.Windows.MessageBox.Show(
+                sb.ToString(),
+                LocalizationManager.IsChinese ? "P3dPyPad 一键部署完成" : "P3dPyPad One-Click Deploy",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information);
         }
 
         private static void EnsureRibbon()
