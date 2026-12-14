@@ -116,6 +116,35 @@ P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数�
 
 ![OCC 着色与边线轮廓轴测预览图](docs/images/05_exact_hlr_preview.png)
 
+## 新人从这里开始（工程师 / 设计师）
+
+> 不确定该用哪个入口？先看这一节，再往下读「快速安装」。下面的教程与工具专为不熟悉 Python/Conda/.NET 环境的一线同事准备。
+
+| 你是谁 | 想做什么 | 直接打开 |
+|---|---|---|
+| **设计师**（只要一个 exe） | **双击安装 → 打开 → 选构件 → 出图**；含脚本库目录、版本对照、16 条排错 | [00_设计师全攻略.html](./docs/使用教程与安装友好化/00_设计师全攻略.html) · [README-设计师一键安装.md](./docs/使用教程与安装友好化/README-设计师一键安装.md) |
+| **第一次接触 / 工程师** | 一个页面讲清三端选择 + 所有环境变量、命令、参数、CSV 规格、故障排查（可搜索、可打印） | [00_新手从这里开始.html](./docs/使用教程与安装友好化/00_新手从这里开始.html) |
+| **设计师**（不碰命令行） | 5 分钟内看到第一个三维构件、导出轴测图 | [02_快速上手_设计师版](./docs/使用教程与安装友好化/02_快速上手_设计师版.md) |
+| **工程师**（首次部署 / 日常排障） | 安装、脚本参数、CSV 规格、F5 热更新、批量验证的完整教程 | [03_使用教程_完整版](./docs/使用教程与安装友好化/03_使用教程_完整版.md) |
+| **运维 / 打包** | 安装包选型、静默部署、升级回滚与脚本用法 | [README-安装与部署](./docs/使用教程与安装友好化/README-安装与部署.md) · [04_安装包与封装改进方案](./docs/使用教程与安装友好化/04_安装包与封装改进方案.md) |
+| **任何人**（想打印贴墙） | 三端入口 + 常用命令 + 故障速查一页纸 | [05_一页纸速查_A4可打印.html](./docs/使用教程与安装友好化/05_一页纸速查_A4可打印.html) |
+
+新增两个面向使用者的工具脚本（**Windows PowerShell 5.1 即可运行**，无需 PowerShell 7，与下方仅用于打包的 `Publish-*.ps1` 不同）：
+
+```powershell
+# 1) 安装前先体检：输出可直接转发给同事/技术支持的诊断报告
+powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Doctor-P3dPyPad.ps1
+
+# 2) 一键部署：先预演，确认无误后去掉 -DryRun 正式执行（CurrentUser 免管理员权限）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Install-P3dPyPad.ps1 -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Install-P3dPyPad.ps1 -Scope CurrentUser
+
+# 3) 一条命令构建全部发布包（插件 + 桌面端 + 二合一 + 绿色 ZIP，含 SHA256 清单）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Build-P3dPyPad.ps1
+```
+
+> 为什么要做这些改进、逐条卡点证据与优先级，见 [01_诊断_工程师设计师使用门槛分析](./docs/使用教程与安装友好化/01_诊断_工程师设计师使用门槛分析.md)。
+
 ## 快速安装
 
 首先克隆仓库：

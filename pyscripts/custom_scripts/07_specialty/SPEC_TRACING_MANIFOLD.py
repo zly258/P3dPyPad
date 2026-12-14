@@ -6,9 +6,10 @@ try:
 except Exception:
     pass
 
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from aqa.math import *
+from varmain.custom import *
 
 @activate(
     Group="Valve",
@@ -17,7 +18,7 @@ from aqa.math import *
     LengthUnit="mm",
     Ports="5",
 )
-@group("MainDimensions")
+@group("MainDimensions", TooltipLong=u"伴热分配站/集管主要几何参数")
 @param(D=LENGTH, TooltipShort=u"集管外径", TooltipLong=u"分配站主集管外径(mm)")
 @param(L=LENGTH, Ask4Dist=True, TooltipShort=u"集管总长", TooltipLong=u"主进法兰面至末端封头总长(mm)")
 @param(FLG_D=LENGTH, TooltipShort=u"主法兰外径", TooltipLong=u"主入口法兰外径(mm)")
@@ -26,10 +27,6 @@ from aqa.math import *
 @param(PITCH=LENGTH, TooltipShort=u"支路间距", TooltipLong=u"相邻伴热支路中心距(mm)")
 @param(BR_D=LENGTH, TooltipShort=u"支路管径", TooltipLong=u"伴热支路接管外径(mm)")
 @param(BR_H=LENGTH, TooltipShort=u"支路高度", TooltipLong=u"主集管顶面至支路出口端面高度(mm)")
-@group(Name="meaningless enum")
-@enum(1, "align X")
-@enum(2, "align Y")
-@enum(3, "align Z")
 def SPEC_TRACING_MANIFOLD(
     s,
     D=60.3,

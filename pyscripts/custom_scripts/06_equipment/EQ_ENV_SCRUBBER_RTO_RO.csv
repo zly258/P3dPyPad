@@ -1,0 +1,4 @@
+PartNumber,L_SKID,W_SKID,H_TOT,D_NOZ,EndType,Standard,ShortDesc,DataSource
+EQ_RO_SKID_50T,4200.0,2000.0,2800.0,168.3,FL,HG/T 20660,反渗透 RO 水处理撬块 (50 t/h),工程参考标准表:RO撬块(50t/h)
+EQ_RTO_3BED_20000,6500.0,3200.0,5200.0,508.0,FL,HJ 1093,三床式 RTO 蓄热焚烧炉 (20000 Nm3/h),工程参考标准表:HJ 1093(RTO 20000)
+EQ_SCRUBBER_WET_1800,2200.0,2200.0,6500.0,406.4,FL,HG/T 20592,湿式废气洗涤塔撬块 (DN1800),工程参考标准表:湿式洗涤塔(DN1800)

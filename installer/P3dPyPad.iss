@@ -1,18 +1,25 @@
-; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
-; 支持三种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad|allinone 切换):
-; 1. plugin:   AutoCAD 宿主进程内插件独立安装包 -> P3dPyPad-Plugin-Setup-v1.5.0.exe
-; 2. pad:      OCC 引擎独立脱机 3D 工作台独立安装包 -> P3dPyPad-Setup-v1.5.0.exe
-; 3. allinone: 双端全功能二合一安装包 -> P3dPyPad-AllInOne-Setup-v1.5.0.exe
+﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
+; 支持两种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad 切换):
+; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.6.0.exe
+;            （一次装齐 Plant 3D 2019-2026 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
+; 2. pad:    OCC 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.6.0.exe
+;
+; 可选代码签名宏（默认关闭）：
+;   ISCC /DENABLE_SIGNING=1 /Ssigntool="signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $f" P3dPyPad.iss
 
 #ifndef PACKAGE_TYPE
   #define PACKAGE_TYPE "plugin"
 #endif
 
-#define MyAppVersion "1.5.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.6.0"
+#endif
+
 #define MyAppPublisher "zly258 (zhangly1403)"
-#define MyAppURL "https://github.com/zly258"
+#define MyAppURL "https://github.com/zly258/P3dPyPad"
 #define ReleaseDir "..\build\bin\Release"
 #define SrcDir "..\src\P3dPyPad"
+#define PyScriptsSrcDir "..\pyscripts"
 #define CanonicalBundleDir "{commonpf64}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
 
 #if PACKAGE_TYPE == "plugin"
@@ -25,13 +32,8 @@
   #define MyAppId "{{C7F3B2D5-9E1E-5D4B-AF32-8B6E5D3C21F9}"
   #define MyOutputBaseFilename "P3dPyPad-Setup-v" + MyAppVersion
   #define MyDefaultDirName "{autopf}\P3dPyPad"
-#elif PACKAGE_TYPE == "allinone"
-  #define MyAppName "AutoCAD Plant 3D 参数化构件双端工具箱 (P3dPyPad All-in-One)"
-  #define MyAppId "{{D8A4C3E6-AF2F-6E5C-B043-9C7F6E4D32A0}"
-  #define MyOutputBaseFilename "P3dPyPad-AllInOne-Setup-v" + MyAppVersion
-  #define MyDefaultDirName "{autopf}\P3dPyPad"
 #else
-  #error "未知 PACKAGE_TYPE: 仅支持 plugin, pad, allinone"
+  #error "未知 PACKAGE_TYPE: 仅支持 plugin, pad"
 #endif
 
 [Setup]
@@ -44,17 +46,26 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 DefaultDirName={#MyDefaultDirName}
-DisableDirPage=yes
-DirExistsWarning=no
-AppendDefaultDirName=no
 #if PACKAGE_TYPE == "plugin"
+DisableDirPage=yes
 DisableProgramGroupPage=yes
-#else
-DisableProgramGroupPage=no
-DefaultGroupName={#MyAppName}
-#endif
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=commandline
+#elif PACKAGE_TYPE == "pad"
+DisableDirPage=no
+DisableProgramGroupPage=no
+DefaultGroupName={#MyAppName}
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+#else
+DisableDirPage=no
+DisableProgramGroupPage=no
+DefaultGroupName={#MyAppName}
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=commandline
+#endif
+DirExistsWarning=no
+AppendDefaultDirName=no
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=output
@@ -65,46 +76,52 @@ UninstallDisplayName={#MyAppName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=no
+#if PACKAGE_TYPE == "plugin"
+CloseApplications=yes
+CloseApplicationsFilter=*.dll,*.exe
+RestartApplications=no
+#else
+CloseApplications=yes
+RestartApplications=no
+#endif
 AlwaysRestart=no
+#ifdef ENABLE_SIGNING
+SignTool=signtool
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
-#if PACKAGE_TYPE == "allinone"
+#if PACKAGE_TYPE == "plugin"
 [Components]
-Name: "plugin"; Description: "AutoCAD Plant 3D 插件 (2019-2026 全版本自适应)"; Types: full compact custom; Flags: fixed
-Name: "pad"; Description: "OCC 独立构件设计工作台"; Types: full custom
-
-[Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式:"; Components: pad
+Name: "plugin"; Description: "AutoCAD Plant 3D 插件 (2019-2026 双框架自动适配)"; Types: full compact custom; Flags: fixed
+Name: "scripts"; Description: "内置通用扩展构件脚本库 pyscripts (安装后释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts)"; Types: full compact custom
+Name: "catalog"; Description: "通用自定义扩展元件库与等级库 (供插件【一键部署】自动导入当前项目)"; Types: full compact custom
 #endif
 
 #if PACKAGE_TYPE == "pad"
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式:"
+Name: "desktopicon"; Description: "创建桌面快捷方式 (P3dPyPad 独立工作台)"; GroupDescription: "附加快捷方式:"
 #endif
 
 [InstallDelete]
 #if PACKAGE_TYPE == "plugin"
-; 安装前彻底清理旧版目录内容及 ProgramData / AppData 遗留多副本，杜绝版本冲突
+; 安装前清理旧版机级目录与 ProgramData 遗留副本（用户级旧副本在 [Code] 中清理，避免 admin + per-user 警告）
 Type: filesandordirs; Name: "{app}\Contents"
 Type: files; Name: "{app}\PackageContents.xml"
 Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
 #endif
 
 #if PACKAGE_TYPE == "allinone"
 Type: filesandordirs; Name: "{#CanonicalBundleDir}"
 Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
 #endif
 
 [Dirs]
+#if PACKAGE_TYPE == "plugin"
 Name: "{app}"; Permissions: users-readexec
-#if PACKAGE_TYPE == "allinone"
-Name: "{#CanonicalBundleDir}"; Permissions: users-readexec; Components: plugin
 #endif
 
 [Files]
@@ -120,47 +137,34 @@ Source: "{#ReleaseDir}\2025-2026\P3dPyPad.deps.json"; DestDir: "{app}\Contents\2
 Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 脚本库与扩展库母本先装入机级目录，安装收尾由 [Code] 同步至 %LOCALAPPDATA%\P3dPyPad\
+Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\Contents\pyscripts"; Excludes: "system_defaults,system_defaults\*,_benchmarks,_benchmarks\*,cad_renders,cad_renders\*,__pycache__,*\__pycache__\*,*.pyc"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: scripts
+Source: "output\catalog\*"; DestDir: "{app}\Contents\catalog"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: catalog
+Source: "output\specs\*"; DestDir: "{app}\Contents\specs"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: catalog
 #endif
 
 #if PACKAGE_TYPE == "pad"
 Source: "output\P3dPyPad\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
-#endif
-
-#if PACKAGE_TYPE == "allinone"
-; 部署 CAD 插件到标准 Program Files 插件目录 (覆盖 2019-2026 全版本)
-Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "app_icon.ico"; DestDir: "{#CanonicalBundleDir}"; Flags: ignoreversion; Components: plugin
-Source: "PackageContents.xml"; DestDir: "{#CanonicalBundleDir}"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2019-2024\P3dPyPad.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2019-2024\ICSharpCode.AvalonEdit.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2019-2024\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\2019-2024\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
-Source: "{#ReleaseDir}\2025-2026\P3dPyPad.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2025-2026\P3dPyPad.deps.json"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion skipifsourcedoesntexist; Components: plugin
-Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026"; Flags: ignoreversion; Components: plugin
-Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
-Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{#CanonicalBundleDir}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: plugin
-
-; 部署 OCC 独立工作台到主目录的 P3dPyPad 子目录
-Source: "output\P3dPyPad\*"; DestDir: "{app}\P3dPyPad"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: pad
-Source: "app_icon.ico"; DestDir: "{app}\P3dPyPad"; Flags: ignoreversion; Components: pad
+Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\pyscripts"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 #endif
 
 [Icons]
 #if PACKAGE_TYPE == "pad"
-Name: "{commondesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"; Tasks: desktopicon
-Name: "{group}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"
-Name: "{group}\Uninstall P3dPyPad"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"; Tasks: desktopicon
+Name: "{group}\P3dPyPad 独立工作台"; Filename: "{app}\P3dPyPad.exe"
+Name: "{group}\卸载 P3dPyPad"; Filename: "{uninstallexe}"
 #endif
 
 #if PACKAGE_TYPE == "allinone"
 Name: "{commondesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Tasks: desktopicon; Components: pad
-Name: "{group}\P3dPyPad"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Components: pad
-Name: "{group}\Uninstall P3dPyPad"; Filename: "{uninstallexe}"
+Name: "{group}\P3dPyPad 独立工作台"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Components: pad
+Name: "{group}\内置化工脚本库目录 (pyscripts)"; Filename: "{app}\pyscripts"; Components: scripts
+Name: "{group}\卸载 P3dPyPad"; Filename: "{uninstallexe}"
 #endif
 
 [Registry]
-#if PACKAGE_TYPE == "plugin" || PACKAGE_TYPE == "allinone"
+#if PACKAGE_TYPE == "plugin"
 Root: HKLM; Subkey: "Software\Autodesk\AutoCAD\ApplicationPlugins\P3dPyPad"; ValueType: string; ValueName: "Name"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\Autodesk\AutoCAD\ApplicationPlugins\P3dPyPad"; ValueType: string; ValueName: "Version"; ValueData: "{#MyAppVersion}"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\Autodesk\AutoCAD\ApplicationPlugins\P3dPyPad"; ValueType: string; ValueName: "BundlePath"; ValueData: "{#CanonicalBundleDir}"; Flags: uninsdeletekey
@@ -170,22 +174,129 @@ Root: HKLM; Subkey: "Software\Autodesk\AutoCAD\ApplicationPlugins\P3dPyPad"; Val
 #if PACKAGE_TYPE == "plugin"
 Type: filesandordirs; Name: "{app}"
 Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
 #endif
 
 #if PACKAGE_TYPE == "pad"
 Type: filesandordirs; Name: "{app}"
 #endif
 
-#if PACKAGE_TYPE == "allinone"
-Type: filesandordirs; Name: "{app}"
-Type: filesandordirs; Name: "{#CanonicalBundleDir}"
-Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-#endif
-
 [Code]
-#if PACKAGE_TYPE == "plugin" || PACKAGE_TYPE == "allinone"
+#if PACKAGE_TYPE == "plugin"
+const
+  DRIVE_FIXED  = 3;
+  DRIVE_REMOTE = 4;
+
+function GetLogicalDrives: DWORD;
+  external 'GetLogicalDrives@kernel32.dll stdcall';
+
+function GetDriveTypeW(lpRootPathName: string): UINT;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
+// 递归复制目录（用于在 ssPostInstall 将机级 pyscripts 母本释放到当前用户可写目录，避免 admin + per-user 编译警告）
+procedure CopyDirectoryRecursive(const SrcDir, DstDir: String);
+var
+  FindRec: TFindRec;
+  SrcPath, DstPath: String;
+begin
+  if not DirExists(SrcDir) then Exit;
+  if not DirExists(DstDir) then
+    ForceDirectories(DstDir);
+
+  if FindFirst(AddBackslash(SrcDir) + '*', FindRec) then
+  begin
+    try
+      repeat
+        if (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+        begin
+          SrcPath := AddBackslash(SrcDir) + FindRec.Name;
+          DstPath := AddBackslash(DstDir) + FindRec.Name;
+          if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+            CopyDirectoryRecursive(SrcPath, DstPath)
+          else
+            FileCopy(SrcPath, DstPath, False);
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+// 将内置化工脚本库同步释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts，供 PYPAD 与设计师直接打开编辑
+procedure SyncPyScriptsToUserWritableDir;
+var
+  MasterDir, CatDir, SpecDir, LocalAppDataDir: String;
+begin
+  LocalAppDataDir := Trim(GetEnv('LOCALAPPDATA'));
+  if LocalAppDataDir = '' then
+    LocalAppDataDir := ExpandConstant('{localappdata}');
+  if LocalAppDataDir = '' then Exit;
+
+  if WizardIsComponentSelected('scripts') then
+  begin
+    MasterDir := ExpandConstant('{app}\Contents\pyscripts');
+    if DirExists(MasterDir) then
+      CopyDirectoryRecursive(MasterDir, AddBackslash(LocalAppDataDir) + 'P3dPyPad\pyscripts');
+  end;
+
+  if WizardIsComponentSelected('catalog') then
+  begin
+    CatDir := ExpandConstant('{app}\Contents\catalog');
+    if DirExists(CatDir) then
+      CopyDirectoryRecursive(CatDir, AddBackslash(LocalAppDataDir) + 'P3dPyPad\catalog');
+    SpecDir := ExpandConstant('{app}\Contents\specs');
+    if DirExists(SpecDir) then
+      CopyDirectoryRecursive(SpecDir, AddBackslash(LocalAppDataDir) + 'P3dPyPad\specs');
+  end;
+end;
+
+// 清理当前用户 AppData 下的旧版插件副本（放在 [Code] 中执行，消除 ISCC admin + per-user 警告）
+procedure CleanLegacyUserBundle;
+var
+  AppDataDir, LegacyBundle: String;
+begin
+  AppDataDir := Trim(GetEnv('APPDATA'));
+  if AppDataDir = '' then
+    AppDataDir := ExpandConstant('{userappdata}');
+  if AppDataDir = '' then Exit;
+
+  LegacyBundle := AddBackslash(AppDataDir) + 'Autodesk\ApplicationPlugins\P3dPyPad.bundle';
+  if DirExists(LegacyBundle) then
+    DelTree(LegacyBundle, True, True, True);
+end;
+
+// 检测 AutoCAD 是否正在运行，提醒用户先保存图纸并关闭，防止覆盖 DLL 失败
+function IsAutoCadRunning: Boolean;
+var
+  WbemLocator, WbemServices, Processes: Variant;
+begin
+  Result := False;
+  try
+    WbemLocator := CreateOleObject('WbemScripting.SWbemLocator');
+    WbemServices := WbemLocator.ConnectServer('.', 'root\CIMV2');
+    Processes := WbemServices.ExecQuery('SELECT Name FROM Win32_Process WHERE Name = "acad.exe"');
+    Result := (Processes.Count > 0);
+  except
+    Result := False;
+  end;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  if (not WizardSilent) and IsAutoCadRunning then
+  begin
+    if MsgBox(
+      '检测到 AutoCAD / Plant 3D (acad.exe) 正在运行。' + #13#10 +
+      '继续覆盖安装可能导致插件 DLL 被占用或新版本无法立即生效。' + #13#10#13#10 +
+      '建议先保存图纸并完全关闭 AutoCAD Plant 3D，再点击“是”继续，或点击“否”退出安装向导。',
+      mbConfirmation, MB_YESNO) = IDNO then
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
 // 清理 AutoCAD 各版本注册表中的旧版 Loaded / Applications 缓存，强制下次启动重新解析最新 Bundle
 procedure CleanStaleAutoCadRegistryCache;
 var
@@ -221,19 +332,22 @@ begin
   end;
 end;
 
-// 以无 BOM 纯 ASCII 写入 variants.map，避免 UTF-8 BOM 破坏首行映射解析
+// 以无 BOM 纯 ASCII 写入 variants.map，写入前自动备份 .bak
 procedure RegisterShellInMap(const ScriptsDir: String);
 var
-  MapPath: String;
+  MapPath, BackupPath: String;
   Lines: TArrayOfString;
   I, Len: Integer;
   Found: Boolean;
 begin
   if not DirExists(ScriptsDir) then Exit;
   MapPath := ScriptsDir + '\variants.map';
+  BackupPath := ScriptsDir + '\variants.map.bak';
   Found := False;
   if FileExists(MapPath) and LoadStringsFromFile(MapPath, Lines) then
   begin
+    if not FileExists(BackupPath) then
+      FileCopy(MapPath, BackupPath, False);
     for I := 0 to GetArrayLength(Lines) - 1 do
     begin
       if Pos('DEV_PROXY=', Trim(Lines[I])) = 1 then
@@ -258,34 +372,57 @@ begin
   end;
 end;
 
+procedure DeployProxyToContentDir(const CPakCommon, SourceProxy: String);
+var
+  TargetDir, TargetProxy: String;
+begin
+  if not DirExists(CPakCommon) then Exit;
+  TargetDir := CPakCommon + '\CustomScripts';
+  if not DirExists(TargetDir) then
+    ForceDirectories(TargetDir);
+  if FileExists(SourceProxy) then
+  begin
+    TargetProxy := TargetDir + '\DEV_PROXY.py';
+    FileCopy(SourceProxy, TargetProxy, True);
+  end;
+  RegisterShellInMap(TargetDir);
+end;
+
+// 枚举本机真实存在的本地固定盘与网络盘（不再硬编码 C~F），并优先支持 PLANT3D_CONTENT_DIR
 procedure DeployProxyToAllInstalledPlant3D;
 var
-  Drives, Years: array of String;
-  D, Y: Integer;
-  CPakCommon, TargetDir, TargetProxy, SourceProxy: String;
+  Years: array of String;
+  BitMask: DWORD;
+  BitIndex, Y: Integer;
+  DriveRoot, EnvContent, CPakCommon, SourceProxy: String;
+  DriveType: UINT;
 begin
-  Drives := ['C:\', 'D:\', 'E:\', 'F:\'];
   Years := ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
   SourceProxy := ExpandConstant('{#CanonicalBundleDir}\Contents\Resources\DEV_PROXY.py');
   if not FileExists(SourceProxy) then
     SourceProxy := ExpandConstant('{app}\Contents\Resources\DEV_PROXY.py');
 
-  for D := 0 to GetArrayLength(Drives) - 1 do
+  // 1. 优先处理环境变量 PLANT3D_CONTENT_DIR
+  EnvContent := Trim(GetEnv('PLANT3D_CONTENT_DIR'));
+  if (EnvContent <> '') and DirExists(EnvContent) then
+    DeployProxyToContentDir(EnvContent, SourceProxy);
+
+  // 2. 动态枚举系统真实存在的就绪驱动器
+  BitMask := GetLogicalDrives;
+  for BitIndex := 0 to 25 do
   begin
-    for Y := 0 to GetArrayLength(Years) - 1 do
+    if (BitMask and (1 shl BitIndex)) <> 0 then
     begin
-      CPakCommon := Drives[D] + 'AutoCAD Plant 3D ' + Years[Y] + ' Content\CPak Common';
-      if DirExists(CPakCommon) then
+      DriveRoot := Chr(Ord('A') + BitIndex) + ':\';
+      DriveType := GetDriveTypeW(DriveRoot);
+      if (DriveType = DRIVE_FIXED) or (DriveType = DRIVE_REMOTE) then
       begin
-        TargetDir := CPakCommon + '\CustomScripts';
-        if not DirExists(TargetDir) then
-          ForceDirectories(TargetDir);
-        if FileExists(SourceProxy) then
+        for Y := 0 to GetArrayLength(Years) - 1 do
         begin
-          TargetProxy := TargetDir + '\DEV_PROXY.py';
-          FileCopy(SourceProxy, TargetProxy, True);
+          CPakCommon := DriveRoot + 'AutoCAD Plant 3D ' + Years[Y] + ' Content\CPak Common';
+          if DirExists(CPakCommon) then
+            DeployProxyToContentDir(CPakCommon, SourceProxy);
         end;
-        RegisterShellInMap(TargetDir);
       end;
     end;
   end;
@@ -295,11 +432,25 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
   begin
+    CleanLegacyUserBundle;
     CleanStaleAutoCadRegistryCache;
   end
   else if CurStep = ssPostInstall then
   begin
     DeployProxyToAllInstalledPlant3D;
+    SyncPyScriptsToUserWritableDir;
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpFinished then
+  begin
+    WizardForm.FinishedLabel.Caption :=
+      WizardForm.FinishedLabel.Caption + #13#10#13#10 +
+      '重要提示：请完全退出并重新启动 AutoCAD Plant 3D，使热更新代理 (variants.map) 与插件生效。' + #13#10 +
+      '1) 在 Plant 3D 中点击顶部「参数化构件」->「脚本测试」(或输入 PYPAD) 即可开始使用；' + #13#10 +
+      '2) 内置化工脚本库已释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts，可直接打开选用。';
   end;
 end;
 
@@ -307,6 +458,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
   begin
+    CleanLegacyUserBundle;
     CleanStaleAutoCadRegistryCache;
   end;
 end;

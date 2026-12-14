@@ -6,9 +6,10 @@ try:
 except Exception:
     pass
 
+from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
-from aqa.math import *
+from varmain.custom import *
 
 @activate(
     Group="Instrument",
@@ -17,7 +18,7 @@ from aqa.math import *
     LengthUnit="mm",
     Ports="3",
 )
-@group("MainDimensions")
+@group("MainDimensions", TooltipLong=u"均速管流量计主要几何参数")
 @param(D=LENGTH, TooltipShort=u"主管道外径", TooltipLong=u"测量管段主管外径(mm)")
 @param(L=LENGTH, Ask4Dist=True, TooltipShort=u"管段总长", TooltipLong=u"法兰面至法兰面结构长度(mm)")
 @param(FLG_D=LENGTH, TooltipShort=u"法兰外径", TooltipLong=u"过程连接法兰外径(mm)")
@@ -26,10 +27,6 @@ from aqa.math import *
 @param(NECK_H=LENGTH, TooltipShort=u"插入颈高度", TooltipLong=u"管壁顶部至三阀组底部高度(mm)")
 @param(HEAD_H=LENGTH, TooltipShort=u"表头总高", TooltipLong=u"三阀组及一体化差压变送器表头高度(mm)")
 @param(HEAD_D=LENGTH, TooltipShort=u"表头直径", TooltipLong=u"差压变送器外壳直径(mm)")
-@group(Name="meaningless enum")
-@enum(1, "align X")
-@enum(2, "align Y")
-@enum(3, "align Z")
 def INST_FLOW_AVERAGING_PITOT(
     s,
     D=114.3,
