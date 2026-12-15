@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Security;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Autodesk.AutoCAD.ApplicationServices;
@@ -526,6 +527,48 @@ namespace P3dPyPad
             return copied;
         }
 
+        private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
+
+        private const string ContentTypesXml =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\n" +
+            "<Default Extension=\"xml\" ContentType=\"text/xml\" />\n" +
+            "<Default Extension=\"png\" ContentType=\"image/png\" />\n" +
+            "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\" />\n" +
+            "</Types>\n";
+
+        private const string RelNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
+        private const string DefaultNozzleSizeId = "4b77a031-115e-53ce-affc-6aa39b8177f1";
+        private const string DefaultNozzleSizeMm = "100";
+
+        // @param 类型 → peqx ParameterInfo/@Type 映射（STRING/ENUM 无对应类型，跳过）
+        private static readonly Dictionary<string, string> PeqxParamTypes =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "LENGTH", "d" },
+                { "LENGTH0", "d0" },
+                { "ANGLE", "a" },
+                { "INT", "r" },
+                { "BOOL", "b" }
+            };
+
+        // 管嘴口径参数禁止包含的非口径语义（数量、长度、间距等），避免写回脚本导致设备变形
+        private static readonly string[] NozzleNonBoreTokens =
+        {
+            "PLATE", "STAGE", "BLADE", "TRAY", "TUBE", "LEG", "PASS", "BOLT",
+            "FIN", "RING", "COIL", "COUNT", "QTY", "NUMBER",
+            "EXT", "LEN", "LENGTH", "GAP", "SPACING", "PITCH", "OFFSET", "DIST"
+        };
+
+        // N_ 前缀参数中仅允许带端口语义的口径参数
+        private static readonly string[] NozzleBorePortTokens =
+        {
+            "TOP", "REF", "FEED", "REB", "BOT", "SIDE", "IN", "OUT", "VENT",
+            "GAS", "LIQ", "DRAIN", "DRN", "SUC", "SUCT", "DIS", "DISCH",
+            "MH", "MANHOLE", "SPARE", "CIRC", "RET", "SUP", "ST", "AIR",
+            "STEAM", "CW", "CHW", "HOT", "N2"
+        };
+
         private static int RegisterEquipmentPeqx(string srcScripts, string targetEquipmentDir)
         {
             var eqSrcDir = Path.Combine(srcScripts, "custom_scripts", "06_equipment");
@@ -549,29 +592,54 @@ namespace P3dPyPad
                     continue;
                 }
 
-                var meta = ScriptParser.Parse(text);
-                var shortDesc = !string.IsNullOrWhiteSpace(meta.TooltipShort)
+                var meta = ScriptParser.Parse(text, pyPath);
+                var rawShort = !string.IsNullOrWhiteSpace(meta.TooltipShort)
                     ? meta.TooltipShort
-                    : (ExtractRegexGroup(TooltipShortRegex, text) ?? stem);
-                var longDesc = !string.IsNullOrWhiteSpace(meta.TooltipLong)
-                    ? meta.TooltipLong
-                    : (ExtractRegexGroup(TooltipLongRegex, text) ?? shortDesc);
-                var subType = (stem.IndexOf("HORIZONTAL", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               stem.IndexOf("SEPARATOR", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               stem.IndexOf("KETTLE", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               stem.IndexOf("AIR_COOLER", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               stem.IndexOf("DRYER_ROTARY", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               stem.IndexOf("DRYER_FLUID", StringComparison.OrdinalIgnoreCase) >= 0)
-                    ? "H"
-                    : "V";
+                    : ExtractRegexGroup(TooltipShortRegex, text);
+                var displayName = ResolveDisplayName(stem, rawShort);
+                var lengthUnit = string.IsNullOrWhiteSpace(meta.LengthUnit) ? "mm" : meta.LengthUnit.Trim();
+                var ports = Math.Max(1, meta.Ports);
+
+                string partType;
+                string partSubType;
+                ResolveEquipmentType(stem, meta.Group, out partType, out partSubType);
+                var subType = ResolveEquipmentSubType(partType, partSubType, stem);
 
                 var peqxPath = Path.Combine(targetEquipmentDir, stem + ".peqx");
-                var pngPath = Path.Combine(eqSrcDir, stem + "_iso.png");
-                WriteEquipmentPeqx(peqxPath, stem, shortDesc, longDesc, subType, meta.Parameters, pngPath);
+                var pngPath = ResolvePreviewPngPath(eqSrcDir, stem);
+                WriteEquipmentPeqx(
+                    peqxPath,
+                    stem,
+                    displayName,
+                    lengthUnit,
+                    partType,
+                    partSubType,
+                    subType,
+                    ports,
+                    meta.Parameters,
+                    pngPath);
                 registered++;
             }
 
             return registered;
+        }
+
+        private static string ResolvePreviewPngPath(string eqSrcDir, string stem)
+        {
+            var candidates = new[]
+            {
+                Path.Combine(eqSrcDir, stem + "_iso.png"),
+                Path.Combine(eqSrcDir, stem + "_640.png"),
+                Path.Combine(eqSrcDir, stem + ".png")
+            };
+            foreach (var p in candidates)
+            {
+                if (File.Exists(p))
+                {
+                    return p;
+                }
+            }
+            return null;
         }
 
         private static string ExtractRegexGroup(Regex regex, string text)
@@ -581,43 +649,498 @@ namespace P3dPyPad
             return !string.IsNullOrEmpty(m.Groups[1].Value) ? m.Groups[1].Value : m.Groups[2].Value;
         }
 
+        /// <summary>
+        /// 按脚本名与 Group 推断合法的 Plant 3D (PartType, PartSubType) 枚举，与 plant3d_occ/catalog/equipment.py 保持一致。
+        /// </summary>
+        private static void ResolveEquipmentType(string stem, string group, out string partType, out string partSubType)
+        {
+            var grpStr = string.IsNullOrWhiteSpace(group)
+                ? string.Empty
+                : group.Split(',')[0].Trim();
+            var nmUp = (stem ?? string.Empty).ToUpperInvariant();
+            var allStr = (nmUp + " " + grpStr).ToLowerInvariant();
+
+            if (allStr.Contains("pump") || nmUp.StartsWith("CAP", StringComparison.Ordinal))
+            {
+                partType = "Pump";
+                if (allStr.Contains("sump"))
+                    partSubType = "CentrifugalSumpPump";
+                else if (allStr.Contains("inline") || allStr.Contains("vertical"))
+                    partSubType = "VerticalInlinePump";
+                else
+                    partSubType = "HorizontalCentrifugalPump";
+                return;
+            }
+            if (allStr.Contains("drum") || allStr.Contains("tank"))
+            {
+                partType = "Tank";
+                partSubType = "GeneralVessel";
+                return;
+            }
+            if (allStr.Contains("reboiler"))
+            {
+                partType = "HeatExchanger";
+                partSubType = "General1HeatExchanger";
+                return;
+            }
+            if (allStr.Contains("plate") && (allStr.Contains("heat") || allStr.Contains("exch")))
+            {
+                partType = "HeatExchanger";
+                partSubType = "PlateAndFrameExchanger";
+                return;
+            }
+            if (allStr.Contains("heat") || allStr.Contains("exch") || allStr.Contains("evaporator"))
+            {
+                partType = "HeatExchanger";
+                partSubType = "ShellTubeHeatExchanger";
+                return;
+            }
+            if (allStr.Contains("scrubber"))
+            {
+                partType = "Scrubber";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("column") || allStr.Contains("tower"))
+            {
+                // Plant 3D 原生设备分类无 Column/General，塔器需归入 Vessel/GeneralVessel
+                partType = "Vessel";
+                partSubType = "GeneralVessel";
+                return;
+            }
+            if (allStr.Contains("cyclone"))
+            {
+                partType = "Cyclone";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("centrifuge"))
+            {
+                partType = "Centrifuge";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("compressor"))
+            {
+                partType = "Compressor";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("mixer"))
+            {
+                partType = "Mixer";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("filter"))
+            {
+                partType = "Filter";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("strainer"))
+            {
+                partType = "StrainerEquipment";
+                partSubType = "General";
+                return;
+            }
+            if (allStr.Contains("heater"))
+            {
+                partType = "Heater";
+                partSubType = "FiredHeater";
+                return;
+            }
+            partType = "Vessel";
+            partSubType = "GeneralVessel";
+        }
+
+        /// <summary>
+        /// 推导设备 SubType: "H" (卧式) 或 "V" (立式)，与 plant3d_occ/catalog/equipment.py 保持一致。
+        /// </summary>
+        private static string ResolveEquipmentSubType(string partType, string partSubType, string stem)
+        {
+            var text = ((stem ?? string.Empty) + " " + (partType ?? string.Empty) + " " + (partSubType ?? string.Empty))
+                .ToUpperInvariant();
+            if (ContainsAny(text, "VERTICAL", "STAND", "TOWER", "REACTOR", "COLUMN"))
+                return "V";
+            if (ContainsAny(text, "HORIZONTAL", "DRUM", "HEATEX", "EXCHANGER", "REBOILER"))
+                return "H";
+            if (string.Equals(partType, "HeatExchanger", StringComparison.Ordinal))
+            {
+                return ContainsAny(text, "PLATE", "VDN", "VUP") ? "V" : "H";
+            }
+            if (string.Equals(partType, "Vessel", StringComparison.Ordinal) ||
+                string.Equals(partType, "Tank", StringComparison.Ordinal))
+            {
+                return ContainsAny(text, "VERTICAL", "REACTOR") ? "V" : "H";
+            }
+            if (string.Equals(partType, "Heater", StringComparison.Ordinal))
+                return "V";
+            if (string.Equals(partType, "Pump", StringComparison.Ordinal))
+                return ContainsAny(text, "VERTICAL", "INLINE") ? "V" : "H";
+            return "H";
+        }
+
+        private static string ResolveDisplayName(string stem, string tooltipShort)
+        {
+            var raw = (tooltipShort ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(raw))
+                return raw;
+
+            var up = (stem ?? string.Empty).ToUpperInvariant();
+            if (up.Contains("CENTRIFUGAL_PUMP")) return "化工标准离心泵 (ISO 2858)";
+            if (up.Contains("HORIZONTAL_DRUM")) return "卧式储罐/容器 (NB/T 47042)";
+            if (up.Contains("JACKETED_REACTOR")) return "标准夹套反应釜 (HG/T 20569)";
+            if (up.Contains("SHELL_TUBE_EXCHANGER")) return "化工固定管板列管换热器 (GB/T 151 BEM)";
+            if (up.Contains("VERTICAL_VESSEL")) return "立式工艺容器 (GB 150)";
+            if (up.Contains("PUMP")) return "自定义工艺泵";
+            if (up.Contains("TANK") || up.Contains("DRUM")) return "自定义储罐";
+            if (up.Contains("HEAT") || up.Contains("EXCH")) return "自定义换热器";
+            if (up.Contains("VESSEL") || up.Contains("REACTOR")) return "自定义工艺容器";
+            return stem;
+        }
+
+        private static bool ContainsAny(string text, params string[] tokens)
+        {
+            foreach (var tok in tokens)
+            {
+                if (text.IndexOf(tok, StringComparison.Ordinal) >= 0)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 按 RFC 4122 生成确定性 UUIDv5（等价于 Python uuid.uuid5(uuid.NAMESPACE_URL, "plant3d-occ:equipment:" + stem)）。
+        /// </summary>
+        private static string ComputeDeterministicEquipmentGuid(string stem)
+        {
+            // uuid.NAMESPACE_URL = 6ba7b811-9dad-11d1-80b4-00c04fd430c8（网络字节序）
+            var namespaceBytes = new byte[]
+            {
+                0x6b, 0xa7, 0xb8, 0x11,
+                0x9d, 0xad,
+                0x11, 0xd1,
+                0x80, 0xb4,
+                0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8
+            };
+            var nameBytes = Utf8NoBom.GetBytes("plant3d-occ:equipment:" + (stem ?? string.Empty));
+            var data = new byte[namespaceBytes.Length + nameBytes.Length];
+            Buffer.BlockCopy(namespaceBytes, 0, data, 0, namespaceBytes.Length);
+            Buffer.BlockCopy(nameBytes, 0, data, namespaceBytes.Length, nameBytes.Length);
+
+            byte[] hash;
+            using (var sha1 = SHA1.Create())
+            {
+                hash = sha1.ComputeHash(data);
+            }
+
+            var uuidBytes = new byte[16];
+            Buffer.BlockCopy(hash, 0, uuidBytes, 0, 16);
+            // 版本 5 (SHA-1) 与 RFC 4122 变体位
+            uuidBytes[6] = (byte)((uuidBytes[6] & 0x0F) | 0x50);
+            uuidBytes[8] = (byte)((uuidBytes[8] & 0x3F) | 0x80);
+
+            // 转换为 .NET Guid（小端前 3 段）
+            SwapBytes(uuidBytes, 0, 3);
+            SwapBytes(uuidBytes, 1, 2);
+            SwapBytes(uuidBytes, 4, 5);
+            SwapBytes(uuidBytes, 6, 7);
+
+            return new Guid(uuidBytes).ToString("D").ToUpperInvariant();
+        }
+
+        private static void SwapBytes(byte[] bytes, int a, int b)
+        {
+            var tmp = bytes[a];
+            bytes[a] = bytes[b];
+            bytes[b] = tmp;
+        }
+
+        private static string NormalizeDefaultValue(string raw)
+        {
+            var text = (raw ?? string.Empty).Trim();
+            if (text.Length >= 2 && (text[0] == 'u' || text[0] == 'U') && (text[1] == '"' || text[1] == '\''))
+            {
+                text = text.Substring(1).Trim();
+            }
+            if (text.Length >= 2 && ((text[0] == '"' && text[text.Length - 1] == '"') ||
+                                     (text[0] == '\'' && text[text.Length - 1] == '\'')))
+            {
+                text = text.Substring(1, text.Length - 2).Trim();
+            }
+            if (string.IsNullOrEmpty(text))
+            {
+                return "0";
+            }
+            double num;
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out num))
+            {
+                return num.ToString("G", CultureInfo.InvariantCulture);
+            }
+            return text;
+        }
+
+        private static bool IsPositiveNumberText(string text)
+        {
+            double num;
+            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out num) && num > 0.0;
+        }
+
+        private static bool IsBoreParamName(string name, params string[] prefixes)
+        {
+            var up = (name ?? string.Empty).ToUpperInvariant();
+            var matchedPrefix = false;
+            foreach (var prefix in prefixes)
+            {
+                if (up.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    matchedPrefix = true;
+                    break;
+                }
+            }
+            if (!matchedPrefix)
+                return false;
+
+            foreach (var tok in NozzleNonBoreTokens)
+            {
+                if (up.Contains(tok))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 安全选择管嘴口径参数，绝不引用主筒体直径或数量/长度参数，避免创建设备时主尺寸被覆盖变形。
+        /// </summary>
+        private static Tuple<string, string> PickNozzleSizeParam(IReadOnlyList<ScriptParameter> parameters)
+        {
+            if (parameters == null) return null;
+
+            foreach (var p in parameters)
+            {
+                var def = NormalizeDefaultValue(p.DefaultText);
+                if (IsPositiveNumberText(def) && IsBoreParamName(p.Name, "NOZ_", "NOZZLE"))
+                    return Tuple.Create(p.Name, def);
+            }
+            foreach (var p in parameters)
+            {
+                var def = NormalizeDefaultValue(p.DefaultText);
+                if (IsPositiveNumberText(def) && IsBoreParamName(p.Name, "DN"))
+                    return Tuple.Create(p.Name, def);
+            }
+            foreach (var p in parameters)
+            {
+                var up = (p.Name ?? string.Empty).ToUpperInvariant();
+                var def = NormalizeDefaultValue(p.DefaultText);
+                if (!IsPositiveNumberText(def))
+                    continue;
+                if (up.StartsWith("N_", StringComparison.Ordinal) && IsBoreParamName(p.Name, "N_"))
+                {
+                    var tail = up.Substring(2);
+                    foreach (var tok in NozzleBorePortTokens)
+                    {
+                        if (tail.Contains(tok))
+                            return Tuple.Create(p.Name, def);
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static string FormatParameterInfoXml(ScriptParameter p, string indent)
+        {
+            string peqxType;
+            if (p == null || string.IsNullOrWhiteSpace(p.TypeName) || !PeqxParamTypes.TryGetValue(p.TypeName.Trim(), out peqxType))
+            {
+                return null;
+            }
+            var defaultVal = NormalizeDefaultValue(p.DefaultText);
+            var attrs = $"Name=\"{SecurityElement.Escape(p.Name)}\" DefaultValue=\"{SecurityElement.Escape(defaultVal)}\" Type=\"{peqxType}\"";
+            var tip = (p.Tooltip ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(tip))
+            {
+                return $"{indent}<ParameterInfo {attrs}>\n{indent}  <Tooltip>{SecurityElement.Escape(tip)}</Tooltip>\n{indent}</ParameterInfo>";
+            }
+            return $"{indent}<ParameterInfo {attrs} />";
+        }
+
+        private static string BuildNozzlesXml(int ports, IReadOnlyList<ScriptParameter> mainParams, string indent)
+        {
+            var count = Math.Max(1, ports);
+            var nozzleParam = PickNozzleSizeParam(mainParams);
+            var sb = new StringBuilder();
+            var sub = indent + "  ";
+            sb.Append(indent).Append("<Nozzles>\n");
+            for (var idx = 1; idx <= count; idx++)
+            {
+                sb.Append(sub).AppendFormat(CultureInfo.InvariantCulture, "<NozzleInfo Name=\"Nozzle {0}\" PortName=\"S{0}\" PortIndex=\"{0}\">\n", idx);
+                sb.Append(sub).AppendFormat(CultureInfo.InvariantCulture, "  <DisplayName>Nozzle {0}</DisplayName>\n", idx);
+                sb.Append(sub).Append("  <Tooltip />\n");
+                sb.Append(sub).Append("  <NozzleTypes>\n");
+                sb.Append(sub).Append("    <NozzleType PartType=\"Nozzle\" PartSubType=\"StraightNozzle\" EndType=\"FL\" />\n");
+                sb.Append(sub).Append("  </NozzleTypes>\n");
+                sb.Append(sub).Append("  <Parameters>\n");
+                if (nozzleParam != null)
+                {
+                    sb.Append(sub).AppendFormat(
+                        CultureInfo.InvariantCulture,
+                        "    <ParameterInfo Name=\".{0}\" DefaultValue=\"{1}\" Type=\"d\" Source=\"\" />\n",
+                        SecurityElement.Escape(nozzleParam.Item1),
+                        SecurityElement.Escape(nozzleParam.Item2));
+                }
+                else
+                {
+                    sb.Append(sub).AppendFormat(
+                        CultureInfo.InvariantCulture,
+                        "    <ParameterInfo Name=\".NOZ_D\" DefaultValue=\"{0}\" Type=\"d\" Source=\"\" />\n",
+                        DefaultNozzleSizeMm);
+                }
+                sb.Append(sub).Append("  </Parameters>\n");
+                sb.Append(sub).Append("  <PortProperties>\n");
+                sb.Append(sub).AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    "    <PropertyInfo Name=\".SizeRecordId\" DefaultValue=\"{0}\" />\n",
+                    DefaultNozzleSizeId);
+                sb.Append(sub).Append("  </PortProperties>\n");
+                sb.Append(sub).Append("</NozzleInfo>\n");
+            }
+            sb.Append(indent).Append("</Nozzles>");
+            return sb.ToString();
+        }
+
+        private static string BuildEquipmentXml(
+            string stem,
+            string displayName,
+            string lengthUnit,
+            string partType,
+            string partSubType,
+            string subType,
+            int ports,
+            IReadOnlyList<ScriptParameter> parameters)
+        {
+            var guid = ComputeDeterministicEquipmentGuid(stem);
+            var mainParams = new List<ScriptParameter>();
+            var extraGroups = new Dictionary<string, List<ScriptParameter>>(StringComparer.Ordinal);
+            var extraGroupOrder = new List<string>();
+
+            if (parameters != null)
+            {
+                foreach (var p in parameters)
+                {
+                    var grp = string.IsNullOrWhiteSpace(p.ParamGroup) ? "MainDimensions" : p.ParamGroup.Trim();
+                    if (string.Equals(grp, "MainDimensions", StringComparison.Ordinal))
+                    {
+                        mainParams.Add(p);
+                    }
+                    else
+                    {
+                        List<ScriptParameter> list;
+                        if (!extraGroups.TryGetValue(grp, out list))
+                        {
+                            list = new List<ScriptParameter>();
+                            extraGroups[grp] = list;
+                            extraGroupOrder.Add(grp);
+                        }
+                        list.Add(p);
+                    }
+                }
+            }
+
+            var sb = new StringBuilder();
+            sb.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+            sb.Append("<EquipmentType\n");
+            sb.Append("\txmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n");
+            sb.Append("\txmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"\n");
+            sb.AppendFormat(CultureInfo.InvariantCulture, "\tLengthUnit=\"{0}\"\n", SecurityElement.Escape(lengthUnit));
+            sb.AppendFormat(CultureInfo.InvariantCulture, "\tName=\"{0}\"\n", SecurityElement.Escape(stem));
+            sb.Append("\tType=\"C\"\n");
+            sb.AppendFormat(CultureInfo.InvariantCulture, "\tSubType=\"{0}\"\n", SecurityElement.Escape(subType));
+            sb.AppendFormat(CultureInfo.InvariantCulture, "\tPartType=\"{0}\"\n", SecurityElement.Escape(partType));
+            sb.AppendFormat(CultureInfo.InvariantCulture, "\tPartSubType=\"{0}\"\n", SecurityElement.Escape(partSubType));
+            sb.AppendFormat(CultureInfo.InvariantCulture, "\tGUID=\"{{{0}}}\">\n", guid);
+            sb.AppendFormat(CultureInfo.InvariantCulture, "  <DisplayName>{0}</DisplayName>\n", SecurityElement.Escape(displayName));
+
+            sb.Append("  <Parameters>\n");
+            foreach (var p in mainParams)
+            {
+                var node = FormatParameterInfoXml(p, "    ");
+                if (!string.IsNullOrEmpty(node))
+                {
+                    sb.Append(node).Append('\n');
+                }
+            }
+            sb.Append("  </Parameters>\n");
+
+            if (extraGroupOrder.Count > 0)
+            {
+                sb.Append("  <Categories>\n");
+                foreach (var gname in extraGroupOrder)
+                {
+                    var gParams = extraGroups[gname];
+                    var rendered = new List<string>();
+                    foreach (var p in gParams)
+                    {
+                        var node = FormatParameterInfoXml(p, "        ");
+                        if (!string.IsNullOrEmpty(node))
+                            rendered.Add(node);
+                    }
+                    if (rendered.Count == 0) continue;
+
+                    sb.AppendFormat(CultureInfo.InvariantCulture, "    <CategoryInfo Name=\"{0}\">\n", SecurityElement.Escape(gname));
+                    sb.AppendFormat(CultureInfo.InvariantCulture, "      <DisplayName>{0}</DisplayName>\n", SecurityElement.Escape(gname));
+                    sb.Append("      <Tooltip />\n");
+                    sb.Append("      <Parameters>\n");
+                    foreach (var node in rendered)
+                    {
+                        sb.Append(node).Append('\n');
+                    }
+                    sb.Append("      </Parameters>\n");
+                    sb.Append("    </CategoryInfo>\n");
+                }
+                sb.Append("  </Categories>\n");
+            }
+
+            sb.Append(BuildNozzlesXml(ports, mainParams, "  ")).Append('\n');
+            sb.Append("</EquipmentType>\n");
+            return sb.ToString();
+        }
+
+        private static string BuildRelsXml(string stem, string previewRelative)
+        {
+            var sb = new StringBuilder();
+            sb.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+            sb.AppendFormat(CultureInfo.InvariantCulture, "<Relationships xmlns=\"{0}\">\n", RelNamespace);
+            sb.Append("\t<Relationship Type=\"Plant/Equipment/EquipmentType\" Target=\"/content/EquipmentType.xml\" Id=\"PlantEquipmentType\" />\n");
+            if (!string.IsNullOrEmpty(previewRelative))
+            {
+                sb.AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    "\t<Relationship Type=\"Plant/Equipment/Preview\" Target=\"/{0}\" Id=\"{1}\" />\n",
+                    previewRelative,
+                    SecurityElement.Escape(stem));
+            }
+            sb.Append("</Relationships>\n");
+            return sb.ToString();
+        }
+
         private static void WriteEquipmentPeqx(
             string peqxPath,
             string stem,
             string displayName,
-            string tooltip,
+            string lengthUnit,
+            string partType,
+            string partSubType,
             string subType,
+            int ports,
             IReadOnlyList<ScriptParameter> parameters,
             string previewPngPath)
         {
-            var paramNodes = new StringBuilder();
-            foreach (var p in parameters)
-            {
-                if (string.Equals(p.TypeName, "STRING", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-                var val = string.IsNullOrWhiteSpace(p.DefaultText) ? "0" : p.DefaultText.Trim();
-                var pDesc = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.Tooltip) ? p.Name : p.Tooltip);
-                paramNodes.AppendLine(
-                    $"      <Parameter Name=\"{SecurityElement.Escape(p.Name)}\" Value=\"{SecurityElement.Escape(val)}\" Unit=\"mm\" Description=\"{pDesc}\" />");
-            }
-
-            var eqXml =
-                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
-                $"<EquipmentType Name=\"{SecurityElement.Escape(stem)}\" PartType=\"GeneralEquipment\" PartSubType=\"{subType}\" SubType=\"{subType}\">\n" +
-                $"  <DisplayName>{SecurityElement.Escape(displayName)}</DisplayName>\n" +
-                $"  <Tooltip>{SecurityElement.Escape(tooltip)}</Tooltip>\n" +
-                $"  <Script>{SecurityElement.Escape(stem)}</Script>\n" +
-                "  <Parameters>\n" +
-                paramNodes.ToString() +
-                "  </Parameters>\n" +
-                "  <Nozzles>\n" +
-                "    <NozzleInfo Name=\"N1\" Size=\"100\" PressureClass=\"150\" Facing=\"RF\" EndType=\"FL\" />\n" +
-                "  </Nozzles>\n" +
-                "</EquipmentType>\n";
-
-            var variantsMap = $"{stem} = {stem}\n";
+            var eqXml = BuildEquipmentXml(stem, displayName, lengthUnit, partType, partSubType, subType, ports, parameters);
+            var previewRelative = (!string.IsNullOrEmpty(previewPngPath) && File.Exists(previewPngPath))
+                ? "preview/" + stem.ToLowerInvariant() + ".png"
+                : string.Empty;
+            var relsXml = BuildRelsXml(stem, previewRelative);
 
             if (File.Exists(peqxPath))
             {
@@ -627,11 +1150,12 @@ namespace P3dPyPad
             using (var fs = new FileStream(peqxPath, FileMode.Create, FileAccess.Write))
             using (var za = new ZipArchive(fs, ZipArchiveMode.Create))
             {
-                WriteZipEntry(za, "EquipmentType.xml", Encoding.UTF8.GetBytes(eqXml));
-                WriteZipEntry(za, "variants.map", Encoding.UTF8.GetBytes(variantsMap));
-                if (!string.IsNullOrEmpty(previewPngPath) && File.Exists(previewPngPath))
+                WriteZipEntry(za, "[Content_Types].xml", Utf8NoBom.GetBytes(ContentTypesXml));
+                WriteZipEntry(za, "content/EquipmentType.xml", Utf8NoBom.GetBytes(eqXml));
+                WriteZipEntry(za, "_rels/.rels", Utf8NoBom.GetBytes(relsXml));
+                if (!string.IsNullOrEmpty(previewRelative))
                 {
-                    WriteZipEntry(za, stem + "_640.png", File.ReadAllBytes(previewPngPath));
+                    WriteZipEntry(za, previewRelative, File.ReadAllBytes(previewPngPath));
                 }
             }
         }
