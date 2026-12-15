@@ -81,7 +81,7 @@ namespace P3dPyPad
             // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
             var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
             Directory.CreateDirectory(targetEquipmentDir);
-            result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir);
+            result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts);
 
             // 3. 拷贝元件库 (.pcat/.acat) 及等级库备份 (.pspc/.pspx) -> <CPak Common>\
             var catalogSrc = ResolveCatalogSourceDir(srcScripts);
@@ -569,7 +569,7 @@ namespace P3dPyPad
             "STEAM", "CW", "CHW", "HOT", "N2"
         };
 
-        private static int RegisterEquipmentPeqx(string srcScripts, string targetEquipmentDir)
+        private static int RegisterEquipmentPeqx(string srcScripts, string targetEquipmentDir, string targetCustomScripts = null)
         {
             var eqSrcDir = Path.Combine(srcScripts, "custom_scripts", "06_equipment");
             if (!Directory.Exists(eqSrcDir))
@@ -605,8 +605,21 @@ namespace P3dPyPad
                 ResolveEquipmentType(stem, meta.Group, out partType, out partSubType);
                 var subType = ResolveEquipmentSubType(partType, partSubType, stem);
 
+                // 若脚本库内自带 640 HLR 标注图，同步到 CustomScripts 根目录供【创建设备】界面高清预览
+                var src640 = Path.Combine(eqSrcDir, stem + "_640.png");
+                if (!string.IsNullOrEmpty(targetCustomScripts) && File.Exists(src640))
+                {
+                    try
+                    {
+                        File.Copy(src640, Path.Combine(targetCustomScripts, stem + "_640.png"), true);
+                    }
+                    catch
+                    {
+                    }
+                }
+
                 var peqxPath = Path.Combine(targetEquipmentDir, stem + ".peqx");
-                var pngPath = ResolvePreviewPngPath(eqSrcDir, stem);
+                var pngPath = ResolvePreviewPngPath(eqSrcDir, targetCustomScripts, stem);
                 WriteEquipmentPeqx(
                     peqxPath,
                     stem,
@@ -624,14 +637,25 @@ namespace P3dPyPad
             return registered;
         }
 
-        private static string ResolvePreviewPngPath(string eqSrcDir, string stem)
+        private static string ResolvePreviewPngPath(string eqSrcDir, string targetCustomScripts, string stem)
         {
-            var candidates = new[]
+            // 优先使用 640×640 白底 HLR 消隐线 + 参数名标注图，其次 200 缩略图，最后兜底着色等轴测图
+            var candidates = new List<string>
             {
-                Path.Combine(eqSrcDir, stem + "_iso.png"),
-                Path.Combine(eqSrcDir, stem + "_640.png"),
-                Path.Combine(eqSrcDir, stem + ".png")
+                Path.Combine(eqSrcDir, stem + "_640.png")
             };
+            if (!string.IsNullOrEmpty(targetCustomScripts))
+            {
+                candidates.Add(Path.Combine(targetCustomScripts, stem + "_640.png"));
+            }
+            candidates.Add(Path.Combine(eqSrcDir, stem + "_200.png"));
+            if (!string.IsNullOrEmpty(targetCustomScripts))
+            {
+                candidates.Add(Path.Combine(targetCustomScripts, stem + "_200.png"));
+            }
+            candidates.Add(Path.Combine(eqSrcDir, stem + "_iso.png"));
+            candidates.Add(Path.Combine(eqSrcDir, stem + ".png"));
+
             foreach (var p in candidates)
             {
                 if (File.Exists(p))

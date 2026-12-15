@@ -8,7 +8,7 @@
   按需惰性初始化后端；若环境未安装 ``pythonocc-core``，抛出明确错误提示。
 """
 
-__version__ = "1.6.0"
+__version__ = "1.6.1"
 
 __all__ = [
     "OccSession",

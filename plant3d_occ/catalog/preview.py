@@ -561,9 +561,6 @@ def resolve_3d_dimension_geometry(
     for item in work:
         groups.setdefault(item["g_key"], []).append(item)
 
-    base_clear = max(18.0, 0.135 * char_size)
-    tier_step = max(24.0, 0.155 * char_size)
-
     resolved: List[dict] = []
     framing_pts: List[np.ndarray] = []
 
@@ -607,16 +604,25 @@ def resolve_3d_dimension_geometry(
         v_m = verts @ m_dir
         v_ext = verts @ ext_dir
 
+        # 按当前延伸方向的局部跨度计算紧致基准，避免细长设备（如塔器/立式容器）
+        # 用最大边长 char_size 把侧向标注线推到离筒体很远的位置。
+        ext_span = float(np.dot(span, np.abs(ext_dir)))
+        compact_ref = min(char_size, max(ext_span * 1.35, 0.40 * char_size))
+        base_clear = max(12.0, 0.085 * compact_ref)
+        tier_step = max(16.0, 0.095 * compact_ref)
+
         # 标准等轴测视图 (+1, -1, +1) 的 2D 屏幕基向量，用于防止尺寸线在屏幕投影中穿过圆柱/凸耳轮廓
         _right_iso = np.array([1.0, 1.0, 0.0], dtype=np.float64) / math.sqrt(2.0)
         _up_iso = np.array([-1.0, 1.0, 2.0], dtype=np.float64) / math.sqrt(6.0)
         _m2d = np.array([float(np.dot(m_dir, _right_iso)), float(np.dot(m_dir, _up_iso))], dtype=np.float64)
         _e2d = np.array([float(np.dot(ext_dir, _right_iso)), float(np.dot(ext_dir, _up_iso))], dtype=np.float64)
         _m2d_norm = float(np.linalg.norm(_m2d))
+        _m3d_iso = None
         _n3d_iso = None
         _ext_on_n3d = 0.0
         if _m2d_norm > 0.15:
             _m2d_u = _m2d / _m2d_norm
+            _m3d_iso = _m2d_u[0] * _right_iso + _m2d_u[1] * _up_iso
             _n2d = _e2d - float(np.dot(_e2d, _m2d_u)) * _m2d_u
             _n2d_norm = float(np.linalg.norm(_n2d))
             if _n2d_norm > 0.2:
@@ -634,22 +640,32 @@ def resolve_3d_dimension_geometry(
             anchor_ext_max = max(max(float(np.dot(x["p1"], ext_dir)), float(np.dot(x["p2"], ext_dir))) for x in tier_list)
 
             if all(x["style"] == "leader_ext" for x in tier_list):
-                target_proj = max(anchor_ext_max, part_ext_max) + max(18.0, 0.14 * char_size)
+                target_proj = max(anchor_ext_max, part_ext_max) + max(14.0, 0.095 * compact_ref)
             else:
-                # 始终将尺寸线推到实体 3D 与等轴测 2D 投影外轮廓之外，避免穿过筒体/凸耳几何
+                # 始终将尺寸线推到实体 3D 与等轴测 2D 投影外轮廓之外，同时限制最大外推距离防止标注飞远
                 base_ref = max(anchor_ext_max, part_ext_max)
                 target_proj = max(base_ref + base_clear + tier_idx * tier_step, prev_target_proj + tier_step)
-                if _n3d_iso is not None and _ext_on_n3d > 0.25:
+                max_target_proj = target_proj + max(40.0, 0.75 * compact_ref)
+                if _n3d_iso is not None and _m3d_iso is not None and _ext_on_n3d > 0.45:
                     v_n = verts @ _n3d_iso
-                    part_2d_max = float(np.max(v_n[mask])) if np.any(mask) else float(np.max(v_n))
-                    clear_2d = max(14.0, 0.065 * char_size) + tier_idx * (0.08 * char_size)
+                    v_m2 = verts @ _m3d_iso
+                    tier_m2 = [float(np.dot(pt, _m3d_iso)) for x_item in tier_list for pt in (x_item["p1"], x_item["p2"])]
+                    m2_pad = max(8.0, 0.03 * compact_ref)
+                    mask_2d = (v_m2 >= min(tier_m2) - m2_pad) & (v_m2 <= max(tier_m2) + m2_pad)
+                    if np.any(mask_2d):
+                        part_2d_max = float(np.max(v_n[mask_2d]))
+                    elif np.any(mask):
+                        part_2d_max = float(np.max(v_n[mask]))
+                    else:
+                        part_2d_max = float(np.max(v_n))
+                    clear_2d = max(10.0, 0.045 * compact_ref) + tier_idx * (0.055 * compact_ref)
                     for x_item in tier_list:
                         for pt in (x_item["p1"], x_item["p2"]):
                             need_proj = float(np.dot(pt, ext_dir)) + (
                                 part_2d_max + clear_2d - float(np.dot(pt, _n3d_iso))
                             ) / _ext_on_n3d
                             if need_proj > target_proj:
-                                target_proj = need_proj
+                                target_proj = min(need_proj, max_target_proj)
                 prev_target_proj = target_proj
 
             tier_sorted = sorted(tier_list, key=lambda item: item["t_min"])
@@ -671,11 +687,11 @@ def resolve_3d_dimension_geometry(
                 x_res["w2_end"] = w2_end
                 x_res["tier_idx"] = tier_idx
                 resolved.append(x_res)
-                pad_ext = d1 + ext_dir * (0.11 * char_size)
-                pad_ext2 = d2 + ext_dir * (0.11 * char_size)
+                pad_ext = d1 + ext_dir * (0.055 * compact_ref)
+                pad_ext2 = d2 + ext_dir * (0.055 * compact_ref)
                 framing_pts.extend([p1, p2, d1, d2, pad_ext, pad_ext2])
                 if x["style"] == "leader_ext":
-                    framing_pts.append(d2 + ext_dir * (0.21 * char_size))
+                    framing_pts.append(d2 + ext_dir * (0.11 * compact_ref))
 
     resolved.sort(key=lambda x: x["orig_idx"])
     framing_arr = np.array(framing_pts, dtype=np.float64) if framing_pts else np.zeros((0, 3), dtype=np.float64)
@@ -1430,17 +1446,14 @@ def render_plant3d_hlr_image(
         to_shape = HLRBRep_HLRToShape(hlr)
 
         curves: List[List[Tuple[float, float]]] = []
-        # HLRBRep_HLRToShape 的可见线分散在多个复合体里，缺一不可：
+        # HLRBRep_HLRToShape 仅提取可见线（不混入 HCompound 背面隐藏线，确保真正消隐）：
         #   VCompound        可见锐边（平面/柱面的交线）
-        #   OutLineVCompound 可见外轮廓线 —— **曲面（球面/椭球/锥面）只在这里出现**，
-        #                    漏掉它会让封头、球罐、锥顶这类纯曲面件渲染成空白或只剩直边
-        #   Rg1LineVCompound 可见光顺边（G1 连续，如相切过渡）
-        #   HCompound        可见隐藏线本体（部分版本把曲面轮廓归到这里）
+        #   OutLineVCompound 可见外轮廓线（球面/椭球/锥面等纯曲面轮廓）
+        #   Rg1LineVCompound 可见光顺边（G1 连续相切过渡）
         visible_comps = (
             to_shape.VCompound(),
             to_shape.OutLineVCompound(),
             to_shape.Rg1LineVCompound(),
-            to_shape.HCompound(),
         )
         for comp in visible_comps:
             if comp is None or comp.IsNull():
@@ -1456,6 +1469,21 @@ def render_plant3d_hlr_image(
                     pts.append((p.X(), p.Y()))
                 curves.append(pts)
                 exp.Next()
+        if not curves:
+            # 极端退化几何无可见线时，才兜底提取 HCompound 防止空白
+            h_comp = to_shape.HCompound()
+            if h_comp is not None and not h_comp.IsNull():
+                exp = TopExp_Explorer(h_comp, TopAbs_EDGE)
+                while exp.More():
+                    adaptor = BRepAdaptor_Curve(exp.Current())
+                    t0, t1 = adaptor.FirstParameter(), adaptor.LastParameter()
+                    steps = 1 if adaptor.GetType() == GeomAbs_Line else 48
+                    pts = []
+                    for i in range(steps + 1):
+                        p = adaptor.Value(t0 + (t1 - t0) * (i / float(steps)))
+                        pts.append((p.X(), p.Y()))
+                    curves.append(pts)
+                    exp.Next()
         if not curves:
             return None
 
