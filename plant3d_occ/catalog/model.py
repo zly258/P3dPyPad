@@ -47,7 +47,7 @@ _GROUPS = {
         "image": "Elbow",
         "chain": ["PipeRunComponent", "Elbow"],
         "end": "BV",
-        "iso": "TYPE=BEND,SKEY=BEBW",
+        "iso": "TYPE=ELBOW,SKEY=ELBW",
         "category": "Fittings",
     },
     "Tee": {
@@ -65,7 +65,7 @@ _GROUPS = {
         "image": "Reducer",
         "chain": ["PipeRunComponent", "Reducer"],
         "end": "BV",
-        "iso": "TYPE=REDUCER-CONCENTRIC,SKEY=REBW",
+        "iso": "TYPE=REDUCER-CONCENTRIC,SKEY=RCBW",
         "category": "Fittings",
     },
     "Cross": {
@@ -83,7 +83,7 @@ _GROUPS = {
         "image": "Cap",
         "chain": ["PipeRunComponent", "Cap"],
         "end": "BV",
-        "iso": "TYPE=CAP,SKEY=CPBW",
+        "iso": "TYPE=CAP,SKEY=KABW",
         "category": "Fittings",
     },
     "Blind": {
@@ -128,7 +128,7 @@ _GROUPS = {
         "image": "Instrument",
         "chain": ["PipeRunComponent", "Instrument"],
         "end": "Undefined_ET",
-        "iso": "TYPE=INSTRUMENT,SKEY=INST",
+        "iso": "TYPE=INSTRUMENT,SKEY=IIFL",
         "category": "Instrumentation",
     },
     "Valve": {
@@ -653,13 +653,13 @@ def _build_size(job, spec, row, preset):
 
     short = _cell(row, "ShortDesc") or job["tooltip"]
     long_desc = _cell(row, "LongDesc") or (short + ", " + preset)
-    iso = _cell(row, "IsoSymbol") or spec["iso"]
-    skey = _cell(row, "SKEY")
-    if skey and not _cell(row, "IsoSymbol"):
-        if "SKEY=" in iso:
-            iso = re.sub(r"SKEY=[^,]*", "SKEY=" + skey, iso)
-        else:
-            iso = iso + ",SKEY=" + skey
+    iso = normalize_iso_symbol(
+        pnp_class=job.get("pnp_class") or spec["pnp_class"],
+        iso=_cell(row, "IsoSymbol") or spec["iso"],
+        skey=_cell(row, "SKEY"),
+        stem=job.get("stem") or "",
+        end_type=ends[0] if ends else spec["end"],
+    )
     weight = _optional_float(row.get("Weight"))
     return {
         "preset": preset,
@@ -680,6 +680,232 @@ def _build_size(job, spec, row, preset):
         "schedule": (_cell(row, "Schedule") or "")[:255],
         "weight": weight,
     }
+
+
+_END_TO_SKEY_SUFFIX = {
+    "BV": "BW",
+    "BW": "BW",
+    "PL": "BW",
+    "SW": "SW",
+    "TH": "SC",
+    "THDM": "SC",
+    "THDF": "SC",
+    "SC": "SC",
+    "FL": "FL",
+    "WF": "FL",
+    "CL": "CL",
+    "GR": "CL",
+}
+
+# Plant 3D 2026 官方 IsoSkeyAcadBlockMap.xml 精确 SKEY（无通配符）与前缀通配（XX??）白名单
+_OFFICIAL_EXACT_SKEYS = {
+    "PB", "BE", "BU", "CPBW", "CSBW", "ESBW", "GASK", "COSC", "CSCP",
+    "KABW", "KASC", "KASW", "KAGL", "KAPF", "KACL", "KAGF",
+    "OP", "PR", "PL", "BM", "SB", "SP", "SR", "PF", "ADMM", "ADMF",
+    "SKSW", "WTBW", "FLSO", "FOSO", "FLSI", "FLBL", "FLSW", "FLRC",
+    "FLWN", "FOWN", "FLFL", "FLLB", "FLSE", "FLGM", "FLGL", "FLPF",
+    "FLSC", "FLCL", "CAFL", "M3FL", "VZSC", "ITFL", "IDFL",
+    "SUPP", "01HG", "ANCH", "GUID", "SPRG", "CLVT", "CLMP", "DUCK",
+    "HANG", "SKID", "PSIG",
+    "01SP", "02SP", "03SP", "04SP", "05SP", "06SP", "07SP", "08SP",
+}
+_OFFICIAL_PREFIX2_SKEYS = {
+    "EL", "EB", "ER", "PB", "BE", "MI", "EU", "BU", "TE", "TY", "BT",
+    "RC", "RE", "CS", "RB", "FI", "FA", "CR", "UN", "CO", "NC", "NI",
+    "NR", "NB", "TI", "ET", "MF", "CT", "CZ", "CX", "OT", "EZ", "TH",
+    "HC", "LA", "FE", "FO", "V3", "V4", "AR", "RA", "AV", "VB", "VY",
+    "CK", "VC", "VD", "VT", "VV", "CV", "VS", "VG", "VN", "VP", "EX",
+    "VR", "ZB", "RV", "ID", "II",
+}
+
+
+def _is_official_skey(skey):
+    s = (skey or "").strip().upper()
+    if not s:
+        return False
+    if s in _OFFICIAL_EXACT_SKEYS:
+        return True
+    return len(s) == 4 and s[:2] in _OFFICIAL_PREFIX2_SKEYS
+
+
+def _skey_end_suffix(end_type):
+    et = (end_type or "").strip().upper()
+    return _END_TO_SKEY_SUFFIX.get(et, "BW")
+
+
+def normalize_iso_symbol(pnp_class, iso, skey="", stem="", end_type=""):
+    """把 ContentIsoSymbolDefinition 规范化为 Plant 3D IsoSkeyAcadBlockMap.xml 合法定义。
+
+    杜绝自定义/拼写错误的 SKEY（如 INST/SPCL/WOBW/CPSW/FLLJ/FLTH/PLTH/ACTU）
+    及 TYPE 与 SKEY 错配导致的 ISO 通用方块。
+    """
+    st = (stem or "").strip().upper()
+    cls = (pnp_class or "").strip()
+    end_suf = _skey_end_suffix(end_type)
+    raw_iso = (iso or "").strip()
+    raw_sk = (skey or "").strip().upper()
+
+    if not raw_sk:
+        m = re.search(r"SKEY=([^,\s]+)", raw_iso, re.IGNORECASE)
+        if m:
+            raw_sk = m.group(1).strip().upper()
+
+    # 0. 支吊架优先独立分类（避免 UBOLT 等含 BOLT 字样被误判为紧固件）
+    if cls == "Support":
+        if "SPRING" in st:
+            return "TYPE=SUPPORT,SKEY=SPRG"
+        if "HANGER" in st or "ROD" in st or "CLEVIS" in st or "TRAPEZE" in st:
+            return "TYPE=SUPPORT,SKEY=HANG"
+        if "GUIDE" in st:
+            return "TYPE=SUPPORT,SKEY=GUID"
+        if "ANCHOR" in st or "STOP" in st or "FIXED" in st or "UBOLT" in st or "CLAMP" in st:
+            return "TYPE=SUPPORT,SKEY=ANCH"
+        if "TRUNNION" in st or "DUMMY" in st or "LEG" in st or "BASE" in st:
+            return "TYPE=SUPPORT,SKEY=DUCK"
+        if raw_sk in ("ANCH", "GUID", "SPRG", "HANG", "SKID", "DUCK", "01HG", "SUPP"):
+            return "TYPE=SUPPORT,SKEY=" + raw_sk
+        return "TYPE=SUPPORT,SKEY=SKID"
+
+    # 1. 垫片与螺栓包络（不能挂在 TYPE=FLANGE 下）
+    if "GASKET" in st or raw_sk in ("GASK", "GKRJ"):
+        return "TYPE=GASKET,SKEY=GASK"
+    if raw_sk == "BLST" or (cls in ("Flange", "BoltSet") and "BOLT" in st and "GASKET" not in st):
+        return "TYPE=BOLT"
+
+    # 2. 支管座（Olet / Weld Boss）-> 官方 TYPE=OLET
+    if "OLET" in st or "BOSS_WELD" in st or raw_sk in ("WOBW", "EOBW", "NOBW", "SWBW", "BOST"):
+        if "LATROLET" in st:
+            return "TYPE=OLET,SKEY=LA" + end_suf
+        if "NIPOLET" in st:
+            return "TYPE=OLET,SKEY=NI" + end_suf
+        if end_suf == "SW":
+            return "TYPE=OLET,SKEY=SKSW"
+        if end_suf == "SC":
+            return "TYPE=OLET,SKEY=THSC"
+        return "TYPE=OLET,SKEY=WTBW"
+
+    # 3. 弯头与弯管
+    if cls == "Elbow" or "ELBOW" in st or st.startswith("BEND_"):
+        if st.startswith("BEND_"):
+            return "TYPE=BEND,SKEY=BE" + end_suf
+        if "180" in st:
+            return "TYPE=ELBOW,SKEY=EU" + end_suf
+        if "MITER" in st:
+            return "TYPE=ELBOW,SKEY=MI" + end_suf
+        if "REDUCING" in st or "ELBOW_RED" in st:
+            return "TYPE=ELBOW,SKEY=ER" + end_suf
+        return "TYPE=ELBOW,SKEY=EL" + end_suf
+
+    # 4. 异径管 / 异径短节 / 衬套
+    if cls == "Reducer":
+        if "ECC" in st or raw_sk.startswith("RE"):
+            return "TYPE=REDUCER-ECCENTRIC,SKEY=RE" + end_suf
+        if "SWAGE" in st:
+            return "TYPE=REDUCER-CONCENTRIC,SKEY=CS" + end_suf
+        return "TYPE=REDUCER-CONCENTRIC,SKEY=RC" + end_suf
+
+    # 5. 管帽 / 丝堵 / 翻边短节
+    if cls == "Cap":
+        if "PLUG" in st or raw_sk == "PLTH":
+            return "TYPE=PLUG,SKEY=PL"
+        if "STUB_END" in st:
+            return "TYPE=FLANGE,SKEY=FLSE"
+        if end_suf == "SW":
+            return "TYPE=CAP,SKEY=KASW"
+        if end_suf == "SC":
+            return "TYPE=CAP,SKEY=KASC"
+        if end_suf == "CL":
+            return "TYPE=CAP,SKEY=KACL"
+        return "TYPE=CAP,SKEY=KABW"
+
+    # 6. 法兰与盲板
+    if cls == "BlindFlange":
+        if "SPECTACLE" in st or "FIG8" in st:
+            return "TYPE=FLANGE-BLIND,SKEY=SB"
+        return "TYPE=FLANGE-BLIND,SKEY=FLBL"
+    if cls == "Flange":
+        if raw_sk in ("FLSO", "FLSW", "FLWN", "FLSE", "FLSC", "FLCL", "FLBL", "FLFL", "FLGM"):
+            return "TYPE=FLANGE,SKEY=" + raw_sk
+        if "LJ" in st or "LOOSE" in st or "LAP" in st or raw_sk == "FLLJ":
+            return "TYPE=FLANGE,SKEY=FLSE"
+        if "TH" in st or end_suf == "SC" or raw_sk == "FLTH":
+            return "TYPE=FLANGE,SKEY=FLSC"
+        if "SW" in st or end_suf == "SW":
+            return "TYPE=FLANGE,SKEY=FLSW"
+        if "SO" in st or "SLIP" in st:
+            return "TYPE=FLANGE,SKEY=FLSO"
+        if "CLAMP" in st or end_suf == "CL":
+            return "TYPE=FLANGE,SKEY=FLCL"
+        return "TYPE=FLANGE,SKEY=FLWN"
+
+    # 7. 管箍 / 活接头 / 沟槽卡箍
+    if cls == "Coupling":
+        if "UNION" in st or raw_sk.startswith("UN"):
+            return "TYPE=COUPLING,SKEY=UN" + end_suf
+        if "GROOVED" in st or "CLAMP" in st:
+            return "TYPE=CLAMP,SKEY=CLMP"
+        if end_suf == "SC":
+            return "TYPE=COUPLING,SKEY=COSC"
+        return "TYPE=COUPLING,SKEY=CO" + end_suf
+
+    # 8. 仪表与在线特殊件（过滤器/膨胀节/软管/疏水阀/限流孔板/视镜等）
+    if "STRAINER" in st or "FILTER" in st:
+        return "TYPE=FILTER,SKEY=FI" + end_suf
+    if "EXPANSION_JOINT" in st or "FLEX_HOSE" in st:
+        return "TYPE=MISC-COMPONENT,SKEY=EX" + end_suf
+    if "TRAP" in st:
+        return "TYPE=TRAP,SKEY=TI" + end_suf
+    if "ORIFICE" in st:
+        return "TYPE=MISC-COMPONENT,SKEY=OP"
+    if "RUPTURE_DISC" in st:
+        return "TYPE=MISC-COMPONENT,SKEY=PR"
+
+    if cls == "Instrument":
+        if any(k in st for k in ("GAUGE", "THERMOWELL", "TRANSMITTER", "RADAR", "TUNING_FORK", "DETECTOR", "SYPHON", "ANALYZER")):
+            return "TYPE=INSTRUMENT-DIAL,SKEY=" + ("IDSC" if end_suf == "SC" else "IDFL")
+        return "TYPE=INSTRUMENT,SKEY=II" + end_suf
+
+    # 9. 阀门与执行机构
+    if cls == "Valve":
+        if "BUTTERFLY" in st:
+            return "TYPE=VALVE,SKEY=VY" + end_suf
+        if "CHECK" in st:
+            return "TYPE=VALVE,SKEY=VC" + end_suf
+        if "BALL" in st:
+            return "TYPE=VALVE,SKEY=VB" + end_suf
+        if "DIAPHRAGM" in st:
+            return "TYPE=VALVE,SKEY=VD" + end_suf
+        if "NEEDLE" in st:
+            return "TYPE=VALVE,SKEY=VN" + end_suf
+        if "3WAY" in st or "CHANGEOVER" in st:
+            return "TYPE=VALVE-3WAY,SKEY=V3" + end_suf
+        if "4WAY" in st:
+            return "TYPE=VALVE-4WAY,SKEY=V4" + end_suf
+        if "ANGLE" in st or "SAFETY" in st or "RELIEF" in st or "PSV" in st:
+            return "TYPE=VALVE-ANGLE,SKEY=RV" + end_suf
+        if "GLOBE" in st:
+            return "TYPE=VALVE,SKEY=VG" + end_suf
+        if "GATE" in st:
+            return "TYPE=VALVE,SKEY=VT" + end_suf
+        if "ACTUATOR" in st:
+            return "TYPE=VALVE,SKEY=VVFL"
+        if _is_official_skey(raw_sk) and raw_sk not in ("VBFW",):
+            return "TYPE=VALVE,SKEY=" + raw_sk
+        return "TYPE=VALVE,SKEY=VV" + end_suf
+
+    # 10. 兜底校验：若 SKEY 不在官方白名单中，按类别回退至合法官方默认值
+    if raw_sk and _is_official_skey(raw_sk):
+        if "SKEY=" in raw_iso:
+            return re.sub(r"SKEY=[^,]*", "SKEY=" + raw_sk, raw_iso)
+        return raw_iso + ",SKEY=" + raw_sk
+
+    fallback_map = {
+        "Tee": "TYPE=TEE,SKEY=TE" + end_suf,
+        "Cross": "TYPE=CROSS,SKEY=CR" + end_suf,
+        "Support": "TYPE=SUPPORT,SKEY=SKID",
+        "Pipe": "TYPE=PIPE",
+    }
+    return fallback_map.get(cls, raw_iso)
 
 
 def _cell(row, key):

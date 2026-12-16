@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipShort=u"调节阀附件集成包 (IEC 60534 / NAMUR NE 14)",
           TooltipLong=u"气动调节阀侧挂附件集成包，含 NAMUR NE 14 公共安装支架、智能阀门定位器、空气过滤减压阀(AFR)、防爆电磁阀及顶部阀位限位开关盒（0 端口中心基准）",
           LengthUnit="mm",
-          Ports="0")
+          Ports="1")
 @group("MainDimensions", TooltipLong=u"调节阀附件集成包适配口径、总宽、总高与定位器/过滤减压阀包络尺寸")
 @param(DN_VALVE=LENGTH, TooltipShort=u"适配调节阀DN", TooltipLong=u"适配气动调节阀公称通径 DN (mm)")
 @param(W_PKG=LENGTH, TooltipShort=u"附件包总宽", TooltipLong=u"支架及定位器/AFR 横向总宽度 W (mm)", Ask4Dist=True)
@@ -129,5 +129,6 @@ def INST_CONTROL_VALVE_ACC(
     o_main.uniteWith(o_ind)
     o_ind.erase()
 
+    s.setPoint((0.0, 0.0, 0.0), (0.0, -1.0, 0.0))
     s.setLinearDimension('W_PKG', (-W_PKG * 0.5, 0.0, 0.0), (W_PKG * 0.5, 0.0, 0.0))
     s.setLinearDimension('H_PKG', (0.0, 0.0, -H_PKG * 0.5), (0.0, 0.0, H_PKG * 0.5))

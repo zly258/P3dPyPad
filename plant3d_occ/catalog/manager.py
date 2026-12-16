@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import sqlite3
+import stat
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -1328,6 +1329,10 @@ def create_user_catalog(content_dir: str, catalog_name: str, kind: str = "piping
         raise RuntimeError("找不到用作表结构的模板元件库（.pcat / .acat）。")
 
     shutil.copy2(donor, target)
+    try:
+        os.chmod(target, stat.S_IWRITE | stat.S_IREAD)
+    except OSError:
+        pass
     con = sqlite3.connect(target)
     try:
         _wipe_parts(con)

@@ -7,6 +7,7 @@
 
 import os
 import subprocess
+import sys
 from typing import Dict, List
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -397,7 +398,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
         prev_scope = self.combo_scope.currentData() if self.combo_scope.count() > 0 else ""
         prev_target = select_target_path or (self.combo_catalog.currentData() if self.combo_catalog.count() > 0 else "")
-        saved_pref = self._cfg.get("piping_catalog") or "CustomParts Metric Catalog.pcat"
+        saved_pref = self._cfg.get("piping_catalog") or "P3dPyPadCustom.pcat"
 
         self.combo_scope.blockSignals(True)
         self.combo_scope.clear()
@@ -421,6 +422,10 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 self.combo_catalog.setCurrentIndex(idx)
         if self.combo_catalog.currentIndex() < 0 and self.combo_catalog.count() > 0:
             idx_pref = self.combo_catalog.findText(saved_pref)
+            if idx_pref < 0:
+                idx_pref = self.combo_catalog.findText("P3dPyPadCustom.pcat")
+            if idx_pref < 0:
+                idx_pref = self.combo_catalog.findText("CustomParts Metric Catalog.pcat")
             self.combo_catalog.setCurrentIndex(idx_pref if idx_pref >= 0 else 0)
         self.combo_catalog.blockSignals(False)
         self._update_action_hint()
@@ -534,37 +539,55 @@ class ComponentPublishPage(QtWidgets.QWidget):
         # 1. 扫描工作区中的自定义构件脚本 + 用户手动添加的独立脚本（排除 system_defaults 与 equipment）
         items_by_stem: Dict[str, dict] = {}
         count = 0
+
+        def _collect_from_paths(scan_paths):
+            nonlocal count
+            for path in scan_paths:
+                token.check()
+                if "system_defaults" in path.replace("\\", "/"):
+                    continue
+                job = inspect_script(path, auto_generate_sizes=True)
+                if (job.get("domain") or "") == "equipment":
+                    continue
+                if not (job.get("group") or "").strip():
+                    continue
+                stem = (job.get("stem") or os.path.splitext(os.path.basename(path))[0]).strip()
+                su = stem.upper()
+                items_by_stem[su] = {
+                    "stem": stem,
+                    "path": path,
+                    "display_name": job.get("display_name") or stem,
+                    "description": job.get("description") or job.get("display_name") or stem,
+                    "group": (job.get("group") or "").strip(),
+                    "domain": job.get("domain") or "piping",
+                    "script_sizes": len(job.get("sizes") or []),
+                    "error": job.get("error") or "",
+                    "source": "workspace",
+                }
+                count += 1
+                if count % 25 == 0:
+                    progress((f"正在扫描脚本... 已解析 {count} 个", 0, 0))
+
         cand_paths = []
         if root and os.path.isdir(root):
             cand_paths.extend(iter_scripts(root))
         for ep in extra_paths or []:
             if ep and os.path.isfile(ep):
                 cand_paths.append(ep)
-        for path in cand_paths:
-            token.check()
-            if "system_defaults" in path.replace("\\", "/"):
-                continue
-            job = inspect_script(path, auto_generate_sizes=True)
-            if (job.get("domain") or "") == "equipment":
-                continue
-            if not (job.get("group") or "").strip():
-                continue
-            stem = (job.get("stem") or os.path.splitext(os.path.basename(path))[0]).strip()
-            su = stem.upper()
-            items_by_stem[su] = {
-                "stem": stem,
-                "path": path,
-                "display_name": job.get("display_name") or stem,
-                "description": job.get("description") or job.get("display_name") or stem,
-                "group": (job.get("group") or "").strip(),
-                "domain": job.get("domain") or "piping",
-                "script_sizes": len(job.get("sizes") or []),
-                "error": job.get("error") or "",
-                "source": "workspace",
-            }
-            count += 1
-            if count % 25 == 0:
-                progress((f"正在扫描脚本... 已解析 {count} 个", 0, 0))
+        _collect_from_paths(cand_paths)
+
+        # 若当前目录（如误切到 06_equipment 或空目录）未扫到任何非设备构件，自动兜底内置 custom_scripts
+        if not items_by_stem:
+            fallback_roots = []
+            if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+                fallback_roots.append(os.path.join(sys._MEIPASS, "pyscripts", "custom_scripts"))
+            pkg_repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            fallback_roots.append(os.path.join(pkg_repo, "pyscripts", "custom_scripts"))
+            for fb in fallback_roots:
+                if os.path.isdir(fb) and os.path.normcase(os.path.abspath(fb)) != os.path.normcase(os.path.abspath(root or ".")):
+                    _collect_from_paths(iter_scripts(fb))
+                    if items_by_stem:
+                        break
 
         token.check()
 
