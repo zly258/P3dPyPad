@@ -539,7 +539,10 @@ def _backup_once(path):
     kept = path + ".pypad-orig"
     if os.path.isfile(kept):
         return
-    shutil.copy2(path, kept)
+    try:
+        shutil.copy2(path, kept)
+    except OSError:
+        pass
 
 
 def _wipe_parts(con):
@@ -735,6 +738,7 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "EngagementLength": 0.0,
         "LengthUnit": "mm",
         "PartCategory": job["category"],
+        "ComponentDesignation": "Custom",
         "ContentDomain": "P3D",
         "ContentGeometryParamDefinition": size["param_def"],
         "ContentIsoSymbolDefinition": size["iso"],

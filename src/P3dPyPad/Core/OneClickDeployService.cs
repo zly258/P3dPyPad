@@ -452,21 +452,118 @@ namespace P3dPyPad
             try
             {
                 var t = pipingPart.GetType();
+                var existingSpecs = CollectExistingSpecFileNames(pipingPart);
+                var specFiles = Directory.GetFiles(projectSpecDir, "P3dPyPadCustom*.pspc");
+                var missingSpecs = new List<string>();
+                foreach (var pspc in specFiles)
+                {
+                    var fileName = Path.GetFileName(pspc);
+                    if (!string.IsNullOrEmpty(fileName) && !existingSpecs.Contains(fileName))
+                    {
+                        missingSpecs.Add(pspc);
+                    }
+                }
+
+                // 已挂载过同名等级库时不再重复 AddPnPSpecFile，且绝不同时调用 AddPnPSpecFile 与
+                // CreateSpecItemsFromSpecFolder，避免 Plant 3D 项目管理器里出现两个一样的等级库。
+                if (missingSpecs.Count == 0)
+                {
+                    return;
+                }
+
+                var refreshMethod = t.GetMethod("CreateSpecItemsFromSpecFolder", Type.EmptyTypes);
+                if (refreshMethod != null)
+                {
+                    try
+                    {
+                        refreshMethod.Invoke(pipingPart, null);
+                        return;
+                    }
+                    catch
+                    {
+                    }
+                }
+
                 var addMethod = t.GetMethod("AddPnPSpecFile", new[] { typeof(string) });
                 if (addMethod != null)
                 {
-                    foreach (var pspc in Directory.GetFiles(projectSpecDir, "P3dPyPadCustom*.pspc"))
+                    foreach (var pspc in missingSpecs)
                     {
                         try { addMethod.Invoke(pipingPart, new object[] { pspc }); } catch { }
                     }
                 }
-                var refreshMethod = t.GetMethod("CreateSpecItemsFromSpecFolder", Type.EmptyTypes);
-                if (refreshMethod != null)
+            }
+            catch { }
+        }
+
+        private static HashSet<string> CollectExistingSpecFileNames(object pipingPart)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (pipingPart == null) return names;
+            var t = pipingPart.GetType();
+
+            // 方式 A：读取 PipingProject 上的 Spec 集合属性或无参方法
+            foreach (var propName in new[] { "SpecFiles", "Specs", "ProjectSpecs", "PnPSpecFiles" })
+            {
+                try
                 {
-                    try { refreshMethod.Invoke(pipingPart, null); } catch { }
+                    var prop = t.GetProperty(propName, BindingFlags.Public | BindingFlags.Instance);
+                    ExtractSpecNamesFromEnumerable(prop?.GetValue(pipingPart, null), names);
+                }
+                catch { }
+            }
+
+            foreach (var methodName in new[] { "GetAllSpecFiles", "GetSpecFiles", "GetProjectFiles" })
+            {
+                try
+                {
+                    var m = t.GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
+                    ExtractSpecNamesFromEnumerable(m?.Invoke(pipingPart, null), names);
+                }
+                catch { }
+            }
+
+            // 方式 B：兜底读取 Project.xml（若能定位）中的 .pspc 引用，防止重复注册
+            try
+            {
+                var xmlPath = TryReadPathProperty(pipingPart, "ProjectXmlFile");
+                if (!string.IsNullOrEmpty(xmlPath) && File.Exists(xmlPath))
+                {
+                    var content = File.ReadAllText(xmlPath, Encoding.UTF8);
+                    foreach (Match m in Regex.Matches(content, @"([A-Za-z0-9_\-\.]+\.pspc)", RegexOptions.IgnoreCase))
+                    {
+                        names.Add(m.Groups[1].Value);
+                    }
                 }
             }
             catch { }
+
+            return names;
+        }
+
+        private static void ExtractSpecNamesFromEnumerable(object obj, HashSet<string> names)
+        {
+            if (obj == null || obj is string) return;
+            var enumerable = obj as System.Collections.IEnumerable;
+            if (enumerable == null) return;
+            foreach (var item in enumerable)
+            {
+                if (item == null) continue;
+                string path = item as string;
+                if (string.IsNullOrEmpty(path))
+                {
+                    path = TryReadPathProperty(item, "ResolvedFilePath")
+                        ?? TryReadPathProperty(item, "AbsoluteFileName")
+                        ?? TryReadPathProperty(item, "FullPath")
+                        ?? TryReadPathProperty(item, "FilePath")
+                        ?? TryReadPathProperty(item, "FileName")
+                        ?? TryReadPathProperty(item, "Name");
+                }
+                if (!string.IsNullOrEmpty(path) && path.EndsWith(".pspc", StringComparison.OrdinalIgnoreCase))
+                {
+                    names.Add(Path.GetFileName(path));
+                }
+            }
         }
 
         private static int CopyScriptsFolder(string srcRoot, string dstRoot)
