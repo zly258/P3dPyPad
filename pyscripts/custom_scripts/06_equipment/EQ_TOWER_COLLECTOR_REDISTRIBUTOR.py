@@ -17,7 +17,7 @@ from varmain.custom import *
           TooltipShort=u"塔内件收集/再分布器 (HG/T 21518)",
           TooltipLong=u"填料塔液体收集再分布器内件总成，含外围集液支承裙圈、上部斜叶片集液盘与升气管防液帽、中央集液混合槽及下部二次布液槽盘（中心基准 0 端口）",
           LengthUnit="mm",
-          Ports="0")
+          Ports="1")
 @group("MainDimensions", TooltipLong=u"收集再分布器塔内径、总高、集液盘高及布液槽排数")
 @param(D_TOWER=LENGTH, TooltipShort=u"塔内径", TooltipLong=u"填料塔筒体内径 Di (mm)")
 @param(H_TOTAL=LENGTH, TooltipShort=u"总成高度", TooltipLong=u"下部再分布槽底面至上部集液防液帽顶面总高 H (mm)", Ask4Dist=True)
@@ -106,5 +106,6 @@ def EQ_TOWER_COLLECTOR_REDISTRIBUTOR(
         o_main.uniteWith(o_bar)
         o_bar.erase()
 
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('D_TOWER', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))

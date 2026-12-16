@@ -524,9 +524,15 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         if ok:
             self.log.appendPlainText(REGISTER_HINT)
         for item in results:
-            if item.get("status") == "published":
-                self.log.appendPlainText(
-                    os.path.basename(item.get("script", "")) + " — " + item.get("message", ""))
+            status = item.get("status")
+            name = os.path.basename(item.get("script", ""))
+            msg = item.get("message", "")
+            if status == "published":
+                self.log.appendPlainText(name + " — " + msg)
+            elif status == "failed":
+                self.log.appendPlainText("[失败] " + name + " — " + msg)
+            elif status == "skipped":
+                self.log.appendPlainText("[跳过] " + name + " — " + msg)
 
         self.btn_run.setEnabled(True)
         if hasattr(win, "_end_loading"):

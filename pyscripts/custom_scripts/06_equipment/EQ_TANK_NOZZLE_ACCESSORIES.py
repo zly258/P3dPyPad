@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipShort=u"储罐顶附件集成包 (API 650 / HG/T 21515)",
           TooltipLong=u"储罐顶接管附件集成包单实体总成，含公共圆形加强底座、罐顶人孔、阻火呼吸阀立管罩、量油孔与泡沫/紧急泄压口（0 端口中心基准）",
           LengthUnit="mm",
-          Ports="0")
+          Ports="1")
 @group("MainDimensions", TooltipLong=u"储罐顶附件包公共底座直径、人孔通径、呼吸阀与量油孔包络尺寸")
 @param(D_PKG=LENGTH, TooltipShort=u"附件包底座直径", TooltipLong=u"公共圆形安装加强底座外径 (mm)", Ask4Dist=True)
 @param(D_MANHOLE=LENGTH, TooltipShort=u"罐顶人孔通径", TooltipLong=u"人孔筒节公称直径 (mm)")
@@ -128,5 +128,6 @@ def EQ_TANK_NOZZLE_ACCESSORIES(
     o_main.uniteWith(o_em_fl)
     o_em_fl.erase()
 
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('D_PKG', (-R_BASE, 0.0, 0.0), (R_BASE, 0.0, 0.0))
     s.setLinearDimension('H_PKG', (0.0, 0.0, 0.0), (0.0, 0.0, H_PKG))

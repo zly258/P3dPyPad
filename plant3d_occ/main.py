@@ -243,13 +243,22 @@ def _run_publish_job(job_file):
     GUI 通过 QProcess 调用这里，渲染与数据库写入都在子进程主线程完成，
     避免阻塞界面；即使渲染异常也只影响子进程。
     """
+    # 强制子进程标准输出/错误流使用 UTF-8，避免 Windows 中文环境默认 GBK 导致管道乱码
+    for _stream in (sys.stdout, sys.stderr):
+        if _stream is not None and hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
     from plant3d_occ.catalog.publish import publish_scripts
 
     with open(job_file, "r", encoding="utf-8") as fp:
         job = json.load(fp)
 
     def _tell(message):
-        line = "@P3D@PROGRESS " + json.dumps(str(message), ensure_ascii=False)
+        # 使用 ensure_ascii=True 以纯 ASCII 传输 JSON，父进程 json.loads 自动还原中文，彻底杜绝编码乱码
+        line = "@P3D@PROGRESS " + json.dumps(str(message), ensure_ascii=True)
         sys.stdout.write(line + "\n")
         sys.stdout.flush()
 
@@ -281,7 +290,7 @@ def _run_publish_job(job_file):
         with open(tmp_path, "w", encoding="utf-8") as fp:
             json.dump(payload, fp, ensure_ascii=False)
         os.replace(tmp_path, result_path)
-    sys.stdout.write("@P3D@RESULT " + json.dumps(payload, ensure_ascii=False) + "\n")
+    sys.stdout.write("@P3D@RESULT " + json.dumps(payload, ensure_ascii=True) + "\n")
     sys.stdout.flush()
     return 0
 

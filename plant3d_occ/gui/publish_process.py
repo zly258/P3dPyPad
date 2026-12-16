@@ -48,7 +48,7 @@ class PublishProcess(QtCore.QObject):
         self._project_spec = project_spec or ""
         self._project_spec_dir = project_spec_dir or ""
         self._proc = None
-        self._buffer = ""
+        self._stdout_buf = b""
         self._done = False
         self._result = None
         self._job_file = ""
@@ -93,6 +93,7 @@ class PublishProcess(QtCore.QObject):
         old_path = env.value("PYTHONPATH", "")
         env.insert("PYTHONPATH", root + (os.pathsep + old_path if old_path else ""))
         env.insert("PYTHONIOENCODING", "utf-8")
+        env.insert("PYTHONUTF8", "1")
         env.insert("PYTHONUNBUFFERED", "1")
         self._proc.setProcessEnvironment(env)
 
@@ -136,19 +137,33 @@ class PublishProcess(QtCore.QObject):
         self.cancel()
         return self.wait(msec)
 
+    @staticmethod
+    def _decode_bytes(raw):
+        """优先按 UTF-8 解码，遇到 Windows GBK/MBCS 字节流时自动回退，防止中文乱码。"""
+        if not raw:
+            return ""
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            for enc in ("gbk", "mbcs"):
+                try:
+                    return raw.decode(enc)
+                except Exception:
+                    pass
+            return raw.decode("utf-8", "replace")
+
     def _on_stdout(self):
         if self._proc is None:
             return
-        chunk = bytes(self._proc.readAllStandardOutput()).decode("utf-8", "replace")
-        self._buffer += chunk
-        while "\n" in self._buffer:
-            line, self._buffer = self._buffer.split("\n", 1)
-            self._handle_line(line.strip())
+        self._stdout_buf += bytes(self._proc.readAllStandardOutput())
+        while b"\n" in self._stdout_buf:
+            raw_line, self._stdout_buf = self._stdout_buf.split(b"\n", 1)
+            self._handle_line(self._decode_bytes(raw_line).strip())
 
     def _on_stderr(self):
         if self._proc is None:
             return
-        chunk = bytes(self._proc.readAllStandardError()).decode("utf-8", "replace")
+        chunk = self._decode_bytes(bytes(self._proc.readAllStandardError()))
         self._stderr_tail = (self._stderr_tail + chunk)[-4000:]
 
     def _handle_line(self, line):
@@ -172,6 +187,9 @@ class PublishProcess(QtCore.QObject):
 
     def _on_finished(self, exit_code, _exit_status):
         self._on_stdout()
+        if self._stdout_buf:
+            self._handle_line(self._decode_bytes(self._stdout_buf).strip())
+            self._stdout_buf = b""
         self._on_stderr()
         self._exit_code = exit_code
         self._finish()
