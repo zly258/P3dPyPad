@@ -17,7 +17,7 @@ from varmain.custom import *
           TooltipShort=u"塔内件液体分布器 (HG/T 21518)",
           TooltipLong=u"填料塔槽盘式液体分布器内件总成，含外支承托圈、主分液槽、多排二级布液槽、升气管防液帽及顶部进液防冲挡箱（中心基准 0 端口）",
           LengthUnit="mm",
-          Ports="0")
+          Ports="1")
 @group("MainDimensions", TooltipLong=u"液体分布器塔内径、槽盘高度、主副槽宽及升气管高度")
 @param(D_TOWER=LENGTH, TooltipShort=u"塔内径", TooltipLong=u"填料塔筒体内径 Di (mm)")
 @param(H_DIST=LENGTH, TooltipShort=u"分布器总高", TooltipLong=u"槽底至升气管防液帽顶面总高 H (mm)", Ask4Dist=True)
@@ -102,5 +102,6 @@ def EQ_TOWER_DISTRIBUTOR(
     o_main.uniteWith(o_fpipe)
     o_fpipe.erase()
 
+    s.setPoint((0.0, 0.0, H_DIST), (0.0, 0.0, 1.0))
     s.setLinearDimension('D_TOWER', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     s.setLinearDimension('H_DIST', (0.0, 0.0, 0.0), (0.0, 0.0, H_DIST))

@@ -15,7 +15,7 @@ from varmain.custom import *
           TooltipShort=u"塔内件填料层总成 (HG/T 21518)",
           TooltipLong=u"填料塔规整/散堆填料床层内件总成，含底部托圈与格栅支承梁、分段填料床层及防壁流环、顶部压圈与限位栅条（中心基准 0 端口）",
           LengthUnit="mm",
-          Ports="0")
+          Ports="1")
 @group("MainDimensions", TooltipLong=u"填料塔内件床层直径、填料层高与支承压圈高度")
 @param(D_TOWER=LENGTH, TooltipShort=u"塔内径", TooltipLong=u"填料塔筒体内径 Di (mm)")
 @param(H_BED=LENGTH, TooltipShort=u"填料层高", TooltipLong=u"单段填料床层总高度 H (mm)", Ask4Dist=True)
@@ -79,4 +79,5 @@ def EQ_TOWER_PACKING_BED(
     o_main.uniteWith(o_h2)
     o_h2.erase()
 
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('H_BED', (0.0, 0.0, 0.0), (0.0, 0.0, H_BED))

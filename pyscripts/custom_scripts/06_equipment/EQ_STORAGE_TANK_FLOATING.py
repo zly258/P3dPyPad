@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipShort=u"外浮顶立式储罐 (API 650 / GB 50341)",
           TooltipLong=u"API 650 / GB 50341 大型外浮顶立式钢制储罐工程包络模型，含平底边缘环、敞口罐壁、顶部抗风圈与加强圈、浮船式外浮顶、罐底人孔及顶部量油平台（0 端口中心基准）",
           LengthUnit="mm",
-          Ports="0")
+          Ports="1")
 @group("MainDimensions", TooltipLong=u"外浮顶储罐直径、罐壁高度、浮顶标高及抗风圈包络尺寸")
 @param(D=LENGTH, TooltipShort=u"储罐公称直径", TooltipLong=u"外浮顶储罐罐体公称直径 D (mm)")
 @param(H_SHELL=LENGTH, TooltipShort=u"罐壁总高", TooltipLong=u"罐底至顶包边角钢罐壁高度 H (mm)", Ask4Dist=True)
@@ -107,6 +107,7 @@ def EQ_STORAGE_TANK_FLOATING(
     o_main.uniteWith(o_plat)
     o_plat.erase()
 
+    s.setPoint((R_V + mh_ext, 0.0, max(900.0, mh_r * 2.2)), (1.0, 0.0, 0.0))
     s.setLinearDimension('D', (-R_V, 0.0, 0.0), (R_V, 0.0, 0.0))
     s.setLinearDimension('H_SHELL', (0.0, 0.0, 0.0), (0.0, 0.0, H_SHELL))
     s.setLinearDimension('H_ROOF', (0.0, 0.0, 0.0), (0.0, 0.0, H_ROOF))
