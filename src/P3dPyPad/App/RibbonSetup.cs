@@ -193,7 +193,7 @@ namespace P3dPyPad
                 "Icon.Geo.Plus",
                 "PYEQCREATE"));
 
-            // 面板三：一键部署（拷贝脚本/注册脚本/注册设备/拷贝等级库）
+            // 面板三：一键部署（拷贝脚本/注册脚本/注册设备/拷贝等级库 + 还原部署）
             var panelDeploy = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelDeploy") };
             panelDeploy.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_DEPLOY",
@@ -202,6 +202,13 @@ namespace P3dPyPad
                 UniformBlueAccent,
                 "Icon.Geo.Download",
                 "PYDEPLOY"));
+            panelDeploy.Items.Add(CreateLargeButton(
+                "P3DPYPAD_CMD_ROLLBACK",
+                LocalizationManager.T("RibbonBtnRollback"),
+                LocalizationManager.T("RibbonBtnRollbackTip"),
+                UniformBlueAccent,
+                "Icon.Geo.Refresh",
+                "PYROLLBACK"));
 
             // 面板四：设置（语言切换 / 关于）
             var panelSettings = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelSettings") };

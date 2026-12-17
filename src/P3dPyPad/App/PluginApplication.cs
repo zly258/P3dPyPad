@@ -1209,6 +1209,63 @@ namespace P3dPyPad
                 System.Windows.MessageBoxImage.Information);
         }
 
+        [CommandMethod("PYROLLBACK", CommandFlags.Modal)]
+        public void RollbackOneClickDeploy()
+        {
+            if (!EnsurePlant3D())
+            {
+                return;
+            }
+
+            var title = LocalizationManager.IsChinese ? "P3dPyPad 还原部署" : "P3dPyPad Rollback Deploy";
+            if (!DeploySnapshotStore.HasActiveSnapshot())
+            {
+                System.Windows.MessageBox.Show(
+                    LocalizationManager.IsChinese
+                        ? "未找到可还原的部署快照（尚未执行过一键部署，或已还原完成）。"
+                        : "No deployment snapshot found to rollback.",
+                    title,
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+                return;
+            }
+
+            var confirm = System.Windows.MessageBox.Show(
+                LocalizationManager.IsChinese
+                    ? "确定要撤回「一键部署」并恢复到部署前的状态吗？\n\n将按快照还原被覆盖的原文件、删除本插件释放的脚本/设备/元件库与等级库，不会影响您原有的任何文件。"
+                    : "Rollback One-Click Deployment and restore files to pre-deploy state?\n\nBacked-up original files will be restored and files added by P3dPyPad will be removed without touching your own files.",
+                title,
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Question);
+            if (confirm != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            var res = OneClickDeployService.Rollback(doc);
+            var msg = LocalizationManager.IsChinese
+                ? $"部署还原已完成：\n• 已还原原文件：{res.RestoredFiles} 个\n• 已清理新增文件：{res.DeletedFiles} 个\n• 已清理空目录：{res.RemovedDirs} 个"
+                  + (res.FailedCount > 0 ? $"\n• 有 {res.FailedCount} 个文件因被占用未能处理，请关闭 Spec Editor/Plant 3D 后通过卸载向导再次还原。" : "\n• 建议重启 AutoCAD Plant 3D 使缓存刷新生效。")
+                : $"Deployment rollback completed:\n• Restored originals: {res.RestoredFiles}\n• Deleted added files: {res.DeletedFiles}\n• Removed empty dirs: {res.RemovedDirs}"
+                  + (res.FailedCount > 0 ? $"\n• {res.FailedCount} file(s) were locked. Close Plant 3D/Spec Editor and uninstall or retry." : "\n• Restart AutoCAD Plant 3D to refresh caches.");
+
+            if (doc != null)
+            {
+                try
+                {
+                    doc.Editor.WriteMessage("\n" + msg + "\n");
+                }
+                catch { }
+            }
+
+            System.Windows.MessageBox.Show(
+                msg,
+                title,
+                System.Windows.MessageBoxButton.OK,
+                res.FailedCount > 0 ? System.Windows.MessageBoxImage.Warning : System.Windows.MessageBoxImage.Information);
+        }
+
         private static void EnsureRibbon()
         {
             if (!_ribbonAttached)

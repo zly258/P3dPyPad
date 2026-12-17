@@ -73,45 +73,57 @@ namespace P3dPyPad
             }
             result.TargetCpakDir = targetCpak;
 
-            // 1. 拷贝 scripts -> <CPak Common>\CustomScripts
-            var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
-            Directory.CreateDirectory(targetCustomScripts);
-            result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts);
+            // 加载或新建部署快照：所有写入/覆盖操作均先登记，确保 PYROLLBACK 与卸载向导可无损还原至安装前状态
+            var snapshot = DeploySnapshotStore.LoadOrCreate();
 
-            // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
-            var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
-            Directory.CreateDirectory(targetEquipmentDir);
-            result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts);
-
-            // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（如 P3dPyPadCustom\32|64|200|640） -> <CPak Common>\
-            var catalogSrc = ResolveCatalogSourceDir(srcScripts);
-            if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
+            try
             {
-                result.CatalogsCopied = CopyFilesByExtension(
-                    catalogSrc,
-                    targetCpak,
-                    new[] { ".pcat", ".acat" });
-                CopyCatalogThumbnailDirs(catalogSrc, targetCpak);
+                // 1. 拷贝 scripts -> <CPak Common>\CustomScripts
+                var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
+                snapshot.EnsureDirectory(targetCustomScripts);
+                result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot);
+
+                // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
+                var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
+                snapshot.EnsureDirectory(targetEquipmentDir);
+                result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot);
+
+                // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（如 P3dPyPadCustom\32|64|200|640） -> <CPak Common>\
+                var catalogSrc = ResolveCatalogSourceDir(srcScripts);
+                if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
+                {
+                    result.CatalogsCopied = CopyFilesByExtension(
+                        catalogSrc,
+                        targetCpak,
+                        new[] { ".pcat", ".acat" },
+                        snapshot);
+                    CopyCatalogThumbnailDirs(catalogSrc, targetCpak, snapshot);
+                }
+
+                // 4. 拷贝等级库 (.pspc/.pspx) -> <CPak Common>\（与元件库同目录）及当前项目 Spec Sheets
+                var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
+                if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+                {
+                    CopyFilesByExtension(specSrc, targetCpak, new[] { ".pspc", ".pspx" }, snapshot);
+                }
+
+                object pipingPart;
+                var projectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
+                result.ProjectSpecDir = projectSpecDir;
+                if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
+                    !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+                {
+                    result.SpecsCopied = CopyFilesByExtension(
+                        specSrc,
+                        projectSpecDir,
+                        new[] { ".pspc", ".pspx" },
+                        snapshot);
+                    TryAttachSpecsToPipingProject(pipingPart, projectSpecDir);
+                }
             }
-
-            // 4. 拷贝等级库 (.pspc/.pspx) -> <CPak Common>\（与元件库同目录）及当前项目 Spec Sheets
-            var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
-            if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+            finally
             {
-                CopyFilesByExtension(specSrc, targetCpak, new[] { ".pspc", ".pspx" });
-            }
-
-            object pipingPart;
-            var projectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
-            result.ProjectSpecDir = projectSpecDir;
-            if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
-                !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
-            {
-                result.SpecsCopied = CopyFilesByExtension(
-                    specSrc,
-                    projectSpecDir,
-                    new[] { ".pspc", ".pspx" });
-                TryAttachSpecsToPipingProject(pipingPart, projectSpecDir);
+                snapshot.Save();
             }
 
             // 5. 自动触发 PLANTREGISTERCUSTOMSCRIPTS
@@ -130,6 +142,25 @@ namespace P3dPyPad
 
             result.Success = true;
             return result;
+        }
+
+        /// <summary>
+        /// 一键还原部署 (PYROLLBACK)：按部署快照还原被覆盖的原文件、删除新增脚本/设备/元件库/等级库。
+        /// </summary>
+        public static DeploySnapshotStore.RollbackResult Rollback(Document doc)
+        {
+            var res = DeploySnapshotStore.Rollback();
+            if (res.HasSnapshot && doc != null)
+            {
+                try
+                {
+                    doc.SendStringToExecute("PLANTREGISTERCUSTOMSCRIPTS\n", true, false, false);
+                }
+                catch
+                {
+                }
+            }
+            return res;
         }
 
         private static string ResolveSourceScriptsDir()
@@ -567,7 +598,7 @@ namespace P3dPyPad
             }
         }
 
-        private static int CopyScriptsFolder(string srcRoot, string dstRoot)
+        private static int CopyScriptsFolder(string srcRoot, string dstRoot, DeploySnapshotStore snapshot)
         {
             // 清理可能残留的原厂缓存目录，避免 PLANTREGISTERCUSTOMSCRIPTS 扫描失败
             foreach (var stale in new[] { "system_defaults", "_benchmarks", "cad_renders" })
@@ -597,18 +628,14 @@ namespace P3dPyPad
                 }
 
                 var dstFile = Path.Combine(dstRoot, rel);
-                var dstDir = Path.GetDirectoryName(dstFile);
-                if (!string.IsNullOrEmpty(dstDir))
-                {
-                    Directory.CreateDirectory(dstDir);
-                }
+                snapshot?.PrepareFileWrite(dstFile);
                 File.Copy(file, dstFile, true);
                 copied++;
             }
             return copied;
         }
 
-        private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions)
+        private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions, DeploySnapshotStore snapshot)
         {
             var copied = 0;
             foreach (var file in Directory.EnumerateFiles(srcDir, "*", SearchOption.TopDirectoryOnly))
@@ -619,6 +646,7 @@ namespace P3dPyPad
                     continue;
                 }
                 var dst = Path.Combine(dstDir, Path.GetFileName(file));
+                snapshot?.PrepareFileWrite(dst);
                 File.Copy(file, dst, true);
                 copied++;
             }
@@ -629,7 +657,7 @@ namespace P3dPyPad
         /// 递归拷贝元件库对应的同名缩略图目录（如 P3dPyPadCustom\32|64|200|640\*.png），
         /// 否则 AutoCAD Plant 3D 工具选项板（Tool Palette）与 Spec Editor 中零件缩略图会显示为空白。
         /// </summary>
-        private static void CopyCatalogThumbnailDirs(string catalogSrcDir, string targetCpakDir)
+        private static void CopyCatalogThumbnailDirs(string catalogSrcDir, string targetCpakDir, DeploySnapshotStore snapshot)
         {
             foreach (var catFile in Directory.EnumerateFiles(catalogSrcDir, "*", SearchOption.TopDirectoryOnly))
             {
@@ -653,13 +681,9 @@ namespace P3dPyPad
                 {
                     var rel = img.Substring(srcThumbDir.Length).TrimStart('\\', '/');
                     var dst = Path.Combine(dstThumbDir, rel);
-                    var parent = Path.GetDirectoryName(dst);
-                    if (!string.IsNullOrEmpty(parent))
-                    {
-                        Directory.CreateDirectory(parent);
-                    }
                     try
                     {
+                        snapshot?.PrepareFileWrite(dst);
                         File.Copy(img, dst, true);
                     }
                     catch
@@ -711,7 +735,11 @@ namespace P3dPyPad
             "STEAM", "CW", "CHW", "HOT", "N2"
         };
 
-        private static int RegisterEquipmentPeqx(string srcScripts, string targetEquipmentDir, string targetCustomScripts = null)
+        private static int RegisterEquipmentPeqx(
+            string srcScripts,
+            string targetEquipmentDir,
+            string targetCustomScripts = null,
+            DeploySnapshotStore snapshot = null)
         {
             var eqSrcDir = Path.Combine(srcScripts, "custom_scripts", "06_equipment");
             if (!Directory.Exists(eqSrcDir))
@@ -753,7 +781,9 @@ namespace P3dPyPad
                 {
                     try
                     {
-                        File.Copy(src640, Path.Combine(targetCustomScripts, stem + "_640.png"), true);
+                        var dst640 = Path.Combine(targetCustomScripts, stem + "_640.png");
+                        snapshot?.PrepareFileWrite(dst640);
+                        File.Copy(src640, dst640, true);
                     }
                     catch
                     {
@@ -762,6 +792,7 @@ namespace P3dPyPad
 
                 var peqxPath = Path.Combine(targetEquipmentDir, stem + ".peqx");
                 var pngPath = ResolvePreviewPngPath(eqSrcDir, targetCustomScripts, stem);
+                snapshot?.PrepareFileWrite(peqxPath);
                 WriteEquipmentPeqx(
                     peqxPath,
                     stem,
