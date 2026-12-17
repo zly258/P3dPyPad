@@ -1,8 +1,8 @@
 ﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
 ; 支持两种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad 切换):
-; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.6.3.exe
+; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.6.4.exe
 ;            （一次装齐 Plant 3D 2019-2026 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
-; 2. pad:    OCC 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.6.3.exe
+; 2. pad:    OCC 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.6.4.exe
 ;
 ; 可选代码签名宏（默认关闭）：
 ;   ISCC /DENABLE_SIGNING=1 /Ssigntool="signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $f" P3dPyPad.iss
@@ -12,7 +12,7 @@
 #endif
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.6.3"
+  #define MyAppVersion "1.6.4"
 #endif
 
 #define MyAppPublisher "zly258 (zhangly1403)"
@@ -454,10 +454,179 @@ begin
   end;
 end;
 
+// 从单个 CustomScripts 目录移除热更新代理并还原 variants.map（优先使用安装前备份 variants.map.bak）
+procedure RestoreProxyInContentDir(const CPakCommon: String);
+var
+  ScriptsDir, MapPath, BackupPath, LineText: String;
+  Lines, Kept: TArrayOfString;
+  I, KeptCount: Integer;
+begin
+  if not DirExists(CPakCommon) then Exit;
+  ScriptsDir := CPakCommon + '\CustomScripts';
+  if not DirExists(ScriptsDir) then Exit;
+
+  if FileExists(ScriptsDir + '\DEV_PROXY.py') then DeleteFile(ScriptsDir + '\DEV_PROXY.py');
+  if FileExists(ScriptsDir + '\DEV_PROXY.pyc') then DeleteFile(ScriptsDir + '\DEV_PROXY.pyc');
+  if FileExists(ScriptsDir + '\dev_reload.txt') then DeleteFile(ScriptsDir + '\dev_reload.txt');
+  if FileExists(ScriptsDir + '\dev_rev.txt') then DeleteFile(ScriptsDir + '\dev_rev.txt');
+
+  MapPath := ScriptsDir + '\variants.map';
+  BackupPath := ScriptsDir + '\variants.map.bak';
+  if FileExists(BackupPath) then
+  begin
+    if FileCopy(BackupPath, MapPath, False) then
+      DeleteFile(BackupPath);
+    Exit;
+  end;
+
+  if FileExists(MapPath) and LoadStringsFromFile(MapPath, Lines) then
+  begin
+    KeptCount := 0;
+    SetArrayLength(Kept, GetArrayLength(Lines));
+    for I := 0 to GetArrayLength(Lines) - 1 do
+    begin
+      LineText := Trim(Lines[I]);
+      if Pos('DEV_PROXY=', LineText) <> 1 then
+      begin
+        Kept[KeptCount] := Lines[I];
+        KeptCount := KeptCount + 1;
+      end;
+    end;
+    SetArrayLength(Kept, KeptCount);
+    if KeptCount = 0 then
+      DeleteFile(MapPath)
+    else
+      SaveStringsToFile(MapPath, Kept, False);
+  end;
+end;
+
+// 枚举本机所有已安装的 Plant 3D 内容目录并还原 DEV_PROXY 与 variants.map
+procedure RestoreProxyInAllInstalledPlant3D;
+var
+  Years: array of String;
+  BitMask: DWORD;
+  BitIndex, Y: Integer;
+  DriveRoot, EnvContent, CPakCommon: String;
+  DriveType: UINT;
+begin
+  Years := ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
+
+  EnvContent := Trim(GetEnv('PLANT3D_CONTENT_DIR'));
+  if (EnvContent <> '') and DirExists(EnvContent) then
+    RestoreProxyInContentDir(EnvContent);
+
+  BitMask := GetLogicalDrives;
+  for BitIndex := 0 to 25 do
+  begin
+    if (BitMask and (1 shl BitIndex)) <> 0 then
+    begin
+      DriveRoot := Chr(Ord('A') + BitIndex) + ':\';
+      DriveType := GetDriveTypeW(DriveRoot);
+      if (DriveType = DRIVE_FIXED) or (DriveType = DRIVE_REMOTE) then
+      begin
+        for Y := 0 to GetArrayLength(Years) - 1 do
+        begin
+          CPakCommon := DriveRoot + 'AutoCAD Plant 3D ' + Years[Y] + ' Content\CPak Common';
+          if DirExists(CPakCommon) then
+            RestoreProxyInContentDir(CPakCommon);
+        end;
+      end;
+    end;
+  end;
+end;
+
+// 按 PYDEPLOY 写入的部署快照（manifest.tsv）无损还原被覆盖原文件、删除新增文件与空目录
+procedure RollbackDeploySnapshot;
+var
+  ManifestPath, Line, Kind, Rest, TargetPath, BackupPath, ParentDir: String;
+  Lines, CreatedDirs: TArrayOfString;
+  I, Tab1, Tab2, DirCount: Integer;
+begin
+  ManifestPath := ExpandConstant('{localappdata}\P3dPyPad\deploy_backup\manifest.tsv');
+  if not FileExists(ManifestPath) then Exit;
+  if not LoadStringsFromFile(ManifestPath, Lines) then Exit;
+
+  DirCount := 0;
+  SetArrayLength(CreatedDirs, GetArrayLength(Lines));
+
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Line := Lines[I];
+    Tab1 := Pos(Chr(9), Line);
+    if Tab1 <= 1 then Continue;
+    Kind := Trim(Copy(Line, 1, Tab1 - 1));
+    Rest := Copy(Line, Tab1 + 1, Length(Line) - Tab1);
+
+    if Kind = 'FILE_BACKUP' then
+    begin
+      Tab2 := Pos(Chr(9), Rest);
+      if Tab2 > 1 then
+      begin
+        TargetPath := Trim(Copy(Rest, 1, Tab2 - 1));
+        BackupPath := Trim(Copy(Rest, Tab2 + 1, Length(Rest) - Tab2));
+        if (TargetPath <> '') and FileExists(BackupPath) then
+        begin
+          ParentDir := ExtractFileDir(TargetPath);
+          if (ParentDir <> '') and (not DirExists(ParentDir)) then
+            ForceDirectories(ParentDir);
+          FileCopy(BackupPath, TargetPath, False);
+        end;
+      end;
+    end
+    else if Kind = 'FILE_CREATED' then
+    begin
+      TargetPath := Trim(Rest);
+      if (TargetPath <> '') and FileExists(TargetPath) then
+        DeleteFile(TargetPath);
+    end
+    else if Kind = 'DIR_CREATED' then
+    begin
+      TargetPath := Trim(Rest);
+      if TargetPath <> '' then
+      begin
+        CreatedDirs[DirCount] := TargetPath;
+        DirCount := DirCount + 1;
+      end;
+    end;
+  end;
+
+  // 逆序清理新增空目录（RemoveDir 仅删除空目录，绝不误删用户自建文件）
+  for I := DirCount - 1 downto 0 do
+  begin
+    if DirExists(CreatedDirs[I]) then
+      RemoveDir(CreatedDirs[I]);
+  end;
+end;
+
+// 卸载后恢复 Plant 3D 至安装前状态
+procedure RestorePlant3DToPreInstallState;
+var
+  LocalDataDir: String;
+begin
+  RollbackDeploySnapshot;
+  RestoreProxyInAllInstalledPlant3D;
+  LocalDataDir := ExpandConstant('{localappdata}\P3dPyPad');
+  if DirExists(LocalDataDir) then
+    DelTree(LocalDataDir, True, True, True);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ShouldRestore: Boolean;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
+    ShouldRestore := UninstallSilent;
+    if not ShouldRestore then
+    begin
+      ShouldRestore := MsgBox(
+        '是否同时恢复 AutoCAD Plant 3D 至安装前状态？' + #13#10#13#10 +
+        '选择“是”将按部署快照还原被修改的文件（含 variants.map）、' +
+        '清理本插件释放的脚本/设备/元件库及本地缓存目录，不会影响您原有的任何文件。',
+        mbConfirmation, MB_YESNO) = IDYES;
+    end;
+    if ShouldRestore then
+      RestorePlant3DToPreInstallState;
     CleanLegacyUserBundle;
     CleanStaleAutoCadRegistryCache;
   end;
