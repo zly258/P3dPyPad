@@ -127,6 +127,20 @@ def _generate_specs(src: Path, spec_out: Path):
         if p.is_file():
             p.unlink()
 
+    # 规范化源元件库的 RepositoryDescriptor.Name 与 ComponentDesignation（禁止保留旧名 ChemicalPlant170 或 Custom 过滤标记）
+    cat_fix = sqlite3.connect(str(pipe_cat))
+    try:
+        cat_fix.execute(
+            "UPDATE RepositoryDescriptor SET Name=?, Description=?",
+            (base_name, f"P3dPyPad catalog {base_name}"),
+        )
+        cols_c = {r[1] for r in cat_fix.execute("PRAGMA table_info(EngineeringItems)")}
+        if "ComponentDesignation" in cols_c:
+            cat_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
+        cat_fix.commit()
+    finally:
+        cat_fix.close()
+
     # 优先选用公制标准等级库模板，确保包含 CatalogId/CatalogPartId/LookUps/Pipe 等完整结构
     donor_candidates = [
         src / "CustomPartsSpecs" / "CustomParts Metric.pspc",
@@ -160,10 +174,83 @@ def _generate_specs(src: Path, spec_out: Path):
         info = add_catalog_item_to_spec(str(pipe_cat), str(dst), tmpl)
         total_added += int(info.get("added_rows") or 0)
 
+    # 同步源元件库中的 BoltSet（ContentGeometryTemplate 为空，不会被上面的模板循环捕获；缺失会导致法兰/阀门连接报找不到 BoltSet）
+    bolt_added = _copy_boltsets_to_spec(str(pipe_cat), str(dst), base_name)
+
+    # 清理 ComponentDesignation='Custom'（Spec Editor 会过滤隐藏带 Custom 标记的行）并统一 CatalogId
+    sp_fix = sqlite3.connect(str(dst))
+    try:
+        cols_s = {r[1] for r in sp_fix.execute("PRAGMA table_info(EngineeringItems)")}
+        if "ComponentDesignation" in cols_s:
+            sp_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
+        if "CatalogId" in cols_s:
+            sp_fix.execute("UPDATE EngineeringItems SET CatalogId=? WHERE CatalogId='ChemicalPlant170'", (base_name,))
+        sp_fix.commit()
+    finally:
+        sp_fix.close()
+
     print(
         f"  Generated spec: {base_name}.pspc/.pspx "
-        f"(pipe_rows={res.get('pipe_rows', 0)}, catalog_templates={len(templates)}, catalog_rows={total_added})"
+        f"(pipe_rows={res.get('pipe_rows', 0)}, catalog_templates={len(templates)}, "
+        f"catalog_rows={total_added}, boltset_rows={bolt_added})"
     )
+
+
+def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> int:
+    """将元件库中全部 BoltSet（螺栓组）复制到等级库，避免法兰/阀门连接报错找不到 BoltSet。"""
+    src = sqlite3.connect(cat_path)
+    dst = sqlite3.connect(spec_path)
+    added = 0
+    try:
+        src.row_factory = sqlite3.Row
+        bolt_ids = [
+            r[0] for r in src.execute(
+                "SELECT PnPID FROM PnPBase WHERE PnPClassName='BoltSet' ORDER BY PnPID"
+            ).fetchall()
+        ]
+        if not bolt_ids:
+            return 0
+
+        next_id = int(dst.execute("SELECT COALESCE(MAX(PnPID), 0) FROM PnPBase").fetchone()[0]) + 1
+        tables = ("PnPBase", "EngineeringItems", "Fasteners", "BoltSet")
+        dst_cols = {}
+        for t in tables:
+            try:
+                dst_cols[t] = {r[1] for r in dst.execute(f"PRAGMA table_info([{t}])")}
+            except sqlite3.Error:
+                dst_cols[t] = set()
+
+        for old_id in bolt_ids:
+            new_id = next_id
+            next_id += 1
+            for t in tables:
+                if not dst_cols[t]:
+                    continue
+                row = src.execute(f"SELECT * FROM [{t}] WHERE PnPID=?", (old_id,)).fetchone()
+                if row is None:
+                    continue
+                data = {k: row[k] for k in row.keys() if k in dst_cols[t]}
+                data["PnPID"] = new_id
+                if t == "EngineeringItems":
+                    if "CatalogPartFamilyId" in dst_cols[t] and row["PartFamilyId"] is not None:
+                        data["CatalogPartFamilyId"] = row["PartFamilyId"]
+                    if "CatalogId" in dst_cols[t]:
+                        data["CatalogId"] = catalog_id
+                    if "ComponentDesignation" in dst_cols[t]:
+                        data["ComponentDesignation"] = None
+                cols = list(data.keys())
+                qcols = ",".join(f'"{c}"' for c in cols)
+                marks = ",".join("?" for _ in cols)
+                dst.execute(f"INSERT INTO [{t}] ({qcols}) VALUES ({marks})", [data[c] for c in cols])
+            added += 1
+
+        from plant3d_occ.catalog.store import _set_counter
+        _set_counter(dst, "PnPSys_PnPBase_PnPID", next_id)
+        dst.commit()
+    finally:
+        src.close()
+        dst.close()
+    return added
 
 
 def build(year: str, src: Path, spec_dir: Path | None):

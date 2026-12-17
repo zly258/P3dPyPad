@@ -83,7 +83,7 @@ namespace P3dPyPad
             Directory.CreateDirectory(targetEquipmentDir);
             result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts);
 
-            // 3. 拷贝元件库 (.pcat/.acat) 及等级库备份 (.pspc/.pspx) -> <CPak Common>\
+            // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（如 P3dPyPadCustom\32|64|200|640） -> <CPak Common>\
             var catalogSrc = ResolveCatalogSourceDir(srcScripts);
             if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
             {
@@ -91,6 +91,7 @@ namespace P3dPyPad
                     catalogSrc,
                     targetCpak,
                     new[] { ".pcat", ".acat" });
+                CopyCatalogThumbnailDirs(catalogSrc, targetCpak);
             }
 
             // 4. 拷贝等级库 (.pspc/.pspx) -> <CPak Common>\（与元件库同目录）及当前项目 Spec Sheets
@@ -622,6 +623,50 @@ namespace P3dPyPad
                 copied++;
             }
             return copied;
+        }
+
+        /// <summary>
+        /// 递归拷贝元件库对应的同名缩略图目录（如 P3dPyPadCustom\32|64|200|640\*.png），
+        /// 否则 AutoCAD Plant 3D 工具选项板（Tool Palette）与 Spec Editor 中零件缩略图会显示为空白。
+        /// </summary>
+        private static void CopyCatalogThumbnailDirs(string catalogSrcDir, string targetCpakDir)
+        {
+            foreach (var catFile in Directory.EnumerateFiles(catalogSrcDir, "*", SearchOption.TopDirectoryOnly))
+            {
+                var ext = Path.GetExtension(catFile).ToLowerInvariant();
+                if (ext != ".pcat" && ext != ".acat")
+                {
+                    continue;
+                }
+                var stem = Path.GetFileNameWithoutExtension(catFile);
+                if (string.IsNullOrEmpty(stem))
+                {
+                    continue;
+                }
+                var srcThumbDir = Path.Combine(catalogSrcDir, stem);
+                if (!Directory.Exists(srcThumbDir))
+                {
+                    continue;
+                }
+                var dstThumbDir = Path.Combine(targetCpakDir, stem);
+                foreach (var img in Directory.EnumerateFiles(srcThumbDir, "*", SearchOption.AllDirectories))
+                {
+                    var rel = img.Substring(srcThumbDir.Length).TrimStart('\\', '/');
+                    var dst = Path.Combine(dstThumbDir, rel);
+                    var parent = Path.GetDirectoryName(dst);
+                    if (!string.IsNullOrEmpty(parent))
+                    {
+                        Directory.CreateDirectory(parent);
+                    }
+                    try
+                    {
+                        File.Copy(img, dst, true);
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
         }
 
         private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);

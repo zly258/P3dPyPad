@@ -1658,6 +1658,43 @@ def render_hlr_detail_png(
     return True
 
 
+def _is_blank_preview_image(image: Optional[Image.Image]) -> bool:
+    """检测离屏抓图是否为空白/纯白图像（常见于无窗口子进程 OpenGL FBO 未激活）。"""
+    if image is None:
+        return True
+    try:
+        arr = np.asarray(image.convert("RGB"), dtype=np.uint8)
+        if arr.size == 0:
+            return True
+        non_white = np.any(arr < 245, axis=2)
+        ratio = float(np.mean(non_white))
+        if ratio < 0.0012:
+            return True
+        return float(arr.std()) < 1.5
+    except Exception:
+        return False
+
+
+def _open_software_offscreen_display():
+    """强制创建纯 CPU 软件光栅器离屏视口，脱离 OpenGL 驱动与窗口句柄，确保永不输出空白图。"""
+    from ..core.backend import Viewer3d, wait_for_rasterizer
+
+    display = Viewer3d()
+    display.Create()
+    display.SetSize(PREVIEW_RENDER_SIZE, PREVIEW_RENDER_SIZE)
+    display.SetModeShaded()
+    display._is_native_occt = False
+    try:
+        wait_for_rasterizer(5.0)
+    except Exception:
+        pass
+    try:
+        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+    except Exception:
+        pass
+    return display
+
+
 def grab_family_pngs(
     display,
     shapes,
@@ -1678,6 +1715,15 @@ def grab_family_pngs(
         raise RuntimeError("着色+边线预览需要离屏视口 display")
 
     shaded_img = _render_shaded_edges_viewport(display, shapes, draw_edges=draw_edges)
+    # 若原生 OpenGL 离屏视口在无窗口子进程下抓出纯白图，自动回退纯 CPU 软件光栅器重绘
+    if _is_blank_preview_image(shaded_img) and bool(getattr(display, "_is_native_occt", False)):
+        try:
+            sw_display = _open_software_offscreen_display()
+            sw_img = _render_shaded_edges_viewport(sw_display, shapes, draw_edges=draw_edges)
+            if not _is_blank_preview_image(sw_img):
+                shaded_img = sw_img
+        except Exception:
+            pass
     if shaded_img is None:
         raise RuntimeError("预览渲染失败")
 

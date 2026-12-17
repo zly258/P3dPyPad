@@ -426,6 +426,12 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 idx_pref = self.combo_catalog.findText("P3dPyPadCustom.pcat")
             if idx_pref < 0:
                 idx_pref = self.combo_catalog.findText("CustomParts Metric Catalog.pcat")
+            if idx_pref < 0:
+                # 避免默认落到 Actuator Catalog.acat 等执行机构库，优先选择任意 .pcat 元件库
+                for i in range(self.combo_catalog.count()):
+                    if self.combo_catalog.itemText(i).lower().endswith(".pcat"):
+                        idx_pref = i
+                        break
             self.combo_catalog.setCurrentIndex(idx_pref if idx_pref >= 0 else 0)
         self.combo_catalog.blockSignals(False)
         self._update_action_hint()
