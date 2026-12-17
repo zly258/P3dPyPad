@@ -407,6 +407,23 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 | WPF 视图离屏渲染工具 | 插件 WPF 界面检查与渲染辅助工具说明 | [查看 wpf_render README](./tools/wpf_render/README.md) |
 | GitHub Pages 工作流 | WebAssembly 三维工作台静态站点 CI/CD 配置 | [查看 pages.yml](./.github/workflows/pages.yml) |
 
+## 用户反馈与修复记录
+
+以下整理自一线工程使用中的真实反馈与对应修复进展（按版本倒序）：
+
+| 版本 | 反馈内容 | 修复与处理结果 | 状态 |
+|---|---|---|---|
+| **v1.6.4** | 对夹阀门端点类型填写为 `WAF`，Plant 3D 2026 默认连接配置未定义 `WAF` 导致无法连接 | 将对夹蝶阀/气动对夹蝶阀/对夹止回阀 CSV 与库数据统一改为标准 `WF`，并在解析器增加 `WAF/WAFER -> WF` 自动归一化 | 已修复 |
+| **v1.6.4** | 使用 Plant 3D 2026 Spec Editor 打开 `P3dPyPadCustom.pcat` 时，阀门显示不完整（仅显示 7 个仪表调节阀） | 对齐 `.pcat` 的 17 列 `Valve` 物理表与 `PnPProperties`（`.pspc` 保持 23 列），并补齐全部 417 行 `ValveAlignment / ValveDetail / ValveBodyType` | 已修复 |
+| **v1.6.4** | Plant 3D 2026 布管连接法兰/阀门仍提示找不到 `BoltSet` 螺栓组 | 将 `BoltSet.IsLugSet` 由 `NULL` 修正为 `0` 并补齐对夹/双头螺柱组 `IsLugSet=1`（共 546 行），同时补齐 `PartCategory='Fasteners'` 与整型 `NumberInSet` | 已修复 |
+| **v1.6.4** | 独立 GUI 批量发布多个元件时 `_32 / _64 / _200` 缩略图全白（单个正常、多个失败、仅 `_640` 正常） | 离屏缩略图渲染默认改用纯 CPU 软件光栅器，消除无窗口子进程 OpenGL FBO 复用白屏；白屏检测增加外圈 6px 裁边防止 1px 黑边漏检 | 已修复 |
+| **v1.6.3** | 工具选项板与 Spec Editor 中自定义元件缩略图不显示 | 随包附带并由一键部署自动拷贝 `P3dPyPadCustom\32\|64\|200\|640` 全套缩略图 | 已修复 |
+| **v1.6.3** | 法兰与阀门连接提示缺少 `BoltSet`、Spec Editor 看不到自定义元件或残留旧库名 `ChemicalPlant170` | 等级库构建流程自动复制 `BoltSet`，清理 `ComponentDesignation='Custom'` 标记与旧库名残留，GUI 发布页默认优先选中 `.pcat` | 已修复 |
+| **v1.6.2** | 一键部署后项目管理器出现两个相同的等级库 | 修正一键部署等级库重复挂载检测，避免重复添加 | 已修复 |
+| **v1.6.2** | 独立 GUI 批量发布设备时 5 个脚本失败且日志中文乱码 | 为缺失基准端口的设备脚本补齐 `Ports="1"` 与 `setPoint`，并修正 `--publish-json` 子进程 UTF-8 日志编码 | 已修复 |
+| **v1.6.2** | 大量自定义元件出 ISO 轴测图显示为通用方块 | 对照 Plant 3D 2026 `IsoSkeyAcadBlockMap.xml` 全量规范化 `ContentIsoSymbolDefinition`，全库方块归零 | 已修复 |
+| **v1.6.1** | 一键部署注册设备报错（尽管模型外形正确）；新增设备缺少 640 标注图且部分 HLR 标注偏移过远 | 按标准 OPC 规范生成 `.peqx` 设备包；优化 HLR 标注距离与消隐逻辑并补全全部 75 台设备 `*_640.png` | 已修复 |
+
 ## 参与贡献
 
 欢迎提交 Issue 与 Pull Request。提交前请完成以下检查：
