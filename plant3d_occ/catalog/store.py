@@ -51,8 +51,8 @@ PLANT_CONTENT = _default_plant_content()
 CATALOG_TYPE = "Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog"
 SPEC_TYPE = "Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification"
 
-# DIN/CustomParts 管件库的 PnP 架构里有 Valve，但可能没有物理表；必须与 Plant 3D 原厂 Valve 23 列完全对齐，
-# 否则 PnPDataAccess 按 PnPColumnAttributes 查询 ValveCode/Normally/Failure/EndConnections/Number/Code 时会静默丢弃全部阀门。
+# Plant 3D 原厂 .pcat（元件库）的 Valve 表为 17 列，.pspc（等级库）为 23 列（多出 6 个等级专有列）。
+# 物理表列必须与当前库 PnPProperties 完全对齐，否则 Spec Editor 打开元件库时会隐藏全部 Valve 族。
 _VALVE_EXTRA_COLS = (
     ("ValveCode", "VarChar (255) collate nocase"),
     ("Normally", "VarChar (255) collate nocase"),
@@ -60,6 +60,21 @@ _VALVE_EXTRA_COLS = (
     ("EndConnections", "VarChar (255) collate nocase"),
     ("Number", "VarChar (255) collate nocase"),
     ("Code", "VarChar (255) collate nocase"),
+)
+_VALVE_CATALOG_SQL = (
+    'CREATE TABLE "Valve"("PnPID" integer,"Length" double,'
+    '"ValveAlignment" VarChar (255) collate nocase,'
+    '"ValveDetail" VarChar (255) collate nocase,'
+    '"ValveBodyType" VarChar (255) collate nocase,'
+    '"FlowDependent" bit,"Offset" bit,'
+    '"ValveBodyFamilyId" GUID,"ValveBodyPartSizeId" GUID,'
+    '"ActuatorFamilyName" VarChar (255) collate nocase,'
+    '"ActuatorFamilyId" GUID,"ActuatorPartSizeId" GUID,'
+    '"OperatorType" VarChar (255) collate nocase,'
+    '"ActuatorType" VarChar (255) collate nocase,'
+    '"ActuatorHeight" double,"ActuatorWidth" double,'
+    '"ControlValve" bit,'
+    'Primary key ("PnPID"))'
 )
 _VALVE_SQL = (
     'CREATE TABLE "Valve"("PnPID" integer,"Length" double,'
@@ -132,8 +147,8 @@ _DOMAINS = {
         "spec_donor": ("CPak Common", "CustomPartsSpecs", "CustomParts Metric.pspc"),
         "pspx_donor": ("CPak Common", "CustomPartsSpecs", "CustomParts Metric.pspx"),
         "schema_donor": ("CPak Common", "CustomParts Metric Catalog.pcat"),
-        "catalog_content": "Custom Parts",
-        "spec_content": "Custom Parts",
+        "catalog_content": "Standard",
+        "spec_content": "Standard",
         "append": True,
         "catalog_only": True,
     },
@@ -457,7 +472,7 @@ class LibrarySession(object):
                 pass
         for k, v in _FALLBACK_TABLE_SQL.items():
             self._schema_sql.setdefault(k, v)
-        self._schema_sql["Valve"] = _VALVE_SQL
+        self._schema_sql["Valve"] = _VALVE_CATALOG_SQL
 
 
 def copy_script(content_dir, script_path):
@@ -575,16 +590,32 @@ def _stamp(con, name, repo_type, content_type, kind):
             pass
 
 
+def _pnp_properties(con, table):
+    if not _table_exists(con, "PnPProperties"):
+        return set()
+    return {
+        row[0] for row in con.execute(
+            "SELECT PropertyName FROM PnPProperties WHERE TableName=?", (table,)
+        )
+    }
+
+
 def _ensure_chain(con, chain, schema_sql):
     for name in chain:
         if _table_exists(con, name):
             if name == "Valve":
+                # 仅补充当前库 PnPProperties 中已声明的列（.pspc 为 23 列，.pcat 为 17 列）
+                props = _pnp_properties(con, "Valve")
                 existing = set(_columns(con, "Valve"))
                 for col_name, col_type in _VALVE_EXTRA_COLS:
-                    if col_name not in existing:
+                    if col_name in props and col_name not in existing:
                         con.execute('ALTER TABLE "Valve" ADD COLUMN "%s" %s' % (col_name, col_type))
             continue
-        sql = schema_sql.get(name)
+        if name == "Valve":
+            props = _pnp_properties(con, "Valve")
+            sql = _VALVE_SQL if "ValveCode" in props else _VALVE_CATALOG_SQL
+        else:
+            sql = schema_sql.get(name)
         if not sql:
             raise PublishError("目标库缺少表 " + name + "，原始库里也没有这张表")
         con.execute(sql)

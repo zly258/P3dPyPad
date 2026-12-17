@@ -197,7 +197,9 @@ def _generate_specs(src: Path, spec_out: Path):
 
 
 def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> int:
-    """将元件库中全部 BoltSet（螺栓组）复制到等级库，避免法兰/阀门连接报错找不到 BoltSet。"""
+    """将元件库中全部 BoltSet（螺栓组）复制到等级库，并补全 IsLugSet=0/1 与 PartCategory。"""
+    import uuid
+
     src = sqlite3.connect(cat_path)
     dst = sqlite3.connect(spec_path)
     added = 0
@@ -220,9 +222,23 @@ def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> in
             except sqlite3.Error:
                 dst_cols[t] = set()
 
+        # 记录已有 (NominalDiameter, PressureClass, Facing, IsLugSet) 键，避免重复并自动补齐对夹螺栓组 (IsLugSet=1)
+        existing_keys = set()
+        zero_rows = []
+        lug_family_map = {}
+
+        def _clean_num_in_set(val):
+            if val is None:
+                return val
+            s = str(val).strip()
+            if s.endswith(".0"):
+                s = s[:-2]
+            return s
+
         for old_id in bolt_ids:
             new_id = next_id
             next_id += 1
+            cached = {}
             for t in tables:
                 if not dst_cols[t]:
                     continue
@@ -238,6 +254,63 @@ def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> in
                         data["CatalogId"] = catalog_id
                     if "ComponentDesignation" in dst_cols[t]:
                         data["ComponentDesignation"] = None
+                    if "PartCategory" in dst_cols[t] and not data.get("PartCategory"):
+                        data["PartCategory"] = "Fasteners"
+                elif t == "BoltSet":
+                    if "IsLugSet" in dst_cols[t] and data.get("IsLugSet") is None:
+                        data["IsLugSet"] = 0
+                    if "NumberInSet" in dst_cols[t]:
+                        data["NumberInSet"] = _clean_num_in_set(data.get("NumberInSet"))
+                cached[t] = data
+                cols = list(data.keys())
+                qcols = ",".join(f'"{c}"' for c in cols)
+                marks = ",".join("?" for _ in cols)
+                dst.execute(f"INSERT INTO [{t}] ({qcols}) VALUES ({marks})", [data[c] for c in cols])
+            ei = cached.get("EngineeringItems", {})
+            bs = cached.get("BoltSet", {})
+            key = (ei.get("NominalDiameter"), ei.get("PressureClass"), ei.get("Facing"), int(bs.get("IsLugSet") or 0))
+            existing_keys.add(key)
+            if int(bs.get("IsLugSet") or 0) == 0:
+                zero_rows.append(cached)
+            added += 1
+
+        # 为尚未拥有 IsLugSet=1 的法兰规格克隆对夹/双头螺柱组（满足 WF/LUG 阀门连接查询）
+        for cached in zero_rows:
+            ei0 = cached.get("EngineeringItems", {})
+            key1 = (ei0.get("NominalDiameter"), ei0.get("PressureClass"), ei0.get("Facing"), 1)
+            if key1 in existing_keys:
+                continue
+            existing_keys.add(key1)
+            new_id = next_id
+            next_id += 1
+            fam_key = (ei0.get("PressureClass"), ei0.get("Facing"))
+            if fam_key not in lug_family_map:
+                lug_family_map[fam_key] = uuid.uuid5(
+                    uuid.NAMESPACE_DNS, f"p3dpypad:boltset:lug:{fam_key[0]}:{fam_key[1]}"
+                ).bytes_le
+            lug_fam_id = lug_family_map[fam_key]
+            for t in tables:
+                if t not in cached:
+                    continue
+                data = dict(cached[t])
+                data["PnPID"] = new_id
+                if t == "PnPBase" and "PnPGuid" in data:
+                    data["PnPGuid"] = uuid.uuid5(
+                        uuid.NAMESPACE_DNS,
+                        f"p3dpypad:boltset:lug:pnp:{ei0.get('NominalDiameter')}:{fam_key[0]}:{fam_key[1]}",
+                    ).bytes_le
+                elif t == "EngineeringItems":
+                    if "PartFamilyId" in data:
+                        data["PartFamilyId"] = lug_fam_id
+                    if "CatalogPartFamilyId" in data:
+                        data["CatalogPartFamilyId"] = lug_fam_id
+                    if "SizeRecordId" in data:
+                        data["SizeRecordId"] = uuid.uuid5(
+                            uuid.NAMESPACE_DNS,
+                            f"p3dpypad:boltset:lug:size:{ei0.get('NominalDiameter')}:{fam_key[0]}:{fam_key[1]}",
+                        ).bytes_le
+                elif t == "BoltSet":
+                    data["IsLugSet"] = 1
                 cols = list(data.keys())
                 qcols = ",".join(f'"{c}"' for c in cols)
                 marks = ",".join("?" for _ in cols)

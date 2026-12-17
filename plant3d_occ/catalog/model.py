@@ -965,11 +965,17 @@ def _dn_for_od(od):
     return None
 
 
+_END_TYPE_ALIASES = {
+    "WAF": "WF",
+    "WAFER": "WF",
+}
+
+
 def _end_type(spec, row, index):
     key = "EndType" if index == 1 else "EndType" + str(index)
     text = _cell(row, key)
     if text:
-        return text
+        return _END_TYPE_ALIASES.get(text.upper(), text)
     return spec["end"]
 
 

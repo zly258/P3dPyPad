@@ -139,18 +139,20 @@ def _configure_native_occt_display(display, size: int = PREVIEW_RENDER_SIZE) -> 
         pass
 
 
-def open_offscreen_display(style: str = "pyocc_shaded"):
-    """创建高清离屏 3D 视口：优先使用原生 OCCT OpenGL Viewer3d，无 GL 环境自动回退软件光栅器。"""
-    try:
-        from OCC.Display.OCCViewer import Viewer3d as NativeViewer3d
+def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = False):
+    """创建高清离屏 3D 视口：默认使用纯 CPU 软件光栅器，彻底避免无窗口子进程批量发布时 OpenGL FBO 白屏/黑边。"""
+    use_native = bool(prefer_native) or os.environ.get("P3DPYPAD_NATIVE_OFFSCREEN", "").strip() == "1"
+    if use_native:
+        try:
+            from OCC.Display.OCCViewer import Viewer3d as NativeViewer3d
 
-        display = NativeViewer3d()
-        display.Create()
-        _configure_native_occt_display(display, size=PREVIEW_RENDER_SIZE)
-        display._is_native_occt = True
-        return display
-    except Exception:
-        pass
+            display = NativeViewer3d()
+            display.Create()
+            _configure_native_occt_display(display, size=PREVIEW_RENDER_SIZE)
+            display._is_native_occt = True
+            return display
+        except Exception:
+            pass
 
     from ..core.backend import Viewer3d, wait_for_rasterizer
 
@@ -1659,16 +1661,20 @@ def render_hlr_detail_png(
 
 
 def _is_blank_preview_image(image: Optional[Image.Image]) -> bool:
-    """检测离屏抓图是否为空白/纯白图像（常见于无窗口子进程 OpenGL FBO 未激活）。"""
+    """检测离屏抓图是否为空白/纯白图像（裁剪外圈 6px 边框，防止 1px 窗口黑边逃逸检测）。"""
     if image is None:
         return True
     try:
         arr = np.asarray(image.convert("RGB"), dtype=np.uint8)
         if arr.size == 0:
             return True
+        h, w = arr.shape[:2]
+        if h >= 24 and w >= 24:
+            margin = min(6, h // 8, w // 8)
+            arr = arr[margin:h - margin, margin:w - margin]
         non_white = np.any(arr < 245, axis=2)
         ratio = float(np.mean(non_white))
-        if ratio < 0.0012:
+        if ratio < 0.002:
             return True
         return float(arr.std()) < 1.5
     except Exception:

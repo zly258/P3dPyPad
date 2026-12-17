@@ -269,6 +269,23 @@ Pushes to `main` touching `web/**` or `.github/workflows/pages.yml` automaticall
 | WPF view rendering utility | Headless/offscreen WPF view verification helper for plugin UI | [Open wpf_render README](./tools/wpf_render/README.md) |
 | GitHub Pages deployment workflow | Static site CI/CD configuration for the WebAssembly 3D studio | [Open pages.yml](./.github/workflows/pages.yml) |
 
+## User Feedback & Fixes
+
+Real-world feedback collected during Plant 3D engineering use and the corresponding fixes (newest first):
+
+| Version | Feedback | Resolution | Status |
+|---|---|---|---|
+| **v1.6.4** | Wafer valves used `WAF` end type, causing Plant 3D 2026 connection errors (`WAF` undefined in default joint config) | Standardized wafer butterfly/check valve CSVs and catalog/spec rows to `WF`, with automatic `WAF/WAFER -> WF` normalization | Fixed |
+| **v1.6.4** | Opening `P3dPyPadCustom.pcat` in Plant 3D 2026 Spec Editor showed incomplete valves (only 7 instrument control valves) | Aligned `.pcat` `Valve` table to the exact 17-column `PnPProperties` schema (keeping 23 columns for `.pspc`) and populated `ValveAlignment / ValveDetail / ValveBodyType` on all 417 rows | Fixed |
+| **v1.6.4** | Routing flanged valves in Plant 3D 2026 still reported missing `BoltSet` | Replaced `NULL` `BoltSet.IsLugSet` with `0`, added matching `IsLugSet=1` lug/wafer bolt sets (546 total), set `PartCategory='Fasteners'`, and normalized integer `NumberInSet` | Fixed |
+| **v1.6.4** | Batch publishing multiple components in the standalone GUI produced blank `_32 / _64 / _200` thumbnails (single worked, batch failed, `_640` OK) | Switched offscreen preview rendering to pure-CPU software rasterizer by default to eliminate headless OpenGL FBO reuse white frames, and cropped 6px borders in blank-frame detection | Fixed |
+| **v1.6.3** | Custom component thumbnails were missing in Tool Palettes and Spec Editor | Bundled and auto-deployed `P3dPyPadCustom\32\|64\|200\|640` thumbnails during one-click deploy | Fixed |
+| **v1.6.3** | Missing `BoltSet` on flange/valve joints, hidden items in Spec Editor, and legacy `ChemicalPlant170` residue | Copied `BoltSet` rows into specs, cleared `ComponentDesignation='Custom'` and `ChemicalPlant170` residue, and prioritized `.pcat` in GUI publish target list | Fixed |
+| **v1.6.2** | Duplicate identical specs appeared in Project Manager after one-click deploy | Deduplicated spec attachment during one-click deployment | Fixed |
+| **v1.6.2** | Standalone GUI failed on 5 equipment scripts with garbled Chinese logs | Added datum ports (`Ports="1"` / `setPoint`) to those scripts and fixed UTF-8 IPC logging for `--publish-json` | Fixed |
+| **v1.6.2** | Many components rendered as generic placeholder boxes in ISO drawings | Normalized `ContentIsoSymbolDefinition` across all catalogs/specs against Plant 3D 2026 `IsoSkeyAcadBlockMap.xml` (0 placeholder boxes) | Fixed |
+| **v1.6.1** | Equipment registration failed despite valid geometry; new equipment lacked 640 HLR diagrams and some HLR dimensions drifted far out | Packaged `.peqx` strictly per OPC spec; tuned HLR dimension offsets/hidden edges and regenerated all 75 equipment `*_640.png` diagrams | Fixed |
+
 ## Contributing
 
 Issues and Pull Requests are welcome. Before submitting changes:
