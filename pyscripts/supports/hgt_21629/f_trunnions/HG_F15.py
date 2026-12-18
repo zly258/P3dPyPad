@@ -36,5 +36,5 @@ def HG_F15(s, D=762.0, SH=876.3, LEG_D=406.4, ST=16.0, ID=u"F15", **kw):
         for sz in (-1.0, 1.0):
             o_gblk = BOX(s, L=tr_l * 0.65, W=ST * 2.2, H=LEG_D * 0.85).translate((0.0, yg, sz * (R_leg + ST * 0.9)))
             o1.uniteWith(o_gblk); o_gblk.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

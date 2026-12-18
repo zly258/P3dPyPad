@@ -41,5 +41,5 @@ def HG_F11(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"F11", **kw):
         o_bp = BOX(s, L=LEG_D * 1.9, W=ST * 1.4, H=LEG_D * 1.9).translate((0.0, sy * arm_y, -(SH - ST * 0.7)))
         for p in (o_hz, o_vt, o_bp):
             o1.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

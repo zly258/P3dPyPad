@@ -42,5 +42,5 @@ def HG_E12(s, D=114.3, SH=142.2, SL=177.2, SW=171.4, ST=8.0, GW=3.0, ID=u"E12", 
         o_by = BOX(s, L=beam_len, W=ch_h, H=ST * 3.5).translate((s_pos * grid_off, 0.0, 0.0))
         o_main.uniteWith(o_bx); o_bx.erase()
         o_main.uniteWith(o_by); o_by.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

@@ -36,5 +36,7 @@ def HG_L13(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"L13", **kw):
     o_base = BOX(s, L=LEG_D * 2.2, W=ST * 1.4, H=LEG_D * 2.0).translate((0.0, LEG_D * 0.4, -(SH - ST * 0.7)))
     for p in (o_tr, o_cold, o_web, o_base):
         o1.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    # 端口：竖直主管沿 Z 轴穿过原点，法向朝下；原来的 (-1,0,0) 会让 Plant 3D
+    # 认为母管沿 X 水平走，与模型里的竖直主管垂直，接管时方向就反了。
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

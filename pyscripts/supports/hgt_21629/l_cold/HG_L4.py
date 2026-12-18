@@ -42,5 +42,5 @@ def HG_L4(s, D=114.3, SH=167.2, SL=222.9, SW=171.8, ST=8.0, HH=75.0, ID=u"L4", *
     o_fl = BOX(s, L=ST * 1.6, W=SL * 0.75, H=SW * 1.1).translate((0.0, -SH, 0.0))
     o_main.uniteWith(o_br); o_br.erase()
     o_main.uniteWith(o_fl); o_fl.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

@@ -43,5 +43,5 @@ def HG_ME1(s, D=114.3, SH=142.2, SL=177.2, SW=171.4, ST=8.0, GW=3.0, ID=u"ME1", 
         o_bf2 = BOX(s, L=beam_w, W=ST * 1.3, H=SW * 1.3).translate((0.0, sy, z_bm - beam_h / 2.0 + ST * 0.65))
         for p in (o_bw, o_bf1, o_bf2):
             o_main.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

@@ -42,5 +42,5 @@ def HG_F17(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"F17", **kw):
         o_seat = BOX(s, L=ear_w * 1.1, W=ST * 1.5, H=LEG_D * 1.1).translate((0.0, yc, -(rib_h / 2.0 + ST * 0.75)))
         o1.uniteWith(o_rib); o_rib.erase()
         o1.uniteWith(o_seat); o_seat.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))
