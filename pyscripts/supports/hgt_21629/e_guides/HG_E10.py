@@ -41,5 +41,5 @@ def HG_E10(s, D=114.3, SH=142.2, SL=177.2, SW=171.4, ST=8.0, GW=3.0, ID=u"E10", 
     o_strap = BOX(s, L=ST * 1.5, W=SL * 0.35, H=SW * 1.1).translate((0.0, R1 + GW + ST, 0.0))
     for p in (o_arm, o_root, o_strap):
         o_main.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

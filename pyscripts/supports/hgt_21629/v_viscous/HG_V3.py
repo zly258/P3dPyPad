@@ -38,5 +38,5 @@ def HG_V3(s, D=114.3, L=520.0, BODY_D=153.0, d=20.0, ID=u"V3", **kw):
     o_pst = CYLINDER(s, R=d * 0.85, H=L - pot_h * 0.4, O=0.0).translate((0.0, yo, -(L - pot_h * 0.4)))
     for p in (o_arm, o_pot, o_fl1, o_fl2, o_pst):
         o1.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('L', (0.0, 0.0, 0.0), (0.0, 0.0, -L))

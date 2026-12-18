@@ -40,5 +40,5 @@ def HG_A20(s, D=114.3, H=113.9, B=38.4, T=8.0, d=12.0, ID=u"A20", **kw):
             o_n2 = CYLINDER(s, R=d * 0.88, H=d * 0.75, O=0.0).rotateX(90.0).translate((sx * bx, (gap / 2.0 + T + d * 0.75), 0.0))
             for p in (o_blt, o_n1, o_n2):
                 o1.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H', (0.0, 0.0, 0.0), (0.0, 0.0, H))

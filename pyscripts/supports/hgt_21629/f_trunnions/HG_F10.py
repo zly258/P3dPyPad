@@ -31,5 +31,5 @@ def HG_F10(s, D=42.4, SH=141.2, LEG_D=26.9, ST=6.0, ID=u"F10", **kw):
     o_pcut = CYLINDER(s, R=R1, H=LEG_D + 10.0, O=0.0).translate((0.0, 0.0, -(LEG_D / 2.0 + 5.0)))
     o_ears.subtractFrom(o_pcut); o_pcut.erase()
     o1.uniteWith(o_ears); o_ears.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))
