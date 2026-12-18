@@ -34,7 +34,7 @@ class PublishProcess(QtCore.QObject):
                  auto_generate_sizes=True, equipment_type=None,
                  write_preview=True, validate=True, parent=None,
                  catalog_file="", catalog_name="", project_spec="",
-                 project_spec_dir=""):
+                 project_spec_dir="", metadata_overrides=None):
         super(PublishProcess, self).__init__(parent)
         self._paths = list(paths or [])
         self._content_dir = content_dir or ""
@@ -47,6 +47,7 @@ class PublishProcess(QtCore.QObject):
         self._catalog_name = catalog_name or ""
         self._project_spec = project_spec or ""
         self._project_spec_dir = project_spec_dir or ""
+        self._metadata_overrides = dict(metadata_overrides) if isinstance(metadata_overrides, dict) else {}
         self._proc = None
         self._stdout_buf = b""
         self._done = False
@@ -80,6 +81,7 @@ class PublishProcess(QtCore.QObject):
             "catalog_name": self._catalog_name,
             "project_spec": self._project_spec,
             "project_spec_dir": self._project_spec_dir,
+            "metadata_overrides": self._metadata_overrides,
             "result_path": self._result_file,
         }
         with open(self._job_file, "w", encoding="utf-8") as fp:

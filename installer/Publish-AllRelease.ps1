@@ -58,7 +58,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.6.4',
+    [string]$Version = '1.6.6',
     [string]$PythonExe = '',
     [string]$IsccPath = '',
     [string]$SevenZipPath = '',
@@ -69,6 +69,7 @@ param(
     [switch]$SkipPlugin,
     [switch]$SkipPadExe,
     [switch]$SkipAllInOne,
+    [switch]$IncludeExtras,
     [switch]$OpenOutput
 )
 
@@ -174,46 +175,44 @@ $buildScript = [System.IO.Path]::Combine($scriptDir, 'Build-P3dPyPad.ps1')
 
 Push-Location $repoRoot
 try {
-    # 1. 构建 plugin 与 pad（不再构建 allinone，保留 5 类标准发布包）
-    $pkgType = 'split'
-    if ($SkipPlugin -and $SkipPadExe) {
-        $pkgType = ''
-    } elseif ($SkipPlugin) {
-        $pkgType = 'pad'
-    } elseif ($SkipPadExe) {
-        $pkgType = 'plugin'
-    }
-
-    if ($pkgType -eq 'split') {
+    # 1. 构建核心发布包：plugin（插件一站式包）+ pad 便携包（.7z）
+    if (-not $SkipPlugin) {
         & $buildScript -PackageType 'plugin' -OutDir $OutDir -IsccPath $iscc -PythonExe $pyExe -SignTool $SignTool -Version $Version
         if ($LASTEXITCODE -ne 0) { throw '插件安装包构建失败。' }
-        & $buildScript -PackageType 'pad' -OutDir $OutDir -IsccPath $iscc -PythonExe $pyExe -SignTool $SignTool -Version $Version
-        if ($LASTEXITCODE -ne 0) { throw 'OCC 独立工作台构建失败。' }
-    } elseif (-not [string]::IsNullOrWhiteSpace($pkgType)) {
-        & $buildScript -PackageType $pkgType -OutDir $OutDir -IsccPath $iscc -PythonExe $pyExe -SignTool $SignTool -Version $Version
-        if ($LASTEXITCODE -ne 0) { throw ("Build-P3dPyPad.ps1 ({0}) 构建失败。" -f $pkgType) }
-    } else {
-        Write-Host "`n[1/3] 已同时跳过 plugin 与 pad 构建" -ForegroundColor Yellow
     }
 
-    # 2. 若本机装有 7-Zip，额外生成 .7z 便携包（不删除 .zip！）
-    $appDir = [System.IO.Path]::Combine($defaultOutDir, 'P3dPyPad')
-    if (-not [string]::IsNullOrWhiteSpace($sevenZip) -and (Test-Path -LiteralPath $appDir)) {
-        $out7z = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.7z" -f $Version))
-        if (Test-Path -LiteralPath $out7z) { Remove-Item -LiteralPath $out7z -Force }
-        Push-Location $defaultOutDir
-        try {
-            & $sevenZip a -t7z -mx=7 $out7z 'P3dPyPad' | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw ("7z 压缩失败 (exit {0})。" -f $LASTEXITCODE) }
-            Write-Host ("  OK 额外生成 7z: {0}（已同时保留 .zip 便携包）" -f $out7z) -ForegroundColor Green
-        } finally {
-            Pop-Location
+    if (-not $SkipPadExe) {
+        if ($IncludeExtras) {
+            & $buildScript -PackageType 'pad' -OutDir $OutDir -IsccPath $iscc -PythonExe $pyExe -SignTool $SignTool -Version $Version
+            if ($LASTEXITCODE -ne 0) { throw 'OCC 独立工作台构建失败。' }
+        } else {
+            Write-Host "`n[步骤] 构建独立 PyGUI 工作台目录 (PyInstaller)..." -ForegroundColor Cyan
+            & $pyExe ([System.IO.Path]::Combine($scriptDir, 'build_pad_exe.py'))
+            if ($LASTEXITCODE -ne 0) { throw 'OCC 独立工作台 (PyInstaller) 构建失败。' }
         }
     }
 
-    # 3. 打包 Scripts 与 Skills ZIP
-    Write-Host "`n[2/3] 打包自定义构件脚本包 (Scripts) 与 AI 技能包 (Skills)..." -ForegroundColor Cyan
-    $zipHelper = @"
+    # 2. 压缩独立工作台便携包（优先 .7z，未装 7-Zip 时回退 .zip）
+    $appDir = [System.IO.Path]::Combine($defaultOutDir, 'P3dPyPad')
+    if (-not $SkipPadExe -and (Test-Path -LiteralPath $appDir)) {
+        if (-not [string]::IsNullOrWhiteSpace($sevenZip)) {
+            $out7z = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.7z" -f $Version))
+            if (Test-Path -LiteralPath $out7z) { Remove-Item -LiteralPath $out7z -Force }
+            Push-Location $defaultOutDir
+            try {
+                & $sevenZip a -t7z -mx=7 $out7z 'P3dPyPad' | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw ("7z 压缩失败 (exit {0})。" -f $LASTEXITCODE) }
+                Write-Host ("  OK 生成便携包 7z: {0}" -f $out7z) -ForegroundColor Green
+            } finally {
+                Pop-Location
+            }
+        }
+    }
+
+    # 3. 仅在显式指定 -IncludeExtras 时额外打包 Scripts / Skills / CustomCatalog 散包
+    if ($IncludeExtras) {
+        Write-Host "`n[扩展] 打包自定义构件脚本包 (Scripts) 与 AI 技能包 (Skills)..." -ForegroundColor Cyan
+        $zipHelper = @"
 import os, pathlib, zipfile
 out = pathlib.Path(r'$OutDir')
 ver = '$Version'
@@ -242,20 +241,20 @@ def zip_dir(src_root, dst_zip, arc_prefix):
 zip_dir('pyscripts', out / f'P3dPyPad-Scripts-v{ver}.zip', 'pyscripts')
 zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.zip', 'plant3d-python-cad-generator')
 "@
-    & $pyExe -c $zipHelper
-    if ($LASTEXITCODE -ne 0) { throw 'Scripts/Skills 打包失败。' }
+        & $pyExe -c $zipHelper
+        if ($LASTEXITCODE -ne 0) { throw 'Scripts/Skills 打包失败。' }
 
-    # 4. 打包通用自定义扩展元件库与等级库（P3dPyPadCustom）
-    Write-Host "`n[3/3] 检查并打包通用自定义扩展元件库与等级库 (P3dPyPadCustom)..." -ForegroundColor Cyan
-    if ([string]::IsNullOrWhiteSpace($resolvedContent2026)) {
-        Write-Host '  [跳过] 未探测到 Plant 3D 2026 CPak Common 目录（可通过 -Content2026 或环境变量 PLANT3D_CONTENT_DIR 指定）。' -ForegroundColor Yellow
-    } else {
-        $buildCatArgs = @('tools\build_custom_catalog_bundle.py', '--year', '2026', '--src', $resolvedContent2026)
-        if (-not [string]::IsNullOrWhiteSpace($resolvedSpecDir2026)) {
-            $buildCatArgs += @('--spec-dir', $resolvedSpecDir2026)
+        Write-Host "`n[扩展] 检查并打包通用自定义扩展元件库与等级库 (P3dPyPadCustom)..." -ForegroundColor Cyan
+        if ([string]::IsNullOrWhiteSpace($resolvedContent2026)) {
+            Write-Host '  [跳过] 未探测到 Plant 3D 2026 CPak Common 目录（可通过 -Content2026 或环境变量 PLANT3D_CONTENT_DIR 指定）。' -ForegroundColor Yellow
+        } else {
+            $buildCatArgs = @('tools\build_custom_catalog_bundle.py', '--year', '2026', '--src', $resolvedContent2026)
+            if (-not [string]::IsNullOrWhiteSpace($resolvedSpecDir2026)) {
+                $buildCatArgs += @('--spec-dir', $resolvedSpecDir2026)
+            }
+            & $pyExe @buildCatArgs
+            if ($LASTEXITCODE -ne 0) { throw 'P3dPyPadCustom 元件库/等级库打包失败。' }
         }
-        & $pyExe @buildCatArgs
-        if ($LASTEXITCODE -ne 0) { throw 'P3dPyPadCustom 元件库/等级库打包失败。' }
     }
 
     Write-Host "`n=====================================================================" -ForegroundColor Green

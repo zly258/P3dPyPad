@@ -29,7 +29,7 @@ from .i18n import tr
 from .page_layout import make_action_bar, make_action_button
 from .progress import ThreadTask
 from .publish_process import PublishProcess
-from .thumbnails import find_script_thumbnail, make_thumbnail_item
+from .thumbnails import find_script_thumbnail, make_thumbnail_item, show_image_preview_dialog
 
 
 def get_standard_component_types():
@@ -114,6 +114,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         super(ComponentPublishPage, self).__init__(parent)
         self._scripts_root = scripts_root
         self._extra_script_paths: List[str] = []  # 用户通过“添加脚本...”临时加入的独立脚本
+        self._metadata_overrides: Dict[str, str] = {}  # 用户人工填写的工程属性覆盖项（留空沿用 CSV 原值）
         self._cfg = load_catalog_config()
         if content_dir:
             self._cfg["content_dir"] = content_dir
@@ -293,6 +294,12 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.lbl_checked = QtWidgets.QLabel("", self)
         action_bar.addWidget(self.lbl_checked)
 
+        self.btn_props = make_action_button("工程属性设置...", min_width=124)
+        self.btn_props.setToolTip(
+            "人工填写/批量覆盖发布写入元件库的工程属性（制造商、材质、材质代码、设计标准、设计压力系数、重量单位、法兰/垫片标准、压力等级、密封面等）；留空则沿用 CSV 原值")
+        self.btn_props.clicked.connect(self._open_metadata_overrides_dialog)
+        action_bar.addWidget(self.btn_props)
+
         self.btn_run = make_action_button("发布并加入所选元件库", primary=True, min_width=155)
         self.btn_run.setToolTip("将勾选构件发布到 CustomScripts 并加入上方选中的目标元件库")
         self.btn_run.clicked.connect(self._publish)
@@ -328,6 +335,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._on_table_context_menu)
+        self.table.cellClicked.connect(self._on_table_cell_clicked)
         self.table.cellDoubleClicked.connect(self._on_table_double_clicked)
         self.table.itemChanged.connect(self._on_table_item_changed)
 
@@ -771,13 +779,16 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 )
             self.table.setItem(row, 0, chk)
 
-            # Col 1: 缩略图（优先 CustomScripts 渲染图，兜底脚本同目录 _iso.png）
-            local_iso = ""
+            # Col 1: 缩略图（优先 CustomScripts 渲染图，兜底脚本同目录 _640.png / _iso.png）
+            local_preview = ""
             if item.get("path"):
-                cand_iso = os.path.splitext(item["path"])[0] + "_iso.png"
-                if os.path.isfile(cand_iso):
-                    local_iso = cand_iso
-            thumb = find_script_thumbnail(content_dir, stem, explicit_path=local_iso)
+                base_no_ext = os.path.splitext(item["path"])[0]
+                for suffix in ("_640.png", "_200.png", "_iso.png"):
+                    cand = base_no_ext + suffix
+                    if os.path.isfile(cand):
+                        local_preview = cand
+                        break
+            thumb = find_script_thumbnail(content_dir, stem, explicit_path=local_preview)
             self.table.setItem(row, 1, make_thumbnail_item(thumb, stem))
 
             # Col 2: 构件名称
@@ -953,7 +964,22 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     # ---- 右键菜单：查看规格 / 打开文件编辑 / 定位目录 ----
 
-    def _on_table_double_clicked(self, row: int, _col: int):
+    def _on_table_cell_clicked(self, row: int, col: int):
+        """点击图标列时弹出高清大图预览，方便查看 640 标注图。"""
+        if col != 1 or row < 0:
+            return
+        icon_item = self.table.item(row, 1)
+        if icon_item is None:
+            return
+        img_path = icon_item.data(QtCore.Qt.UserRole)
+        name_item = self.table.item(row, 2)
+        title = name_item.text() if name_item is not None else ""
+        if img_path:
+            show_image_preview_dialog(self, img_path, title=title)
+
+    def _on_table_double_clicked(self, row: int, col: int):
+        if col == 1:
+            return
         if 0 <= row < len(self._visible_items):
             self._show_sizes_dialog(self._visible_items[row])
 
@@ -1117,6 +1143,113 @@ class ComponentPublishPage(QtWidgets.QWidget):
         lay.addWidget(btns)
         dlg.exec()
 
+    def _open_metadata_overrides_dialog(self):
+        """弹出工程属性设置窗口：支持人工填写/批量覆盖 Spec Editor 零件族与端口关键特性，留空沿用 CSV 原值。"""
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle("发布工程属性设置（留空则沿用各脚本 CSV 原值）")
+        dlg.resize(560, 560)
+        lay = QtWidgets.QVBoxLayout(dlg)
+        lay.setContentsMargins(14, 14, 14, 14)
+        lay.setSpacing(10)
+
+        hint = QtWidgets.QLabel(
+            "在此填写的字段将在点击「发布并加入所选元件库」时批量写入目标元件库（含 EngineeringItems 与 Port 表）；"
+            "留空的字段自动保留各脚本 CSV 中的原始值。",
+            dlg,
+        )
+        hint.setWordWrap(True)
+        hint.setObjectName("actionHint")
+        lay.addWidget(hint)
+
+        editors = {}
+
+        def _add_group(title: str, fields):
+            grp = QtWidgets.QGroupBox(title, dlg)
+            form = QtWidgets.QFormLayout(grp)
+            form.setLabelAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+            form.setHorizontalSpacing(10)
+            form.setVerticalSpacing(6)
+            for key, label, placeholder, choices in fields:
+                cur = self._metadata_overrides.get(key, "")
+                if choices:
+                    w = QtWidgets.QComboBox(grp)
+                    w.setEditable(True)
+                    w.addItem("")
+                    for ch in choices:
+                        w.addItem(ch)
+                    w.setCurrentText(cur)
+                    if w.lineEdit() is not None:
+                        w.lineEdit().setPlaceholderText(placeholder)
+                else:
+                    w = QtWidgets.QLineEdit(cur, grp)
+                    w.setPlaceholderText(placeholder)
+                editors[key] = w
+                form.addRow(label + ":", w)
+            lay.addWidget(grp)
+
+        _add_group(
+            "零件族特性（Spec Editor 左侧面板）",
+            [
+                ("manufacturer", "制造商 (Manufacturer)", "例如：纽威 / 吴忠 / Emerson", None),
+                ("material", "材质 (Material)", "例如：CS / SS304 / SS316L / UPVC / WCB", ["CS", "SS304", "SS316L", "WCB", "CF8", "CF8M", "UPVC", "CPVC"]),
+                ("material_code", "材质代码 (MaterialCode)", "例如：ASTM A105 / 20# / 06Cr19Ni10", None),
+                ("standard", "兼容的标准 (CompatibleStandard)", "例如：HG/T 20592-2009 / ASME B16.5 / API 609", None),
+                ("design_std", "设计标准 (DesignStd)", "留空自动同兼容标准，例如：GB/T 12238", None),
+                ("design_pressure_factor", "设计压力系数", "数值，例如：1.0", None),
+                ("weight_unit", "重量单位 (WeightUnit)", "例如：kg / LB", ["kg", "LB", "g"]),
+                ("short", "简短描述 / 元件名称", "留空保留脚本默认名称（批量发布不同元件时建议留空）", None),
+            ],
+        )
+
+        _add_group(
+            "连接端口特性（法兰 / 垫片 / 压力等级）",
+            [
+                ("flange_std", "法兰标准 (FlangeStd)", "例如：HG/T 20592 / ASME B16.5", None),
+                ("gasket_std", "垫片标准 (GasketStd)", "例如：HG/T 20606 / ASME B16.20", None),
+                ("pressure", "压力等级 (PressureClass)", "例如：PN16 / PN25 / PN40 / CL150 / CL300", ["PN10", "PN16", "PN25", "PN40", "CL150", "CL300", "CL600"]),
+                ("facing", "密封面 (Facing)", "例如：RF / FF / MFM / RTJ", ["RF", "FF", "MFM", "TG", "RTJ"]),
+                ("schedule", "壁厚等级 (Schedule)", "例如：SCH40 / SCH80 / STD / XS", ["SCH20", "SCH40", "SCH80", "STD", "XS", "XXS"]),
+                ("flange_thickness", "法兰厚度 (mm)", "留空自动从脚本几何参数推导，例如：22", None),
+            ],
+        )
+
+        btn_row = QtWidgets.QHBoxLayout()
+        btn_clear = QtWidgets.QPushButton("清空全部", dlg)
+
+        def _clear_all():
+            for w in editors.values():
+                if isinstance(w, QtWidgets.QComboBox):
+                    w.setCurrentText("")
+                else:
+                    w.clear()
+
+        btn_clear.clicked.connect(_clear_all)
+        btn_row.addWidget(btn_clear)
+        btn_row.addStretch()
+
+        btns = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel, dlg)
+        btns.accepted.connect(dlg.accept)
+        btns.rejected.connect(dlg.reject)
+        btn_row.addWidget(btns)
+        lay.addLayout(btn_row)
+
+        if dlg.exec() != QtWidgets.QDialog.Accepted:
+            return
+
+        new_overrides: Dict[str, str] = {}
+        for key, w in editors.items():
+            val = (w.currentText() if isinstance(w, QtWidgets.QComboBox) else w.text()).strip()
+            if val:
+                new_overrides[key] = val
+        self._metadata_overrides = new_overrides
+        self._update_props_button_label()
+
+    def _update_props_button_label(self):
+        n = len(self._metadata_overrides)
+        if hasattr(self, "btn_props"):
+            self.btn_props.setText(f"工程属性 (已填 {n} 项)" if n > 0 else "工程属性设置...")
+
     # ---- 新建元件库 / 目录变更 ----
 
     def _new_catalog(self):
@@ -1207,7 +1340,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
             paths, content, include_equipment=False,
             auto_generate_sizes=True, write_preview=True, parent=self,
             catalog_file=catalog_file, catalog_name=catalog_name,
-            project_spec="", project_spec_dir="")
+            project_spec="", project_spec_dir="",
+            metadata_overrides=self._metadata_overrides)
         self._publish_task.progress.connect(self._on_publish_progress)
         self._publish_task.finished.connect(self._on_publish_finished)
         self._publish_task.failed.connect(self._on_publish_failed)

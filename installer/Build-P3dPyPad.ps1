@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     P3dPyPad 一键构建与发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
@@ -317,7 +317,9 @@ try {
             }
 
             $portableZip = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.zip" -f $Version))
-            $defaultZip = Get-ChildItem -LiteralPath $defaultOutDir -Filter 'P3dPyPad-*-Portable-*.zip' -File -ErrorAction SilentlyContinue |
+            # 只认当前版本的 Portable zip：旧版本残留的 zip 可能 LastWriteTime 更新（例如上次构建遗留），
+            # 若按任意版本挑“最新”会把它复制成当前版本，导致发布包内容是旧版。
+            $defaultZip = Get-ChildItem -LiteralPath $defaultOutDir -Filter ("P3dPyPad-v{0}-Portable-*.zip" -f $Version) -File -ErrorAction SilentlyContinue |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
             if ($defaultZip -and ($defaultZip.FullName -ne $portableZip)) {
                 Copy-Item -LiteralPath $defaultZip.FullName -Destination $portableZip -Force
