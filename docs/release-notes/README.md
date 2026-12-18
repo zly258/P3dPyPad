@@ -45,20 +45,20 @@
 5. **文末固定两块**：SHA256 校验代码块（`sha256  文件名` 每行一条），以及变更记录链接
    `https://github.com/zly258/P3dPyPad/compare/<上一版本>...<当前版本>`。
 
-## 发布资产清单（固定 5 个，不得增减）
+## 发布资产清单（固定 3 个，不得增减）
 
-每个版本只上传下面 5 个文件；`Publish-AllRelease.ps1` 已内置校验，缺件或多件都会报错/清理。
+每个版本只上传下面 3 个文件（v1.6.6 起执行；v1.6.6 及以前缺 Skills 包的历史 Release 已按此补齐）：
 
 | 资产 | 说明 |
 | :--- | :--- |
-| `P3dPyPad-Plugin-Setup-vX.Y.Z.exe` | AutoCAD Plant 3D 插件安装程序（2019–2026） |
+| `P3dPyPad-Plugin-Setup-vX.Y.Z.exe` | AutoCAD Plant 3D 插件安装程序（2019–2026），一站式包含脚本库与元件库 |
 | `P3dPyPad-vX.Y.Z-Portable-x64.7z` | 独立离线三维工作台便携包 |
-| `P3dPyPad-Scripts-vX.Y.Z.zip` | 参数化构件脚本与 CSV 规格表 |
-| `P3dPyPad-Skills-vX.Y.Z.zip` | AI 辅助构件编写技能包 |
-| `ChemicalPlant170-Plant3D2026-vX.Y.Z.zip` | 化工元件库与等级库 |
+| `P3dPyPad-Skills-vX.Y.Z.zip` | AI 辅助构件编写技能包（`skills/plant3d-python-cad-generator`） |
 
-> 不再生成、也不上传 `P3dPyPad-Setup-vX.Y.Z.exe`（插件包的旧别名）与
-> `P3dPyPad-vX.Y.Z-Portable-x64.zip`（便携包的同内容 ZIP 版本）。
+> 不再生成、也不上传 `P3dPyPad-Setup-vX.Y.Z.exe`（插件包的旧别名）、
+> `P3dPyPad-vX.Y.Z-Portable-x64.zip`（便携包的同内容 ZIP 版本）、
+> `P3dPyPad-Scripts-vX.Y.Z.zip`（脚本已内置在插件安装包内）与
+> `ChemicalPlant170-Plant3D2026-vX.Y.Z.zip`（旧化工库，已由 `P3dPyPadCustom` 取代）。
 
 ## 发版流程
 
