@@ -149,7 +149,71 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 在写入或覆盖目标文件前调用：
+        /// 登记明确属于 P3dPyPad 自有资产的目录（如 P3dPyPadCustom、CustomScripts\custom_scripts、CustomScripts\supports）。
+        /// 即使是从旧版覆盖安装而来导致目录已存在，也记为 DIR_CREATED，以便还原/卸载时清理空目录。
+        /// </summary>
+        public void EnsureOwnedDirectory(string dirPath)
+        {
+            if (string.IsNullOrWhiteSpace(dirPath)) return;
+            var full = Path.GetFullPath(dirPath).TrimEnd('\\', '/');
+            if (!Directory.Exists(full))
+            {
+                EnsureDirectory(full);
+                return;
+            }
+            if (_createdDirs.Add(full))
+            {
+                _createdDirOrder.Add(full);
+            }
+        }
+
+        /// <summary>
+        /// 写入明确属于 P3dPyPad 自有资产的文件（如 P3dPyPadCustom.*、custom_scripts/**、supports/**、EQ_*.peqx 等）。
+        /// 即使覆盖安装时旧版 P3dPyPad 文件已存在，也直接登记为 FILE_CREATED，避免还原时倒退回旧版而非清理干净。
+        /// </summary>
+        public void PrepareOwnedFileWrite(string targetFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(targetFilePath)) return;
+            var full = Path.GetFullPath(targetFilePath);
+            var parent = Path.GetDirectoryName(full);
+            if (!string.IsNullOrEmpty(parent))
+            {
+                EnsureDirectory(parent);
+                // 若父目录位于 P3dPyPad 自有子树（custom_scripts / supports / P3dPyPadCustom）内，
+                // 即使是从旧版覆盖安装而来导致子目录已存在，也登记为 DIR_CREATED 以便回滚时彻底清理空目录。
+                if (IsInsideOwnedSubtree(parent))
+                {
+                    EnsureOwnedDirectory(parent);
+                }
+            }
+            if (_backedUpFiles.ContainsKey(full))
+            {
+                _backedUpFiles.Remove(full);
+                _backedUpOrder.RemoveAll(x => string.Equals(x, full, StringComparison.OrdinalIgnoreCase));
+            }
+            if (_createdFiles.Add(full))
+            {
+                _createdFileOrder.Add(full);
+            }
+        }
+
+        private static bool IsInsideOwnedSubtree(string dirPath)
+        {
+            var norm = dirPath.Replace('/', '\\');
+            return norm.IndexOf(@"\custom_scripts\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   norm.EndsWith(@"\custom_scripts", StringComparison.OrdinalIgnoreCase) ||
+                   norm.IndexOf(@"\supports\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   norm.EndsWith(@"\supports", StringComparison.OrdinalIgnoreCase) ||
+                   norm.IndexOf(@"\P3dPyPadCustom\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   norm.EndsWith(@"\P3dPyPadCustom", StringComparison.OrdinalIgnoreCase) ||
+                   norm.IndexOf(@"\P3dPyPad Pipes and Fittings Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   norm.EndsWith(@"\P3dPyPad Pipes and Fittings Catalog", StringComparison.OrdinalIgnoreCase) ||
+                   norm.IndexOf(@"\P3dPyPad Valves Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   norm.EndsWith(@"\P3dPyPad Valves Catalog", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// 在写入或覆盖共享目标文件（如 variants.map、ScriptGroup.xml、PipingPart.xml）前调用：
         /// 若目标此前已在本快照中登记，保持原始登记不变（保证多次部署仍保留安装前初始状态）；
         /// 若目标已存在，先备份原文件；若目标不存在，登记为新增文件。
         /// </summary>
@@ -277,13 +341,18 @@ namespace P3dPyPad
                 }
             }
 
-            // 3. 逆序清理一键部署新建的空目录（不删除含用户自建文件的目录）
+            // 3. 逆序清理一键部署新建的空目录（先清 __pycache__，不删除含用户自建文件的目录）
             for (var i = store._createdDirOrder.Count - 1; i >= 0; i--)
             {
                 var dir = store._createdDirOrder[i];
                 if (!Directory.Exists(dir)) continue;
                 try
                 {
+                    var pycache = Path.Combine(dir, "__pycache__");
+                    if (Directory.Exists(pycache))
+                    {
+                        try { Directory.Delete(pycache, true); } catch { }
+                    }
                     if (Directory.GetFiles(dir).Length == 0 && Directory.GetDirectories(dir).Length == 0)
                     {
                         Directory.Delete(dir, false);

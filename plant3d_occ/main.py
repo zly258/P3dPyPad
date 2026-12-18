@@ -277,6 +277,7 @@ def _run_publish_job(job_file):
         catalog_name=job.get("catalog_name") or None,
         project_spec=job.get("project_spec") or None,
         project_spec_dir=job.get("project_spec_dir") or None,
+        metadata_overrides=job.get("metadata_overrides") or None,
         on_progress=_tell,
     )
     payload = [

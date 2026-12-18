@@ -29,7 +29,7 @@ from .i18n import tr
 from .page_layout import make_action_bar, make_action_button
 from .progress import ThreadTask
 from .publish_process import PublishProcess
-from .thumbnails import find_script_thumbnail, make_thumbnail_item
+from .thumbnails import find_script_thumbnail, make_thumbnail_item, show_image_preview_dialog
 
 
 class EquipmentPublishPage(QtWidgets.QWidget):
@@ -176,6 +176,7 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._on_table_context_menu)
+        self.table.cellClicked.connect(self._on_table_cell_clicked)
         head = self.table.horizontalHeader()
         head.setSectionResizeMode(0, QtWidgets.QHeaderView.Fixed)
         self.table.setColumnWidth(0, 46)
@@ -343,13 +344,16 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             cell.setData(QtCore.Qt.UserRole, job["path"])
             self.table.setItem(i, 0, cell)
 
-            # 第 1 列：设备缩略图预览（优先 CustomScripts 渲染图，兜底脚本旁 _iso.png）
-            local_iso = ""
+            # 第 1 列：设备缩略图预览（优先 CustomScripts 渲染图，兜底脚本旁 _640.png / _iso.png）
+            local_preview = ""
             if job.get("path"):
-                cand_iso = os.path.splitext(job["path"])[0] + "_iso.png"
-                if os.path.isfile(cand_iso):
-                    local_iso = cand_iso
-            thumb = find_script_thumbnail(content, stem_name, explicit_path=local_iso)
+                base_no_ext = os.path.splitext(job["path"])[0]
+                for suffix in ("_640.png", "_200.png", "_iso.png"):
+                    cand = base_no_ext + suffix
+                    if os.path.isfile(cand):
+                        local_preview = cand
+                        break
+            thumb = find_script_thumbnail(content, stem_name, explicit_path=local_preview)
             self.table.setItem(i, 1, make_thumbnail_item(thumb, stem_name))
 
             title = (job.get("tooltip_short") or "").strip()
@@ -380,6 +384,19 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             self.table.setItem(i, 5, detail_item)
         self.table.blockSignals(False)
         self.table.setUpdatesEnabled(True)
+
+    def _on_table_cell_clicked(self, row: int, col: int):
+        """点击图标列时弹出高清大图预览，方便查看设备参数标注图。"""
+        if col != 1 or row < 0:
+            return
+        icon_item = self.table.item(row, 1)
+        if icon_item is None:
+            return
+        img_path = icon_item.data(QtCore.Qt.UserRole)
+        name_item = self.table.item(row, 2)
+        title = name_item.text() if name_item is not None else ""
+        if img_path:
+            show_image_preview_dialog(self, img_path, title=title)
 
     def _on_table_context_menu(self, pos: QtCore.QPoint):
         index = self.table.indexAt(pos)

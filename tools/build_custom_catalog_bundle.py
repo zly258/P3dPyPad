@@ -177,7 +177,8 @@ def _generate_specs(src: Path, spec_out: Path):
     # 同步源元件库中的 BoltSet（ContentGeometryTemplate 为空，不会被上面的模板循环捕获；缺失会导致法兰/阀门连接报找不到 BoltSet）
     bolt_added = _copy_boltsets_to_spec(str(pipe_cat), str(dst), base_name)
 
-    # 清理 ComponentDesignation='Custom'（Spec Editor 会过滤隐藏带 Custom 标记的行）并统一 CatalogId
+    # 清理 ComponentDesignation='Custom'（Spec Editor 会过滤隐藏带 Custom 标记的行）、统一 CatalogId，并补齐全部 *_PNP 视图
+    from plant3d_occ.catalog.store import _ensure_pnp_view
     sp_fix = sqlite3.connect(str(dst))
     try:
         cols_s = {r[1] for r in sp_fix.execute("PRAGMA table_info(EngineeringItems)")}
@@ -185,6 +186,8 @@ def _generate_specs(src: Path, spec_out: Path):
             sp_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
         if "CatalogId" in cols_s:
             sp_fix.execute("UPDATE EngineeringItems SET CatalogId=? WHERE CatalogId='ChemicalPlant170'", (base_name,))
+        for (cls_name,) in sp_fix.execute("SELECT DISTINCT PnPClassName FROM PnPBase").fetchall():
+            _ensure_pnp_view(sp_fix, cls_name, force_recreate=False)
         sp_fix.commit()
     finally:
         sp_fix.close()
@@ -326,6 +329,176 @@ def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> in
     return added
 
 
+PIPES_CATALOG_NAME = "P3dPyPad Pipes and Fittings Catalog"
+VALVES_CATALOG_NAME = "P3dPyPad Valves Catalog"
+
+
+def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_specs: Path):
+    """按 Plant 3D 原厂 CPak ASME 规范将单库拆分为「管道管件元件库」与「阀门元件库」，并同步更新等级库 CatalogId。"""
+    import sys
+    import uuid
+
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
+    from plant3d_occ.catalog.store import _ensure_pnp_view, _pnpid_tables
+
+    out_cat.mkdir(parents=True, exist_ok=True)
+
+    def _prune(dst_pcat: Path, keep_valves: bool, cat_name: str, cat_desc: str):
+        shutil.copy2(src_pcat, dst_pcat)
+        con = sqlite3.connect(str(dst_pcat))
+        cur = con.cursor()
+        if keep_valves:
+            del_ids = [r[0] for r in cur.execute(
+                "SELECT PnPID FROM PnPBase WHERE PnPClassName NOT IN ('RepositoryDescriptor', 'Port', 'Valve')"
+            ).fetchall()]
+        else:
+            del_ids = [r[0] for r in cur.execute(
+                "SELECT PnPID FROM PnPBase WHERE PnPClassName = 'Valve'"
+            ).fetchall()]
+
+        if del_ids:
+            marks = ",".join("?" for _ in del_ids)
+            rel_ids = [r[0] for r in cur.execute(f"SELECT PnPID FROM PartPort WHERE Part IN ({marks})", del_ids).fetchall()]
+            port_ids = [r[0] for r in cur.execute(f"SELECT Port FROM PartPort WHERE Part IN ({marks})", del_ids).fetchall()]
+            if rel_ids:
+                rm = ",".join("?" for _ in rel_ids)
+                cur.execute(f"DELETE FROM PnPRowRelations WHERE RelationshipTypeName='PartPort' AND RELID IN ({rm})", rel_ids)
+            cur.execute(f"DELETE FROM PartPort WHERE Part IN ({marks})", del_ids)
+            if port_ids:
+                pm = ",".join("?" for _ in port_ids)
+                cur.execute(f"DELETE FROM Port WHERE PnPID IN ({pm})", port_ids)
+                cur.execute(f"DELETE FROM PnPBase WHERE PnPClassName='Port' AND PnPID IN ({pm})", port_ids)
+            for tbl in _pnpid_tables(con):
+                if tbl in ("RepositoryDescriptor", "PnPBase", "Port", "PartPort") or tbl.startswith("PnP"):
+                    continue
+                cur.execute(f'DELETE FROM "{tbl}" WHERE PnPID IN ({marks})', del_ids)
+            cur.execute(f"DELETE FROM PnPBase WHERE PnPID IN ({marks})", del_ids)
+
+        repo_guid = "{" + str(uuid.uuid5(uuid.NAMESPACE_DNS, f"p3dpypad:catalog:{cat_name}")).upper() + "}"
+        cur.execute(
+            "UPDATE RepositoryDescriptor SET Name=?, RepositoryID=?, Description=?, ContentType='Standard', Version='5_0', OriginalVersion='5_0'",
+            (cat_name, repo_guid, cat_desc),
+        )
+        for (cls,) in cur.execute("SELECT DISTINCT PnPClassName FROM PnPBase").fetchall():
+            _ensure_pnp_view(con, cls, force_recreate=False)
+        con.commit()
+        con.execute("VACUUM")
+        fams = cur.execute(
+            "SELECT DISTINCT e.PartFamilyId, b.PnPClassName FROM EngineeringItems e JOIN PnPBase b ON e.PnPID=b.PnPID"
+        ).fetchall()
+        tot = cur.execute("SELECT COUNT(*) FROM EngineeringItems").fetchone()[0]
+        con.close()
+        print(f"  Created {dst_pcat.name}: rows={tot}, families={len(fams)}")
+        return fams
+
+    def _copy_thumbs(dst_thumb_root: Path, fams):
+        if dst_thumb_root.exists():
+            shutil.rmtree(dst_thumb_root)
+        copied = 0
+        for sub in ("32", "64", "200"):
+            src_sub = src_thumbs / sub
+            dst_sub = dst_thumb_root / sub
+            dst_sub.mkdir(parents=True, exist_ok=True)
+            for pfid, cls in fams:
+                g = str(uuid.UUID(bytes_le=pfid))
+                fname = f"{cls}_{g}_{sub}.png"
+                sp = src_sub / fname
+                if sp.is_file():
+                    shutil.copy2(sp, dst_sub / fname)
+                    copied += 1
+        print(f"  Copied {copied} matched thumbnails -> {dst_thumb_root.name}/{{32,64,200}}")
+
+    pipes_fams = _prune(out_cat / f"{PIPES_CATALOG_NAME}.pcat", False, PIPES_CATALOG_NAME, "P3dPyPad 通用管道管件与法兰元件库")
+    valves_fams = _prune(out_cat / f"{VALVES_CATALOG_NAME}.pcat", True, VALVES_CATALOG_NAME, "P3dPyPad 通用阀门与执行机构元件库")
+    _copy_thumbs(out_cat / PIPES_CATALOG_NAME, pipes_fams)
+    _copy_thumbs(out_cat / VALVES_CATALOG_NAME, valves_fams)
+
+    pspc = out_specs / "P3dPyPadCustom.pspc"
+    if pspc.is_file():
+        con = sqlite3.connect(str(pspc))
+        c_v = con.execute(
+            "UPDATE EngineeringItems SET CatalogId=? "
+            "WHERE PnPID IN (SELECT PnPID FROM PnPBase WHERE PnPClassName='Valve')",
+            (VALVES_CATALOG_NAME,),
+        ).rowcount
+        c_p = con.execute(
+            "UPDATE EngineeringItems SET CatalogId=? "
+            "WHERE PnPID IN (SELECT PnPID FROM PnPBase WHERE PnPClassName!='Valve') "
+            "AND CatalogId IN ('P3dPyPadCustom', ?)",
+            (PIPES_CATALOG_NAME, PIPES_CATALOG_NAME),
+        ).rowcount
+        con.commit()
+        dist = con.execute("SELECT CatalogId, COUNT(*) FROM EngineeringItems GROUP BY CatalogId").fetchall()
+        con.close()
+        print(f"  Updated P3dPyPadCustom.pspc CatalogId: valves={c_v}, pipes_fittings={c_p} | dist={dist}")
+
+
+def validate_spec_catalog_links(spec_path: Path, cpak_dir: Path, extra_dirs=()):
+    """构建期门禁：等级库引用的元件库必须能找到，且零件族必须对得上。
+
+    Spec Editor 打开 .pspc 时，按 ``EngineeringItems.CatalogId`` 去 CPak Common 里
+    找同名的 .pcat 并加载对应零件族；找不到（例如拆库后 CatalogId 还指着已经不存在的
+    旧单库）时，该类的零件——典型就是阀门——就不会显示。打包前必须拦住这种不自洽的包。
+
+    返回问题描述列表；空列表表示通过。
+    """
+    spec_path = Path(spec_path)
+    cpak_dir = Path(cpak_dir)
+    if not spec_path.is_file():
+        return []
+
+    search_dirs = [cpak_dir] + [Path(d) for d in extra_dirs if d and Path(d).is_dir()]
+    catalog_files = {}
+    for d in search_dirs:
+        for p in sorted(d.glob("*.pcat")):
+            try:
+                c = sqlite3.connect(str(p))
+                try:
+                    row = c.execute("SELECT Name FROM RepositoryDescriptor LIMIT 1").fetchone()
+                finally:
+                    c.close()
+            except sqlite3.Error:
+                continue
+            if row and row[0]:
+                catalog_files.setdefault(str(row[0]), p)
+
+    problems = []
+    con = sqlite3.connect(str(spec_path))
+    try:
+        cat_ids = [r[0] for r in con.execute(
+            "SELECT DISTINCT CatalogId FROM EngineeringItems "
+            "WHERE CatalogId IS NOT NULL AND TRIM(CatalogId) <> '' ORDER BY 1"
+        ).fetchall()]
+        for cid in cat_ids:
+            cid = str(cid)
+            p = catalog_files.get(cid)
+            if p is None:
+                problems.append("等级库引用的元件库 %r 找不到同名 .pcat（Spec Editor 将不显示该库零件）" % cid)
+                continue
+            try:
+                c = sqlite3.connect(str(p))
+                try:
+                    fams = {r[0] for r in c.execute(
+                        "SELECT DISTINCT PartFamilyId FROM EngineeringItems").fetchall()}
+                finally:
+                    c.close()
+            except sqlite3.Error as exc:
+                problems.append("无法读取元件库 %s：%s" % (p.name, exc))
+                continue
+            missing = [r[0] for r in con.execute(
+                "SELECT DISTINCT CatalogPartFamilyId FROM EngineeringItems "
+                "WHERE CatalogId=? AND CatalogPartFamilyId IS NOT NULL", (cid,)).fetchall()
+                if r[0] not in fams]
+            if missing:
+                problems.append(
+                    "等级库中 CatalogId=%r 有 %d 个零件族在 %s 中找不到对应 PartFamilyId"
+                    % (cid, len(missing), p.name))
+    finally:
+        con.close()
+    return problems
+
+
 def build(year: str, src: Path, spec_dir: Path | None):
     if not src.is_dir():
         raise FileNotFoundError(f"CPak Common source directory not found: {src}")
@@ -348,21 +521,45 @@ def build(year: str, src: Path, spec_dir: Path | None):
 
     cpak = out_dir / "CPak Common"
     cpak.mkdir()
-    for fname in ("P3dPyPadCustom.pcat", "ChemicalPlant170.pcat"):
-        fp = src / fname
-        if fp.is_file():
-            dst_name = "P3dPyPadCustom.pcat"
-            shutil.copy2(fp, cpak / dst_name)
-            print(f"  Copied catalog: {dst_name}")
-            break
 
-    for folder in ("P3dPyPadCustom", "ChemicalPlant170", "CustomScripts"):
-        src_folder = src / folder
-        if src_folder.is_dir():
-            dst_name = "P3dPyPadCustom" if folder == "ChemicalPlant170" else folder
-            shutil.copytree(src_folder, cpak / dst_name, ignore=IGNORE, dirs_exist_ok=True)
-            count = sum(1 for f in (cpak / dst_name).rglob("*") if f.is_file())
-            print(f"  Copied {dst_name}: {count} files")
+    # 优先打包按原厂结构拆分的两套元件库（管道管件库 + 阀门库），不存在时回退单库 P3dPyPadCustom.pcat
+    split_cats = [PIPES_CATALOG_NAME, VALVES_CATALOG_NAME]
+    out_cat_repo = REPO / "installer" / "output" / "catalog"
+    copied_split = 0
+    for cname in split_cats:
+        pcat_fp = out_cat_repo / f"{cname}.pcat"
+        if not pcat_fp.is_file():
+            pcat_fp = src / f"{cname}.pcat"
+        if pcat_fp.is_file():
+            shutil.copy2(pcat_fp, cpak / f"{cname}.pcat")
+            print(f"  Copied catalog: {cname}.pcat")
+            copied_split += 1
+        thumb_dir = out_cat_repo / cname
+        if not thumb_dir.is_dir():
+            thumb_dir = src / cname
+        if thumb_dir.is_dir():
+            shutil.copytree(thumb_dir, cpak / cname, ignore=IGNORE, dirs_exist_ok=True)
+            count = sum(1 for f in (cpak / cname).rglob("*") if f.is_file())
+            print(f"  Copied {cname}: {count} files")
+
+    if copied_split == 0:
+        for fname in ("P3dPyPadCustom.pcat", "ChemicalPlant170.pcat"):
+            fp = src / fname
+            if fp.is_file():
+                shutil.copy2(fp, cpak / "P3dPyPadCustom.pcat")
+                print("  Copied catalog: P3dPyPadCustom.pcat")
+                break
+        for folder in ("P3dPyPadCustom", "ChemicalPlant170"):
+            src_folder = src / folder
+            if src_folder.is_dir():
+                shutil.copytree(src_folder, cpak / "P3dPyPadCustom", ignore=IGNORE, dirs_exist_ok=True)
+                break
+
+    cs_folder = src / "CustomScripts"
+    if cs_folder.is_dir():
+        shutil.copytree(cs_folder, cpak / "CustomScripts", ignore=IGNORE, dirs_exist_ok=True)
+        count = sum(1 for f in (cpak / "CustomScripts").rglob("*") if f.is_file())
+        print(f"  Copied CustomScripts: {count} files")
 
     specs_out = out_dir / "Spec Sheets (等级库工作表)"
     if spec_dir and spec_dir.is_dir():
@@ -371,6 +568,14 @@ def build(year: str, src: Path, spec_dir: Path | None):
             shutil.copy2(f, specs_out / f.name)
     else:
         _generate_specs(src, specs_out)
+
+    # 构建期门禁：拆库后若等级库的 CatalogId 仍指向旧单库 / 指向不存在的库，
+    # Spec Editor 打开时阀门等整类零件会不显示。宁可在打包阶段直接失败，也不发这种包。
+    spec_candidate = specs_out / "P3dPyPadCustom.pspc"
+    if spec_candidate.is_file():
+        problems = validate_spec_catalog_links(spec_candidate, cpak, extra_dirs=[src])
+        if problems:
+            raise RuntimeError("等级库与元件库引用不一致，已中止打包：\n  " + "\n  ".join(problems))
 
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     if zip_path.exists():
@@ -388,7 +593,14 @@ def main():
     parser.add_argument("--year", default="2026", choices=["2019", "2024", "2025", "2026"], help="Target Plant 3D version year")
     parser.add_argument("--src", type=Path, default=None, help="Path to CPak Common directory (or set P3D_CPAK_DIR)")
     parser.add_argument("--spec-dir", type=Path, default=None, help="Optional directory containing .pspc/.pspx files")
+    parser.add_argument("--split-only", action="store_true", help="Only split installer/output/catalog/P3dPyPadCustom.pcat into 2 catalogs")
     args = parser.parse_args()
+
+    if args.split_only:
+        out_cat = REPO / "installer" / "output" / "catalog"
+        out_specs = REPO / "installer" / "output" / "specs"
+        split_catalog_into_two(out_cat / "P3dPyPadCustom.pcat", out_cat / "P3dPyPadCustom", out_cat, out_specs)
+        return
 
     src = args.src or _default_src(args.year)
     build(args.year, src, args.spec_dir)

@@ -26,9 +26,11 @@ _META_COLUMNS = {
     "预设名", "名称", "规格名", "PartNumber", "DN", "NominalDiameter", "公称直径",
     "DN2", "DN3", "DN4",
     "EndType", "EndType2", "EndType3", "EndType4",
-    "LongDesc", "ShortDesc", "ItemCode", "Material", "MATL", "Standard",
-    "SKEY", "IsoSymbol", "PartSubType", "PressureClass", "Facing",
-    "Schedule", "Weight",
+    "LongDesc", "ShortDesc", "ItemCode", "Material", "MATL", "MaterialCode",
+    "Standard", "DesignStd", "DesignPressureFactor", "FlangeStd", "GasketStd",
+    "Manufacturer", "SKEY", "IsoSymbol", "PartSubType", "PressureClass", "Facing",
+    "Schedule", "Weight", "WeightUnit", "FlangeThickness", "WallThickness", "WT",
+    "EngagementLength",
 }
 
 _GROUPS = {
@@ -93,7 +95,7 @@ _GROUPS = {
         "chain": ["PipeRunComponent", "BlindFlange"],
         "end": "FL",
         "iso": "TYPE=FLANGE-BLIND,SKEY=FLBL",
-        "category": "Fittings",
+        "category": "Flanges",
     },
     "Flange": {
         "domain": "piping",
@@ -102,7 +104,7 @@ _GROUPS = {
         "chain": ["PipeRunComponent", "Flange"],
         "end": "FL",
         "iso": "TYPE=FLANGE,SKEY=FLWN",
-        "category": "Fittings",
+        "category": "Flanges",
     },
     "Pipe": {
         "domain": "piping",
@@ -620,6 +622,13 @@ def _build_size(job, spec, row, preset):
             continue
         value = _coerce(typ, raw)
         call[name] = value
+        if typ == "STRING":
+            # Plant 3D 的 ContentGeometryParamDefinition 只承载数值/布尔/枚举参数。
+            # 原厂带 STRING 参数（如 CPBD 的 ID）的脚本也都不把它写进参数串；若写成
+            # 裸标识符（ID=BUTTERFLY_VALVE_HANDLE），Spec Editor 解析该串会失败 →
+            # 零件特性/尺寸特性全空，点击该零件族还会直接崩溃。脚本签名里的默认值
+            # 仍然生效，这里只需不把它写进 param_def。
+            continue
         parts.append(name + "=" + _format_param(typ, value))
 
     primary_od = _first_float(call, ("D", "D1", "D_CASE", "D_CONN"))
@@ -661,6 +670,27 @@ def _build_size(job, spec, row, preset):
         end_type=ends[0] if ends else spec["end"],
     )
     weight = _optional_float(row.get("Weight"))
+    weight_unit = (_cell(row, "WeightUnit") or ("kg" if weight is not None else ""))[:32]
+    standard = (_cell(row, "Standard") or "")[:255]
+    design_std = (_cell(row, "DesignStd") or standard)[:255]
+    design_pressure_factor = _optional_float(row.get("DesignPressureFactor"))
+    material = (_cell(row, "Material") or _cell(row, "MATL") or "")[:255]
+    material_code = (_cell(row, "MaterialCode") or material)[:255]
+    manufacturer = (_cell(row, "Manufacturer") or "")[:255]
+    gasket_std = (_cell(row, "GasketStd") or "")[:255]
+    # 法兰厚度优先取 CSV 显式列，其次从脚本几何参数（C_THK/C_FL/T_FL/T_FLG/TF/C/THK_FL/B）自动推导，供 Plant 3D 计算螺栓长度
+    flange_thk = _optional_float(row.get("FlangeThickness"))
+    if flange_thk is None and any((et or "").upper() in ("FL", "WF") for et in ends):
+        flange_thk = _first_float(call, ("C_THK", "C_FL", "C_FLG", "T_FL", "T_FLG", "TF", "C", "THK_FL", "FL_THK", "T_DISC", "B"))
+        if flange_thk is not None and flange_thk <= 0:
+            flange_thk = None
+    flange_std = (_cell(row, "FlangeStd") or (standard if any((et or "").upper() in ("FL", "WF") for et in ends) else ""))[:255]
+    wall_thk = _optional_float(row.get("WallThickness")) or _optional_float(row.get("WT"))
+    if wall_thk is None:
+        wall_thk = _first_float(call, ("T_WALL", "WT"))
+        if wall_thk is not None and wall_thk <= 0:
+            wall_thk = None
+    engage_len = _optional_float(row.get("EngagementLength"))
     return {
         "preset": preset,
         "call": call,
@@ -671,15 +701,65 @@ def _build_size(job, spec, row, preset):
         "short": short[:255],
         "long": long_desc[:255],
         "item_code": (_cell(row, "ItemCode") or preset)[:255],
-        "material": (_cell(row, "Material") or _cell(row, "MATL") or "")[:255],
-        "standard": (_cell(row, "Standard") or "")[:255],
+        "material": material,
+        "material_code": material_code,
+        "standard": standard,
+        "design_std": design_std,
+        "design_pressure_factor": design_pressure_factor,
+        "flange_std": flange_std,
+        "gasket_std": gasket_std,
+        "manufacturer": manufacturer,
         "iso": iso[:255],
         "subtype": (_cell(row, "PartSubType") or "")[:255],
         "pressure": (_cell(row, "PressureClass") or "")[:255],
         "facing": (_cell(row, "Facing") or "")[:255],
         "schedule": (_cell(row, "Schedule") or "")[:255],
         "weight": weight,
+        "weight_unit": weight_unit,
+        "flange_thickness": flange_thk,
+        "wall_thickness": wall_thk,
+        "engagement_length": engage_len if engage_len is not None else 0.0,
     }
+
+
+def apply_metadata_overrides(job, overrides):
+    """把用户在独立 PyGUI 弹窗中人工填写的工程属性批量覆盖到 job 的所有规格行（留空字段保留 CSV 原值）。"""
+    if not overrides or not isinstance(overrides, dict):
+        return job
+    clean = {}
+    for k, v in overrides.items():
+        if v is None:
+            continue
+        s = str(v).strip()
+        if s != "":
+            clean[k] = s
+    if not clean:
+        return job
+
+    if "short" in clean:
+        job["tooltip"] = clean["short"][:255]
+
+    for size in job.get("sizes") or []:
+        for key in (
+            "manufacturer", "material", "material_code", "standard",
+            "design_std", "flange_std", "gasket_std", "pressure",
+            "facing", "schedule", "weight_unit", "short",
+        ):
+            if key in clean:
+                size[key] = clean[key][:255]
+        if "material" in clean and "material_code" not in clean and not size.get("material_code"):
+            size["material_code"] = clean["material"][:255]
+        if "standard" in clean and "design_std" not in clean and not size.get("design_std"):
+            size["design_std"] = clean["standard"][:255]
+        if "design_pressure_factor" in clean:
+            val = _optional_float(clean["design_pressure_factor"])
+            if val is not None:
+                size["design_pressure_factor"] = val
+        if "flange_thickness" in clean:
+            val = _optional_float(clean["flange_thickness"])
+            if val is not None and val > 0:
+                size["flange_thickness"] = val
+    return job
 
 
 _END_TO_SKEY_SUFFIX = {

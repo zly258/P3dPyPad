@@ -78,10 +78,13 @@ namespace P3dPyPad
 
             try
             {
-                // 1. 拷贝 scripts -> <CPak Common>\CustomScripts
+                // 1. 拷贝 scripts -> <CPak Common>\CustomScripts，并生成 Spec Editor 所需的 <Script>.xml / ScriptGroup.xml / variants.map
                 var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
                 snapshot.EnsureDirectory(targetCustomScripts);
+                snapshot.EnsureOwnedDirectory(Path.Combine(targetCustomScripts, "custom_scripts"));
+                snapshot.EnsureOwnedDirectory(Path.Combine(targetCustomScripts, "supports"));
                 result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot);
+                RegisterCustomScriptsMetadata(srcScripts, targetCustomScripts, snapshot);
 
                 // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
                 var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
@@ -96,7 +99,8 @@ namespace P3dPyPad
                         catalogSrc,
                         targetCpak,
                         new[] { ".pcat", ".acat" },
-                        snapshot);
+                        snapshot,
+                        owned: true);
                     CopyCatalogThumbnailDirs(catalogSrc, targetCpak, snapshot);
                 }
 
@@ -104,7 +108,7 @@ namespace P3dPyPad
                 var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
                 if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
                 {
-                    CopyFilesByExtension(specSrc, targetCpak, new[] { ".pspc", ".pspx" }, snapshot);
+                    CopyFilesByExtension(specSrc, targetCpak, new[] { ".pspc", ".pspx" }, snapshot, owned: true);
                 }
 
                 object pipingPart;
@@ -117,8 +121,9 @@ namespace P3dPyPad
                         specSrc,
                         projectSpecDir,
                         new[] { ".pspc", ".pspx" },
-                        snapshot);
-                    TryAttachSpecsToPipingProject(pipingPart, projectSpecDir);
+                        snapshot,
+                        owned: true);
+                    TryAttachSpecsToPipingProject(pipingPart, projectSpecDir, snapshot);
                 }
             }
             finally
@@ -478,41 +483,69 @@ namespace P3dPyPad
             return null;
         }
 
-        private static void TryAttachSpecsToPipingProject(object pipingPart, string projectSpecDir)
+        private static void TryAttachSpecsToPipingProject(object pipingPart, string projectSpecDir, DeploySnapshotStore snapshot)
         {
             if (pipingPart == null || string.IsNullOrEmpty(projectSpecDir)) return;
             try
             {
                 var t = pipingPart.GetType();
                 var existingSpecs = CollectExistingSpecFileNames(pipingPart);
+
+                // 同时检查项目目录下的 Project.xml / PipingPart.xml，避免反射漏读导致重复挂载
+                var projRoot = Directory.GetParent(projectSpecDir.TrimEnd('\\', '/'))?.FullName;
+                if (!string.IsNullOrEmpty(projRoot) && Directory.Exists(projRoot))
+                {
+                    foreach (var xmlName in new[] { "PipingPart.xml", "Project.xml" })
+                    {
+                        var xmlPath = Path.Combine(projRoot, xmlName);
+                        if (!File.Exists(xmlPath)) continue;
+                        try
+                        {
+                            var xmlText = File.ReadAllText(xmlPath, Encoding.UTF8);
+                            foreach (Match m in Regex.Matches(xmlText, @"[^\\/:*?""<>|\r\n]+\.psp[cx]", RegexOptions.IgnoreCase))
+                            {
+                                var fn = Path.GetFileName(m.Value);
+                                if (!string.IsNullOrEmpty(fn))
+                                {
+                                    existingSpecs.Add(fn);
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+
                 var specFiles = Directory.GetFiles(projectSpecDir, "P3dPyPadCustom*.pspc");
                 var missingSpecs = new List<string>();
                 foreach (var pspc in specFiles)
                 {
                     var fileName = Path.GetFileName(pspc);
-                    if (!string.IsNullOrEmpty(fileName) && !existingSpecs.Contains(fileName))
+                    var pspxName = Path.ChangeExtension(fileName, ".pspx");
+                    if (!string.IsNullOrEmpty(fileName) &&
+                        !existingSpecs.Contains(fileName) &&
+                        !existingSpecs.Contains(pspxName))
                     {
                         missingSpecs.Add(pspc);
                     }
                 }
 
-                // 已挂载过同名等级库时不再重复 AddPnPSpecFile，且绝不同时调用 AddPnPSpecFile 与
-                // CreateSpecItemsFromSpecFolder，避免 Plant 3D 项目管理器里出现两个一样的等级库。
+                // 绝不调用 CreateSpecItemsFromSpecFolder()：该原厂 API 不会去重，
+                // 每次调用都会把项目 Spec Sheets 中全部等级库（含用户自有等级库）重复追加一遍。
                 if (missingSpecs.Count == 0)
                 {
                     return;
                 }
 
-                var refreshMethod = t.GetMethod("CreateSpecItemsFromSpecFolder", Type.EmptyTypes);
-                if (refreshMethod != null)
+                // 挂载前备份项目配置文件，以便 PYROLLBACK / 卸载可还原项目管理器等级库列表
+                if (!string.IsNullOrEmpty(projRoot) && Directory.Exists(projRoot))
                 {
-                    try
+                    foreach (var xmlName in new[] { "PipingPart.xml", "Project.xml" })
                     {
-                        refreshMethod.Invoke(pipingPart, null);
-                        return;
-                    }
-                    catch
-                    {
+                        var xmlPath = Path.Combine(projRoot, xmlName);
+                        if (File.Exists(xmlPath))
+                        {
+                            snapshot?.PrepareFileWrite(xmlPath);
+                        }
                     }
                 }
 
@@ -628,14 +661,214 @@ namespace P3dPyPad
                 }
 
                 var dstFile = Path.Combine(dstRoot, rel);
-                snapshot?.PrepareFileWrite(dstFile);
+                snapshot?.PrepareOwnedFileWrite(dstFile);
                 File.Copy(file, dstFile, true);
                 copied++;
             }
             return copied;
         }
 
-        private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions, DeploySnapshotStore snapshot)
+        /// <summary>
+        /// 为全部扩展脚本生成 Spec Editor「创建新元件 → Plant 3D 参数化图形」所需的注册元数据：
+        /// 1. CustomScripts\&lt;ScriptName&gt;.xml；
+        /// 2. CustomScripts\ScriptGroup.xml（与用户既有自定义脚本合并保留）；
+        /// 3. CustomScripts\variants.map（与用户既有条目合并保留）；
+        /// 4. CustomScripts\&lt;ScriptName&gt;_200.png / _640.png 缩略图。
+        /// </summary>
+        private static void RegisterCustomScriptsMetadata(string srcScripts, string targetCustomScripts, DeploySnapshotStore snapshot)
+        {
+            if (string.IsNullOrEmpty(srcScripts) || !Directory.Exists(srcScripts) ||
+                string.IsNullOrEmpty(targetCustomScripts) || !Directory.Exists(targetCustomScripts))
+            {
+                return;
+            }
+
+            var mapEntries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var mapPath = Path.Combine(targetCustomScripts, "variants.map");
+            if (File.Exists(mapPath))
+            {
+                try
+                {
+                    foreach (var raw in File.ReadAllLines(mapPath, Encoding.UTF8))
+                    {
+                        var line = raw.Trim();
+                        var eq = line.IndexOf('=');
+                        if (eq > 0)
+                        {
+                            var k = line.Substring(0, eq).Trim();
+                            var v = line.Substring(eq + 1).Trim();
+                            if (!string.IsNullOrEmpty(k) && !string.IsNullOrEmpty(v))
+                            {
+                                mapEntries[k] = v;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            var sgEntries = new Dictionary<string, Tuple<string, string>>(StringComparer.OrdinalIgnoreCase);
+            var sgPath = Path.Combine(targetCustomScripts, "ScriptGroup.xml");
+            if (File.Exists(sgPath))
+            {
+                try
+                {
+                    var sgText = File.ReadAllText(sgPath, Encoding.UTF8);
+                    foreach (Match m in Regex.Matches(
+                        sgText,
+                        @"<ScriptGroup>\s*<ScriptName>([^<]+)</ScriptName>\s*<Group>([^<]*)</Group>\s*<FirstPortEndtypes>([^<]*)</FirstPortEndtypes>\s*</ScriptGroup>",
+                        RegexOptions.Singleline))
+                    {
+                        var sname = m.Groups[1].Value.Trim();
+                        if (!string.IsNullOrEmpty(sname))
+                        {
+                            sgEntries[sname] = Tuple.Create(m.Groups[2].Value.Trim(), m.Groups[3].Value.Trim());
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            var registeredAny = false;
+            foreach (var sub in new[] { "custom_scripts", "supports" })
+            {
+                var subRoot = Path.Combine(srcScripts, sub);
+                if (!Directory.Exists(subRoot)) continue;
+
+                foreach (var pyPath in Directory.EnumerateFiles(subRoot, "*.py", SearchOption.AllDirectories))
+                {
+                    var stem = Path.GetFileNameWithoutExtension(pyPath);
+                    if (string.IsNullOrEmpty(stem) || stem.StartsWith("_", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    string text;
+                    try { text = File.ReadAllText(pyPath, Encoding.UTF8); }
+                    catch { continue; }
+                    if (text.IndexOf("@activate", StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        continue;
+                    }
+
+                    var meta = ScriptParser.Parse(text, pyPath);
+                    var group = string.IsNullOrWhiteSpace(meta.Group) ? "Support" : meta.Group.Trim();
+                    var ports = Math.Max(1, meta.Ports);
+                    var unit = string.IsNullOrWhiteSpace(meta.LengthUnit) ? "mm" : meta.LengthUnit.Trim();
+                    var firstEnd = (meta.FirstPortEndtypes ?? string.Empty).Trim();
+
+                    // 1. 写入 <stem>.xml
+                    var xmlPath = Path.Combine(targetCustomScripts, stem + ".xml");
+                    var xmlSb = new StringBuilder();
+                    xmlSb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+                    xmlSb.AppendLine("<ArrayOfScript xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">");
+                    var escStem = SecurityElement.Escape(stem) ?? stem;
+                    var escUnit = SecurityElement.Escape(unit) ?? unit;
+                    xmlSb.AppendFormat(
+                        "\t<Script Name=\"{0}\" LDesId=\"{0}\" SDesId=\"{0}\" ConnPortNum=\"{1}\" LengthUnit=\"{2}\" " +
+                        "ThumbnailImage=\"{0}_200.png\" ParamDimImage=\"{0}_640.png\" SCEditDimImage=\"{0}_640.png\" " +
+                        "SizingImg=\"{0}_640.png\" SCESizingImg=\"{0}_640.png\">\n",
+                        escStem, ports, escUnit);
+                    xmlSb.AppendLine("\t\t<Params>");
+                    foreach (var p in meta.Parameters)
+                    {
+                        if (string.IsNullOrWhiteSpace(p.Name)) continue;
+                        var pn = SecurityElement.Escape(p.Name.Trim()) ?? p.Name.Trim();
+                        var pt = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.TypeName) ? "LENGTH" : p.TypeName.Trim()) ?? "LENGTH";
+                        var pv = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.DefaultText) ? "0" : p.DefaultText.Trim()) ?? "0";
+                        var pg = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.ParamGroup) ? "MainDimensions" : p.ParamGroup.Trim()) ?? "MainDimensions";
+                        var ask = p.Ask4Dist ? "true" : "false";
+                        xmlSb.AppendFormat(
+                            "\t\t\t<Param Name=\"{0}\" LDesId=\"{1}.{0}\" SDesId=\"{1}.{0}\" Type=\"{2}\" Ask4Dist=\"{3}\" Value=\"{4}\" pg=\"{5}\" />\n",
+                            pn, escStem, pt, ask, pv, pg);
+                    }
+                    xmlSb.AppendLine("\t\t</Params>");
+                    xmlSb.AppendLine("\t</Script>");
+                    xmlSb.AppendLine("</ArrayOfScript>");
+
+                    try
+                    {
+                        snapshot?.PrepareOwnedFileWrite(xmlPath);
+                        File.WriteAllText(xmlPath, xmlSb.ToString(), new UTF8Encoding(true));
+                    }
+                    catch { }
+
+                    // 2. 复制缩略图到 CustomScripts 根目录供 Spec Editor 图形卡片显示
+                    var pyDir = Path.GetDirectoryName(pyPath) ?? string.Empty;
+                    var src200 = Path.Combine(pyDir, stem + "_200.png");
+                    if (!File.Exists(src200)) src200 = Path.Combine(pyDir, stem + "_iso.png");
+                    if (File.Exists(src200))
+                    {
+                        try
+                        {
+                            var dst200 = Path.Combine(targetCustomScripts, stem + "_200.png");
+                            snapshot?.PrepareOwnedFileWrite(dst200);
+                            File.Copy(src200, dst200, true);
+                        }
+                        catch { }
+                    }
+                    var src640 = Path.Combine(pyDir, stem + "_640.png");
+                    if (File.Exists(src640))
+                    {
+                        try
+                        {
+                            var dst640 = Path.Combine(targetCustomScripts, stem + "_640.png");
+                            snapshot?.PrepareOwnedFileWrite(dst640);
+                            File.Copy(src640, dst640, true);
+                        }
+                        catch { }
+                    }
+
+                    // 3. 记录 variants.map 与 ScriptGroup.xml 映射
+                    var relNoExt = pyPath.Substring(srcScripts.Length).TrimStart('\\', '/');
+                    if (relNoExt.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
+                    {
+                        relNoExt = relNoExt.Substring(0, relNoExt.Length - 3);
+                    }
+                    mapEntries[stem] = relNoExt.Replace('/', '\\');
+                    sgEntries[stem] = Tuple.Create(group, firstEnd);
+                    registeredAny = true;
+                }
+            }
+
+            if (!registeredAny) return;
+
+            // 合并写回 variants.map（先备份原文件，保留用户自有脚本映射）
+            try
+            {
+                snapshot?.PrepareFileWrite(mapPath);
+                var mapSb = new StringBuilder();
+                foreach (var k in mapEntries.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                {
+                    mapSb.Append(k).Append('=').Append(mapEntries[k]).Append("\r\n");
+                }
+                File.WriteAllText(mapPath, mapSb.ToString(), Utf8NoBom);
+            }
+            catch { }
+
+            // 合并写回 ScriptGroup.xml（先备份原文件，保留用户自有脚本分组）
+            try
+            {
+                snapshot?.PrepareFileWrite(sgPath);
+                var sgSb = new StringBuilder();
+                sgSb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+                sgSb.AppendLine("<ScriptInfo>");
+                foreach (var k in sgEntries.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                {
+                    var val = sgEntries[k];
+                    sgSb.AppendLine("\t<ScriptGroup>");
+                    sgSb.AppendFormat("\t\t<ScriptName>{0}</ScriptName>\n", SecurityElement.Escape(k) ?? k);
+                    sgSb.AppendFormat("\t\t<Group>{0}</Group>\n", SecurityElement.Escape(val.Item1) ?? val.Item1);
+                    sgSb.AppendFormat("\t\t<FirstPortEndtypes>{0}</FirstPortEndtypes>\n", SecurityElement.Escape(val.Item2) ?? val.Item2);
+                    sgSb.AppendLine("\t</ScriptGroup>");
+                }
+                sgSb.AppendLine("</ScriptInfo>");
+                File.WriteAllText(sgPath, sgSb.ToString(), new UTF8Encoding(true));
+            }
+            catch { }
+        }
+
+        private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions, DeploySnapshotStore snapshot, bool owned = false)
         {
             var copied = 0;
             foreach (var file in Directory.EnumerateFiles(srcDir, "*", SearchOption.TopDirectoryOnly))
@@ -646,7 +879,8 @@ namespace P3dPyPad
                     continue;
                 }
                 var dst = Path.Combine(dstDir, Path.GetFileName(file));
-                snapshot?.PrepareFileWrite(dst);
+                if (owned) snapshot?.PrepareOwnedFileWrite(dst);
+                else snapshot?.PrepareFileWrite(dst);
                 File.Copy(file, dst, true);
                 copied++;
             }
@@ -677,13 +911,14 @@ namespace P3dPyPad
                     continue;
                 }
                 var dstThumbDir = Path.Combine(targetCpakDir, stem);
+                snapshot?.EnsureOwnedDirectory(dstThumbDir);
                 foreach (var img in Directory.EnumerateFiles(srcThumbDir, "*", SearchOption.AllDirectories))
                 {
                     var rel = img.Substring(srcThumbDir.Length).TrimStart('\\', '/');
                     var dst = Path.Combine(dstThumbDir, rel);
                     try
                     {
-                        snapshot?.PrepareFileWrite(dst);
+                        snapshot?.PrepareOwnedFileWrite(dst);
                         File.Copy(img, dst, true);
                     }
                     catch
@@ -782,7 +1017,7 @@ namespace P3dPyPad
                     try
                     {
                         var dst640 = Path.Combine(targetCustomScripts, stem + "_640.png");
-                        snapshot?.PrepareFileWrite(dst640);
+                        snapshot?.PrepareOwnedFileWrite(dst640);
                         File.Copy(src640, dst640, true);
                     }
                     catch
@@ -792,7 +1027,7 @@ namespace P3dPyPad
 
                 var peqxPath = Path.Combine(targetEquipmentDir, stem + ".peqx");
                 var pngPath = ResolvePreviewPngPath(eqSrcDir, targetCustomScripts, stem);
-                snapshot?.PrepareFileWrite(peqxPath);
+                snapshot?.PrepareOwnedFileWrite(peqxPath);
                 WriteEquipmentPeqx(
                     peqxPath,
                     stem,

@@ -6,7 +6,7 @@
 import os
 
 from . import custom_xml, equipment
-from .model import inspect_script
+from .model import apply_metadata_overrides, inspect_script
 from .preview import (
     close_display,
     grab_family_pngs,
@@ -74,6 +74,7 @@ def publish_scripts(
     catalog_name=None,
     project_spec=None,
     project_spec_dir=None,
+    metadata_overrides=None,
 ):
     """把若干脚本写入元件库和等级库（设备则生成 .peqx），并自动生成轴测着色预览图与注册元数据。
 
@@ -126,6 +127,8 @@ def publish_scripts(
                         job = inspect_script(path, auto_generate_sizes=auto_generate_sizes)
                 except Exception as exc:
                     _tell(on_progress, "自动生成 %s.csv 失败：%s" % (job["stem"], exc))
+            if metadata_overrides:
+                apply_metadata_overrides(job, metadata_overrides)
             if job["skip_reason"]:
                 results.append(PublishResult(path, "skipped", job["skip_reason"]))
                 _tell(on_progress, "跳过 %s：%s" % (job["stem"], job["skip_reason"]))

@@ -600,9 +600,52 @@ def _pnp_properties(con, table):
     }
 
 
+def _view_exists(con, name):
+    return con.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='view' AND name=?", (name,)
+    ).fetchone() is not None
+
+
+def _ensure_pnp_view(con, table, force_recreate=False):
+    """确保 PnP 物理表对应的 <Table>_PNP 视图存在且列定义与物理表一致。
+
+    Spec Editor 通过 PnPDataAccess 查询 <PnPClassName>_PNP 视图；若缺失任意视图
+    （例如 Support_PNP 或 Valve_PNP），Spec Editor 会直接报 no such table 并渲染为空表。
+    """
+    if not table or table == "PnPBase" or not _table_exists(con, table):
+        return
+    view_name = table + "_PNP"
+    if _view_exists(con, view_name) and not force_recreate:
+        return
+    base = None
+    if _table_exists(con, "PnPTables"):
+        row = con.execute("SELECT BaseTable FROM PnPTables WHERE TableName=?", (table,)).fetchone()
+        if row and row[0]:
+            base = row[0]
+    if not base:
+        return
+    base_view = base + "_PNP"
+    if not _view_exists(con, base_view):
+        _ensure_pnp_view(con, base, force_recreate=False)
+    if not _view_exists(con, base_view):
+        return
+    cols = [c for c in _columns(con, table) if c != "PnPID"]
+    if _view_exists(con, view_name):
+        con.execute('DROP VIEW "%s"' % view_name.replace('"', ""))
+    select_parts = ['"%s".*' % base_view]
+    for c in cols:
+        select_parts.append('"%s"."%s" "%s"' % (table, c, c))
+    sql = (
+        'CREATE VIEW "%s" as select %s from "%s",%s where "%s"."PnPID"="%s"."PnPID"'
+        % (view_name, ",".join(select_parts), table, base_view, base_view, table)
+    )
+    con.execute(sql)
+
+
 def _ensure_chain(con, chain, schema_sql):
     for name in chain:
         if _table_exists(con, name):
+            added_col = False
             if name == "Valve":
                 # 仅补充当前库 PnPProperties 中已声明的列（.pspc 为 23 列，.pcat 为 17 列）
                 props = _pnp_properties(con, "Valve")
@@ -610,6 +653,8 @@ def _ensure_chain(con, chain, schema_sql):
                 for col_name, col_type in _VALVE_EXTRA_COLS:
                     if col_name in props and col_name not in existing:
                         con.execute('ALTER TABLE "Valve" ADD COLUMN "%s" %s' % (col_name, col_type))
+                        added_col = True
+            _ensure_pnp_view(con, name, force_recreate=added_col)
             continue
         if name == "Valve":
             props = _pnp_properties(con, "Valve")
@@ -619,6 +664,7 @@ def _ensure_chain(con, chain, schema_sql):
         if not sql:
             raise PublishError("目标库缺少表 " + name + "，原始库里也没有这张表")
         con.execute(sql)
+        _ensure_pnp_view(con, name, force_recreate=True)
 
 
 def _delete_template(con, template):
@@ -748,6 +794,7 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "PnPGuid": guid_blob(part_guid),
         "PnPTimestamp": now,
     })
+    is_flange_port1 = (size["ends"][0] or "").upper() in ("FL", "WF")
     values = {
         "PnPID": part_id,
         "PartFamilyId": guid_blob(family_uuid),
@@ -756,9 +803,13 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "ShortDescription": size["short"],
         "ItemCode": size["item_code"],
         "Material": size["material"] or None,
+        "MaterialCode": size.get("material_code") or None,
+        "Manufacturer": size.get("manufacturer") or None,
         "CompatibleStandard": size["standard"] or None,
+        "DesignStd": size.get("design_std") or None,
+        "DesignPressureFactor": size.get("design_pressure_factor"),
         "Weight": size["weight"],
-        "WeightUnit": "kg" if size["weight"] is not None else None,
+        "WeightUnit": size.get("weight_unit") or ("kg" if size["weight"] is not None else None),
         "ConnectionPortCount": job["ports"],
         "SizeRecordId": guid_blob(size_uuid),
         "PortName": "S1",
@@ -766,7 +817,7 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "NominalUnit": "mm",
         "MatchingPipeOd": size["ods"][0],
         "EndType": size["ends"][0],
-        "EngagementLength": 0.0,
+        "EngagementLength": size.get("engagement_length", 0.0),
         "LengthUnit": "mm",
         "PartCategory": job["category"],
         "ContentDomain": "P3D",
@@ -777,6 +828,10 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "PressureClass": size["pressure"] or None,
         "Facing": size["facing"] or None,
         "Schedule": size["schedule"] or None,
+        "WallThickness": size.get("wall_thickness"),
+        "FlangeThickness": size.get("flange_thickness") if is_flange_port1 else None,
+        "FlangeStd": (size.get("flange_std") or None) if is_flange_port1 else None,
+        "GasketStd": (size.get("gasket_std") or None) if is_flange_port1 else None,
     }
     if is_spec:
         values["CatalogPartFamilyId"] = guid_blob(catalog_family)
@@ -823,6 +878,8 @@ def _insert_port(con, job, size, part_id, port_id, rel_id, index, port_uuid):
         "PnPGuid": guid_blob(stable_uuid("pnpport:%s:%s:S%d" % (job["stem"], size["preset"], index))),
         "PnPTimestamp": now,
     })
+    port_end = size["ends"][index - 1]
+    is_flange_port = (port_end or "").upper() in ("FL", "WF")
     _insert(con, "Port", {
         "PnPID": port_id,
         "SizeRecordId": guid_blob(port_uuid),
@@ -830,12 +887,16 @@ def _insert_port(con, job, size, part_id, port_id, rel_id, index, port_uuid):
         "NominalDiameter": size["nominals"][index - 1],
         "NominalUnit": "mm",
         "MatchingPipeOd": size["ods"][index - 1],
-        "EndType": size["ends"][index - 1],
-        "EngagementLength": 0.0,
+        "EndType": port_end,
+        "EngagementLength": size.get("engagement_length", 0.0),
         "LengthUnit": "mm",
         "PressureClass": size["pressure"] or None,
         "Facing": size["facing"] or None,
         "Schedule": size["schedule"] or None,
+        "WallThickness": size.get("wall_thickness"),
+        "FlangeThickness": size.get("flange_thickness") if is_flange_port else None,
+        "FlangeStd": (size.get("flange_std") or None) if is_flange_port else None,
+        "GasketStd": (size.get("gasket_std") or None) if is_flange_port else None,
     })
     _insert(con, "PartPort", {
         "PnPID": rel_id,

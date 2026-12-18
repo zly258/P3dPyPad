@@ -413,6 +413,13 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 
 | 版本 | 反馈内容 | 修复与处理结果 | 状态 |
 |---|---|---|---|
+| **v1.6.6** | 自建阀门元件库发布后：6 个阀门在 Spec Editor 点击即崩溃、零件特性/尺寸特性全空（仅气动法兰隔膜阀正常） | 修复 `model.py::_build_size`：`@param(ID=STRING)` 等 STRING 参数不再写入 `ContentGeometryParamDefinition`（此前写成未加引号的 `ID=...`，Spec Editor 解析失败）；新增 STRING 参数回归测试 | 已修复 |
+| **v1.6.6** | 拆库后若等级库 `CatalogId` 指向不存在/旧单库，Spec Editor 整类阀门不显示 | 打包前新增 `validate_spec_catalog_links()` 门禁：校验等级库每个 CatalogId/CatalogPartFamilyId 在同包 CPak Common 中能对上 `.pcat`，否则中止打包 | 已修复 |
+| **v1.6.5** | 一键部署后项目管理器中所有等级库（含用户自有等级库）被重复复制多次 | 彻底移除不自动去重的 `CreateSpecItemsFromSpecFolder()` 调用，挂载前双重检查 `PipingProject` 与 `PipingPart.xml / Project.xml` 并在挂载前自动备份 | 已修复 |
+| **v1.6.5** | Spec Editor 打开等级表上部空白、元件库阀门缺失、右下角“缺少缩略图” | 补齐缺失的 `Valve_PNP` / `Support_PNP` 视图，清理 `BlindFlange_b'` 异常目录，补齐全部 290 个脚本的 640 HLR 标注图；经 Plant 3D 2026 原生 `PnP3dPartsRepository.dll` 实测全量正常加载 | 已修复 |
+| **v1.6.5** | Spec Editor「新建元件 → Plant 3D 参数化图形」找不到自定义 Python 脚本元件 | 一键部署新增 `RegisterCustomScriptsMetadata()`，自动生成 `<ScriptName>.xml`、`ScriptGroup.xml`、`variants.map` 与缩略图（合并保留用户自有脚本） | 已修复 |
+| **v1.6.5** | 覆盖安装旧版后点击 `PYROLLBACK` 还原回旧版文件而非清理干净 | 区分 P3dPyPad 自有资产与共享配置文件，覆盖升级后还原/卸载彻底清理自有目录与旧版残留，仅还原共享文件 | 已修复 |
+| **v1.6.5** | 建议按原厂结构将元件库拆分为「管道管件库 + 阀门库」，PyGUI 补全入库关键字段并支持点击图标查看大图 | 拆分为 `P3dPyPad Pipes and Fittings Catalog.pcat` 与 `P3dPyPad Valves Catalog.pcat`（统一等级库分别引用）；PyGUI 补全 `FlangeThickness / FlangeStd / DesignStd / MaterialCode / PartCategory='Flanges'`；发布页支持点击图标弹出 640 大图预览 | 已实现 |
 | **v1.6.4** | 对夹阀门端点类型填写为 `WAF`，Plant 3D 2026 默认连接配置未定义 `WAF` 导致无法连接 | 将对夹蝶阀/气动对夹蝶阀/对夹止回阀 CSV 与库数据统一改为标准 `WF`，并在解析器增加 `WAF/WAFER -> WF` 自动归一化 | 已修复 |
 | **v1.6.4** | 使用 Plant 3D 2026 Spec Editor 打开 `P3dPyPadCustom.pcat` 时，阀门显示不完整（仅显示 7 个仪表调节阀） | 对齐 `.pcat` 的 17 列 `Valve` 物理表与 `PnPProperties`（`.pspc` 保持 23 列），并补齐全部 417 行 `ValveAlignment / ValveDetail / ValveBodyType` | 已修复 |
 | **v1.6.4** | Plant 3D 2026 布管连接法兰/阀门仍提示找不到 `BoltSet` 螺栓组 | 将 `BoltSet.IsLugSet` 由 `NULL` 修正为 `0` 并补齐对夹/双头螺柱组 `IsLugSet=1`（共 546 行），同时补齐 `PartCategory='Fasteners'` 与整型 `NumberInSet` | 已修复 |
