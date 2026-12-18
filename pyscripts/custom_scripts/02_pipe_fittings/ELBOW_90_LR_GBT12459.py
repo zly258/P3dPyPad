@@ -39,19 +39,15 @@ def ELBOW_90_LR_GBT12459(
     if R_BEND < r_out + 2.0:
         R_BEND = r_out + 2.0
 
+    # 外壳直接减去内腔：ARC3D 的两端面本身就是垂直于轴线的平面，
+    # 不需要再并端部切刀；多加的切刀会啃掉端口倒角处的一圈材料，
+    # 且切刀轴向与端口法向不一致时会在端口外侧留下多余实体（穿模）。
     o_out = ARC3D(s, D=r_out, R=R_BEND, A=90.0)
     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
     p0 = o_out.pointAt(0)
     v0 = o_out.directionAt(0)
     p1 = o_out.pointAt(1)
     v1 = o_out.directionAt(1)
-
-    o_ext0 = CYLINDER(s, R=r_in, H=8.0, O=0.0).rotateY(90.0).translate((p0.x() - 3.0, p0.y(), p0.z()))
-    o_ext1 = CYLINDER(s, R=r_in, H=8.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 3.0, p1.z()))
-    o_in.uniteWith(o_ext0)
-    o_ext0.erase()
-    o_in.uniteWith(o_ext1)
-    o_ext1.erase()
 
     o_out.subtractFrom(o_in)
     o_in.erase()

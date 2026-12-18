@@ -47,8 +47,11 @@ def SWAGE_NIPPLE_ECC(
     l_cone = L_LEN - 2.0 * l_stub
 
     # 外壳：大端直段 + 偏心锥段 + 小端直段（小端中心下移 -ecc 实现底平）
+    # 注意 E 的符号：CONE 绕 Y 轴转 90° 后，局部 +X 偏移会映射到 -Z，
+    # 因此要让小端落到 -Z（与小端直段同心）必须传 E=+ecc。
+    # 传 -ecc 会让锥段小端跑到 +Z，与小端直段错开 2*ecc，形成断开/穿模。
     o_out = CYLINDER(s, R=r1, H=l_stub, O=0.0).rotateY(90.0)
-    o_c = CONE(s, R1=r1, R2=r2, H=l_cone, E=-ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
+    o_c = CONE(s, R1=r1, R2=r2, H=l_cone, E=ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
     o_out.uniteWith(o_c)
     o_c.erase()
     o_s = CYLINDER(s, R=r2, H=l_stub, O=0.0).rotateY(90.0).translate((l_stub + l_cone, 0.0, -ecc))
@@ -57,7 +60,7 @@ def SWAGE_NIPPLE_ECC(
 
     # 内孔：对应两端直孔 + 中间偏心锥孔
     o_in = CYLINDER(s, R=r1_in, H=l_stub + 2.0, O=0.0).rotateY(90.0).translate((-2.0, 0.0, 0.0))
-    o_ic = CONE(s, R1=r1_in, R2=r2_in, H=l_cone, E=-ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
+    o_ic = CONE(s, R1=r1_in, R2=r2_in, H=l_cone, E=ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
     o_in.uniteWith(o_ic)
     o_ic.erase()
     o_is = CYLINDER(s, R=r2_in, H=l_stub + 2.0, O=0.0).rotateY(90.0).translate((l_stub + l_cone, 0.0, -ecc))
