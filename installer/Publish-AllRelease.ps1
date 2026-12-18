@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     P3dPyPad 全量一键发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
@@ -8,8 +8,8 @@
     统一与 Build-P3dPyPad.ps1 / Publish-Release.ps1 的发布策略：
     1. 保留绿色便携 ZIP 包（P3dPyPad-v<ver>-Portable-x64.zip），不再删除 .zip 只留 .7z；
     2. 7z.exe 存在时额外生成 .7z 压缩包（可选）；
-    3. 打包自定义构件脚本包（Scripts ZIP）与 AI 技能包（Skills ZIP）；
-    4. 当探测到 Plant 3D Content 与等级库目录时，打包 ChemicalPlant170 化工元件库与等级库（未找到时友好跳过）。
+    3. 打包 AI 技能包（Skills ZIP）—— 发布资产固定 3 个：Plugin-Setup.exe / Portable-x64.7z / Skills.zip；
+    4. -IncludeExtras 时额外在本地生成 Scripts 与 CustomCatalog 散包（不上传 Release）。
 
 .PARAMETER Version
     发布版本号，默认 1.5.0。
@@ -209,9 +209,11 @@ try {
         }
     }
 
-    # 3. 仅在显式指定 -IncludeExtras 时额外打包 Scripts / Skills / CustomCatalog 散包
+    # 3. 发布资产固定 3 个：Plugin-Setup.exe / Portable-x64.7z / Skills.zip。
+    #    Skills 包每个版本都必须有（-IncludeExtras 时生成；未指定时若缺失也会自动补），
+    #    Scripts 与 CustomCatalog 只是本地散包，不进入 Release。
     if ($IncludeExtras) {
-        Write-Host "`n[扩展] 打包自定义构件脚本包 (Scripts) 与 AI 技能包 (Skills)..." -ForegroundColor Cyan
+        Write-Host "`n[扩展] 打包 AI 技能包 (Skills)..." -ForegroundColor Cyan
         $zipHelper = @"
 import os, pathlib, zipfile
 out = pathlib.Path(r'$OutDir')
@@ -238,11 +240,10 @@ def zip_dir(src_root, dst_zip, arc_prefix):
     os.replace(tmp, dst_zip)
     print(f'  OK {dst_zip.name}: {cnt} files ({dst_zip.stat().st_size/1024/1024:.2f} MB)')
 
-zip_dir('pyscripts', out / f'P3dPyPad-Scripts-v{ver}.zip', 'pyscripts')
 zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.zip', 'plant3d-python-cad-generator')
 "@
         & $pyExe -c $zipHelper
-        if ($LASTEXITCODE -ne 0) { throw 'Scripts/Skills 打包失败。' }
+        if ($LASTEXITCODE -ne 0) { throw 'Skills 打包失败。' }
 
         Write-Host "`n[扩展] 检查并打包通用自定义扩展元件库与等级库 (P3dPyPadCustom)..." -ForegroundColor Cyan
         if ([string]::IsNullOrWhiteSpace($resolvedContent2026)) {
