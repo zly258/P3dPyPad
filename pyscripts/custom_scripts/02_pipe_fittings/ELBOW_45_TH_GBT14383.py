@@ -47,8 +47,9 @@ def ELBOW_45_TH_GBT14383(
     c45 = math.cos(math.radians(45.0))
     s45 = math.sin(math.radians(45.0))
 
-    # 先并外壳
-    o_body = SPHERE(s, R=r_hub * 0.96)
+    # 先并外壳：中央过渡球与两端直肩必须等径，否则球面比肩部小一圈，
+    # 会在两臂交界处形成一圈"缩颈"台阶（渲染上看就是互相穿模）。
+    o_body = SPHERE(s, R=r_hub)
     o_h1 = CYLINDER(s, R=r_hub, H=A_LEN, O=0.0).rotateY(90.0)
     o_body.uniteWith(o_h1)
     o_h1.erase()

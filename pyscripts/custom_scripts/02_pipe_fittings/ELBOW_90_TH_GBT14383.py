@@ -46,8 +46,8 @@ def ELBOW_90_TH_GBT14383(
     r_bend = max(r_hub * 0.65, A_LEN * 0.55)
     l_hub = max(J_TH + 4.0, A_LEN * 0.60)
 
-    # 先并外壳：中央弯转球过渡 + 两端加厚锻钢直肩
-    o_body = SPHERE(s, R=r_hub * 0.96)
+    # 先并外壳：中央弯转球过渡 + 两端加厚锻钢直肩（球与直肩等径，避免交界缩颈台阶）
+    o_body = SPHERE(s, R=r_hub)
     o_h1 = CYLINDER(s, R=r_hub, H=A_LEN, O=0.0).rotateY(90.0)
     o_body.uniteWith(o_h1)
     o_h1.erase()
