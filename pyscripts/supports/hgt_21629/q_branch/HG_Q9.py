@@ -37,5 +37,7 @@ def HG_Q9(s, D=93.3, D2=42.4, L=187.8, T=6.0, ID=u"Q9", **kw):
     o_brace2 = BOX(s, L=diag_l, W=T, H=ang_w).rotateX(45.0).translate((ang_w * 0.4, L * 0.375, -(L * 0.375)))
     for p in (o_hz, o_fl, o_c1, o_e1, o_c2, o_e2, o_brace1, o_brace2):
         o1.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    # 被支撑的是竖直小支管（安全阀支管，沿 Z），端口法向应随小支管轴线；
+    # 原来的 (-1,0,0) 与支管、母管都垂直，插入后会转 90°。
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('L', (0.0, 0.0, 0.0), (0.0, 0.0, -L))

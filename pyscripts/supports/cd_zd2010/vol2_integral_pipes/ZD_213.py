@@ -55,5 +55,7 @@ def ZD_213(s, D=219.0, R_bend=305.0, SH=300.0, SW=210.0, ID=u"ZD_213", **kw):
     o_leg_clean = CYLINDER(s, R=leg_r - wall_t * 0.85, H=leg_h, O=0.0).translate((x_leg, 0.0, -(SH - ST)))
     o1.subtractFrom(o_leg_clean); o_leg_clean.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    # ARC3D 经 rotateZ(90).rotateX(90) 后两个端口实际落在 (-R_bend,0,0) 朝 -X
+    # 和 (0,0,+R_bend) 朝 +Z；原端口写成 (0,0,0) 朝 +X 落在肘部空处、方向也反了。
+    s.setPoint((-R_bend, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('SH', (x_leg, 0.0, 0.0), (x_leg, 0.0, -SH))
