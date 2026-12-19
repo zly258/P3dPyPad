@@ -410,6 +410,7 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 
 | 版本 | 反馈内容 | 修复与处理结果 | 状态 |
 |---|---|---|---|
+| **v1.6.7** | 4 个管件穿模（45°/90° 锻钢螺纹弯头、对焊偏心大小头、偏心异径短节）；立管类支吊架与母管方向垂直；部分设备接管端口偏移/被吞 | 修复 `SWAGE_NIPPLE_ECC` CONE 偏心 E 符号、螺纹弯头等径过渡球、偏心大小头内腔分段、删除 `ELBOW_90_LR` 多余端部切刀；15+2 个立管支架端口法向改 `(0,0,-1)`、`HG_F19` 斜管端口随轴、`ZD_213` 弯头支座端口落到端面；7 个设备接管端口回到端面（含 `ELLIPSOIDHEAD` 的 `A=` 参数误用修复）；新建等级库加阀门自动补 `Valve_PNP` 视图（工具选项板不再只剩 Pipe） | 已修复 |
 | **v1.6.6** | 自建阀门元件库发布后：6 个阀门在 Spec Editor 点击即崩溃、零件特性/尺寸特性全空（仅气动法兰隔膜阀正常） | 修复 `model.py::_build_size`：`@param(ID=STRING)` 等 STRING 参数不再写入 `ContentGeometryParamDefinition`（此前写成未加引号的 `ID=...`，Spec Editor 解析失败）；新增 STRING 参数回归测试 | 已修复 |
 | **v1.6.6** | 拆库后若等级库 `CatalogId` 指向不存在/旧单库，Spec Editor 整类阀门不显示 | 打包前新增 `validate_spec_catalog_links()` 门禁：校验等级库每个 CatalogId/CatalogPartFamilyId 在同包 CPak Common 中能对上 `.pcat`，否则中止打包 | 已修复 |
 | **v1.6.5** | 一键部署后项目管理器中所有等级库（含用户自有等级库）被重复复制多次 | 彻底移除不自动去重的 `CreateSpecItemsFromSpecFolder()` 调用，挂载前双重检查 `PipingProject` 与 `PipingPart.xml / Project.xml` 并在挂载前自动备份 | 已修复 |

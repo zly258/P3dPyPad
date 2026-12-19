@@ -1,8 +1,8 @@
-# Open-Source Parametric Script Catalog (624 Scripts)
+# Open-Source Parametric Script Catalog (532 Scripts)
 
 [English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [Back to README](../README.en.md)
 
-P3dPyPad ships **624** open-source AutoCAD Plant 3D parametric Python component scripts (with **464** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script is verified with OpenCASCADE offscreen solid rendering and runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline desktop workbench (Python 3), and the WebAssembly 3D browser studio.
+P3dPyPad ships **532** open-source AutoCAD Plant 3D parametric Python component scripts (with **599** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script is verified with OpenCASCADE offscreen solid rendering and runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline desktop workbench (Python 3), and the WebAssembly 3D browser studio.
 
 ![P3dPyPad Open-Source Parametric Script Library Showcase](./images/scripts_showcase.png)
 
@@ -14,7 +14,7 @@ P3dPyPad ships **624** open-source AutoCAD Plant 3D parametric Python component 
 | Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | [2. Power Industry Pipe Supports - CD/ZD 2010](#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
 | Chemical Industry Pipe Supports (HG/T 22229) | `pyscripts/supports/hgt_22229/` | 159 | 159 | [3. Chemical Industry Pipe Supports - HG/T 22229](#3-chemical-industry-pipe-supports---hgt-22229-159-scripts) |
 | AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | [4. AutoCAD Plant 3D System Defaults](#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **624** | **464** | All 624 scripts illustrated below |
+| **Total** | **`pyscripts/`** | **532** | **599** | All 532 scripts illustrated below |
 
 ## 1. Chemical Industry Custom Components (222 scripts)
 
@@ -714,193 +714,193 @@ Directory: `pyscripts/system_defaults/`
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CCLAMP`](../pyscripts/system_defaults/01_supports/CCLAMP.py) | `Support` | 管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMP） |
-| 2 | [`CCLAMPD`](../pyscripts/system_defaults/01_supports/CCLAMPD.py) | `Support` | 双孔管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMPD） |
-| 3 | [`CSGB000`](../pyscripts/system_defaults/01_supports/CSGB000.py) | `Support` | U 型螺栓管卡组件（AutoCAD Plant 3D 系统内置脚本 CSGB000） |
-| 4 | [`CSGB001`](../pyscripts/system_defaults/01_supports/CSGB001.py) | `Support` | T 型滑动管托（双抱箍）（AutoCAD Plant 3D 系统内置脚本 CSGB001） |
-| 5 | [`CSGB002`](../pyscripts/system_defaults/01_supports/CSGB002.py) | `Support` | 滑动管托（CSGB002）（AutoCAD Plant 3D 系统内置脚本 CSGB002） |
-| 6 | [`CSGB003`](../pyscripts/system_defaults/01_supports/CSGB003.py) | `Support` | 滑动管托（CSGB003）（AutoCAD Plant 3D 系统内置脚本 CSGB003） |
-| 7 | [`CSGB004`](../pyscripts/system_defaults/01_supports/CSGB004.py) | `Support` | 焊接鞍式管托（AutoCAD Plant 3D 系统内置脚本 CSGB004） |
-| 8 | [`CSGB005`](../pyscripts/system_defaults/01_supports/CSGB005.py) | `Support` | 滑动管托（CSGB005）（AutoCAD Plant 3D 系统内置脚本 CSGB005） |
-| 9 | [`CSGB006`](../pyscripts/system_defaults/01_supports/CSGB006.py) | `Support` | 滑动管托（CSGB006）（AutoCAD Plant 3D 系统内置脚本 CSGB006） |
-| 10 | [`CSGB007`](../pyscripts/system_defaults/01_supports/CSGB007.py) | `Support` | 滑动管托（CSGB007）（AutoCAD Plant 3D 系统内置脚本 CSGB007） |
-| 11 | [`CSGB008`](../pyscripts/system_defaults/01_supports/CSGB008.py) | `Support` | 滑动管托（CSGB008）（AutoCAD Plant 3D 系统内置脚本 CSGB008） |
-| 12 | [`CSGB009`](../pyscripts/system_defaults/01_supports/CSGB009.py) | `Support` | 滑动管托（CSGB009）（AutoCAD Plant 3D 系统内置脚本 CSGB009） |
-| 13 | [`CSGB010`](../pyscripts/system_defaults/01_supports/CSGB010.py) | `Support` | 滑动管托（CSGB010）（AutoCAD Plant 3D 系统内置脚本 CSGB010） |
-| 14 | [`CSGB011`](../pyscripts/system_defaults/01_supports/CSGB011.py) | `Support` | 滑动管托（CSGB011）（AutoCAD Plant 3D 系统内置脚本 CSGB011） |
-| 15 | [`CSGB012`](../pyscripts/system_defaults/01_supports/CSGB012.py) | `Support` | 四向抗剪导向滑托（AutoCAD Plant 3D 系统内置脚本 CSGB012） |
-| 16 | [`CSGB013`](../pyscripts/system_defaults/01_supports/CSGB013.py) | `Support` | 滑动管托（CSGB013）（AutoCAD Plant 3D 系统内置脚本 CSGB013） |
-| 17 | [`CSGC000`](../pyscripts/system_defaults/01_supports/CSGC000.py) | `Support` | U 型螺栓与鞍座垫块管卡（AutoCAD Plant 3D 系统内置脚本 CSGC000） |
-| 18 | [`CSGC001`](../pyscripts/system_defaults/01_supports/CSGC001.py) | `Support` | 管卡（CSGC001）（AutoCAD Plant 3D 系统内置脚本 CSGC001） |
-| 19 | [`CSGC002`](../pyscripts/system_defaults/01_supports/CSGC002.py) | `Support` | 管卡（CSGC002）（AutoCAD Plant 3D 系统内置脚本 CSGC002） |
-| 20 | [`CSGC003`](../pyscripts/system_defaults/01_supports/CSGC003.py) | `Support` | 管卡（CSGC003）（AutoCAD Plant 3D 系统内置脚本 CSGC003） |
-| 21 | [`CSGC004`](../pyscripts/system_defaults/01_supports/CSGC004.py) | `Support` | 六角轻量化管卡（AutoCAD Plant 3D 系统内置脚本 CSGC004） |
-| 22 | [`CSGC005`](../pyscripts/system_defaults/01_supports/CSGC005.py) | `Support` | 管卡（CSGC005）（AutoCAD Plant 3D 系统内置脚本 CSGC005） |
-| 23 | [`CSGD001`](../pyscripts/system_defaults/01_supports/CSGD001.py) | `Support` | 导向支座（AutoCAD Plant 3D 系统内置脚本 CSGD001） |
-| 24 | [`CSGE001`](../pyscripts/system_defaults/01_supports/CSGE001.py) | `Support` | 角钢横梁与 T 型钢立柱悬臂支架（AutoCAD Plant 3D 系统内置脚本 CSGE001） |
-| 25 | [`CSGE002`](../pyscripts/system_defaults/01_supports/CSGE002.py) | `Support` | T 型钢立柱角钢支架（AutoCAD Plant 3D 系统内置脚本 CSGE002） |
-| 26 | [`CSGE003`](../pyscripts/system_defaults/01_supports/CSGE003.py) | `Support` | 型钢支架（CSGE003）（AutoCAD Plant 3D 系统内置脚本 CSGE003） |
-| 27 | [`CSGE004`](../pyscripts/system_defaults/01_supports/CSGE004.py) | `Support` | 型钢支架（CSGE004）（AutoCAD Plant 3D 系统内置脚本 CSGE004） |
-| 28 | [`CSGF001`](../pyscripts/system_defaults/01_supports/CSGF001.py) | `Support` | 耳轴支腿（AutoCAD Plant 3D 系统内置脚本 CSGF001） |
-| 29 | [`CSGF002`](../pyscripts/system_defaults/01_supports/CSGF002.py) | `Support` | 耳轴支腿（CSGF002）（AutoCAD Plant 3D 系统内置脚本 CSGF002） |
-| 30 | [`CSGF003`](../pyscripts/system_defaults/01_supports/CSGF003.py) | `Support` | 耳轴支腿（CSGF003）（AutoCAD Plant 3D 系统内置脚本 CSGF003） |
-| 31 | [`CSGH001`](../pyscripts/system_defaults/01_supports/CSGH001.py) | `Support` | 恒力/可变弹簧吊架（AutoCAD Plant 3D 系统内置脚本 CSGH001） |
-| 32 | [`CSGH002`](../pyscripts/system_defaults/01_supports/CSGH002.py) | `Support` | 带管孔切除弹簧吊架（AutoCAD Plant 3D 系统内置脚本 CSGH002） |
-| 33 | [`CSGH003`](../pyscripts/system_defaults/01_supports/CSGH003.py) | `Support` | 弹簧吊架（CSGH003）（AutoCAD Plant 3D 系统内置脚本 CSGH003） |
-| 34 | [`CSGH004`](../pyscripts/system_defaults/01_supports/CSGH004.py) | `Support` | 弹簧吊架（CSGH004）（AutoCAD Plant 3D 系统内置脚本 CSGH004） |
-| 35 | [`CSGH005`](../pyscripts/system_defaults/01_supports/CSGH005.py) | `Support` | 弹簧吊架（CSGH005）（AutoCAD Plant 3D 系统内置脚本 CSGH005） |
-| 36 | [`CSGH006`](../pyscripts/system_defaults/01_supports/CSGH006.py) | `Support` | 弹簧吊架（CSGH006）（AutoCAD Plant 3D 系统内置脚本 CSGH006） |
-| 37 | [`CSGH007`](../pyscripts/system_defaults/01_supports/CSGH007.py) | `Support` | 弹簧吊架（CSGH007）（AutoCAD Plant 3D 系统内置脚本 CSGH007） |
-| 38 | [`CSGH008`](../pyscripts/system_defaults/01_supports/CSGH008.py) | `Support` | 弹簧吊架（CSGH008）（AutoCAD Plant 3D 系统内置脚本 CSGH008） |
-| 39 | [`CSGH009`](../pyscripts/system_defaults/01_supports/CSGH009.py) | `Support` | 弹簧吊架（CSGH009）（AutoCAD Plant 3D 系统内置脚本 CSGH009） |
-| 40 | [`CSGPRIM`](../pyscripts/system_defaults/01_supports/CSGPRIM.py) | `Support` | 基础支吊架构件（AutoCAD Plant 3D 系统内置脚本 CSGPRIM） |
-| 41 | [`CSGR001`](../pyscripts/system_defaults/01_supports/CSGR001.py) | `Support` | 滚轮支座（CSGR001）（AutoCAD Plant 3D 系统内置脚本 CSGR001） |
-| 42 | [`CSGR002`](../pyscripts/system_defaults/01_supports/CSGR002.py) | `Support` | 滚轮支座（CSGR002）（AutoCAD Plant 3D 系统内置脚本 CSGR002） |
-| 43 | [`CSGR004`](../pyscripts/system_defaults/01_supports/CSGR004.py) | `Support` | 滚轮支座（CSGR004）（AutoCAD Plant 3D 系统内置脚本 CSGR004） |
-| 44 | [`CSGR005`](../pyscripts/system_defaults/01_supports/CSGR005.py) | `Support` | 可调双螺杆滚轮架（AutoCAD Plant 3D 系统内置脚本 CSGR005） |
-| 45 | [`CSGR006`](../pyscripts/system_defaults/01_supports/CSGR006.py) | `Support` | 滚轮支座（CSGR006）（AutoCAD Plant 3D 系统内置脚本 CSGR006） |
-| 46 | [`CSGR007`](../pyscripts/system_defaults/01_supports/CSGR007.py) | `Support` | 滚轮支座（CSGR007）（AutoCAD Plant 3D 系统内置脚本 CSGR007） |
-| 47 | [`CSGR008`](../pyscripts/system_defaults/01_supports/CSGR008.py) | `Support` | 滚轮支座（CSGR008）（AutoCAD Plant 3D 系统内置脚本 CSGR008） |
-| 48 | [`CSGT001`](../pyscripts/system_defaults/01_supports/CSGT001.py) | `Support` | 门式横担吊架（AutoCAD Plant 3D 系统内置脚本 CSGT001） |
-| 49 | [`CSGT002`](../pyscripts/system_defaults/01_supports/CSGT002.py) | `Support` | 门式吊架（CSGT002）（AutoCAD Plant 3D 系统内置脚本 CSGT002） |
+| 1 | `CCLAMP`（`pyscripts/system_defaults/01_supports/CCLAMP.py`） | `Support` | 管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMP） |
+| 2 | `CCLAMPD`（`pyscripts/system_defaults/01_supports/CCLAMPD.py`） | `Support` | 双孔管夹（AutoCAD Plant 3D 系统内置脚本 CCLAMPD） |
+| 3 | `CSGB000`（`pyscripts/system_defaults/01_supports/CSGB000.py`） | `Support` | U 型螺栓管卡组件（AutoCAD Plant 3D 系统内置脚本 CSGB000） |
+| 4 | `CSGB001`（`pyscripts/system_defaults/01_supports/CSGB001.py`） | `Support` | T 型滑动管托（双抱箍）（AutoCAD Plant 3D 系统内置脚本 CSGB001） |
+| 5 | `CSGB002`（`pyscripts/system_defaults/01_supports/CSGB002.py`） | `Support` | 滑动管托（CSGB002）（AutoCAD Plant 3D 系统内置脚本 CSGB002） |
+| 6 | `CSGB003`（`pyscripts/system_defaults/01_supports/CSGB003.py`） | `Support` | 滑动管托（CSGB003）（AutoCAD Plant 3D 系统内置脚本 CSGB003） |
+| 7 | `CSGB004`（`pyscripts/system_defaults/01_supports/CSGB004.py`） | `Support` | 焊接鞍式管托（AutoCAD Plant 3D 系统内置脚本 CSGB004） |
+| 8 | `CSGB005`（`pyscripts/system_defaults/01_supports/CSGB005.py`） | `Support` | 滑动管托（CSGB005）（AutoCAD Plant 3D 系统内置脚本 CSGB005） |
+| 9 | `CSGB006`（`pyscripts/system_defaults/01_supports/CSGB006.py`） | `Support` | 滑动管托（CSGB006）（AutoCAD Plant 3D 系统内置脚本 CSGB006） |
+| 10 | `CSGB007`（`pyscripts/system_defaults/01_supports/CSGB007.py`） | `Support` | 滑动管托（CSGB007）（AutoCAD Plant 3D 系统内置脚本 CSGB007） |
+| 11 | `CSGB008`（`pyscripts/system_defaults/01_supports/CSGB008.py`） | `Support` | 滑动管托（CSGB008）（AutoCAD Plant 3D 系统内置脚本 CSGB008） |
+| 12 | `CSGB009`（`pyscripts/system_defaults/01_supports/CSGB009.py`） | `Support` | 滑动管托（CSGB009）（AutoCAD Plant 3D 系统内置脚本 CSGB009） |
+| 13 | `CSGB010`（`pyscripts/system_defaults/01_supports/CSGB010.py`） | `Support` | 滑动管托（CSGB010）（AutoCAD Plant 3D 系统内置脚本 CSGB010） |
+| 14 | `CSGB011`（`pyscripts/system_defaults/01_supports/CSGB011.py`） | `Support` | 滑动管托（CSGB011）（AutoCAD Plant 3D 系统内置脚本 CSGB011） |
+| 15 | `CSGB012`（`pyscripts/system_defaults/01_supports/CSGB012.py`） | `Support` | 四向抗剪导向滑托（AutoCAD Plant 3D 系统内置脚本 CSGB012） |
+| 16 | `CSGB013`（`pyscripts/system_defaults/01_supports/CSGB013.py`） | `Support` | 滑动管托（CSGB013）（AutoCAD Plant 3D 系统内置脚本 CSGB013） |
+| 17 | `CSGC000`（`pyscripts/system_defaults/01_supports/CSGC000.py`） | `Support` | U 型螺栓与鞍座垫块管卡（AutoCAD Plant 3D 系统内置脚本 CSGC000） |
+| 18 | `CSGC001`（`pyscripts/system_defaults/01_supports/CSGC001.py`） | `Support` | 管卡（CSGC001）（AutoCAD Plant 3D 系统内置脚本 CSGC001） |
+| 19 | `CSGC002`（`pyscripts/system_defaults/01_supports/CSGC002.py`） | `Support` | 管卡（CSGC002）（AutoCAD Plant 3D 系统内置脚本 CSGC002） |
+| 20 | `CSGC003`（`pyscripts/system_defaults/01_supports/CSGC003.py`） | `Support` | 管卡（CSGC003）（AutoCAD Plant 3D 系统内置脚本 CSGC003） |
+| 21 | `CSGC004`（`pyscripts/system_defaults/01_supports/CSGC004.py`） | `Support` | 六角轻量化管卡（AutoCAD Plant 3D 系统内置脚本 CSGC004） |
+| 22 | `CSGC005`（`pyscripts/system_defaults/01_supports/CSGC005.py`） | `Support` | 管卡（CSGC005）（AutoCAD Plant 3D 系统内置脚本 CSGC005） |
+| 23 | `CSGD001`（`pyscripts/system_defaults/01_supports/CSGD001.py`） | `Support` | 导向支座（AutoCAD Plant 3D 系统内置脚本 CSGD001） |
+| 24 | `CSGE001`（`pyscripts/system_defaults/01_supports/CSGE001.py`） | `Support` | 角钢横梁与 T 型钢立柱悬臂支架（AutoCAD Plant 3D 系统内置脚本 CSGE001） |
+| 25 | `CSGE002`（`pyscripts/system_defaults/01_supports/CSGE002.py`） | `Support` | T 型钢立柱角钢支架（AutoCAD Plant 3D 系统内置脚本 CSGE002） |
+| 26 | `CSGE003`（`pyscripts/system_defaults/01_supports/CSGE003.py`） | `Support` | 型钢支架（CSGE003）（AutoCAD Plant 3D 系统内置脚本 CSGE003） |
+| 27 | `CSGE004`（`pyscripts/system_defaults/01_supports/CSGE004.py`） | `Support` | 型钢支架（CSGE004）（AutoCAD Plant 3D 系统内置脚本 CSGE004） |
+| 28 | `CSGF001`（`pyscripts/system_defaults/01_supports/CSGF001.py`） | `Support` | 耳轴支腿（AutoCAD Plant 3D 系统内置脚本 CSGF001） |
+| 29 | `CSGF002`（`pyscripts/system_defaults/01_supports/CSGF002.py`） | `Support` | 耳轴支腿（CSGF002）（AutoCAD Plant 3D 系统内置脚本 CSGF002） |
+| 30 | `CSGF003`（`pyscripts/system_defaults/01_supports/CSGF003.py`） | `Support` | 耳轴支腿（CSGF003）（AutoCAD Plant 3D 系统内置脚本 CSGF003） |
+| 31 | `CSGH001`（`pyscripts/system_defaults/01_supports/CSGH001.py`） | `Support` | 恒力/可变弹簧吊架（AutoCAD Plant 3D 系统内置脚本 CSGH001） |
+| 32 | `CSGH002`（`pyscripts/system_defaults/01_supports/CSGH002.py`） | `Support` | 带管孔切除弹簧吊架（AutoCAD Plant 3D 系统内置脚本 CSGH002） |
+| 33 | `CSGH003`（`pyscripts/system_defaults/01_supports/CSGH003.py`） | `Support` | 弹簧吊架（CSGH003）（AutoCAD Plant 3D 系统内置脚本 CSGH003） |
+| 34 | `CSGH004`（`pyscripts/system_defaults/01_supports/CSGH004.py`） | `Support` | 弹簧吊架（CSGH004）（AutoCAD Plant 3D 系统内置脚本 CSGH004） |
+| 35 | `CSGH005`（`pyscripts/system_defaults/01_supports/CSGH005.py`） | `Support` | 弹簧吊架（CSGH005）（AutoCAD Plant 3D 系统内置脚本 CSGH005） |
+| 36 | `CSGH006`（`pyscripts/system_defaults/01_supports/CSGH006.py`） | `Support` | 弹簧吊架（CSGH006）（AutoCAD Plant 3D 系统内置脚本 CSGH006） |
+| 37 | `CSGH007`（`pyscripts/system_defaults/01_supports/CSGH007.py`） | `Support` | 弹簧吊架（CSGH007）（AutoCAD Plant 3D 系统内置脚本 CSGH007） |
+| 38 | `CSGH008`（`pyscripts/system_defaults/01_supports/CSGH008.py`） | `Support` | 弹簧吊架（CSGH008）（AutoCAD Plant 3D 系统内置脚本 CSGH008） |
+| 39 | `CSGH009`（`pyscripts/system_defaults/01_supports/CSGH009.py`） | `Support` | 弹簧吊架（CSGH009）（AutoCAD Plant 3D 系统内置脚本 CSGH009） |
+| 40 | `CSGPRIM`（`pyscripts/system_defaults/01_supports/CSGPRIM.py`） | `Support` | 基础支吊架构件（AutoCAD Plant 3D 系统内置脚本 CSGPRIM） |
+| 41 | `CSGR001`（`pyscripts/system_defaults/01_supports/CSGR001.py`） | `Support` | 滚轮支座（CSGR001）（AutoCAD Plant 3D 系统内置脚本 CSGR001） |
+| 42 | `CSGR002`（`pyscripts/system_defaults/01_supports/CSGR002.py`） | `Support` | 滚轮支座（CSGR002）（AutoCAD Plant 3D 系统内置脚本 CSGR002） |
+| 43 | `CSGR004`（`pyscripts/system_defaults/01_supports/CSGR004.py`） | `Support` | 滚轮支座（CSGR004）（AutoCAD Plant 3D 系统内置脚本 CSGR004） |
+| 44 | `CSGR005`（`pyscripts/system_defaults/01_supports/CSGR005.py`） | `Support` | 可调双螺杆滚轮架（AutoCAD Plant 3D 系统内置脚本 CSGR005） |
+| 45 | `CSGR006`（`pyscripts/system_defaults/01_supports/CSGR006.py`） | `Support` | 滚轮支座（CSGR006）（AutoCAD Plant 3D 系统内置脚本 CSGR006） |
+| 46 | `CSGR007`（`pyscripts/system_defaults/01_supports/CSGR007.py`） | `Support` | 滚轮支座（CSGR007）（AutoCAD Plant 3D 系统内置脚本 CSGR007） |
+| 47 | `CSGR008`（`pyscripts/system_defaults/01_supports/CSGR008.py`） | `Support` | 滚轮支座（CSGR008）（AutoCAD Plant 3D 系统内置脚本 CSGR008） |
+| 48 | `CSGT001`（`pyscripts/system_defaults/01_supports/CSGT001.py`） | `Support` | 门式横担吊架（AutoCAD Plant 3D 系统内置脚本 CSGT001） |
+| 49 | `CSGT002`（`pyscripts/system_defaults/01_supports/CSGT002.py`） | `Support` | 门式吊架（CSGT002）（AutoCAD Plant 3D 系统内置脚本 CSGT002） |
 
 ### Fittings (`02_fittings`, 36)
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CCOUPLING`](../pyscripts/system_defaults/02_fittings/CCOUPLING.py) | `Coupling` | 公制联轴节（AutoCAD Plant 3D 系统内置脚本 CCOUPLING） |
-| 2 | [`CDBBEND`](../pyscripts/system_defaults/02_fittings/CDBBEND.py) | `Elbow` | 内置变径弯头（AutoCAD Plant 3D 系统内置脚本 CDBBEND） |
-| 3 | [`CDBCROSS`](../pyscripts/system_defaults/02_fittings/CDBCROSS.py) | `Cross` | 内置变径四通（AutoCAD Plant 3D 系统内置脚本 CDBCROSS） |
-| 4 | [`CDBOX`](../pyscripts/system_defaults/02_fittings/CDBOX.py) | `Support` | 内置方箱接头（AutoCAD Plant 3D 系统内置脚本 CDBOX） |
-| 5 | [`CDBTEE`](../pyscripts/system_defaults/02_fittings/CDBTEE.py) | `Tee` | 内置变径三通（AutoCAD Plant 3D 系统内置脚本 CDBTEE） |
-| 6 | [`CDCBEND`](../pyscripts/system_defaults/02_fittings/CDCBEND.py) | `Elbow` | 内置承插弯头（AutoCAD Plant 3D 系统内置脚本 CDCBEND） |
-| 7 | [`CDCCROSS`](../pyscripts/system_defaults/02_fittings/CDCCROSS.py) | `Cross` | 内置承插四通（AutoCAD Plant 3D 系统内置脚本 CDCCROSS） |
-| 8 | [`CDCTEE`](../pyscripts/system_defaults/02_fittings/CDCTEE.py) | `Tee` | 内置承插三通（AutoCAD Plant 3D 系统内置脚本 CDCTEE） |
-| 9 | [`CDCYLINDER`](../pyscripts/system_defaults/02_fittings/CDCYLINDER.py) | `Support` | 内置放空环（AutoCAD Plant 3D 系统内置脚本 CDCYLINDER） |
-| 10 | [`CPB`](../pyscripts/system_defaults/02_fittings/CPB.py) | `Elbow` | 公制 90° 弯头（AutoCAD Plant 3D 系统内置脚本 CPB） |
-| 11 | [`CPBD`](../pyscripts/system_defaults/02_fittings/CPBD.py) | `Elbow` | 带支座变径弯头（AutoCAD Plant 3D 系统内置脚本 CPBD） |
-| 12 | [`CPBE`](../pyscripts/system_defaults/02_fittings/CPBE.py) | `Elbow` | 内置弯头（CPBE）（AutoCAD Plant 3D 系统内置脚本 CPBE） |
-| 13 | [`CPBN`](../pyscripts/system_defaults/02_fittings/CPBN.py) | `Elbow` | 内置弯头（CPBN）（AutoCAD Plant 3D 系统内置脚本 CPBN） |
-| 14 | [`CPBS`](../pyscripts/system_defaults/02_fittings/CPBS.py) | `Elbow` | 内置弯头（CPBS）（AutoCAD Plant 3D 系统内置脚本 CPBS） |
-| 15 | [`CPBT`](../pyscripts/system_defaults/02_fittings/CPBT.py) | `Elbow` | 内置弯头（CPBT）（AutoCAD Plant 3D 系统内置脚本 CPBT） |
-| 16 | [`CPB_F_F_`](../pyscripts/system_defaults/02_fittings/CPB_F_F_.py) | `Elbow` | 45° 对焊法兰弯头（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPB_F_F_） |
-| 17 | [`CPC`](../pyscripts/system_defaults/02_fittings/CPC.py) | `Endcap` | 公制管帽（AutoCAD Plant 3D 系统内置脚本 CPC） |
-| 18 | [`CPJB`](../pyscripts/system_defaults/02_fittings/CPJB.py) | `Coupling` | 内置管接头（CPJB）（AutoCAD Plant 3D 系统内置脚本 CPJB） |
-| 19 | [`CPJC`](../pyscripts/system_defaults/02_fittings/CPJC.py) | `Crossover` | 内置跨越管（CPJC）（AutoCAD Plant 3D 系统内置脚本 CPJC） |
-| 20 | [`CPJO`](../pyscripts/system_defaults/02_fittings/CPJO.py) | `Adapter` | 内置偏置接头（CPJO）（AutoCAD Plant 3D 系统内置脚本 CPJO） |
-| 21 | [`CPJRC`](../pyscripts/system_defaults/02_fittings/CPJRC.py) | `Reducer` | 公制同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRC） |
-| 22 | [`CPJRCL`](../pyscripts/system_defaults/02_fittings/CPJRCL.py) | `Reducer` | 内置同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRCL） |
-| 23 | [`CPJRE`](../pyscripts/system_defaults/02_fittings/CPJRE.py) | `Reducer` | 公制偏心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRE） |
-| 24 | [`CPJREL`](../pyscripts/system_defaults/02_fittings/CPJREL.py) | `Reducer` | 内置偏心异径管（AutoCAD Plant 3D 系统内置脚本 CPJREL） |
-| 25 | [`CPR5V`](../pyscripts/system_defaults/02_fittings/CPR5V.py) | `MultiPort` | 内置五通接头（AutoCAD Plant 3D 系统内置脚本 CPR5V） |
-| 26 | [`CPT2`](../pyscripts/system_defaults/02_fittings/CPT2.py) | `Tee` | 内置三通（CPT2）（AutoCAD Plant 3D 系统内置脚本 CPT2） |
-| 27 | [`CPTC`](../pyscripts/system_defaults/02_fittings/CPTC.py) | `Tee` | 内置三通（CPTC）（AutoCAD Plant 3D 系统内置脚本 CPTC） |
-| 28 | [`CPTE`](../pyscripts/system_defaults/02_fittings/CPTE.py) | `Tee` | 内置三通（CPTE）（AutoCAD Plant 3D 系统内置脚本 CPTE） |
-| 29 | [`CPTS`](../pyscripts/system_defaults/02_fittings/CPTS.py) | `Tee` | 公制斜三通（AutoCAD Plant 3D 系统内置脚本 CPTS） |
-| 30 | [`CPTW`](../pyscripts/system_defaults/02_fittings/CPTW.py) | `Tee` | 公制侧出弯头三通（AutoCAD Plant 3D 系统内置脚本 CPTW） |
-| 31 | [`CPTY`](../pyscripts/system_defaults/02_fittings/CPTY.py) | `Wye` | 公制 Y 型三通（AutoCAD Plant 3D 系统内置脚本 CPTY） |
-| 32 | [`CPXL`](../pyscripts/system_defaults/02_fittings/CPXL.py) | `Cross` | 内置四通（CPXL）（AutoCAD Plant 3D 系统内置脚本 CPXL） |
-| 33 | [`CPXT`](../pyscripts/system_defaults/02_fittings/CPXT.py) | `Cross` | 公制侧出四通（AutoCAD Plant 3D 系统内置脚本 CPXT） |
-| 34 | [`CPXX`](../pyscripts/system_defaults/02_fittings/CPXX.py) | `Cross` | 公制四通（AutoCAD Plant 3D 系统内置脚本 CPXX） |
-| 35 | [`CYLSTACK002`](../pyscripts/system_defaults/02_fittings/CYLSTACK002.py) | `Coupling` | 内置圆柱叠接接头（002）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK002） |
-| 36 | [`CYLSTACK003`](../pyscripts/system_defaults/02_fittings/CYLSTACK003.py) | `Coupling` | 内置圆柱叠接接头（003）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK003） |
+| 1 | `CCOUPLING`（`pyscripts/system_defaults/02_fittings/CCOUPLING.py`） | `Coupling` | 公制联轴节（AutoCAD Plant 3D 系统内置脚本 CCOUPLING） |
+| 2 | `CDBBEND`（`pyscripts/system_defaults/02_fittings/CDBBEND.py`） | `Elbow` | 内置变径弯头（AutoCAD Plant 3D 系统内置脚本 CDBBEND） |
+| 3 | `CDBCROSS`（`pyscripts/system_defaults/02_fittings/CDBCROSS.py`） | `Cross` | 内置变径四通（AutoCAD Plant 3D 系统内置脚本 CDBCROSS） |
+| 4 | `CDBOX`（`pyscripts/system_defaults/02_fittings/CDBOX.py`） | `Support` | 内置方箱接头（AutoCAD Plant 3D 系统内置脚本 CDBOX） |
+| 5 | `CDBTEE`（`pyscripts/system_defaults/02_fittings/CDBTEE.py`） | `Tee` | 内置变径三通（AutoCAD Plant 3D 系统内置脚本 CDBTEE） |
+| 6 | `CDCBEND`（`pyscripts/system_defaults/02_fittings/CDCBEND.py`） | `Elbow` | 内置承插弯头（AutoCAD Plant 3D 系统内置脚本 CDCBEND） |
+| 7 | `CDCCROSS`（`pyscripts/system_defaults/02_fittings/CDCCROSS.py`） | `Cross` | 内置承插四通（AutoCAD Plant 3D 系统内置脚本 CDCCROSS） |
+| 8 | `CDCTEE`（`pyscripts/system_defaults/02_fittings/CDCTEE.py`） | `Tee` | 内置承插三通（AutoCAD Plant 3D 系统内置脚本 CDCTEE） |
+| 9 | `CDCYLINDER`（`pyscripts/system_defaults/02_fittings/CDCYLINDER.py`） | `Support` | 内置放空环（AutoCAD Plant 3D 系统内置脚本 CDCYLINDER） |
+| 10 | `CPB`（`pyscripts/system_defaults/02_fittings/CPB.py`） | `Elbow` | 公制 90° 弯头（AutoCAD Plant 3D 系统内置脚本 CPB） |
+| 11 | `CPBD`（`pyscripts/system_defaults/02_fittings/CPBD.py`） | `Elbow` | 带支座变径弯头（AutoCAD Plant 3D 系统内置脚本 CPBD） |
+| 12 | `CPBE`（`pyscripts/system_defaults/02_fittings/CPBE.py`） | `Elbow` | 内置弯头（CPBE）（AutoCAD Plant 3D 系统内置脚本 CPBE） |
+| 13 | `CPBN`（`pyscripts/system_defaults/02_fittings/CPBN.py`） | `Elbow` | 内置弯头（CPBN）（AutoCAD Plant 3D 系统内置脚本 CPBN） |
+| 14 | `CPBS`（`pyscripts/system_defaults/02_fittings/CPBS.py`） | `Elbow` | 内置弯头（CPBS）（AutoCAD Plant 3D 系统内置脚本 CPBS） |
+| 15 | `CPBT`（`pyscripts/system_defaults/02_fittings/CPBT.py`） | `Elbow` | 内置弯头（CPBT）（AutoCAD Plant 3D 系统内置脚本 CPBT） |
+| 16 | `CPB_F_F_`（`pyscripts/system_defaults/02_fittings/CPB_F_F_.py`） | `Elbow` | 45° 对焊法兰弯头（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPB_F_F_） |
+| 17 | `CPC`（`pyscripts/system_defaults/02_fittings/CPC.py`） | `Endcap` | 公制管帽（AutoCAD Plant 3D 系统内置脚本 CPC） |
+| 18 | `CPJB`（`pyscripts/system_defaults/02_fittings/CPJB.py`） | `Coupling` | 内置管接头（CPJB）（AutoCAD Plant 3D 系统内置脚本 CPJB） |
+| 19 | `CPJC`（`pyscripts/system_defaults/02_fittings/CPJC.py`） | `Crossover` | 内置跨越管（CPJC）（AutoCAD Plant 3D 系统内置脚本 CPJC） |
+| 20 | `CPJO`（`pyscripts/system_defaults/02_fittings/CPJO.py`） | `Adapter` | 内置偏置接头（CPJO）（AutoCAD Plant 3D 系统内置脚本 CPJO） |
+| 21 | `CPJRC`（`pyscripts/system_defaults/02_fittings/CPJRC.py`） | `Reducer` | 公制同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRC） |
+| 22 | `CPJRCL`（`pyscripts/system_defaults/02_fittings/CPJRCL.py`） | `Reducer` | 内置同心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRCL） |
+| 23 | `CPJRE`（`pyscripts/system_defaults/02_fittings/CPJRE.py`） | `Reducer` | 公制偏心异径管（AutoCAD Plant 3D 系统内置脚本 CPJRE） |
+| 24 | `CPJREL`（`pyscripts/system_defaults/02_fittings/CPJREL.py`） | `Reducer` | 内置偏心异径管（AutoCAD Plant 3D 系统内置脚本 CPJREL） |
+| 25 | `CPR5V`（`pyscripts/system_defaults/02_fittings/CPR5V.py`） | `MultiPort` | 内置五通接头（AutoCAD Plant 3D 系统内置脚本 CPR5V） |
+| 26 | `CPT2`（`pyscripts/system_defaults/02_fittings/CPT2.py`） | `Tee` | 内置三通（CPT2）（AutoCAD Plant 3D 系统内置脚本 CPT2） |
+| 27 | `CPTC`（`pyscripts/system_defaults/02_fittings/CPTC.py`） | `Tee` | 内置三通（CPTC）（AutoCAD Plant 3D 系统内置脚本 CPTC） |
+| 28 | `CPTE`（`pyscripts/system_defaults/02_fittings/CPTE.py`） | `Tee` | 内置三通（CPTE）（AutoCAD Plant 3D 系统内置脚本 CPTE） |
+| 29 | `CPTS`（`pyscripts/system_defaults/02_fittings/CPTS.py`） | `Tee` | 公制斜三通（AutoCAD Plant 3D 系统内置脚本 CPTS） |
+| 30 | `CPTW`（`pyscripts/system_defaults/02_fittings/CPTW.py`） | `Tee` | 公制侧出弯头三通（AutoCAD Plant 3D 系统内置脚本 CPTW） |
+| 31 | `CPTY`（`pyscripts/system_defaults/02_fittings/CPTY.py`） | `Wye` | 公制 Y 型三通（AutoCAD Plant 3D 系统内置脚本 CPTY） |
+| 32 | `CPXL`（`pyscripts/system_defaults/02_fittings/CPXL.py`） | `Cross` | 内置四通（CPXL）（AutoCAD Plant 3D 系统内置脚本 CPXL） |
+| 33 | `CPXT`（`pyscripts/system_defaults/02_fittings/CPXT.py`） | `Cross` | 公制侧出四通（AutoCAD Plant 3D 系统内置脚本 CPXT） |
+| 34 | `CPXX`（`pyscripts/system_defaults/02_fittings/CPXX.py`） | `Cross` | 公制四通（AutoCAD Plant 3D 系统内置脚本 CPXX） |
+| 35 | `CYLSTACK002`（`pyscripts/system_defaults/02_fittings/CYLSTACK002.py`） | `Coupling` | 内置圆柱叠接接头（002）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK002） |
+| 36 | `CYLSTACK003`（`pyscripts/system_defaults/02_fittings/CYLSTACK003.py`） | `Coupling` | 内置圆柱叠接接头（003）（AutoCAD Plant 3D 系统内置脚本 CYLSTACK003） |
 
 ### Flanges, Gaskets & Blinds (`03_flanges_gaskets_blinds`, 15)
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CGLAND`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CGLAND.py) | `Gland` | 内置填料压盖（AutoCAD Plant 3D 系统内置脚本 CGLAND） |
-| 2 | [`CPFBO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBO.py) | `Flange` | 内置对焊法兰（AutoCAD Plant 3D 系统内置脚本 CPFBO） |
-| 3 | [`CPFBR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBR.py) | `Flange` | 公制法兰盖（AutoCAD Plant 3D 系统内置脚本 CPFBR） |
-| 4 | [`CPFLO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLO.py) | `Flange` | 内置松套法兰（AutoCAD Plant 3D 系统内置脚本 CPFLO） |
-| 5 | [`CPFLR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLR.py) | `Flange` | 内置法兰（CPFLR）（AutoCAD Plant 3D 系统内置脚本 CPFLR） |
-| 6 | [`CPFWO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWO.py) | `Flange` | 内置对焊法兰（CPFWO）（AutoCAD Plant 3D 系统内置脚本 CPFWO） |
-| 7 | [`CPFWR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWR.py) | `Flange` | 公制对焊法兰（AutoCAD Plant 3D 系统内置脚本 CPFWR） |
-| 8 | [`CPFWRI`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWRI.py) | `Flange` | 内置整体法兰（AutoCAD Plant 3D 系统内置脚本 CPFWRI） |
-| 9 | [`CPIBL`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBL.py) | `BlindDisk` | 内置盲板（AutoCAD Plant 3D 系统内置脚本 CPIBL） |
-| 10 | [`CPIBP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBP.py) | `BlindDisk` | 公制八字盲板（AutoCAD Plant 3D 系统内置脚本 CPIBP） |
-| 11 | [`CPMB`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMB.py) | `StubEnd` | 内置翻边短节（AutoCAD Plant 3D 系统内置脚本 CPMB） |
-| 12 | [`CPMGO`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGO.py) | `Gasket` | 内置垫片（CPMGO）（AutoCAD Plant 3D 系统内置脚本 CPMGO） |
-| 13 | [`CPMGP`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGP.py) | `Gasket` | 公制垫片（AutoCAD Plant 3D 系统内置脚本 CPMGP） |
-| 14 | [`CPMGR`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGR.py) | `Gasket` | 内置垫片（CPMGR）（AutoCAD Plant 3D 系统内置脚本 CPMGR） |
-| 15 | [`CPMU_`](../pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMU_.py) | `Collar` | 公制管箍（AutoCAD Plant 3D 系统内置脚本 CPMU_） |
+| 1 | `CGLAND`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CGLAND.py`） | `Gland` | 内置填料压盖（AutoCAD Plant 3D 系统内置脚本 CGLAND） |
+| 2 | `CPFBO`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBO.py`） | `Flange` | 内置对焊法兰（AutoCAD Plant 3D 系统内置脚本 CPFBO） |
+| 3 | `CPFBR`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFBR.py`） | `Flange` | 公制法兰盖（AutoCAD Plant 3D 系统内置脚本 CPFBR） |
+| 4 | `CPFLO`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLO.py`） | `Flange` | 内置松套法兰（AutoCAD Plant 3D 系统内置脚本 CPFLO） |
+| 5 | `CPFLR`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFLR.py`） | `Flange` | 内置法兰（CPFLR）（AutoCAD Plant 3D 系统内置脚本 CPFLR） |
+| 6 | `CPFWO`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWO.py`） | `Flange` | 内置对焊法兰（CPFWO）（AutoCAD Plant 3D 系统内置脚本 CPFWO） |
+| 7 | `CPFWR`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWR.py`） | `Flange` | 公制对焊法兰（AutoCAD Plant 3D 系统内置脚本 CPFWR） |
+| 8 | `CPFWRI`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPFWRI.py`） | `Flange` | 内置整体法兰（AutoCAD Plant 3D 系统内置脚本 CPFWRI） |
+| 9 | `CPIBL`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBL.py`） | `BlindDisk` | 内置盲板（AutoCAD Plant 3D 系统内置脚本 CPIBL） |
+| 10 | `CPIBP`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPIBP.py`） | `BlindDisk` | 公制八字盲板（AutoCAD Plant 3D 系统内置脚本 CPIBP） |
+| 11 | `CPMB`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMB.py`） | `StubEnd` | 内置翻边短节（AutoCAD Plant 3D 系统内置脚本 CPMB） |
+| 12 | `CPMGO`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGO.py`） | `Gasket` | 内置垫片（CPMGO）（AutoCAD Plant 3D 系统内置脚本 CPMGO） |
+| 13 | `CPMGP`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGP.py`） | `Gasket` | 公制垫片（AutoCAD Plant 3D 系统内置脚本 CPMGP） |
+| 14 | `CPMGR`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMGR.py`） | `Gasket` | 内置垫片（CPMGR）（AutoCAD Plant 3D 系统内置脚本 CPMGR） |
+| 15 | `CPMU_`（`pyscripts/system_defaults/03_flanges_gaskets_blinds/CPMU_.py`） | `Collar` | 公制管箍（AutoCAD Plant 3D 系统内置脚本 CPMU_） |
 
 ### Pipes, Nozzles & Olets (`04_pipes_nozzles_olets`, 10)
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CMANHOLE`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CMANHOLE.py) | `ManHandWay` | 手孔/人孔管嘴（AutoCAD Plant 3D 系统内置脚本 CMANHOLE） |
-| 2 | [`CPBP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPBP.py) | `Elbow` | 放空管嘴（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPBP） |
-| 3 | [`CPMH`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMH.py) | `BleedRing` | 内置放空环（AutoCAD Plant 3D 系统内置脚本 CPMH） |
-| 4 | [`CPMV`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMV.py) | `ReinforcementRing` | 内置补强圈（AutoCAD Plant 3D 系统内置脚本 CPMV） |
-| 5 | [`CPMW`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPMW.py) | `ReinforcementRing` | 内置焊缝环（AutoCAD Plant 3D 系统内置脚本 CPMW） |
-| 6 | [`CPNS`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPNS.py) | `Olet` | 公制支管台（AutoCAD Plant 3D 系统内置脚本 CPNS） |
-| 7 | [`CPP`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP.py) | `Pipe` | 公制直管（AutoCAD Plant 3D 系统内置脚本 CPP） |
-| 8 | [`CPP_F_F_`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_F_F_.py) | `Pipe` | 法兰管嘴（DIN 2630）（AutoCAD Plant 3D 系统内置脚本 CPP_F_F_） |
-| 9 | [`CPP_OFOF`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OFOF.py) | `Pipe` | 螺纹管嘴（ASME B16.11）（AutoCAD Plant 3D 系统内置脚本 CPP_OFOF） |
-| 10 | [`CPP_OMOM`](../pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OMOM.py) | `Pipe` | 外螺纹管嘴（ASME 英制）（AutoCAD Plant 3D 系统内置脚本 CPP_OMOM） |
+| 1 | `CMANHOLE`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CMANHOLE.py`） | `ManHandWay` | 手孔/人孔管嘴（AutoCAD Plant 3D 系统内置脚本 CMANHOLE） |
+| 2 | `CPBP`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPBP.py`） | `Elbow` | 放空管嘴（ASME B16.9）（AutoCAD Plant 3D 系统内置脚本 CPBP） |
+| 3 | `CPMH`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPMH.py`） | `BleedRing` | 内置放空环（AutoCAD Plant 3D 系统内置脚本 CPMH） |
+| 4 | `CPMV`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPMV.py`） | `ReinforcementRing` | 内置补强圈（AutoCAD Plant 3D 系统内置脚本 CPMV） |
+| 5 | `CPMW`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPMW.py`） | `ReinforcementRing` | 内置焊缝环（AutoCAD Plant 3D 系统内置脚本 CPMW） |
+| 6 | `CPNS`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPNS.py`） | `Olet` | 公制支管台（AutoCAD Plant 3D 系统内置脚本 CPNS） |
+| 7 | `CPP`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPP.py`） | `Pipe` | 公制直管（AutoCAD Plant 3D 系统内置脚本 CPP） |
+| 8 | `CPP_F_F_`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_F_F_.py`） | `Pipe` | 法兰管嘴（DIN 2630）（AutoCAD Plant 3D 系统内置脚本 CPP_F_F_） |
+| 9 | `CPP_OFOF`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OFOF.py`） | `Pipe` | 螺纹管嘴（ASME B16.11）（AutoCAD Plant 3D 系统内置脚本 CPP_OFOF） |
+| 10 | `CPP_OMOM`（`pyscripts/system_defaults/04_pipes_nozzles_olets/CPP_OMOM.py`） | `Pipe` | 外螺纹管嘴（ASME 英制）（AutoCAD Plant 3D 系统内置脚本 CPP_OMOM） |
 
 ### Valves & Actuators (`05_valves_actuators`, 33)
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CPMDB`](../pyscripts/system_defaults/05_valves_actuators/CPMDB.py) | `Trap` | 内置疏水阀（AutoCAD Plant 3D 系统内置脚本 CPMDB） |
-| 2 | [`CPSA001`](../pyscripts/system_defaults/05_valves_actuators/CPSA001.py) | `Strainer` | 内置过滤器（CPSA001）（AutoCAD Plant 3D 系统内置脚本 CPSA001） |
-| 3 | [`CPSI001`](../pyscripts/system_defaults/05_valves_actuators/CPSI001.py) | `Strainer` | 内置过滤器（CPSI001）（AutoCAD Plant 3D 系统内置脚本 CPSI001） |
-| 4 | [`CPSY001`](../pyscripts/system_defaults/05_valves_actuators/CPSY001.py) | `Strainer` | 公制过滤器（AutoCAD Plant 3D 系统内置脚本 CPSY001） |
-| 5 | [`CPV3000000`](../pyscripts/system_defaults/05_valves_actuators/CPV3000000.py) | `Valve` | 内置阀门（CPV3000000）（AutoCAD Plant 3D 系统内置脚本 CPV3000000） |
-| 6 | [`CPVA001000`](../pyscripts/system_defaults/05_valves_actuators/CPVA001000.py) | `Valve` | 内置阀门（CPVA001000）（AutoCAD Plant 3D 系统内置脚本 CPVA001000） |
-| 7 | [`CPVI001000`](../pyscripts/system_defaults/05_valves_actuators/CPVI001000.py) | `Valve` | 公制在线仪表阀（AutoCAD Plant 3D 系统内置脚本 CPVI001000） |
-| 8 | [`CPVI064000`](../pyscripts/system_defaults/05_valves_actuators/CPVI064000.py) | `Valve` | 电磁流量计（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPVI064000） |
-| 9 | [`CPVR001000`](../pyscripts/system_defaults/05_valves_actuators/CPVR001000.py) | `Valve` | 内置阀门（CPVR001000）（AutoCAD Plant 3D 系统内置脚本 CPVR001000） |
-| 10 | [`CPVX001`](../pyscripts/system_defaults/05_valves_actuators/CPVX001.py) | `ValveActuator` | T 型曲柄（AutoCAD Plant 3D 系统内置脚本 CPVX001） |
-| 11 | [`CPVX002`](../pyscripts/system_defaults/05_valves_actuators/CPVX002.py) | `ValveActuator` | 手轮（AutoCAD Plant 3D 系统内置脚本 CPVX002） |
-| 12 | [`CPVX003`](../pyscripts/system_defaults/05_valves_actuators/CPVX003.py) | `ValveActuator` | 执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX003） |
-| 13 | [`CPVX004`](../pyscripts/system_defaults/05_valves_actuators/CPVX004.py) | `ValveActuator` | T 型手柄（AutoCAD Plant 3D 系统内置脚本 CPVX004） |
-| 14 | [`CPVX005`](../pyscripts/system_defaults/05_valves_actuators/CPVX005.py) | `ValveActuator` | 带曲柄执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX005） |
-| 15 | [`CPVX006`](../pyscripts/system_defaults/05_valves_actuators/CPVX006.py) | `ValveActuator` | 带手轮精细执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX006） |
-| 16 | [`CPVX007`](../pyscripts/system_defaults/05_valves_actuators/CPVX007.py) | `ValveActuator` | 带手轮执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX007） |
-| 17 | [`CPVX008`](../pyscripts/system_defaults/05_valves_actuators/CPVX008.py) | `ValveActuator` | L 型手柄（AutoCAD Plant 3D 系统内置脚本 CPVX008） |
-| 18 | [`CPVX016`](../pyscripts/system_defaults/05_valves_actuators/CPVX016.py) | `ValveActuator` | 立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX016） |
-| 19 | [`CPVX017`](../pyscripts/system_defaults/05_valves_actuators/CPVX017.py) | `ValveActuator` | 带延伸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX017） |
-| 20 | [`CPVX018`](../pyscripts/system_defaults/05_valves_actuators/CPVX018.py) | `ValveActuator` | 带延伸及副缸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX018） |
-| 21 | [`CPVX019`](../pyscripts/system_defaults/05_valves_actuators/CPVX019.py) | `ValveActuator` | 带手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX019） |
-| 22 | [`CPVX020`](../pyscripts/system_defaults/05_valves_actuators/CPVX020.py) | `ValveActuator` | 带延伸及手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX020） |
-| 23 | [`CPVX021`](../pyscripts/system_defaults/05_valves_actuators/CPVX021.py) | `ValveActuator` | 带延伸及副手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX021） |
-| 24 | [`CPVX032`](../pyscripts/system_defaults/05_valves_actuators/CPVX032.py) | `ValveActuator` | 卧式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX032） |
-| 25 | [`CPVX033`](../pyscripts/system_defaults/05_valves_actuators/CPVX033.py) | `ValveActuator` | 带手轮卧式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX033） |
-| 26 | [`CPVX064`](../pyscripts/system_defaults/05_valves_actuators/CPVX064.py) | `ValveActuator` | 箱式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX064） |
-| 27 | [`CPVX065`](../pyscripts/system_defaults/05_valves_actuators/CPVX065.py) | `ValveActuator` | 带手轮箱式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX065） |
-| 28 | [`CPVX128`](../pyscripts/system_defaults/05_valves_actuators/CPVX128.py) | `ValveActuator` | 锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX128） |
-| 29 | [`CPVX129`](../pyscripts/system_defaults/05_valves_actuators/CPVX129.py) | `ValveActuator` | 带手轮锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX129） |
-| 30 | [`CPVX256`](../pyscripts/system_defaults/05_valves_actuators/CPVX256.py) | `ValveActuator` | 棱锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX256） |
-| 31 | [`CPVX257`](../pyscripts/system_defaults/05_valves_actuators/CPVX257.py) | `ValveActuator` | 带手轮棱锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX257） |
-| 32 | [`CPVX512`](../pyscripts/system_defaults/05_valves_actuators/CPVX512.py) | `ValveActuator` | 冰锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX512） |
-| 33 | [`CPVX513`](../pyscripts/system_defaults/05_valves_actuators/CPVX513.py) | `ValveActuator` | 带手轮隔膜执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX513） |
+| 1 | `CPMDB`（`pyscripts/system_defaults/05_valves_actuators/CPMDB.py`） | `Trap` | 内置疏水阀（AutoCAD Plant 3D 系统内置脚本 CPMDB） |
+| 2 | `CPSA001`（`pyscripts/system_defaults/05_valves_actuators/CPSA001.py`） | `Strainer` | 内置过滤器（CPSA001）（AutoCAD Plant 3D 系统内置脚本 CPSA001） |
+| 3 | `CPSI001`（`pyscripts/system_defaults/05_valves_actuators/CPSI001.py`） | `Strainer` | 内置过滤器（CPSI001）（AutoCAD Plant 3D 系统内置脚本 CPSI001） |
+| 4 | `CPSY001`（`pyscripts/system_defaults/05_valves_actuators/CPSY001.py`） | `Strainer` | 公制过滤器（AutoCAD Plant 3D 系统内置脚本 CPSY001） |
+| 5 | `CPV3000000`（`pyscripts/system_defaults/05_valves_actuators/CPV3000000.py`） | `Valve` | 内置阀门（CPV3000000）（AutoCAD Plant 3D 系统内置脚本 CPV3000000） |
+| 6 | `CPVA001000`（`pyscripts/system_defaults/05_valves_actuators/CPVA001000.py`） | `Valve` | 内置阀门（CPVA001000）（AutoCAD Plant 3D 系统内置脚本 CPVA001000） |
+| 7 | `CPVI001000`（`pyscripts/system_defaults/05_valves_actuators/CPVI001000.py`） | `Valve` | 公制在线仪表阀（AutoCAD Plant 3D 系统内置脚本 CPVI001000） |
+| 8 | `CPVI064000`（`pyscripts/system_defaults/05_valves_actuators/CPVI064000.py`） | `Valve` | 电磁流量计（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPVI064000） |
+| 9 | `CPVR001000`（`pyscripts/system_defaults/05_valves_actuators/CPVR001000.py`） | `Valve` | 内置阀门（CPVR001000）（AutoCAD Plant 3D 系统内置脚本 CPVR001000） |
+| 10 | `CPVX001`（`pyscripts/system_defaults/05_valves_actuators/CPVX001.py`） | `ValveActuator` | T 型曲柄（AutoCAD Plant 3D 系统内置脚本 CPVX001） |
+| 11 | `CPVX002`（`pyscripts/system_defaults/05_valves_actuators/CPVX002.py`） | `ValveActuator` | 手轮（AutoCAD Plant 3D 系统内置脚本 CPVX002） |
+| 12 | `CPVX003`（`pyscripts/system_defaults/05_valves_actuators/CPVX003.py`） | `ValveActuator` | 执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX003） |
+| 13 | `CPVX004`（`pyscripts/system_defaults/05_valves_actuators/CPVX004.py`） | `ValveActuator` | T 型手柄（AutoCAD Plant 3D 系统内置脚本 CPVX004） |
+| 14 | `CPVX005`（`pyscripts/system_defaults/05_valves_actuators/CPVX005.py`） | `ValveActuator` | 带曲柄执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX005） |
+| 15 | `CPVX006`（`pyscripts/system_defaults/05_valves_actuators/CPVX006.py`） | `ValveActuator` | 带手轮精细执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX006） |
+| 16 | `CPVX007`（`pyscripts/system_defaults/05_valves_actuators/CPVX007.py`） | `ValveActuator` | 带手轮执行机构箱体（AutoCAD Plant 3D 系统内置脚本 CPVX007） |
+| 17 | `CPVX008`（`pyscripts/system_defaults/05_valves_actuators/CPVX008.py`） | `ValveActuator` | L 型手柄（AutoCAD Plant 3D 系统内置脚本 CPVX008） |
+| 18 | `CPVX016`（`pyscripts/system_defaults/05_valves_actuators/CPVX016.py`） | `ValveActuator` | 立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX016） |
+| 19 | `CPVX017`（`pyscripts/system_defaults/05_valves_actuators/CPVX017.py`） | `ValveActuator` | 带延伸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX017） |
+| 20 | `CPVX018`（`pyscripts/system_defaults/05_valves_actuators/CPVX018.py`） | `ValveActuator` | 带延伸及副缸立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX018） |
+| 21 | `CPVX019`（`pyscripts/system_defaults/05_valves_actuators/CPVX019.py`） | `ValveActuator` | 带手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX019） |
+| 22 | `CPVX020`（`pyscripts/system_defaults/05_valves_actuators/CPVX020.py`） | `ValveActuator` | 带延伸及手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX020） |
+| 23 | `CPVX021`（`pyscripts/system_defaults/05_valves_actuators/CPVX021.py`） | `ValveActuator` | 带延伸及副手轮立式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX021） |
+| 24 | `CPVX032`（`pyscripts/system_defaults/05_valves_actuators/CPVX032.py`） | `ValveActuator` | 卧式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX032） |
+| 25 | `CPVX033`（`pyscripts/system_defaults/05_valves_actuators/CPVX033.py`） | `ValveActuator` | 带手轮卧式气缸执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX033） |
+| 26 | `CPVX064`（`pyscripts/system_defaults/05_valves_actuators/CPVX064.py`） | `ValveActuator` | 箱式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX064） |
+| 27 | `CPVX065`（`pyscripts/system_defaults/05_valves_actuators/CPVX065.py`） | `ValveActuator` | 带手轮箱式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX065） |
+| 28 | `CPVX128`（`pyscripts/system_defaults/05_valves_actuators/CPVX128.py`） | `ValveActuator` | 锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX128） |
+| 29 | `CPVX129`（`pyscripts/system_defaults/05_valves_actuators/CPVX129.py`） | `ValveActuator` | 带手轮锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX129） |
+| 30 | `CPVX256`（`pyscripts/system_defaults/05_valves_actuators/CPVX256.py`） | `ValveActuator` | 棱锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX256） |
+| 31 | `CPVX257`（`pyscripts/system_defaults/05_valves_actuators/CPVX257.py`） | `ValveActuator` | 带手轮棱锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX257） |
+| 32 | `CPVX512`（`pyscripts/system_defaults/05_valves_actuators/CPVX512.py`） | `ValveActuator` | 冰锥式执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX512） |
+| 33 | `CPVX513`（`pyscripts/system_defaults/05_valves_actuators/CPVX513.py`） | `ValveActuator` | 带手轮隔膜执行机构（AutoCAD Plant 3D 系统内置脚本 CPVX513） |
 
 ### Instruments (`06_instruments`, 9)
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CPI001`](../pyscripts/system_defaults/06_instruments/CPI001.py) | `Instrument` | 内置压力表（AutoCAD Plant 3D 系统内置脚本 CPI001） |
-| 2 | [`CPI001_F_`](../pyscripts/system_defaults/06_instruments/CPI001_F_.py) | `Instrument` | 法兰压力表（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI001_F_） |
-| 3 | [`CPI001_OF`](../pyscripts/system_defaults/06_instruments/CPI001_OF.py) | `Instrument` | 内螺纹压力表（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OF） |
-| 4 | [`CPI001_OM`](../pyscripts/system_defaults/06_instruments/CPI001_OM.py) | `Instrument` | 外螺纹压力表（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OM） |
-| 5 | [`CPI002`](../pyscripts/system_defaults/06_instruments/CPI002.py) | `Instrument` | 内置温度变送器（AutoCAD Plant 3D 系统内置脚本 CPI002） |
-| 6 | [`CPI002_F_`](../pyscripts/system_defaults/06_instruments/CPI002_F_.py) | `Instrument` | 法兰温度变送器（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI002_F_） |
-| 7 | [`CPI002_OF`](../pyscripts/system_defaults/06_instruments/CPI002_OF.py) | `Instrument` | 内螺纹温度变送器（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OF） |
-| 8 | [`CPI002_OM`](../pyscripts/system_defaults/06_instruments/CPI002_OM.py) | `Instrument` | 外螺纹温度变送器（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OM） |
-| 9 | [`CPI003`](../pyscripts/system_defaults/06_instruments/CPI003.py) | `Instrument` | 内置仪表（CPI003）（AutoCAD Plant 3D 系统内置脚本 CPI003） |
+| 1 | `CPI001`（`pyscripts/system_defaults/06_instruments/CPI001.py`） | `Instrument` | 内置压力表（AutoCAD Plant 3D 系统内置脚本 CPI001） |
+| 2 | `CPI001_F_`（`pyscripts/system_defaults/06_instruments/CPI001_F_.py`） | `Instrument` | 法兰压力表（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI001_F_） |
+| 3 | `CPI001_OF`（`pyscripts/system_defaults/06_instruments/CPI001_OF.py`） | `Instrument` | 内螺纹压力表（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OF） |
+| 4 | `CPI001_OM`（`pyscripts/system_defaults/06_instruments/CPI001_OM.py`） | `Instrument` | 外螺纹压力表（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI001_OM） |
+| 5 | `CPI002`（`pyscripts/system_defaults/06_instruments/CPI002.py`） | `Instrument` | 内置温度变送器（AutoCAD Plant 3D 系统内置脚本 CPI002） |
+| 6 | `CPI002_F_`（`pyscripts/system_defaults/06_instruments/CPI002_F_.py`） | `Instrument` | 法兰温度变送器（CL150 RF）（AutoCAD Plant 3D 系统内置脚本 CPI002_F_） |
+| 7 | `CPI002_OF`（`pyscripts/system_defaults/06_instruments/CPI002_OF.py`） | `Instrument` | 内螺纹温度变送器（FPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OF） |
+| 8 | `CPI002_OM`（`pyscripts/system_defaults/06_instruments/CPI002_OM.py`） | `Instrument` | 外螺纹温度变送器（MPT）（AutoCAD Plant 3D 系统内置脚本 CPI002_OM） |
+| 9 | `CPI003`（`pyscripts/system_defaults/06_instruments/CPI003.py`） | `Instrument` | 内置仪表（CPI003）（AutoCAD Plant 3D 系统内置脚本 CPI003） |
 
 ### Equipment & Pumps (`07_equipment_pumps`, 8)
 
 | # | Script | Group | Description |
 |---:|---|---|---|
-| 1 | [`CAPD1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPD1a.py) | `Equipment` | 内置泵设备（CAPD1a）（AutoCAD Plant 3D 系统内置脚本 CAPD1a） |
-| 2 | [`CAPH1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH1a.py) | `Equipment` | 内置泵设备（CAPH1a）（AutoCAD Plant 3D 系统内置脚本 CAPH1a） |
-| 3 | [`CAPH3a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH3a.py) | `Equipment` | 内置泵设备（CAPH3a）（AutoCAD Plant 3D 系统内置脚本 CAPH3a） |
-| 4 | [`CAPH4a`](../pyscripts/system_defaults/07_equipment_pumps/CAPH4a.py) | `Equipment` | 内置泵设备（CAPH4a）（AutoCAD Plant 3D 系统内置脚本 CAPH4a） |
-| 5 | [`CAPI1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI1a.py) | `Equipment` | 内置泵设备（CAPI1a）（AutoCAD Plant 3D 系统内置脚本 CAPI1a） |
-| 6 | [`CAPI2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPI2a.py) | `Equipment` | 内置泵设备（CAPI2a）（AutoCAD Plant 3D 系统内置脚本 CAPI2a） |
-| 7 | [`CAPS1a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS1a.py) | `Equipment` | 内置泵设备（CAPS1a）（AutoCAD Plant 3D 系统内置脚本 CAPS1a） |
-| 8 | [`CAPS2a`](../pyscripts/system_defaults/07_equipment_pumps/CAPS2a.py) | `Equipment` | 内置泵设备（CAPS2a）（AutoCAD Plant 3D 系统内置脚本 CAPS2a） |
+| 1 | `CAPD1a`（`pyscripts/system_defaults/07_equipment_pumps/CAPD1a.py`） | `Equipment` | 内置泵设备（CAPD1a）（AutoCAD Plant 3D 系统内置脚本 CAPD1a） |
+| 2 | `CAPH1a`（`pyscripts/system_defaults/07_equipment_pumps/CAPH1a.py`） | `Equipment` | 内置泵设备（CAPH1a）（AutoCAD Plant 3D 系统内置脚本 CAPH1a） |
+| 3 | `CAPH3a`（`pyscripts/system_defaults/07_equipment_pumps/CAPH3a.py`） | `Equipment` | 内置泵设备（CAPH3a）（AutoCAD Plant 3D 系统内置脚本 CAPH3a） |
+| 4 | `CAPH4a`（`pyscripts/system_defaults/07_equipment_pumps/CAPH4a.py`） | `Equipment` | 内置泵设备（CAPH4a）（AutoCAD Plant 3D 系统内置脚本 CAPH4a） |
+| 5 | `CAPI1a`（`pyscripts/system_defaults/07_equipment_pumps/CAPI1a.py`） | `Equipment` | 内置泵设备（CAPI1a）（AutoCAD Plant 3D 系统内置脚本 CAPI1a） |
+| 6 | `CAPI2a`（`pyscripts/system_defaults/07_equipment_pumps/CAPI2a.py`） | `Equipment` | 内置泵设备（CAPI2a）（AutoCAD Plant 3D 系统内置脚本 CAPI2a） |
+| 7 | `CAPS1a`（`pyscripts/system_defaults/07_equipment_pumps/CAPS1a.py`） | `Equipment` | 内置泵设备（CAPS1a）（AutoCAD Plant 3D 系统内置脚本 CAPS1a） |
+| 8 | `CAPS2a`（`pyscripts/system_defaults/07_equipment_pumps/CAPS2a.py`） | `Equipment` | 内置泵设备（CAPS2a）（AutoCAD Plant 3D 系统内置脚本 CAPS2a） |
