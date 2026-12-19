@@ -191,6 +191,64 @@ class TestProjectSpecManager(unittest.TestCase):
             memberships_after = query_item_spec_membership(tmp_dir, sample_template)
             self.assertEqual(len(memberships_after), 0)
 
+    def test_06_add_valve_to_spec_creates_valve_pnp_view(self):
+        """donor 无 Valve 表时，把阀门加入等级库后必须补出 Valve_PNP 视图。
+
+        Spec Editor / 工具选项板通过 PnPDataAccess 查 <PnPClassName>_PNP 视图：
+        新建等级库若从没有 Valve 表的 donor（如项目自带的 100HC01.pspc）抄来，
+        加阀门时只会建 Valve 表而没建 Valve_PNP 视图 → 打开只看得见 Pipe 一类。
+        """
+        donor_source = r"D:\zTEMP\Project 1\等级库工作表\CS150.pspc"
+        if not os.path.isfile(donor_source):
+            self.skipTest("缺少基准等级库 CS150.pspc，跳过 Valve_PNP 视图回归")
+
+        con_src = sqlite3.connect(donor_source)
+        row = con_src.execute(
+            "SELECT ContentGeometryTemplate FROM EngineeringItems "
+            "WHERE PartCategory='Valves' AND ContentGeometryTemplate IS NOT NULL LIMIT 1"
+        ).fetchone()
+        con_src.close()
+        if not row:
+            self.skipTest("源库无阀门模板")
+        valve_tpl = row[0]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # 造一个没有 Valve 表 / Valve_PNP 视图的 donor（模拟项目 100HC01.pspc 那种纯管道等级）
+            donor_no_valve = os.path.join(tmp, "NO_VALVE.pspc")
+            shutil.copy2(donor_source, donor_no_valve)
+            con = sqlite3.connect(donor_no_valve)
+            con.execute("DROP VIEW IF EXISTS Valve_PNP")
+            con.execute("DROP TABLE IF EXISTS Valve")
+            con.commit()
+            self.assertEqual(
+                con.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='Valve_PNP'").fetchone()[0], 0)
+            con.close()
+
+            spec_dir = os.path.join(tmp, "specs")
+            os.makedirs(spec_dir)
+            info = create_project_spec(
+                spec_dir, "VALVE_VIEW_SPEC", donor_spec_path=donor_no_valve, include_pipe=False)
+            sp = info["spec_path"]
+            con = sqlite3.connect(sp)
+            self.assertEqual(
+                con.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='Valve'").fetchone()[0], 0)
+            con.close()
+
+            res = add_catalog_item_to_spec(donor_source, sp, valve_tpl)
+            self.assertTrue(res["ok"])
+            self.assertGreater(res["added_rows"], 0)
+
+            con = sqlite3.connect(sp)
+            try:
+                n_view = con.execute(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='Valve_PNP'"
+                ).fetchone()[0]
+                self.assertEqual(n_view, 1, "加阀门后必须补出 Valve_PNP 视图（否则工具选项板只看到 Pipe）")
+                n_rows = con.execute("SELECT COUNT(*) FROM Valve_PNP").fetchone()[0]
+                self.assertEqual(n_rows, res["added_rows"])
+            finally:
+                con.close()
+
 
 if __name__ == "__main__":
     unittest.main()
