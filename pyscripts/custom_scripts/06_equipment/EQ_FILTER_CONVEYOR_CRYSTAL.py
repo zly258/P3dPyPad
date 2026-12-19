@@ -53,7 +53,8 @@ def EQ_FILTER_CONVEYOR_CRYSTAL(
     o_main.uniteWith(o_in)
     o_in.erase()
 
-    y_vac = -W_UNIT / 2.0 - 150.0
+    # o_vac 长 160、自 -W_UNIT/2 向 -Y 伸出 → 端面在 -W_UNIT/2 - 160（原来 -150 差 10 mm）
+    y_vac = -W_UNIT / 2.0 - 160.0
     z_mid = h_leg + h_box * 0.45
     o_vac = CYLINDER(s, R=D_NOZ * 0.42, H=160.0, O=0.0).rotateX(90.0).translate((0.0, -W_UNIT / 2.0, z_mid))
     o_main.uniteWith(o_vac)

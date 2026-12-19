@@ -78,7 +78,9 @@ def EQ_DRYER_VACUUM_CONICAL(
     o_bot_c.erase()
 
     # 4. 3 个接口：顶部进料口 (+Z)、底部放料口 (-Z)、+X 侧真空抽气口
-    z_top = z_c_top + H_CONE + 140.0
+    # o_in 顶部端面在 z_c_top + H_CONE - 15 + 160 = z_c_top + H_CONE + 145，
+    # 端口必须落在这张端面上（原来 +140 比端面低 5 mm，被实体包住）
+    z_top = z_c_top + H_CONE + 145.0
     z_bot = z_c_bot - H_CONE - 140.0
     o_in = CYLINDER(s, R=D_MAT / 2.0, H=160.0, O=0.0).translate((0.0, 0.0, z_c_top + H_CONE - 15.0))
     o_main.uniteWith(o_in)

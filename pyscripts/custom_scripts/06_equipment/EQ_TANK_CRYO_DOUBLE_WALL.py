@@ -38,7 +38,10 @@ def EQ_TANK_CRYO_DOUBLE_WALL(
 
     r_v = D_OUT / 2.0
     o_main = CYLINDER(s, R=r_v, H=H_WALL, O=0.0)
-    o_dome = ELLIPSOIDHEAD(s, R=r_v, A=H_DOME / r_v).translate((0.0, 0.0, H_WALL - 20.0))
+    # ELLIPSOIDHEAD 只认 (s, R, H)；原来传的 A=H_DOME/r_v 会被忽略，
+    # 封头高度退回默认的 R*0.5 = 4500（而不是 H_DOME=3200），
+    # 顶高 18 480 反而把 17 650 高的三个接管全吞进壳体里。用 H= 才能控高。
+    o_dome = ELLIPSOIDHEAD(s, R=r_v, H=H_DOME).translate((0.0, 0.0, H_WALL - 20.0))
     o_main.uniteWith(o_dome)
     o_dome.erase()
 

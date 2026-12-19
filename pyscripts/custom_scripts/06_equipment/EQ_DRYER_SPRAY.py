@@ -73,7 +73,7 @@ def EQ_DRYER_SPRAY(
         o_leg.erase()
 
     # 4. 3 个端口：顶部热风口 (+X)、侧向尾气口 (-X)、底部出料口 (-Z)
-    x_air = r_v * 0.42 + 350.0
+    x_air = r_v * 0.35 + 360.0
     z_air = z_cyl_top + h_vol * 0.5
     o_air = CYLINDER(s, R=D_AIR / 2.0, H=360.0, O=0.0).rotateY(90.0).translate((r_v * 0.35, 0.0, z_air))
     o_main.uniteWith(o_air)

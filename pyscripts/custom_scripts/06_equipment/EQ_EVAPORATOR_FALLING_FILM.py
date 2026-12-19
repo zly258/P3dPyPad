@@ -70,7 +70,9 @@ def EQ_EVAPORATOR_FALLING_FILM(
     o_tie2.erase()
 
     # 4. 4 个接口（加热室进料、加热蒸汽、分离室二次蒸汽顶口、底部浓缩液出口）
-    z_in = 1200.0 + H_TOT * 0.68 + 200.0
+    # o_in 顶部端面在 1200 + H_TOT*0.68 - 20 + 250 = ... + 230，
+    # 端口原值 +200 比端面低 30 mm（在接管里），改到端面高度
+    z_in = 1200.0 + H_TOT * 0.68 + 230.0
     o_in = CYLINDER(s, R=D_NOZ / 2.0, H=250.0, O=0.0).translate((x_h, 0.0, 1200.0 + H_TOT * 0.68 - 20.0))
     o_main.uniteWith(o_in)
     o_in.erase()

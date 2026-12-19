@@ -73,7 +73,7 @@ def EQ_DRYER_FLUID_BED(
     o_exp.erase()
 
     # 3. 4 个接口（热风口在 -Y 侧下风室、进料在 -X 端、出料在 +X 端、尾气在顶面）
-    x_air, y_air, z_air = 0.0, -W_BED / 2.0 - 220.0, z1 + h_plen * 0.5
+    x_air, y_air, z_air = 0.0, -W_BED / 2.0 - 230.0, z1 + h_plen * 0.5
     o_air = CYLINDER(s, R=D_AIR / 2.0, H=230.0, O=0.0).rotateX(90.0).translate((x_air, -W_BED / 2.0, z_air))
     o_main.uniteWith(o_air)
     o_air.erase()
