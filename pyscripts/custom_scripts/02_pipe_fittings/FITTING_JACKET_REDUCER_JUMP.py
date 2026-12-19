@@ -48,7 +48,8 @@ def FITTING_JACKET_REDUCER_JUMP(
     o_c_in = CONE(s, R1=D1_IN / 2.0, R2=D2_IN / 2.0, H=l_jkt + 4.0, E=0.0).rotateY(90.0).translate((l_ext - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_c_in)
     o_c_in.erase()
-    o_s2 = CYLINDER(s, R=D2_IN / 2.0, H=l_ext + 4.0, O=0.0).rotateY(90.0).translate((L_TOT - l_ext - 2.0, 0.0, 0.0))
+    # 小端管段必须正好收在 x = L_TOT，否则实体比端口长 2 mm，接管时会出现 2 mm 过盈
+    o_s2 = CYLINDER(s, R=D2_IN / 2.0, H=l_ext + 2.0, O=0.0).rotateY(90.0).translate((L_TOT - l_ext - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_s2)
     o_s2.erase()
 
