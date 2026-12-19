@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     P3dPyPad 一键构建与发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
