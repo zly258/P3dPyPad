@@ -59,7 +59,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `o1` | 底板/横梁 | `BOX`/`CSTE_U`/`CSTE_I` | 截面起点与拉伸方向 | 同上 | `o0.uniteWith(o1); o1.erase()` |
 | `o2` | 鞍口/内流道 | `CYLINDER`/`ARC3D2` | 切割体贯穿裕量 | 同上 | `o0.subtractFrom(o2); o2.erase()` |
 
-**支吊架坐标系约定**：原点 `(0,0,0)` 位于被支撑管道中心轴线；管道轴线默认沿 `X`（`s.setPoint((0,0,0), (-1,0,0))`）；立柱沿 `-Z` 至生根面 `Z=-L`（或先在 `+X/+Y` 拼装，末尾整体 `.rotateY(90)`）。
+**支吊架坐标系约定**：**先判定被支撑件的轴线走向，再定原点、端口法向与立柱方向**——原点 `(0,0,0)` 必须落在被支撑管道中心轴线上（耳轴/偏置立管如 `HG_L13`/`HG_T5` 拼装完成后须整件平移 `o1.translate((0.0, -y_main, 0.0))` 让母管轴线回到原点），端口法向必须与被支撑件轴线一致：①**水平管沿 `X`** → `s.setPoint((0,0,0), (-1,0,0))`，立柱沿 `-Z` 至生根面 `Z=-L`（或先在 `+X/+Y` 拼装，末尾整体 `.rotateY(90)`）；②**立管/竖直小支管沿 `Z`** → 法向按受力方向取 `(0,0,-1)` 或 `(0,0,1)`；③**斜管沿轴向量** → 法向取斜管轴线单位向量（如倾角 20° 取 `(-0.9397, 0.0, -0.3420)`）；④**弯头支座** → 端口落在弯头真实端面而非肘部空处。
 
 ### 步骤 3：按 AST 规范生成 `.py`
 遵循第三节全部铁律，输出可直接注册运行的完整脚本。
@@ -119,8 +119,12 @@ if R <= (D / 2.0):
 ### 铁律 11：`CYLINDER` 的 `O` 在 Plant 3D 与离线 OCC 沙箱语义一致
 两套内核都把 `O` 当内孔半径。仅当 `0 < O < R-1e-4` 挖孔；`O>=R` 或 `O<=0` 为实心。壁厚 `t` 用 `O = R - t` 反算。只有喂给**非本仓库**的其他解析器时，才退回 `O=0.0` + 内圆柱差集。
 
-### 铁律 12：同形构件去重 + CSV 预设驱动
+### 铁律 12：同形构件去重 + CSV 预设驱动与数据完整性防御
 图集中外形一致、只因材质/温度/附件差异而多代号的构件，合并为 1 个 `.py` + 1 个同名 `.csv`（首列 `预设名` 含代号，如 `ZD_80030_10`），并附 `DEDUP_INDEX.csv` 映射。
+- **数据完整性防御**（体检清单见 `references/api/07_occ_offline_verification.md`）：
+  - **错误症状**：发布后多规格行退化为同一尺寸、部分规格行被静默跳过、缺少必填列被 `inspect_script` 拒发，或脚本在注册/运行时因缺 `varmain.divsub.*`/`math` 导入报 `NameError`。
+  - **根因**：CSV 列名与 `@param` 参数名不一致、参数列整列空白、首行预设与脚本签名默认值脱节、额外列未靠 `**kw` 透传，或遗漏 `varmain.divsub.*`/`import math` 导入（见 `e98c65b`）。
+  - **正确写法**：首列固定 `预设名`，首行作为默认预设与脚本默认值严格一致；所有必填参数（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）列名与参数名逐一对应且**禁止整列空白**（空值会被 `_build_size` 抛 `参数 X 为空` 跳过或退化为硬编码默认）；额外元数据列靠脚本 `**kw` 透传；`EndType` 必须使用官方枚举（`PL/SW/TH/THDM/THDF/WF/FL/BV/BW/CL/GR` 等），严禁写未定义的 `WAF`/`WAFER`（如对夹阀 `VALVE_BUTTERFLY_WAFER`/`VALVE_BUTTERFLY_PNEU`/`VALVE_CHECK_WAFER` 已由 `WAF` 修正为 `WF`，并在 `model.py::_end_type` 通过 `_END_TYPE_ALIASES = {"WAF": "WF", "WAFER": "WF"}` 兜底归一化）；DN 递增且无 `D_FL < D` 尺寸倒挂；发布前必跑首行/末行/最小/最大边界行全量规格回归。
 
 ### 铁律 13：图集与 B-Rep 1:1 对照核验
 提交前输出 `<ID>_atlas.png` 与真实 OCC 渲染 `<ID>_render.png`，拼成 `<ID>_compare.png` 同屏对照。
@@ -155,7 +159,7 @@ if R <= (D / 2.0):
 | 同名 CSV | `<脚本名>.csv`（UTF-8 无 BOM），首列 `预设名`，其余列与参数名逐一对应 | 校验拒绝：`不可发布：没有同名 CSV` |
 | 端口 | 至少 1 个 `s.setPoint(...)` | 校验拒绝：`没有注册端口` |
 
-`TooltipShort/TooltipLong` 允许括号（按引号状态扫描，不会截断）。设备另有 `PartType/PartSubType` 与 `.peqx` 约束，见 `07_occ_offline_verification.md`。参数默认值应与 CSV 首行一致；`STRING` 参数在 `.peqx` 里无对应类型会被跳过，但脚本内仍生效。
+`TooltipShort/TooltipLong` 允许括号（按引号状态扫描，不会截断）。设备另有 `PartType/PartSubType` 与 `.peqx` 约束，见 `07_occ_offline_verification.md`。参数默认值应与 CSV 首行一致；`STRING` 参数（如 `@param(ID=STRING)`）在 `.peqx` 中无对应类型会被跳过，**且严禁写入元件库/等级库的 `ContentGeometryParamDefinition`**（写成未加引号的裸标识符如 `ID=BUTTERFLY_VALVE_HANDLE` 会导致 Spec Editor 解析失败、零件/尺寸特性全空并点击崩溃），只保留在脚本参数默认值里生效（`model.py::_build_size` 已跳过 `STRING`）。
 
 ### 铁律 17：设备 `.peqx` 三条红线（细则见 `07_occ_offline_verification.md`）
 - `EquipmentType/@Name` 必须纯 ASCII 且等于脚本名；中文只写进 `<DisplayName>`/`<Tooltip>`。根节点必须 `SubType="H"`（卧式）或 `"V"`（立式），否则 `_PLANTEQUIPMENTMODIFY` 报"选择无效"。
@@ -165,6 +169,51 @@ if R <= (D / 2.0):
 ### 铁律 18：等级库没有 S0，S1 不写进 `PartPort`（细则见 `06_ports_and_interactive_grips.md`）
 - `EngineeringItems` 承载 S1（`PortName='S1'`）；`PartPort` 从 `S2` 起，行数 = `ConnectionPortCount - 1`；单口零件（支吊架/管帽/盲板）没有 `PartPort` 行。
 - 禁止把 S1 补进 `PartPort`，否则双口弯头会被 Plant 当成 3 口。支吊架 `EndType='Undefined_ET'`、`PartCategory='Default'` 是原厂行为，不是符号丢失。
+- 新建等级库（`.pspc`）若从无 `Valve` 表的纯管道 donor 抄来，加阀门或其他子类表后必须同步创建/重建 `<表名>_PNP` 视图（如 `Valve_PNP`、`Support_PNP`，见 `catalog/manager.py` 调用 `_ensure_pnp_view`），否则 Spec Editor / 工具选项板查 `<PnPClassName>_PNP` 报 `no such table`、整类零件不显示（只剩 Pipe）；且 `.pspc` 应从公制标准等级库模板构建并保持 `CatalogId`/`CatalogPartFamilyId` 与同包 `.pcat` 一致。
+- **`.pcat` 与 `.pspc` 的 `Valve` 物理表列数不同**：原厂 `.pcat`（元件库）的 `Valve` 表为 **17 列**（`_VALVE_CATALOG_SQL`），`.pspc`（等级库）为 **23 列**（`_VALVE_SQL`，多出 `ValveCode/Normally/Failure/EndConnections/Number/Code` 6 个等级专有列）。物理表列必须与当前库 `PnPProperties` 完全对齐（`_ensure_chain` 通过 `_pnp_properties` 判定），在 `.pcat` 中建 23 列 `Valve` 表会导致 Spec Editor 隐藏全部 Valve 族（细则见 `references/api/07_occ_offline_verification.md`）。
+
+### 铁律 19：端口方向必须与被支撑件轴线及真实端面一致（对照见 `references/api/06_ports_and_interactive_grips.md` §2.3）
+- **错误症状**：立管/耳轴/斜管支架在 Plant 3D 插入后相对母管转 90° 或歪斜 20°；弯头支座端口悬在肘部空处；设备接管端口埋入端面 5~30 mm、悬在罐外或被鞍座吞掉；管件实体超出端口 2 mm 导致接管过盈。
+- **根因**：所有支架套用水平管默认 `(-1,0,0)` 未随被支撑件走向调整；耳轴类母管偏移未归零；设备端口坐标手算与接管拉伸终点不一致或与鞍座同位。
+- **正确写法**（写 `s.setPoint` 前逐条核对「先问走向再定法向」检查清单）：
+  1. 水平直管支架：原点在母管轴线，法向 `(-1.0, 0.0, 0.0)`；
+  2. 竖直立管 / 竖直小支管支架（如 `HG_A20`、`HG_Q9`、`ZD_105` 等）：法向按受力方向取 `(0.0, 0.0, -1.0)` 或 `(0.0, 0.0, 1.0)`；耳轴类（`HG_L13`、`HG_T5`）须先整件平移 `o1.translate((0.0, -y_main, 0.0))` 让竖直母管轴线回到原点；
+  3. 斜管支架（如 `HG_F19` 母管绕 Y 轴倾斜 20°）：法向取斜管轴线单位向量 `(-0.9397, 0.0, -0.3420)`；
+  4. 弯头支座（如 `ZD_213`）：端口落在弯头真实端面 `(-R_bend, 0.0, 0.0)`、法向 `(-1.0, 0.0, 0.0)`，禁止留在肘部空处 `(0,0,0)`；
+  5. 设备接管与管件端口：端口坐标严格等于接管/管段外端面坐标（起点 + 伸出长度），并避开鞍座等结构件（见 `0f9a9f3`、`1bddecf`）。
+
+### 铁律 20：几何接合等径、偏心锥旋转核对与内外同构（对照见 `references/templates/04_fittings_elbows_tees_reducers_olets.md`）
+- **错误症状**：锻钢螺纹弯头两臂交界处出现一圈缩颈台阶（渲染呈穿模）；偏心异径短节小端直段与锥段错开 `2*ecc` 形成断开/穿模；偏心大小头小端内孔中心偏移 0.4~0.8 mm、壁厚一边薄一边厚。
+- **根因**：中央过渡球半径小于直肩半径（`r_hub * 0.96`）；`CONE` 偏心 `E` 经 `.rotateY(90.0)` 换轴后传了反号 `-ecc`；内腔用单根贯穿全长的偏心锥去减，偏心量按总长 `H+4` 均摊而非与外形分段对齐。
+- **正确写法**：
+  1. **等径过渡**：过渡球半径不得小于两端直肩半径，写 `o_body = SPHERE(s, R=r_hub)`（见 `ELBOW_45_TH_GBT14383` / `ELBOW_90_TH_GBT14383`）；
+  2. **偏心锥旋转后轴向核对口诀**：
+     - `CONE` 原生偏心 `E` 沿 `+X`，绕 Y 转 `+90°` 后 `+Z→+X`、**`+X→-Z`**；
+     - 小端直段在 `-Z`（底平）传 **`E=+ecc`**，在 `+Z`（顶平）才传 `E=-ecc`，内外锥符号必须一致（见 `SWAGE_NIPPLE_ECC`）；
+  3. **内外同构**：含直段的偏心大小头，内腔必须与外形同构拆成「左直段 + 偏心锥段 + 右直段」并集后再一次性差集，禁止单根贯穿锥均摊偏心（见 `REDUCER_ECC_GBT12459`）。
+
+### 铁律 21：禁止对 `ARC3D` 端面重复加端部切刀（细则见 `references/api/07_occ_offline_verification.md`）
+- **错误症状**：对焊弯头端口倒角处被啃掉一圈材料，或端口外侧残留多余实体（穿模），实体体积偏离解析值。
+- **根因**：`ARC3D` 两端面本身就是垂直于轴线的平面；额外在 `p0`/`p1` 拼接延伸圆柱切刀（如 `o_ext0`/`o_ext1`）再做差集属于过度布尔，切刀轴向与端口法向微偏即会啃坏端面。
+- **正确写法**：外壳 `ARC3D(s, D=r_out, R=R_BEND, A=90.0)` 直接减去内腔 `ARC3D(s, D=r_in, R=R_BEND, A=90.0)` 后 `o_in.erase()`，**严禁**附加端部延伸切刀（见 `ELBOW_90_LR_GBT12459`）。
+
+### 铁律 22：`ELLIPSOIDHEAD` 只认 `H=`，不认 `A=`（细则见 `references/api/07_occ_offline_verification.md`）
+- **错误症状**：立式容器/双层低温储罐顶置接管全被封头吞进壳体，实测总高远超设计值（如 `EQ_TANK_CRYO_DOUBLE_WALL` 顶高 17650 意外涨到 18480）。
+- **根因**：`ELLIPSOIDHEAD` 仅接受 `(s, R, H)`，传入 `A=H_DOME / r_v` 会被静默忽略，封头高度退回默认值 `R * 0.5`。
+- **正确写法**：显式传封头高度 `H=`：`o_dome = ELLIPSOIDHEAD(s, R=r_v, H=H_DOME).translate((0.0, 0.0, H_WALL - 20.0))`；若使用无 `H` 的默认标准封头，须先用 `o_dome.parameters()['H']` 读取真实高度再定顶置接管坐标。
+
+### 铁律 23：`IsoSymbol` / `SKEY` 必须命中官方白名单并与 `TYPE`、端型匹配（对照表见 `references/api/07_occ_offline_verification.md`）
+- **错误症状**：Plant 3D 出 ISO 轴测图时，构件被渲染成**通用方块**，或类别符号错乱（如 U 型螺栓被误判为紧固件、垫片挂在法兰下）。
+- **根因**：`SKEY` 不在 Plant 3D 2026 官方 `IsoSkeyAcadBlockMap.xml` 精确白名单或 `XX??` 两字母前缀通配内；`TYPE` 与 `SKEY` 错配（如 `TYPE=BEND,SKEY=BEBW` 用于弯头、`TYPE=REDUCER-CONCENTRIC,SKEY=REBW`、`TYPE=CAP,SKEY=CPBW`、`TYPE=INSTRUMENT,SKEY=INST`）；或杜撰无效 SKEY（`INST/SPCL/WOBW/CPSW/FLLJ/FLTH/PLTH/ACTU`）。
+- **正确写法**（权威实现见 `plant3d_occ/catalog/model.py::normalize_iso_symbol()`）：
+  1. **白名单准入**：只用官方精确 SKEY（如 `KABW/FLBL/FLWN/FLSO/FLSE/FLSC/WTBW/SKSW/GASK/SPRG/HANG/GUID/ANCH/DUCK/SKID`）或 4 字符 `XX??` 前缀（如 `EL/RC/RE/TE/CR/CO/UN/VB/VT/VG/VC/VY/RV/II/ID`）；
+  2. **端型决定后缀**（`_END_TO_SKEY_SUFFIX`）：`BV/BW/PL → BW`、`SW → SW`、`TH/THDM/THDF/SC → SC`、`FL/WF → FL`、`CL/GR → CL`（默认 `BW`）；
+  3. **类别归一化口诀**：支吊架优先独立分类（`SPRG/HANG/GUID/ANCH/DUCK/SKID`，`UBOLT/CLAMP` 归 `ANCH`，防止含 `BOLT` 字样误判为紧固件）；垫片用 `TYPE=GASKET,SKEY=GASK`，螺栓组用 `TYPE=BOLT`（无 SKEY）；弯头用 `TYPE=ELBOW,SKEY=EL<端型>`，同心大小头用 `RC<端型>`，管帽用 `KA<端型>`，盲板用 `TYPE=FLANGE-BLIND,SKEY=FLBL`，支管座用 `TYPE=OLET` 配 `WTBW/SKSW/THSC`。
+
+### 铁律 24：等级库 `BoltSet` 必须同步且 `IsLugSet` 与连接方式一致（源自 `adb3ff4` / `efd4d7f`）
+- **错误症状**：在 Plant 3D 中布管连接法兰或对夹阀门时报错找不到 `BoltSet`（螺栓组），或在 Spec Editor 中螺栓组挂错类别/被过滤隐藏。
+- **根因**：`BoltSet` 的 `ContentGeometryTemplate` 为空，按模板同步等级库时会漏抄；源库 `BoltSet.IsLugSet` 为 `NULL` 或缺少 `IsLugSet=1` 的对夹/双头螺柱组；`NumberInSet` 带 `.0` 或残留 `ComponentDesignation='Custom'`。
+- **正确写法**：构建 `.pspc` 时须同步源元件库全部 `BoltSet`，并将 `IsLugSet` 显式规范为整数——**法兰连接（`FL`）用 `IsLugSet=0`，对夹/对焊耳阀门（`WF`/`LUG`）配对补齐 `IsLugSet=1`**；同时设 `PartCategory='Fasteners'`、`ComponentDesignation=NULL`、`NumberInSet` 为纯整数字符串（去 `.0`）。
 
 ## 四、用 OCC 离线引擎做建模与外形核验
 
@@ -210,7 +259,7 @@ session, entry, shapes = store.run("cpbd")   # 直接执行
 
 ### 2. 出图硬约束
 - 必须**执行真实脚本**、由真实 B-Rep 生成等轴测着色带黑边图，**严禁**用手写近似网格或纯线框示意替代。
-- 输出仅 4 张：`<stem>_640.png`（支吊架/设备带真实参数名标注）、`_200.png`（元件库缩略图）、`_64.png`、`_32.png`；白底、灰面、黑边。
+- 输出仅 4 张：`<stem>_640.png`（支吊架/设备带真实参数名标注）、`_200.png`（元件库缩略图）、`_64.png`、`_32.png`；白底、灰面、黑边。离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，仅设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_occ_offline_verification.md`）。
 - 脱离本仓库（只装了 skill）时，用自包含脚本 `scripts/standalone_occ_preview.py`：
   ```bash
   python <skill_dir>/scripts/standalone_occ_preview.py <脚本.py> --out-dir out/

@@ -273,6 +273,51 @@ def CPJREL(s, D1=114.3, D2=60.3, L=210.0, E=0.0, LL=0.0, LR=0.0, OF=-1.0, ID='CP
     s.setPoint((L, 0, (-E)), (1, 0, 0))
 ```
 
+#### 偏心锥 / 大小头与弯头接合的真实防错对照（源自 `ff2993f` 修复）
+
+1. **偏心锥 `CONE` 旋转后的 `E` 符号核对（`SWAGE_NIPPLE_ECC.py`）**
+   - **错误症状**：偏心异径短节锥段小端跑到 `+Z`，与位于 `-Z` 的小端直段错开 `2*ecc`（26.9 mm），形成断开/穿模。
+   - **根因**：`CONE` 原生偏心 `E` 沿局部 `+X`，绕 Y 轴转 `+90°` 后 **`+Z→+X`、`+X→-Z`**；误传 `E=-ecc` 会把小端掀到 `+Z`。
+   - **旋转后轴向核对口诀**：绕 Y 转 `+90°`，`+X` 变 `-Z`；小端在 `-Z`（底平）传 `E=+ecc`，在 `+Z`（顶平）才传 `E=-ecc`，内外锥同号。
+   - **正确写法**：
+     ```python
+     # ❌ 错误写法：小端直段在 -ecc，锥段却传 E=-ecc，导致错位 2*ecc
+     o_c = CONE(s, R1=r1, R2=r2, H=l_cone, E=-ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
+     o_ic = CONE(s, R1=r1_in, R2=r2_in, H=l_cone, E=-ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
+
+     # ✅ 正确写法：内外锥统一传 E=ecc，使小端落在 -Z 与小端直段同心
+     o_c = CONE(s, R1=r1, R2=r2, H=l_cone, E=ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
+     o_ic = CONE(s, R1=r1_in, R2=r2_in, H=l_cone, E=ecc).rotateY(90.0).translate((l_stub, 0.0, 0.0))
+     ```
+
+2. **偏心大小头内腔必须与外形同构（`REDUCER_ECC_GBT12459.py`）**
+   - **错误症状**：小端端口内孔中心比外圆中心高 `0.4~0.8 mm`，端口壁厚一侧薄一侧厚，剖切/出图似内腔穿出外形。
+   - **根因**：外形是「左直段 + 偏心锥 + 右直段」，内腔却用一根贯穿全长 `H_LEN + 4.0` 的单锥去减，偏心量按 `H+4` 均摊导致小端只走到 `ecc*H/(H+4)`。
+   - **正确写法**：
+     ```python
+     # ❌ 错误写法：单根贯穿偏心锥均摊偏心量
+     o_in = CONE(s, R1=r1_in, R2=r2_in, H=H_LEN + 4.0, E=ecc).rotateY(90.0).translate((-2.0, 0.0, 0.0))
+
+     # ✅ 正确写法：内腔与外形同构（左直段 + 中间偏心锥 + 右直段）后再差集
+     o_in = CYLINDER(s, R=r1_in, H=lip + 2.0, O=0.0).rotateY(90.0).translate((-2.0, 0.0, 0.0))
+     o_ic = CONE(s, R1=r1_in, R2=r2_in, H=cone_l, E=ecc).rotateY(90.0).translate((lip, 0.0, 0.0))
+     o_in.uniteWith(o_ic); o_ic.erase()
+     o_is = CYLINDER(s, R=r2_in, H=lip + 2.0, O=0.0).rotateY(90.0).translate((lip + cone_l, 0.0, -ecc))
+     o_in.uniteWith(o_is); o_is.erase()
+     o_out.subtractFrom(o_in); o_in.erase()
+     ```
+
+3. **锻钢弯头过渡球等径原则（`ELBOW_45_TH_GBT14383.py` / `ELBOW_90_TH_GBT14383.py`）**
+   - **错误症状**：两臂交界处出现一圈缩颈台阶，渲染上看类似两臂互相穿模。
+   - **根因**：中央过渡球半径写成 `r_hub * 0.96`，小于两端直肩半径 `r_hub`。
+   - **正确写法**：
+     ```python
+     # ❌ 错误写法：球面比直肩小一圈，产生缩颈台阶
+     o_body = SPHERE(s, R=r_hub * 0.96)
+     # ✅ 正确写法：过渡球与两端直肩严格等径
+     o_body = SPHERE(s, R=r_hub)
+     ```
+
 ---
 
 ### 典范 17：`CPNO` —— `ARC3D` + `setTransformationMatrix` 齐次变换弯管支管台

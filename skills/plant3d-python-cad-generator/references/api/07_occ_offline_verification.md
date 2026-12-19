@@ -127,6 +127,15 @@ preview.close_display(display)
 标注标签只显示真实参数名，不显示具体数值。**文字字体中文优先**（微软雅黑/黑体/宋体），
 Arial 没有中文字形会把中文标签渲染成方框。
 
+### 离屏渲染白屏防御（源自 `adb3ff4` / `efd4d7f`）
+
+- **错误症状**：独立 GUI 无窗口子进程批量发布多个构件时，`_32` / `_64` / `_200` 缩略图输出纯白或仅带 1px 窗口黑边（单件发布正常、批量失败、`_640` 正常）。
+- **根因**：无窗口子进程复用原生 OCCT OpenGL `Viewer3d` 时 FBO 未激活导致抓图全白；原空白检测未裁掉外圈边框，1px 窗口黑边导致误判为“非空白”而逃逸回退。
+- **正确做法**：
+  1. **默认纯 CPU 软件光栅器**：`open_offscreen_display(style="pyocc_shaded", prefer_native=False)` 默认脱离 OpenGL 驱动与窗口句柄；仅在显式传 `prefer_native=True` 或设置环境变量 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时才启用原生 `Viewer3d`；
+  2. **空白检测裁掉外圈 6px 边框**：`_is_blank_preview_image()` 在 `h >= 24 and w >= 24` 时先裁掉 `margin = min(6, h // 8, w // 8)` 边框，再以非白像素占比 `< 0.002` 或标准差 `< 1.5` 判空；若原生视口抓出空白图，自动由 `_open_software_offscreen_display()` 回退软件光栅器重绘；
+  3. **单张与批量同管线**：单张出图与批量发布统一走 `open_offscreen_display` + `grab_family_pngs`，避免两套渲染路径行为漂移。
+
 ---
 
 ## 四、CSV 尺寸表与元数据解析 `catalog/model.py`
@@ -149,6 +158,43 @@ job = inspect_script(path)
 
 **同名 CSV 规范**：`<脚本名>.csv`，UTF-8（无 BOM），首行表头，**首列固定 `预设名`**，
 其余列名与脚本参数名逐一对应；额外列（如 `DN`）会被当作透传参数，脚本用 `**kw` 吞掉即可。
+
+### IsoSymbol / SKEY 白名单与端型后缀（源自 `88d54c5` & `model.py::normalize_iso_symbol`）
+
+- **操作顺序**：**先查 Plant 3D 2026 官方 `IsoSkeyAcadBlockMap.xml`**（本仓库同步维护在 `model.py` 的 `_OFFICIAL_EXACT_SKEYS` 与 `_OFFICIAL_PREFIX2_SKEYS`）→ 确定合法 `TYPE` 与类别前缀 → 按端型拼两字母后缀 → 交由 `normalize_iso_symbol(pnp_class, iso, skey, stem, end_type)` 归一化。不在白名单中的 SKEY 在 ISO 轴测图中一律渲染为通用方块。
+- **端型后缀映射（`_END_TO_SKEY_SUFFIX`）**：`BV / BW / PL → BW`、`SW → SW`、`TH / THDM / THDF / SC → SC`、`FL / WF → FL`、`CL / GR → CL`（未命中默认 `BW`）。
+- **白名单构成**：
+  - **精确 SKEY（无通配）**：`KABW/KASC/KASW/KAGL/KAPF/KACL/KAGF`、`WTBW/SKSW`、`FLWN/FLSO/FLSW/FLBL/FLSE/FLSC/FLCL/FLFL/FLGM`、`GASK`、`COSC`、`OP/PR/PL/SB`、`IDFL/ITFL`、`SUPP/01HG/ANCH/GUID/SPRG/CLVT/CLMP/DUCK/HANG/SKID/PSIG` 等；
+  - **两字母前缀通配（4 字符 `XX??`）**：`EL/EB/ER/PB/BE/MI/EU/BU`、`TE/TY/BT/CR`、`RC/RE/CS/RB`、`CO/UN/LA/NI/TH`、`FI/FA/TI/EX`、`V3/V4/AV/VB/VY/CK/VC/VD/VT/VV/CV/VS/VG/VN/VP/VR/RV`、`ID/II` 等；
+  - **历史错误与杜撰黑名单（必出通用方块）**：`TYPE=BEND,SKEY=BEBW`（用于弯头，应为 `TYPE=ELBOW,SKEY=ELBW`）、`TYPE=REDUCER-CONCENTRIC,SKEY=REBW`（应为 `SKEY=RCBW`）、`TYPE=CAP,SKEY=CPBW`（应为 `SKEY=KABW`）、`TYPE=INSTRUMENT,SKEY=INST`（应为 `SKEY=IIFL` 等），以及杜撰 SKEY `INST/SPCL/WOBW/CPSW/FLLJ/FLTH/PLTH/ACTU`。
+
+| 构件类别 | 合法 `TYPE` | 合法 `SKEY`（`<端>` 取上表后缀） | 关键归一化规则与易错点 |
+| :--- | :--- | :--- | :--- |
+| 弯头 / 弯管 | `ELBOW` / `BEND` | `EL<端>`、`ER<端>`（变径）、`EU<端>`（180°）、`MI<端>`（虾米腰）；仅 `BEND_*` 用 `TYPE=BEND,SKEY=BE<端>` | 弯头不得误写 `TYPE=BEND,SKEY=BEBW` |
+| 三通 / 四通 | `TEE` / `CROSS` | `TE<端>` / `CR<端>` | 随端型自动补 `BW/SW/SC/FL` |
+| 大小头 / 异径短节 | `REDUCER-CONCENTRIC` / `REDUCER-ECCENTRIC` | 同心 `RC<端>`、偏心 `RE<端>`、异径短节 `CS<端>` | 同心大小头禁止写 `REBW` |
+| 管帽 / 丝堵 / 翻边 | `CAP` / `PLUG` / `FLANGE` | 管帽 `KABW/KASW/KASC/KACL`；丝堵 `TYPE=PLUG,SKEY=PL`；翻边短节 `TYPE=FLANGE,SKEY=FLSE` | 管帽禁止写 `CPBW`；丝堵禁止写 `PLTH` |
+| 法兰 | `FLANGE` | `FLWN`（对焊）、`FLSO`（平焊）、`FLSW`（承插）、`FLSE`（松套/翻边）、`FLSC`（螺纹）、`FLCL`（卡箍） | 禁止杜撰 `FLLJ` / `FLTH` |
+| 盲板 | `FLANGE-BLIND` | `FLBL`；8 字盲板（`SPECTACLE`/`FIG8`）用 `SB` | `TYPE` 必须为 `FLANGE-BLIND` |
+| 支管座（Olet） | `OLET` | `WTBW`、`SKSW`、`THSC`；斜支管座 `LA<端>`、短节支管座 `NI<端>` | 禁止杜撰 `WOBW/EOBW/NOBW/SWBW/BOST` |
+| 管箍 / 活接头 / 沟槽卡箍 | `COUPLING` / `CLAMP` | 管箍 `CO<端>`（螺纹 `COSC`）、活接头 `UN<端>`；沟槽卡箍 `TYPE=CLAMP,SKEY=CLMP` | 禁止杜撰 `CPSW` |
+| 垫片 | `GASKET` | `GASK` | 严禁挂在 `TYPE=FLANGE` 下 |
+| 螺栓组 | `BOLT` | **无 `SKEY`**（仅 `TYPE=BOLT`） | 不可误把含 `BOLT` 的支吊架归入此类 |
+| 支吊架 | `SUPPORT` | `SPRG`（弹簧）、`HANG`（吊架）、`GUID`（导向）、`ANCH`（固定/限位/`UBOLT`/`CLAMP`）、`DUCK`（耳轴/假管腿）、`SKID`（默认滑动管托） | **必须优先独立分类**：防止 `UBOLT` 因含 `BOLT` 字样被误判成紧固件 |
+| 仪表 / 在线特殊件 / 阀门 | `INSTRUMENT` / `INSTRUMENT-DIAL` / `FILTER` / `TRAP` / `MISC-COMPONENT` / `VALVE` | 在线仪表 `II<端>`、表盘/变送器 `IDFL`/`IDSC`；过滤器 `FI<端>`、疏水阀 `TI<端>`、膨胀节 `EX<端>`、孔板 `OP`、爆破片 `PR`；阀门 `VY/VC/VB/VD/VN/VG/VT/V3/V4/RV/VV` + `<端>` | 禁止写 `INST`/`SPCL`/`ACTU`；执行机构归 `TYPE=VALVE,SKEY=VVFL` |
+
+### CSV 与等级库数据完整性体检（源自 `6d03db4` / `1675977` / `e98c65b` / `72fb1ff` / `88d54c5`）
+
+发布前逐项核对以下 6 项，避免“脚本能跑但入库/出图数据残缺”：
+
+| # | 检查项 | 判定标准 / 执行口径 | 缺失后果 |
+| :--- | :--- | :--- | :--- |
+| 1 | **列名对齐脚本参数** | 首列固定 `预设名`；所有必填 `@param`（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）均在表头存在；额外元数据列靠脚本 `**kw` 透传 | `inspect_script` 拒发（`CSV 缺少参数: ...`），或执行报 `unexpected keyword argument` |
+| 2 | **逐列非空率与首行默认** | 每个必填参数列非空率 100%（禁止整列空白）；首行默认预设与脚本 `def` 默认值一致 | 单行空值被 `_build_size` 抛 `参数 X 为空` 跳过；整列空白或退化使所有规格行落回同一硬编码默认 |
+| 3 | **表头合法与尺寸单调** | 通过 `_validate_csv_table`：无空列名、无重复列、`DN` 递增、`D > 0` 且无 `D_FL < D` 尺寸倒挂 | 写盘校验报错，或生成法兰/管体尺寸倒挂穿模 |
+| 4 | **边界行与基准端口回归** | 首行、末行、最小与最大边界行均能生成有效实体；设备脚本不可 `Ports="0"` 且至少注册 1 个 `s.setPoint`（`72fb1ff` 补齐 5 个设备基准端口） | 极端管径退化崩溃，或设备因 0 端口在发布/接管时失败 |
+| 5 | **`varmain` / `math` 导入完整** | 调用六角螺母/型钢/数学函数时显式导入 `from varmain.divsub.cnut6_001 import *`、`cste_l`、`cste_u`、`import math`（`e98c65b` 修复 7 个脚本） | `PLANTREGISTERCUSTOMSCRIPTS` 注册或沙箱执行直接报 `NameError` |
+| 6 | **donor 表与 `_PNP` 视图存在性** | 新建 `.pspc` 优先从公制标准模板构建；建/改 `Valve`/`Support` 等子类表后必须调 `_ensure_pnp_view` 补 `<表名>_PNP` 视图，并用 `validate_spec_catalog_links()` 核对 `CatalogId`/`CatalogPartFamilyId` | donor 为纯管道等级时整类阀门/支吊架在工具选项板消失（只剩 Pipe），或 Spec Editor 报 `no such table` / 重复挂载 |
 
 ---
 
@@ -203,7 +249,7 @@ preview/<name>.png                   200×200 参数示意图（可缺）
 
 参数类型映射：`LENGTH→d`、`LENGTH0→d0`、`ANGLE→a`、`INT→r`、`BOOL→b`、`STRING→跳过`（脚本内仍生效）。
 
-### 元数据解析与设备包发布的四个防错坑（已修，勿回退）
+### 元数据解析、设备包与等级库发布的八个防错坑（已修，勿回退）
 
 1. **`@activate` 括号**：`TooltipShort="… (GB/T 151 BEM)"` 里的 `)` 曾让 `[^)]*` 正则提前截断，
    导致脚本发布名退化成脚本名。现行实现 `model.activate_body()` 按**引号状态**扫描括号，
@@ -216,6 +262,22 @@ preview/<name>.png                   200×200 参数示意图（可缺）
    - 根节点必须包含 `SubType="H"` 或 `SubType="V"`，否则 `_PLANTEQUIPMENTMODIFY` 报“选择无效”；
    - `Type="C"` 的 `<Nozzles>` 必须**非空且无 LOC**：带 `Name="LOC"`（Type="List"）会因脚本设备没有基本体列表而抛 `NullReferenceException`；完全空的 `<Nozzles/>`（仅 Type=F 模板合法）会让 MODIFY 选择校验失败报“选择无效”。正确做法是按脚本 `Ports` 数量生成官方 SumpPump 风格的 `NozzleInfo`（`PortName="SN"` + `PortIndex="N"` + 引用脚本直径参数的 `.` 前缀只读参数 + `.SizeRecordId`），严禁 LOC；
    - `EquipmentType/@Name` 保持纯 ASCII，而 `<DisplayName>` 与 `<Tooltip>` 全面支持 UTF-8 中文显示。
+5. **`STRING` 参数严禁写入 `ContentGeometryParamDefinition`（源自 `1260845`）**：
+   - **错误症状**：自建元件库发布后，在 Spec Editor 中点击含 `@param(ID=STRING)` 的阀门族即崩溃，且零件特性/尺寸特性全空。
+   - **根因**：`ContentGeometryParamDefinition` 只接受数值/布尔/枚举；若把 `STRING` 参数写成未加引号的裸标识符（如 `ID=BUTTERFLY_VALVE_HANDLE`），Spec Editor 解析即失败。
+   - **正确写法**：`plant3d_occ/catalog/model.py::_build_size` 跳过 `typ == "STRING"`，不写入参数串，仅保留脚本函数签名里的默认值生效。
+6. **新建等级库必须补 `<表名>_PNP` 视图并校验 `CatalogId`（源自 `1675977` & `6d03db4`）**：
+   - **错误症状**：新建 `.pspc` 等级库加入阀门后，Plant 3D 工具选项板与 Spec Editor 仅显示 Pipe，整类阀门消失。
+   - **根因**：`create_project_spec` 所抄 donor 可能是无 `Valve` 表的纯管道等级（如 `100HC01.pspc`）；只建 `Valve` 物理表而不建 `Valve_PNP` 视图，PnPDataAccess 查询 `<PnPClassName>_PNP` 会报 `no such table`。
+   - **正确写法**：`add_catalog_item_to_spec` 建表或加列后必须调用 `_ensure_pnp_view(spec_con, tbl_name, force_recreate=created_tbl)`；从公制标准等级库模板构建 `.pspc` 并在打包前跑 `validate_spec_catalog_links()` 确认 `CatalogId`/`CatalogPartFamilyId` 与同包 `.pcat` 一致。
+7. **`.pcat`（17 列）与 `.pspc`（23 列）的 `Valve` 表列数差异（源自 `adb3ff4`）**：
+   - **错误症状**：在 Plant 3D 2026 Spec Editor 中打开自建 `.pcat` 元件库时，全部 Valve 族被隐藏（仅能看到少量仪表调节阀）。
+   - **根因**：原厂 `.pcat` 的 `Valve` 表只有 **17 列**（`_VALVE_CATALOG_SQL`），而 `.pspc` 有 **23 列**（`_VALVE_SQL`，多出 `ValveCode/Normally/Failure/EndConnections/Number/Code` 6 个等级专有列）；若按 23 列在 `.pcat` 建表，物理表列与该库 `PnPProperties` 不一致，Spec Editor 会静默过滤。
+   - **正确写法**：`store.py::_ensure_chain` 建表/加列前先查 `_pnp_properties(con, "Valve")`，按当前库是否声明 `"ValveCode"` 选择 `_VALVE_SQL` 或 `_VALVE_CATALOG_SQL`；且 `RepositoryDescriptor` 的 `ContentType` 设为 `"Standard"`、清理 `ComponentDesignation='Custom'`。
+8. **`CatalogId` 链接门禁与拆库一致性（源自 `1260845`）**：
+   - **错误症状**：Spec Editor 打开等级库时整类阀门消失，或点击零件后零件特性/尺寸特性全空。
+   - **根因**：除 `STRING` 参数写入 `ContentGeometryParamDefinition` 外，拆库（如拆分为管道管件库 + 阀门库）后等级库的 `CatalogId` 仍指向旧单库或缺失 `.pcat`，导致 `CatalogPartFamilyId` 链接断裂。
+   - **正确写法**：打包前强制执行 `validate_spec_catalog_links()` 门禁，校验 `.pspc` 中每个 `CatalogId` 在同包 `CPak Common` 均存在同名 `.pcat` 且每个 `CatalogPartFamilyId` 能在对应 `.pcat` 的 `PartFamilyId` 中命中，不通过则中止打包。
 
 ---
 
@@ -230,6 +292,40 @@ python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全�
 `BOX` 轴向映射（H→X, L→Y, W→Z）、`CYLINDER` 的 `O` 内孔、椭圆重载、`CONE` 偏心 `E`、
 `TORUS`、`HALFSPHERE`、`ELLIPSOIDHEAD/SEGMENT`、`PYRAMID/ROUNDRECT/SPHERESEGMENT` 生长方向、
 `ARC3D` 的 `D` 是**半径**、`translate/rotateX/rotateY` 顺序、`subtractFrom/uniteWith` 结果有效性。
+
+### 几何核验高频陷阱（真实修复沉淀）
+
+1. **`ELLIPSOIDHEAD` 参数陷阱（只认 `H=`，不认 `A=`；源自 `0f9a9f3`）**
+   - **错误症状**：立式容器/双层低温储罐顶置接管被封头完全吞没，包围盒顶高远超设计值（`EQ_TANK_CRYO_DOUBLE_WALL` 实测顶高由 `17650` 意外涨到 `18480`）。
+   - **根因**：`ELLIPSOIDHEAD` 只认 `(s, R, H)`，传 `A=H_DOME / r_v` 会被静默忽略，封头高退回默认 `R * 0.5`（如 `4500` 而非 `H_DOME=3200`）。
+   - **正确写法**：
+     ```python
+     # ❌ 错误写法：A= 被静默忽略，封头高退回 R*0.5 吞掉顶置接管
+     o_dome = ELLIPSOIDHEAD(s, R=r_v, A=H_DOME / r_v).translate((0.0, 0.0, H_WALL - 20.0))
+
+     # ✅ 正确写法：显式传 H= 控高（不传 H 时须用 o_dome.parameters()['H'] 回读实际高）
+     o_dome = ELLIPSOIDHEAD(s, R=r_v, H=H_DOME).translate((0.0, 0.0, H_WALL - 20.0))
+     ```
+
+2. **端面切刀冗余检查（`ARC3D` 禁止重复端面切割；源自 `ff2993f`）**
+   - **错误症状**：对焊弯头端口倒角处被啃掉一圈材料，或端口外侧多出残留实体（穿模），体积偏离解析值。
+   - **根因**：`ARC3D` 两端面本身已是垂直于轴线的平面；再额外在 `p0`/`p1` 并入延伸圆柱切刀（`o_ext0`/`o_ext1`）做差集属于多余布尔，一旦切刀轴向与端口法向不一致就会啃坏端面。
+   - **正确写法**（摘自 `ELBOW_90_LR_GBT12459.py`）：
+     ```python
+     # ❌ 错误写法：在 ARC3D 两端额外拼接延伸切刀 o_ext0 / o_ext1
+     o_out = ARC3D(s, D=r_out, R=R_BEND, A=90.0)
+     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
+     o_ext0 = CYLINDER(s, R=r_in, H=8.0, O=0.0).rotateY(90.0).translate((p0.x() - 3.0, p0.y(), p0.z()))
+     o_ext1 = CYLINDER(s, R=r_in, H=8.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 3.0, p1.z()))
+     o_in.uniteWith(o_ext0); o_ext0.erase()
+     o_in.uniteWith(o_ext1); o_ext1.erase()
+     o_out.subtractFrom(o_in); o_in.erase()
+
+     # ✅ 正确写法：外壳 ARC3D 直接减去内腔 ARC3D，不加任何端部切刀
+     o_out = ARC3D(s, D=r_out, R=R_BEND, A=90.0)
+     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
+     o_out.subtractFrom(o_in); o_in.erase()
+     ```
 
 ---
 
