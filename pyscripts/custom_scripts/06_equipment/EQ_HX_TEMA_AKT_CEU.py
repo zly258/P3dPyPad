@@ -69,7 +69,9 @@ def EQ_HX_TEMA_AKT_CEU(
         (-half_l + 240.0, r_hd + 220.0 - (r_sh - r_hd) * 0.5, True),
         (-half_l + 240.0, -r_hd - 220.0 - (r_sh - r_hd) * 0.5, False),
         (0.0, z_top, True),
-        (L_SHELL * 0.28, z_bot, False),
+        # 底部接管原来放在 L_SHELL*0.28，与同 x 处的第二道鞍座（x 1 344、宽 220）重叠，
+        # 整个接管被鞍座方块吞掉、端口埋在实体里。改到两鞍座之间的空档。
+        (L_SHELL * 0.10, z_bot, False),
     ]
     for px, pz, is_top in pts:
         z0 = 0.0 if is_top else pz
