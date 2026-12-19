@@ -1622,7 +1622,8 @@ def add_catalog_item_to_spec(
 ) -> dict:
     """将元件库 (.acat/.pcat) 中的指定构件族（或指定规格行）快速自动添加到等级库 (.pspc)。"""
     from .model import guid_blob, stable_uuid
-    from .store import _IdAllocator, _columns, _delete_template, _insert, _table_exists, _ticks
+    from .store import (_IdAllocator, _columns, _delete_template, _insert,
+                        _table_exists, _ticks, _ensure_pnp_view)
 
     if not catalog_path or not os.path.isfile(catalog_path):
         raise RuntimeError(f"找不到源元件库: {catalog_path}")
@@ -1706,13 +1707,19 @@ def add_catalog_item_to_spec(
                 sub_row = cat_con.execute(f'SELECT * FROM "{tbl_name}" WHERE PnPID=?', (cat_pid,)).fetchone()
                 if sub_row is None:
                     continue
+                created_tbl = False
                 if not _table_exists(spec_con, tbl_name):
                     spec_con.execute(_VALVE_SQL if tbl_name == "Valve" else tbl_sql)
+                    created_tbl = True
                 elif tbl_name == "Valve":
                     vcols = set(_columns(spec_con, "Valve"))
                     for cname, ctype in _VALVE_EXTRA_COLS:
                         if cname not in vcols:
                             spec_con.execute(f'ALTER TABLE "Valve" ADD COLUMN "{cname}" {ctype}')
+                # 新建子类表后必须补 <表名>_PNP 视图：Spec Editor / 工具选项板通过
+                # PnPDataAccess 查 <PnPClassName>_PNP 视图，缺了会 no such table →
+                # 整类零件不显示（新建等级库只从无 Valve 表的 donor 抄来时必现）。
+                _ensure_pnp_view(spec_con, tbl_name, force_recreate=created_tbl)
                 sub_vals = dict(sub_row)
                 sub_vals["PnPID"] = new_pid
                 if tbl_name == "Valve":
