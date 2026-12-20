@@ -97,53 +97,16 @@ def write_custom_script_metadata(custom_scripts_dir: str, job: dict) -> dict:
     with io.open(xml_path, "w", encoding="utf-8-sig") as fp:
         fp.write("\n".join(lines) + "\n")
 
-    # 2. Update variants.map
+    # 2. variants.map —— 不再手写。
+    # 这个文件与 ScriptGroup.xml / variants.xml 一样由 PLANTREGISTERCUSTOMSCRIPTS 的
+    # varmain.custom.dumpAll() 独占生成；本工具若也整文件重写，dumpAll 再追加就会叠出
+    # 同名重复条目（实测 784 条只对应 534 个脚本），导致「创建新元件 → Plant 3D 参数化图形」
+    # 整棵自定义脚本树加载失败（用户自己写的脚本也会一起消失）。
+    # 因此这里只返回路径，不写盘。
     map_path = os.path.join(custom_scripts_dir, "variants.map")
-    entries = {}
-    if os.path.isfile(map_path):
-        with io.open(map_path, "r", encoding="utf-8", errors="ignore") as fp:
-            for line in fp:
-                line = line.strip()
-                if "=" in line:
-                    k, v = line.split("=", 1)
-                    k = k.strip()
-                    v = v.strip()
-                    # 自动清理历史错误格式（移除多余的 \CustomScripts\ 与 .py 后缀）
-                    clean_v = os.path.splitext(os.path.basename(v))[0] if v else k
-                    entries[k] = clean_v
-    # 官方标准映射：KEY=STEM（如 EQUIPMENT_CENTRIFUGAL_PUMP=EQUIPMENT_CENTRIFUGAL_PUMP，不带路径与 .py）
-    entries[stem] = stem
-    with io.open(map_path, "w", encoding="utf-8") as fp:
-        for k in sorted(entries.keys()):
-            fp.write("%s=%s\n" % (k, entries[k]))
 
-    # 3. Update ScriptGroup.xml
+    # 3. ScriptGroup.xml —— 同上，不再手写（交给 dumpAll 生成）。
     sg_path = os.path.join(custom_scripts_dir, "ScriptGroup.xml")
-    sg_entries = {}
-    if os.path.isfile(sg_path):
-        with io.open(sg_path, "r", encoding="utf-8", errors="ignore") as fp:
-            text = fp.read()
-        for m in re.finditer(
-            r"<ScriptGroup>\s*<ScriptName>([^<]+)</ScriptName>\s*<Group>([^<]*)</Group>\s*<FirstPortEndtypes>([^<]*)</FirstPortEndtypes>\s*</ScriptGroup>",
-            text,
-            re.S,
-        ):
-            sg_entries[m.group(1).strip()] = (m.group(2).strip(), m.group(3).strip())
-    sg_entries[stem] = (group, job.get("first_port_endtypes", ""))
-    sg_lines = [
-        '<?xml version="1.0" encoding="utf-8"?>',
-        "<ScriptInfo>",
-    ]
-    for sname in sorted(sg_entries.keys()):
-        grp, fpe = sg_entries[sname]
-        sg_lines.append("\t<ScriptGroup>")
-        sg_lines.append("\t\t<ScriptName>%s</ScriptName>" % escape(sname))
-        sg_lines.append("\t\t<Group>%s</Group>" % escape(grp))
-        sg_lines.append("\t\t<FirstPortEndtypes>%s</FirstPortEndtypes>" % escape(fpe))
-        sg_lines.append("\t</ScriptGroup>")
-    sg_lines.append("</ScriptInfo>")
-    with io.open(sg_path, "w", encoding="utf-8-sig") as fp:
-        fp.write("\n".join(sg_lines) + "\n")
 
     return {
         "script_xml": xml_path,

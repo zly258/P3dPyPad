@@ -135,9 +135,9 @@ _GROUPS = {
     },
     "Filter": {
         "domain": "piping",
-        "pnp_class": "Filter",
-        "image": "Filter",
-        "chain": ["PipeRunComponent", "Filter"],
+        "pnp_class": "Strainer",
+        "image": "Strainer",
+        "chain": ["PipeRunComponent", "Strainer"],
         "end": "BV",
         "iso": "TYPE=FILTER,SKEY=FIBW",
         "category": "Fittings",
@@ -949,7 +949,7 @@ def normalize_iso_symbol(pnp_class, iso, skey="", stem="", end_type=""):
     if "RUPTURE_DISC" in st:
         return "TYPE=MISC-COMPONENT,SKEY=PR"
 
-    if cls == "Filter":
+    if cls in ("Filter", "Strainer"):
         return "TYPE=FILTER,SKEY=FI" + end_suf
 
     if cls == "Instrument":

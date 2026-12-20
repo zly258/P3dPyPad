@@ -84,7 +84,8 @@ namespace P3dPyPad
                 foreach (var py in Directory.EnumerateFiles(customScriptsDir, "*.py", SearchOption.AllDirectories))
                 {
                     var name = Path.GetFileNameWithoutExtension(py);
-                    if (string.IsNullOrEmpty(name) || name.StartsWith("_", StringComparison.Ordinal))
+                    if (string.IsNullOrEmpty(name) || name.StartsWith("_", StringComparison.Ordinal)
+                        || string.Equals(name, "sitecustomize", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
