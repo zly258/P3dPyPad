@@ -78,6 +78,8 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "PySide6.QtCore",
         "PySide6.QtGui",
         "PySide6.QtWidgets",
+        "shiboken6",
+        "shiboken6.Shiboken",
         "PIL",
         "PIL.Image",
         "PIL.ImageDraw",
