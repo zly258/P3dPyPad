@@ -30,6 +30,8 @@ def _run_cli(argv):
     parser.add_argument("--publish", metavar="TARGET", help="发布单个脚本或目录到元件库/等级库/设备包")
     parser.add_argument("--publish-json", metavar="FILE", default="",
                         help="GUI 子进程发布任务 JSON（含 paths/content_dir/include_equipment 等）")
+    parser.add_argument("--update-previews-json", metavar="FILE", default="",
+                        help="GUI 子进程只更新脚本预览图任务 JSON（含 paths/content_dir 等）")
     parser.add_argument("--content-dir", metavar="DIR", default="", help="CPak Common 目录")
     parser.add_argument("--auto-sizes", action="store_true", default=True, help="缺失 CSV 时自动生成多规格尺寸")
     parser.add_argument("--add-to-spec", action="store_true", help="将元件库中的构件快速添加到等级库")
@@ -49,7 +51,7 @@ def _run_cli(argv):
 
     # 预览/发布都要等光栅器 JIT 预热；提前在后台启动，让预热与脚本执行重叠，
     # 单次轴测预览可省掉约 0.7s 的纯等待。
-    if args.render_preview or args.publish or args.publish_json or args.vendor_component:
+    if args.render_preview or args.publish or args.publish_json or args.update_previews_json or args.vendor_component:
         try:
             from plant3d_occ.core.backend import warmup_rasterizer_async
             warmup_rasterizer_async()
@@ -58,6 +60,9 @@ def _run_cli(argv):
 
     if args.publish_json:
         return _run_publish_job(args.publish_json)
+
+    if args.update_previews_json:
+        return _run_preview_update_job(args.update_previews_json)
 
     if args.vendor_component:
         # 仿原厂 variants.zip：构件脚本在 zip 里按需取用，不落盘到工程目录。
@@ -296,6 +301,43 @@ def _run_publish_job(job_file):
     return 0
 
 
+def _run_preview_update_job(job_file):
+    """在独立进程中执行 GUI 发起的「只更新脚本预览图」任务。"""
+    for _stream in (sys.stdout, sys.stderr):
+        if _stream is not None and hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+    from plant3d_occ.catalog.preview_update import update_script_previews
+
+    with open(job_file, "r", encoding="utf-8") as fp:
+        job = json.load(fp)
+
+    def _tell(message):
+        line = "@P3D@PROGRESS " + json.dumps(str(message), ensure_ascii=True)
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+
+    results = update_script_previews(
+        job.get("paths") or [],
+        content_dir=job.get("content_dir") or None,
+        auto_generate_sizes=bool(job.get("auto_generate_sizes", True)),
+        on_progress=_tell,
+    )
+    payload = [r.to_dict() for r in results]
+    result_path = job.get("result_path") or ""
+    if result_path:
+        tmp_path = result_path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as fp:
+            json.dump(payload, fp, ensure_ascii=False)
+        os.replace(tmp_path, result_path)
+    sys.stdout.write("@P3D@RESULT " + json.dumps(payload, ensure_ascii=True) + "\n")
+    sys.stdout.flush()
+    return 0
+
+
 def _log_exception(exc_type, exc_value, exc_tb):
     """把未捕获异常写入崩溃日志并打印到 stderr。"""
     import traceback
@@ -398,7 +440,7 @@ def main():
         pass
 
     cli_flags = ("--render-preview", "--publish", "--publish-json",
-                 "--add-to-spec", "--remove-from-spec")
+                 "--update-previews-json", "--add-to-spec", "--remove-from-spec")
     if any(f in sys.argv[1:] for f in cli_flags):
         code = _run_cli(sys.argv[1:])
         if code is not None:

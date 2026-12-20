@@ -9,6 +9,11 @@ THUMBNAIL_SIZE = 80
 _ICON_CACHE = {}
 
 
+def clear_thumbnail_cache():
+    """清空内存缩略图缓存，确保覆盖写出的预览 PNG 能立即在表格中刷新。"""
+    _ICON_CACHE.clear()
+
+
 def find_script_thumbnail(content_dir, stem, explicit_path=""):
     """优先使用 CustomScripts 下最大尺寸的 640 图，保证表格里清晰直观。"""
     if not content_dir or not stem:

@@ -28,8 +28,14 @@ from .content_dir_box import ContentDirBox
 from .i18n import tr
 from .page_layout import make_action_bar, make_action_button
 from .progress import ThreadTask
+from .preview_update_process import PreviewUpdateProcess
 from .publish_process import PublishProcess
-from .thumbnails import find_script_thumbnail, make_thumbnail_item, show_image_preview_dialog
+from .thumbnails import (
+    clear_thumbnail_cache,
+    find_script_thumbnail,
+    make_thumbnail_item,
+    show_image_preview_dialog,
+)
 
 
 def get_standard_component_types():
@@ -127,6 +133,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self._scan_task = None
         self._scan_gen = 0
         self._publish_task = None
+        self._preview_task = None
         self._remove_task = None
         self._search_timer = QtCore.QTimer(self)
         self._search_timer.setSingleShot(True)
@@ -304,6 +311,12 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.btn_run.setToolTip("将勾选构件发布到 CustomScripts 并加入上方选中的目标元件库")
         self.btn_run.clicked.connect(self._publish)
         action_bar.addWidget(self.btn_run)
+
+        self.btn_update_previews = make_action_button("只更新脚本预览图", min_width=130)
+        self.btn_update_previews.setToolTip(
+            "仅为勾选构件重新生成 32/64/200/640 预览图到 CustomScripts（不写入元件库、不复制脚本）")
+        self.btn_update_previews.clicked.connect(self._update_previews_only)
+        action_bar.addWidget(self.btn_update_previews)
 
         self.btn_remove_selected = make_action_button("从所选元件库移除", min_width=130)
         self.btn_remove_selected.setToolTip("仅从上方选中的目标元件库中移除勾选构件（其他库保留）")
@@ -1291,6 +1304,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     def _set_actions_enabled(self, enabled: bool):
         self.btn_run.setEnabled(enabled)
+        self.btn_update_previews.setEnabled(enabled)
         self.btn_remove_selected.setEnabled(enabled)
         self.btn_remove_all.setEnabled(enabled)
         self.btn_reload.setEnabled(enabled)
@@ -1383,6 +1397,87 @@ class ComponentPublishPage(QtWidgets.QWidget):
         win = self.window()
         if hasattr(win, "_end_loading"):
             win._end_loading("发布中断")
+
+    # ---- 只更新脚本预览图（每脚本一套 32/64/200/640，不写元件库）----
+
+    def _update_previews_only(self):
+        if (self._preview_task is not None and self._preview_task.is_running()) or (
+            self._publish_task is not None and self._publish_task.is_running()
+        ):
+            return
+        targets = self._target_items()
+        if not targets:
+            self.log.appendPlainText("请先勾选或选中至少一个要更新预览图的构件。")
+            return
+        paths = [it["path"] for it in targets if it.get("path") and os.path.isfile(it["path"])]
+        if not paths:
+            self.log.appendPlainText("所选构件缺少可用的 .py 源文件，无法更新预览图。")
+            return
+        content = self._content_dir()
+        if not content:
+            self.log.appendPlainText("请填写 CPak Common 目录。")
+            return
+
+        save_catalog_config({"content_dir": content})
+
+        self._set_actions_enabled(False)
+        self.log.clear()
+        self.log.appendPlainText(
+            f"开始只更新 {len(paths)} 个构件的预览图（32/64/200/640）到 CustomScripts..."
+        )
+        win = self.window()
+        if hasattr(win, "_begin_loading"):
+            win._begin_loading(f"正在更新 {len(paths)} 个构件的预览图...")
+
+        self._preview_task = PreviewUpdateProcess(
+            paths,
+            content,
+            auto_generate_sizes=True,
+            parent=self,
+        )
+        self._preview_task.progress.connect(self._on_preview_progress)
+        self._preview_task.finished.connect(self._on_preview_finished)
+        self._preview_task.failed.connect(self._on_preview_failed)
+        self._preview_task.start()
+
+    def _on_preview_progress(self, message):
+        self.log.appendPlainText(str(message))
+        win = self.window()
+        if hasattr(win, "lbl_status"):
+            win.lbl_status.setText(str(message))
+        if hasattr(win, "loading_bar"):
+            win.loading_bar.setRange(0, 0)
+
+    def _on_preview_finished(self, results):
+        win = self.window()
+        ok = sum(1 for i in results if i.get("status") == "updated")
+        sk = sum(1 for i in results if i.get("status") == "skipped")
+        bad = sum(1 for i in results if i.get("status") == "failed")
+        total_pngs = sum(len(i.get("written_files") or []) for i in results)
+        summary = "预览图更新汇总：成功 %d / 失败 %d" % (ok, bad)
+        if sk:
+            summary += "（跳过 %d）" % sk
+        summary += "，共输出 %d 张预览图。" % total_pngs
+        self.log.appendPlainText(summary)
+        for item in results:
+            self.log.appendPlainText(
+                os.path.basename(item.get("script", "")) + " — " + item.get("message", "")
+            )
+
+        self._preview_task = None
+        self._set_actions_enabled(True)
+        if hasattr(win, "_end_loading"):
+            win._end_loading(f"预览图更新完成 (成功 {ok} / 失败 {bad})")
+        clear_thumbnail_cache()
+        self.reload_scripts()
+
+    def _on_preview_failed(self, detail):
+        self.log.appendPlainText("预览图更新中断:\n" + detail)
+        self._preview_task = None
+        self._set_actions_enabled(True)
+        win = self.window()
+        if hasattr(win, "_end_loading"):
+            win._end_loading("预览图更新中断")
 
     # ---- 移除构件：从指定元件库移除 / 从全部元件库移除 ----
 
@@ -1571,3 +1666,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
             if not self._publish_task.wait(60000):
                 self._publish_task.stop(3000)
             self._publish_task = None
+        if self._preview_task is not None:
+            if not self._preview_task.wait(60000):
+                self._preview_task.stop(3000)
+            self._preview_task = None
