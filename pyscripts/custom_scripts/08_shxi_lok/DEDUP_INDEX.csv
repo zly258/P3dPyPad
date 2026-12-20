@@ -1,0 +1,15 @@
+合并后脚本,类别,覆盖材质/派生代号,样本册页码(PDF/印刷),合并说明
+SHXI_U,01_tube_fittings,材质后缀 S(316SS)/L(316LSS)/4(304SS)/M(Monel)/B(Brass),p13 / p10 (选型规则 p7/p4),外形尺寸完全一致，仅材质代号不同，合并为单脚本+20行公英制CSV
+SHXI_RU,01_tube_fittings,公制x公制 / 公制x英制 / 英制x英制 及各材质后缀,p12-13 / p9-10,三张异径直通表结构同构，合并为单脚本+38行CSV
+SHXI_UE,01_tube_fittings,公制/英制 及各材质后缀 S/L/4/M/B,p14 / p11,公英制90度卡套弯头同构合并，20行CSV
+SHXI_UT,01_tube_fittings,公制/英制 及各材质后缀 S/L/4/M/B,p14 / p11,公英制等径卡套三通同构合并，20行CSV
+SHXI_UCR,01_tube_fittings,公制/英制 及各材质后缀 S/L/4/M/B,p16 / p13,公英制卡套四通同构合并，16行CSV
+SHXI_BU,01_tube_fittings,公制/英制 及各材质后缀 S/L/4/M/B,p16 / p13,公英制穿板直通同构合并，19行CSV
+SHXI_MC,01_tube_fittings,公制/英制 PT(R)/NPT(N) 外螺纹及各材质后缀,p17-18 / p14-15,公英制PT/NPT外螺纹直通同构合并，70行CSV
+SHXI_FC,01_tube_fittings,公制/英制 PT(R)/NPT(N) 内螺纹及各材质后缀,p24 / p21,公英制PT/NPT内螺纹直通同构合并，65行CSV
+SHXI_C,01_tube_fittings,公制/英制 及各材质后缀 S/L/4/M/B,p37 / p34,公英制卡套管帽同构合并，18行CSV
+SHXI_NVF,02_valves,316SS / Carbon Steel / Alloy 400(Monel),p50-51 / p47-48,样本册p47注明本体可选三种材质，外形尺寸一致，合并为单脚本+15行卡套针阀CSV
+SHXI_BV,02_valves,SUS316不锈钢 / 黄铜材质，3000PSI/6000PSI,p55-56 / p52-53,样本册p52注明不锈钢316与铜同形，合并为单脚本+18行直通卡套球阀CSV
+SHXI_CV,02_valves,CV-S-(SUS316) / CV-B-(黄铜)，1-100PSI开启压力,p59-60 / p56-57,样本册p56注明S(不锈钢316)与B(铜)及不同开启压力同形，合并为单脚本+18行卡套止回阀CSV
+SHXI_FL,03_filters,不锈钢 / 黄铜；卡套端(FL-*OD)与内螺纹端(FL-*F),p61-62 / p58-59,样本册p58表2注明不锈钢与黄铜同形，且通过H2=0.0分支兼容卡套与内螺纹共11行CSV
+SHXI_FLT,03_filters,不锈钢 / 黄铜；卡套端(FLT-*OD)与内螺纹端(FLT-*F),p61-62 / p58-59,样本册p58表1注明不锈钢与黄铜同形，且通过H1=0.0分支兼容卡套与内螺纹共10行CSV

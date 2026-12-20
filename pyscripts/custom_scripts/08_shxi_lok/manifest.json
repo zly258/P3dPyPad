@@ -1,0 +1,1049 @@
+{
+  "base_commit": "n/a",
+  "branch": "n/a",
+  "project": "SHXI-LOK AutoCAD Plant 3D Parametric Custom Components (Round 1)",
+  "source_document": "盛兴洛克样本册.pdf (66 pages, 苏州百世盛兴五金机电有限公司)",
+  "generated_at": "2026-12-19T21:19:47+08:00",
+  "summary": {
+    "component_count": 14,
+    "total_catalog_models": 358,
+    "preview_count": 14
+  },
+  "files": [
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/DEDUP_INDEX.csv",
+      "sha256": "1079c84c128c4a9540f96f9d3bf9b4094929d7860d6705c99429e58eb7449930",
+      "size": 2360
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/README.md",
+      "sha256": "7e1a0eb8eb23ce0ed60941af1e912c43a7258b5820124602f025ebe93925ce2c",
+      "size": 13245
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_BU_640.png",
+      "sha256": "8bf34497c73829810aa48ffde64b35ddad2c42fc4f1eff0184bb45bef10773e2",
+      "size": 18616
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_BV_640.png",
+      "sha256": "f4dc019c35da0fc1c8938a275c4ebec115a23710765749c687a7376e42d143e3",
+      "size": 16926
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_CV_640.png",
+      "sha256": "498f86dbcf0ee6ab395a468a44ee050bdaada3d0d415d28e22c3e313076d0888",
+      "size": 17612
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_C_640.png",
+      "sha256": "c9830bf948f32df337e1ee99b8b7712307ee378f72e435ca56b7f147532c79b8",
+      "size": 11887
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_FC_640.png",
+      "sha256": "520f94446aeda1af820a6e70e4a9e2786210dd2b0e810f604868ac9f8d7d9559",
+      "size": 15681
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_FLT_640.png",
+      "sha256": "45adcee15fd215d069bb1ecbe8d93f6d270cc56539287240b9a77c32bd07bc5e",
+      "size": 19805
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_FL_640.png",
+      "sha256": "9930355ec369ea69d90b6129407dd1d51d0573e54c543d81a1587cb0dda09667",
+      "size": 17965
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_MC_640.png",
+      "sha256": "8f825e4813cf528a1add52c4b10e0d93aa629a2722d1c5bd16b6d2082cd0176b",
+      "size": 19929
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_NVF_640.png",
+      "sha256": "92e68db20bcd070d0ab57013298fc1cc6685d05efb31d410817ae48b197a193b",
+      "size": 16550
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_RU_640.png",
+      "sha256": "bb9f98dd8199e719ea8653bd01668d7e84d47c9415078f70d1646721ea5dff6e",
+      "size": 16090
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_UCR_640.png",
+      "sha256": "23d988f5e89dedec1bf50df1cedc23572acc3c6e6d567f607f0a14719f60a94c",
+      "size": 26257
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_UE_640.png",
+      "sha256": "a05ba6ea0ff130fb334fc1a2c77d8c910e18e4c192f6770d216e10db21f1f314",
+      "size": 20298
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_UT_640.png",
+      "sha256": "5aa4b0429045c50e639f6b059938e9f218ce414947b332d247bd4b913b9d73be",
+      "size": 25845
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/previews/SHXI_U_640.png",
+      "sha256": "a5ced70e1b7c9530433be91ec04d428e61b7f0b363de719fa293693bcdca7b0c",
+      "size": 16518
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_BU.csv",
+      "sha256": "5c7c4f00d154593729033cd565bab27a3b28b3dc20f007d9d991ab256130aabc",
+      "size": 1151
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_BU.py",
+      "sha256": "de014152dc9b87c7654da659109ffb7c5ab0b951214e12206c18d985fbb49aa5",
+      "size": 5009
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_C.csv",
+      "sha256": "72e9818a97249e30e22b0d75e0ca63723cba5b4bfa639947e3afad92e6d51e05",
+      "size": 664
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_C.py",
+      "sha256": "a7cf40339e72efef74db8102dcaf6f82a6627718ef806f027da6ef81648c1a13",
+      "size": 3758
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_FC.csv",
+      "sha256": "8622e23d5710a90c50eda6e3a5137375f2e860984417ffcddf41ca88c81da306",
+      "size": 3556
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_FC.py",
+      "sha256": "4fe1fd06750bd9b3ba0095634b496f21ff61a845e63e4c18d5bf3f6a6dbb365a",
+      "size": 4547
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_MC.csv",
+      "sha256": "8bf68c93e3af239147711ae38f5b01f20a5efde373286b6ace4f0d2f7cfc0fb6",
+      "size": 3813
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_MC.py",
+      "sha256": "5823f7b388c5fe3638388b569c7bf4b520042071498f4f5d4c96c29e413ece11",
+      "size": 4707
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_RU.csv",
+      "sha256": "a8d14a093b96baf368b33a80493cdb1d01502ea79da5d1f85b93b2493776a627",
+      "size": 2262
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_RU.py",
+      "sha256": "f112a92020eec1e95e14d4c765c705d1588b016a097aaa2ec19a6eff8e041d80",
+      "size": 4700
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_U.csv",
+      "sha256": "a046109a180809cb7858b2f8c4a3b9c7a8f750ac0310675eb2123dfd08b2d0a1",
+      "size": 870
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_U.py",
+      "sha256": "12caf60f062e7872419fc5397c66f5c6e8f45fc98f0af06a3946a113a10f2f39",
+      "size": 4110
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_UCR.csv",
+      "sha256": "b08f91b187bc6c4958faba983095dc4074964b048267c32120f7d03456b8995e",
+      "size": 893
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_UCR.py",
+      "sha256": "feed457566d27f215713e400bb9f2e74afac9d1a541ea57d1f7b7844f3637a83",
+      "size": 4752
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_UE.csv",
+      "sha256": "a1363be81ef2d5330de5d07d7184758bd190fc3dd8fdbb0307411152406d3614",
+      "size": 888
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_UE.py",
+      "sha256": "2635837b5eb6c0eda48650effb10a1151b1ae091e84b22a27e519089b592ec8f",
+      "size": 4350
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_UT.csv",
+      "sha256": "f6ccc4f55c346b3fc2ee94e7365f3a9316bc14eb4c1ed01f450ae0f9406a2065",
+      "size": 1092
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_UT.py",
+      "sha256": "09515c5f5c0fb246036b34377141f697e3de72d4e30dbba2c137c833c07245fa",
+      "size": 4730
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_BV.csv",
+      "sha256": "8682dc0fc22d257e8ad083bd01a142935d8aff64a5dc65c5cd520311d494aa23",
+      "size": 887
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_BV.py",
+      "sha256": "3276199fad22a864aed4cd89a948c8bd5f1c76aa1d84ddb65e4081502cbe2697",
+      "size": 5311
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_CV.csv",
+      "sha256": "2298964eeb2e75ce5a658e2e33dc816b1826646ac7ec8a4461fdd08e79151e4c",
+      "size": 721
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_CV.py",
+      "sha256": "c8f25cbe6bdf62ae6ac7c0fa15db5953f4f0570181cf6d95002b0533fb9fff68",
+      "size": 4258
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_NVF.csv",
+      "sha256": "637602143a8a6242f018c7e5db4b7d8e012c4723121d0cea7c711dcda1c90f57",
+      "size": 676
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_NVF.py",
+      "sha256": "7e0473aa6c015894c0cdc997012eeabad6ebf072f2568d59d061cfdb91a25351",
+      "size": 5257
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_FL.csv",
+      "sha256": "9d8d95675de968e3182d96cdbed2e081c0d7b4e6883c7730bbefd6a176c313bd",
+      "size": 450
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_FL.py",
+      "sha256": "e49a2b5b3ebe47d9a7549efbfd8c8a850bc83d7f5610f40eab73319cc4cf9f2e",
+      "size": 5213
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_FLT.csv",
+      "sha256": "711190924ebcbfad02737f8b70874d073a4143951e689c31320b77abfb0bd30d",
+      "size": 423
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/SHXI_FLT.py",
+      "sha256": "86c4e78a737ba6270a17bc554c2c05812c0cb00cbec5592e98802a695cf01f69",
+      "size": 5408
+    },
+    {
+      "path": "pyscripts/custom_scripts/08_shxi_lok/validate_local.py",
+      "sha256": "df67dca704df5ed77ef675b411381608d6f9843bf65a89805fce348b4d5ec2a0",
+      "size": 3520
+    }
+  ],
+  "components": [
+    {
+      "name": "SHXI_BU",
+      "cn_name": "BU型卡套式穿板直通接头 (Bulkhead Union)",
+      "category": "01_tube_fittings",
+      "group": "Coupling",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_BU.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_BU.csv",
+      "preview_path": "previews/SHXI_BU_640.png",
+      "source_pages": {
+        "pdf": "p16",
+        "catalog_printed": "p13"
+      },
+      "model_count": 19,
+      "model_numbers": [
+        "BU-3-0",
+        "BU-4-0",
+        "BU-6-0",
+        "BU-8-0",
+        "BU-10-0",
+        "BU-12-0",
+        "BU-14-0",
+        "BU-15-0",
+        "BU-16-0",
+        "BU-18-0",
+        "BU-20-0",
+        "BU-25-0",
+        "BU-01-0",
+        "BU-02-0",
+        "BU-03-0",
+        "BU-04-0",
+        "BU-05-0",
+        "BU-06-0",
+        "BU-08-0"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "B",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "PANEL_HOLE",
+        "MAX_PANEL"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 4246.38
+    },
+    {
+      "name": "SHXI_C",
+      "cn_name": "C型卡套式管帽 (Cap)",
+      "category": "01_tube_fittings",
+      "group": "Cap",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_C.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_C.csv",
+      "preview_path": "previews/SHXI_C_640.png",
+      "source_pages": {
+        "pdf": "p37",
+        "catalog_printed": "p34"
+      },
+      "model_count": 18,
+      "model_numbers": [
+        "C-3",
+        "C-4",
+        "C-6",
+        "C-8",
+        "C-10",
+        "C-12",
+        "C-14",
+        "C-16",
+        "C-18",
+        "C-20",
+        "C-22",
+        "C-25",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-06",
+        "C-08"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "D",
+        "F",
+        "G",
+        "H"
+      ],
+      "ports": 1,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 2329.73
+    },
+    {
+      "name": "SHXI_FC",
+      "cn_name": "FC型卡套式内螺纹直通接头 (Female Connector PT/NPT)",
+      "category": "01_tube_fittings",
+      "group": "Coupling",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_FC.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_FC.csv",
+      "preview_path": "previews/SHXI_FC_640.png",
+      "source_pages": {
+        "pdf": "p24",
+        "catalog_printed": "p21"
+      },
+      "model_count": 65,
+      "model_numbers": [
+        "FC-4-1",
+        "FC-4-2",
+        "FC-6-1",
+        "FC-6-2",
+        "FC-6-3",
+        "FC-6-4",
+        "FC-8-1",
+        "FC-8-2",
+        "FC-8-3",
+        "FC-8-4",
+        "FC-10-1",
+        "FC-10-2",
+        "FC-10-3",
+        "FC-10-4",
+        "FC-12-1",
+        "FC-12-2",
+        "FC-12-3",
+        "FC-12-4",
+        "FC-12-6",
+        "FC-12-8",
+        "FC-14-3",
+        "FC-14-4",
+        "FC-14-6",
+        "FC-15-3",
+        "FC-15-4",
+        "FC-15-6",
+        "FC-16-3",
+        "FC-16-4",
+        "FC-16-6",
+        "FC-18-3",
+        "FC-18-4",
+        "FC-18-6",
+        "FC-20-4",
+        "FC-20-6",
+        "FC-22-4",
+        "FC-22-6",
+        "FC-22-8",
+        "FC-25-6",
+        "FC-25-8",
+        "FC-01-1",
+        "FC-01-2",
+        "FC-02-1",
+        "FC-02-2",
+        "FC-02-3",
+        "FC-02-4",
+        "FC-03-1",
+        "FC-03-2",
+        "FC-03-3",
+        "FC-03-4",
+        "FC-03-6",
+        "FC-04-1",
+        "FC-04-2",
+        "FC-04-3",
+        "FC-04-4",
+        "FC-04-6",
+        "FC-04-8",
+        "FC-05-3",
+        "FC-05-4",
+        "FC-05-6",
+        "FC-06-4",
+        "FC-06-6",
+        "FC-06-8",
+        "FC-08-4",
+        "FC-08-6",
+        "FC-08-8"
+      ],
+      "parameters": [
+        "T",
+        "P_OD",
+        "A",
+        "B",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 4,
+      "default_volume_mm3": 3606.65
+    },
+    {
+      "name": "SHXI_MC",
+      "cn_name": "MC型卡套式外螺纹直通接头 (Male Connector PT/NPT)",
+      "category": "01_tube_fittings",
+      "group": "Coupling",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_MC.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_MC.csv",
+      "preview_path": "previews/SHXI_MC_640.png",
+      "source_pages": {
+        "pdf": "p17–18",
+        "catalog_printed": "p14–15"
+      },
+      "model_count": 70,
+      "model_numbers": [
+        "MC-3-1",
+        "MC-3-2",
+        "MC-4-1",
+        "MC-4-2",
+        "MC-6-1",
+        "MC-6-2",
+        "MC-6-3",
+        "MC-6-4",
+        "MC-8-1",
+        "MC-8-2",
+        "MC-8-3",
+        "MC-8-4",
+        "MC-10-1",
+        "MC-10-2",
+        "MC-10-3",
+        "MC-10-4",
+        "MC-10-6",
+        "MC-12-1",
+        "MC-12-2",
+        "MC-12-3",
+        "MC-12-4",
+        "MC-12-6",
+        "MC-12-8",
+        "MC-14-3",
+        "MC-14-4",
+        "MC-14-6",
+        "MC-16-3",
+        "MC-16-4",
+        "MC-16-6",
+        "MC-18-3",
+        "MC-18-4",
+        "MC-18-6",
+        "MC-18-8",
+        "MC-20-4",
+        "MC-20-6",
+        "MC-22-4",
+        "MC-22-6",
+        "MC-22-8",
+        "MC-25-4",
+        "MC-25-6",
+        "MC-25-8",
+        "MC-01-1",
+        "MC-01-2",
+        "MC-01-3",
+        "MC-01-4",
+        "MC-02-1",
+        "MC-02-2",
+        "MC-02-3",
+        "MC-02-4",
+        "MC-02-6",
+        "MC-03-1",
+        "MC-03-2",
+        "MC-03-3",
+        "MC-03-4",
+        "MC-03-6",
+        "MC-04-1",
+        "MC-04-2",
+        "MC-04-3",
+        "MC-04-4",
+        "MC-04-6",
+        "MC-04-8",
+        "MC-05-3",
+        "MC-05-4",
+        "MC-05-6",
+        "MC-06-4",
+        "MC-06-6",
+        "MC-06-8",
+        "MC-08-4",
+        "MC-08-6",
+        "MC-08-8"
+      ],
+      "parameters": [
+        "T",
+        "P_OD",
+        "A",
+        "B",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 3123.67
+    },
+    {
+      "name": "SHXI_RU",
+      "cn_name": "RU型卡套式异径直通接头 (Reducing Union)",
+      "category": "01_tube_fittings",
+      "group": "Reducer",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_RU.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_RU.csv",
+      "preview_path": "previews/SHXI_RU_640.png",
+      "source_pages": {
+        "pdf": "p12–13",
+        "catalog_printed": "p9–10"
+      },
+      "model_count": 38,
+      "model_numbers": [
+        "RU-3-6",
+        "RU-4-6",
+        "RU-6-8",
+        "RU-6-10",
+        "RU-6-12",
+        "RU-8-10",
+        "RU-8-12",
+        "RU-10-12",
+        "RU-12-16",
+        "RU-12-18",
+        "RU-18-25",
+        "RU-20-25",
+        "RU-3-01",
+        "RU-4-01",
+        "RU-4-02",
+        "RU-6-01",
+        "RU-6-02",
+        "RU-8-02",
+        "RU-10-01",
+        "RU-10-02",
+        "RU-10-03",
+        "RU-12-03",
+        "RU-12-04",
+        "RU-18-06",
+        "RU-20-06",
+        "RU-20-08",
+        "RU-22-08",
+        "RU-02-01",
+        "RU-03-01",
+        "RU-03-02",
+        "RU-04-01",
+        "RU-04-02",
+        "RU-04-03",
+        "RU-06-02",
+        "RU-06-03",
+        "RU-06-04",
+        "RU-08-04",
+        "RU-08-06"
+      ],
+      "parameters": [
+        "T1",
+        "T2",
+        "A",
+        "D1",
+        "D2",
+        "E",
+        "G1",
+        "G2",
+        "F",
+        "H"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 5511.21
+    },
+    {
+      "name": "SHXI_U",
+      "cn_name": "U型卡套式直通接头 (Union)",
+      "category": "01_tube_fittings",
+      "group": "Coupling",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_U.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_U.csv",
+      "preview_path": "previews/SHXI_U_640.png",
+      "source_pages": {
+        "pdf": "p13",
+        "catalog_printed": "p10"
+      },
+      "model_count": 20,
+      "model_numbers": [
+        "U-3-0",
+        "U-4-0",
+        "U-6-0",
+        "U-8-0",
+        "U-10-0",
+        "U-12-0",
+        "U-14-0",
+        "U-15-0",
+        "U-16-0",
+        "U-18-0",
+        "U-20-0",
+        "U-22-0",
+        "U-25-0",
+        "U-01-0",
+        "U-02-0",
+        "U-03-0",
+        "U-04-0",
+        "U-05-0",
+        "U-06-0",
+        "U-08-0"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 4206.37
+    },
+    {
+      "name": "SHXI_UCR",
+      "cn_name": "UCR型卡套式四通接头 (Union Cross)",
+      "category": "01_tube_fittings",
+      "group": "Cross",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_UCR.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_UCR.csv",
+      "preview_path": "previews/SHXI_UCR_640.png",
+      "source_pages": {
+        "pdf": "p16",
+        "catalog_printed": "p13"
+      },
+      "model_count": 16,
+      "model_numbers": [
+        "UCR-3-0",
+        "UCR-4-0",
+        "UCR-6-0",
+        "UCR-8-0",
+        "UCR-10-0",
+        "UCR-12-0",
+        "UCR-16-0",
+        "UCR-18-0",
+        "UCR-20-0",
+        "UCR-25-0",
+        "UCR-01-0",
+        "UCR-02-0",
+        "UCR-03-0",
+        "UCR-04-0",
+        "UCR-06-0",
+        "UCR-08-0"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "J",
+        "K"
+      ],
+      "ports": 4,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 9682.7
+    },
+    {
+      "name": "SHXI_UE",
+      "cn_name": "UE型卡套式90°弯头 (Union Elbow)",
+      "category": "01_tube_fittings",
+      "group": "Elbow",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_UE.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_UE.csv",
+      "preview_path": "previews/SHXI_UE_640.png",
+      "source_pages": {
+        "pdf": "p14",
+        "catalog_printed": "p11"
+      },
+      "model_count": 20,
+      "model_numbers": [
+        "UE-3-0",
+        "UE-4-0",
+        "UE-6-0",
+        "UE-8-0",
+        "UE-10-0",
+        "UE-12-0",
+        "UE-14-0",
+        "UE-15-0",
+        "UE-16-0",
+        "UE-18-0",
+        "UE-20-0",
+        "UE-22-0",
+        "UE-25-0",
+        "UE-01-0",
+        "UE-02-0",
+        "UE-03-0",
+        "UE-04-0",
+        "UE-05-0",
+        "UE-06-0",
+        "UE-08-0"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 4564.96
+    },
+    {
+      "name": "SHXI_UT",
+      "cn_name": "UT型卡套式三通接头 (Union Tee)",
+      "category": "01_tube_fittings",
+      "group": "Tee",
+      "script_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_UT.py",
+      "csv_path": "pyscripts/custom_scripts/01_tube_fittings/SHXI_UT.csv",
+      "preview_path": "previews/SHXI_UT_640.png",
+      "source_pages": {
+        "pdf": "p14",
+        "catalog_printed": "p11"
+      },
+      "model_count": 20,
+      "model_numbers": [
+        "UT-3-0",
+        "UT-4-0",
+        "UT-6-0",
+        "UT-8-0",
+        "UT-10-0",
+        "UT-12-0",
+        "UT-14-0",
+        "UT-15-0",
+        "UT-16-0",
+        "UT-18-0",
+        "UT-20-0",
+        "UT-22-0",
+        "UT-25-0",
+        "UT-01-0",
+        "UT-02-0",
+        "UT-03-0",
+        "UT-04-0",
+        "UT-05-0",
+        "UT-06-0",
+        "UT-08-0"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "J",
+        "K"
+      ],
+      "ports": 3,
+      "ocp_verified_cases": 3,
+      "default_volume_mm3": 6241.54
+    },
+    {
+      "name": "SHXI_BV",
+      "cn_name": "BV型精小型仪表高压直通卡套球阀 (Ball Valve)",
+      "category": "02_valves",
+      "group": "Valve",
+      "script_path": "pyscripts/custom_scripts/02_valves/SHXI_BV.py",
+      "csv_path": "pyscripts/custom_scripts/02_valves/SHXI_BV.csv",
+      "preview_path": "previews/SHXI_BV_640.png",
+      "source_pages": {
+        "pdf": "p55–56",
+        "catalog_printed": "p52–53"
+      },
+      "model_count": 18,
+      "model_numbers": [
+        "BV-01OD",
+        "BV-02OD",
+        "BV-03OD",
+        "BV-04OD",
+        "BV-06OD小体",
+        "BV-08OD",
+        "BV-3OD",
+        "BV-4OD",
+        "BV-6OD",
+        "BV-8OD",
+        "BV-10OD",
+        "BV-12OD",
+        "BV-14OD",
+        "BV-16OD",
+        "BV-18OD",
+        "BV-20OD",
+        "BV-22OD",
+        "BV-25OD"
+      ],
+      "parameters": [
+        "T",
+        "A",
+        "B",
+        "D1",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 5,
+      "default_volume_mm3": 24325.4
+    },
+    {
+      "name": "SHXI_CV",
+      "cn_name": "CV型精小型直通卡套止回阀 (Check Valve)",
+      "category": "02_valves",
+      "group": "Valve",
+      "script_path": "pyscripts/custom_scripts/02_valves/SHXI_CV.py",
+      "csv_path": "pyscripts/custom_scripts/02_valves/SHXI_CV.csv",
+      "preview_path": "previews/SHXI_CV_640.png",
+      "source_pages": {
+        "pdf": "p59–60",
+        "catalog_printed": "p56–57"
+      },
+      "model_count": 18,
+      "model_numbers": [
+        "CV-01OD",
+        "CV-02OD",
+        "CV-03OD",
+        "CV-04OD",
+        "CV-06OD",
+        "CV-08OD",
+        "CV-3OD",
+        "CV-4OD",
+        "CV-6OD",
+        "CV-8OD",
+        "CV-10OD",
+        "CV-12OD",
+        "CV-14OD",
+        "CV-16OD",
+        "CV-18OD",
+        "CV-20OD",
+        "CV-22OD",
+        "CV-25OD"
+      ],
+      "parameters": [
+        "T",
+        "D_BORE",
+        "L",
+        "L_BODY",
+        "H",
+        "H1"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 5,
+      "default_volume_mm3": 12208.74
+    },
+    {
+      "name": "SHXI_NVF",
+      "cn_name": "NVF型卡套连接方体针阀 (Needle Valve)",
+      "category": "02_valves",
+      "group": "Valve",
+      "script_path": "pyscripts/custom_scripts/02_valves/SHXI_NVF.py",
+      "csv_path": "pyscripts/custom_scripts/02_valves/SHXI_NVF.csv",
+      "preview_path": "previews/SHXI_NVF_640.png",
+      "source_pages": {
+        "pdf": "p50–51",
+        "catalog_printed": "p47–48"
+      },
+      "model_count": 15,
+      "model_numbers": [
+        "NVF-02OD",
+        "NVF-03OD",
+        "NVF-04OD",
+        "NVF-06OD",
+        "NVF-08OD",
+        "NVF-6OD",
+        "NVF-8OD",
+        "NVF-10OD",
+        "NVF-12OD",
+        "NVF-14OD",
+        "NVF-16OD",
+        "NVF-18OD",
+        "NVF-20OD",
+        "NVF-22OD",
+        "NVF-25OD"
+      ],
+      "parameters": [
+        "T",
+        "D",
+        "D1",
+        "L",
+        "H",
+        "S",
+        "W"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 5,
+      "default_volume_mm3": 29682.52
+    },
+    {
+      "name": "SHXI_FL",
+      "cn_name": "FL型同轴直通过滤器 (In-Line Filter)",
+      "category": "03_filters",
+      "group": "Filter",
+      "script_path": "pyscripts/custom_scripts/03_filters/SHXI_FL.py",
+      "csv_path": "pyscripts/custom_scripts/03_filters/SHXI_FL.csv",
+      "preview_path": "previews/SHXI_FL_640.png",
+      "source_pages": {
+        "pdf": "p61–62",
+        "catalog_printed": "p58–59"
+      },
+      "model_count": 11,
+      "model_numbers": [
+        "FL-6OD",
+        "FL-8OD",
+        "FL-10OD",
+        "FL-12OD",
+        "FL-01OD",
+        "FL-02OD",
+        "FL-03OD",
+        "FL-04OD",
+        "FL-02F",
+        "FL-03F",
+        "FL-04F"
+      ],
+      "parameters": [
+        "T",
+        "L_BODY",
+        "L",
+        "L1",
+        "H1",
+        "H2"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 6,
+      "default_volume_mm3": 16633.5
+    },
+    {
+      "name": "SHXI_FLT",
+      "cn_name": "FLT型三通T型过滤器 (Tee-Type Filter)",
+      "category": "03_filters",
+      "group": "Filter",
+      "script_path": "pyscripts/custom_scripts/03_filters/SHXI_FLT.py",
+      "csv_path": "pyscripts/custom_scripts/03_filters/SHXI_FLT.csv",
+      "preview_path": "previews/SHXI_FLT_640.png",
+      "source_pages": {
+        "pdf": "p61–62",
+        "catalog_printed": "p58–59"
+      },
+      "model_count": 10,
+      "model_numbers": [
+        "FLT-6OD",
+        "FLT-8OD",
+        "FLT-10OD",
+        "FLT-12OD",
+        "FLT-16OD",
+        "FLT-02OD",
+        "FLT-03OD",
+        "FLT-04OD",
+        "FLT-02F",
+        "FLT-03F"
+      ],
+      "parameters": [
+        "T",
+        "L_BODY",
+        "L",
+        "H",
+        "H1",
+        "F"
+      ],
+      "ports": 2,
+      "ocp_verified_cases": 4,
+      "default_volume_mm3": 29015.07
+    }
+  ],
+  "test_commands": [
+    "python validate_local.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_U.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_RU.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_UE.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_UT.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_UCR.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_BU.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_MC.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_FC.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/01_tube_fittings/SHXI_C.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/02_valves/SHXI_NVF.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/02_valves/SHXI_BV.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/02_valves/SHXI_CV.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/03_filters/SHXI_FL.py",
+    "python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/03_filters/SHXI_FLT.py"
+  ],
+  "verification": {
+    "commands_run": [
+      {
+        "command": "python3 work/verify_and_render.py",
+        "key_output": [
+          "SUMMARY: {\"total_scripts\": 14, \"static_pass\": 14, \"ocp_pass\": 14, \"total_cases\": 53, \"failed_cases\": 0}",
+          "All 14 scripts passed UTF-8 no-BOM, line-1 coding, no __future__, ast.parse, Py2.7 u-string check, zero blank/comment lines in decorator block, CSV==@param, row1==defaults.",
+          "All 53 boundary/extreme/0.0-optional CSV cases passed OCP BRepCheck_Analyzer, positive volume, 0 dangling solids (>2mm), all ports inside bbox with unit normals, all grip distances == param values.",
+          "Rendered 14 isometric shaded-with-edges 640x640 PNG previews under previews/."
+        ],
+        "conclusion": "PASS (14/14 scripts, 53/53 OCP B-Rep cases, 14/14 PNG previews rendered and spot-checked)"
+      },
+      {
+        "command": "python3 validate_local.py",
+        "key_output": [
+          "Checked 14 scripts, 358 total catalog models, 0 failures."
+        ],
+        "conclusion": "PASS (14/14 scripts, 358 total catalog models, 0 failures)"
+      }
+    ],
+    "plant3d_native_runtime": "未在本地 AutoCAD Plant 3D 宿主内执行 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT（云端 Linux 沙箱无 AutoCAD 运行时，几何与端口验证均基于真实 OpenCASCADE OCP 布尔内核完成）。"
+  },
+  "known_limits": [
+    "次要造型尺寸经验映射（非样本册直接标注）：六角螺母长度 l_nut、本体中部六角厚度 l_hex_body、卡套颈部过渡外径 r_neck、管帽端部闭合壁厚及倒角比例均按样本册外轮廓与工程比例经验映射，严格受制于样本册主尺寸（A/H/F/G/L/B/S/D 等）并加有下限保护，不改变样本册任何主安装尺寸与端口位置。",
+    "外螺纹/内螺纹端口外径映射（SHXI_MC / SHXI_FC）：样本册螺纹列标注公称管螺纹代号（PT/NPT 1/8\"~1\"），参数 P_OD 按 ASME B1.20.1 / ISO 7-1 标准管外径换算（1/8\"=10.29mm、1/4\"=13.72mm、3/8\"=17.15mm、1/2\"=21.34mm、3/4\"=26.67mm、1\"=33.40mm）。",
+    "英制导管外径换算：样本册英制规格（1/8\"~1\"）在 CSV 中统一按毫米录入（1/8\"=3.18、3/16\"=4.76、1/4\"=6.35、3/8\"=9.52、1/2\"=12.70、5/8\"=15.88、3/4\"=19.05、1\"=25.40 mm）。",
+    "阀门与过滤器非标注细节（SHXI_NVF / SHXI_BV / SHXI_CV / SHXI_FL / SHXI_FLT）：阀盖阶梯六角高度分配、T 型手轮/直柄厚度与宽度、BV 阀体宽度 w_body（由 B 与 F 推导）、止回阀内部阀芯及过滤器滤网微孔未逐一建模（按 Plant 3D 管道工程外包络与流道标准简化），主安装总长、手柄高/宽、面板安装孔与六角对边严格遵循样本册。",
+    "FL/FLT 内螺纹型号（FL-02F/03F/04F、FLT-02F/03F）无卡套螺母，样本册对应 L1/H2 或 H1 列为空（'-'），CSV 中以 0.0 占位，脚本采用 LENGTH0 与防御性回退逻辑自动跳过卡套螺母造型，确保无零体积退化体。",
+    "云端验证环境限制：云端 Linux 沙箱无 AutoCAD Plant 3D 宿主进程，所有 14 个构件均已通过真实 OpenCASCADE (OCP) B-Rep 布尔内核校验（BRepCheck_Analyzer、正体积、无悬空子体、端口位于包围盒内、握点距离与参数一致）及 640px 等轴测渲染，但尚未在本地 AutoCAD Plant 3D 中实机执行 PLANTREGISTERCUSTOMSCRIPTS 与 TESTACPSCRIPT。"
+  ]
+}
