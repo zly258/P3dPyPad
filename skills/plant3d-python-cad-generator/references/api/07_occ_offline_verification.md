@@ -100,10 +100,10 @@ from plant3d_occ.catalog.model import inspect_script, needs_dimension_annotation
 
 display = preview.open_offscreen_display()                  # 离屏 OpenGl 上下文
 job = inspect_script(script_path)
-paths = preview.render_custom_script_previews(               # 支吊架/设备带参数标注，其他仅着色
+paths = preview.render_custom_script_previews(               # 4 档: 640 HLR 标注 + 32/64/200 着色带边线
     display, shapes, out_dir, stem,
     session=session, params_meta=params_meta, call_values=call_values,
-    annotate=needs_dimension_annotation(job))
+    annotate=True)
 preview.render_exact_hlr_family_pngs(                        # 精确消隐线（HLRBRep_Algo）
     shapes, {1200: os.path.join(out_dir, stem + "_dim.png")},
     session=session, params_meta=params_meta, call_values=call_values)
@@ -112,10 +112,13 @@ preview.close_display(display)
 
 | 输出 | 内容 | 用途 |
 | :--- | :--- | :--- |
-| `<stem>_640.png` | 1200×1200 精确消隐线 + 轴测尺寸标注（发布主图） | 尺寸核对 |
-| `<stem>_200.png` | 标注图缩略，Plant 3D 元件库缩略图 | 发布 |
-| `<stem>_64/32.png` | 着色带边小缩略图（灰面 + 黑边界线，白底） | 发布 |
-| `<stem>_dim.png`（自定名） | 1200×1200 精确消隐线 + 标注 | 交付图纸 |
+| `<stem>_640.png` | **640×640 HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样） | 发布主图 / 尺寸核对 |
+| `<stem>_200.png` | 200×200 **着色带边线**（白底、灰面、黑边、RGB 无 alpha） | 元件库缩略图 |
+| `<stem>_64.png` / `<stem>_32.png` | 64 / 32 着色带边线缩略图 | 发布缩略图 |
+
+**四档命名是硬规范**：与脚本同目录、后缀就是尺寸（`_32/_64/_200/_640`），固定 4 张；
+`_640` 是 HLR 标注图，`_32/_64/_200` 是着色带边线；**禁止**旧命名 `_iso.png` / `_hd.png`，**禁止** `previews/` 子目录；
+全部 RGB（无透明）、2× 超采样 + LANCZOS（无锯齿）。批量/单张出图都走 `render_custom_script_previews(..., annotate=True)`。
 
 **标注来源**（决定"标注完不完整"）：
 

@@ -1166,10 +1166,20 @@ namespace P3dPyPad
                 {
                     sb.AppendLine("• 提示：当前未检测到打开的 Plant 3D 项目，请打开项目后再次点击或手动拷贝 .pspc/.pspx 到项目 Spec Sheets 目录。");
                 }
-                if (res.RegisterCommandSent)
+                if (res.RegisterVerified)
                 {
-                    sb.AppendLine("• 已自动发送 PLANTREGISTERCUSTOMSCRIPTS 注册指令，完成后建议重启 Plant 3D 使新建设备/元件库完全生效。");
+                    sb.AppendLine("• 已执行 PLANTREGISTERCUSTOMSCRIPTS，并回读验证通过（variants.xml 已是本次生成）。");
                 }
+                else if (res.RegisterCommandSent)
+                {
+                    sb.AppendLine("• 已尝试执行 PLANTREGISTERCUSTOMSCRIPTS，但回读验证未通过：" + (res.RegistryMessage ?? "未知"));
+                    sb.AppendLine("  请在命令行查看注册报错，或运行 PYCHECK 体检并修复。");
+                }
+                if (res.RegistryIssueCount > 0)
+                {
+                    sb.AppendLine("• 注册表遗留问题：" + res.RegistryIssueCount + " 项 — 运行 PYCHECK 可查看并修复。");
+                }
+                sb.AppendLine("★ 必须完全退出 AutoCAD Plant 3D 再重新打开，才会刷新「创建新元件 → Plant 3D 参数化图形」列表（只关 Spec Editor 无效）。");
             }
             else
             {
@@ -1187,10 +1197,20 @@ namespace P3dPyPad
                 {
                     sb.AppendLine("• Note: No active Plant 3D project detected; open a project to auto-copy specs.");
                 }
-                if (res.RegisterCommandSent)
+                if (res.RegisterVerified)
                 {
-                    sb.AppendLine("• Sent PLANTREGISTERCUSTOMSCRIPTS automatically. Restart Plant 3D if needed for new equipment.");
+                    sb.AppendLine("• PLANTREGISTERCUSTOMSCRIPTS executed; read-back verification passed (variants.xml regenerated).");
                 }
+                else if (res.RegisterCommandSent)
+                {
+                    sb.AppendLine("• PLANTREGISTERCUSTOMSCRIPTS attempted but read-back verification failed: " + (res.RegistryMessage ?? "unknown"));
+                    sb.AppendLine("  Check the command line for registration errors, or run PYCHECK to diagnose and repair.");
+                }
+                if (res.RegistryIssueCount > 0)
+                {
+                    sb.AppendLine("• Legacy registry issues: " + res.RegistryIssueCount + " - run PYCHECK to inspect and repair.");
+                }
+                sb.AppendLine("★ Fully exit AutoCAD Plant 3D and reopen it to refresh the Create New Component -> Plant 3D Parametric Shapes list (closing Spec Editor alone is not enough).");
             }
 
             if (doc != null)
@@ -1264,6 +1284,93 @@ namespace P3dPyPad
                 title,
                 System.Windows.MessageBoxButton.OK,
                 res.FailedCount > 0 ? System.Windows.MessageBoxImage.Warning : System.Windows.MessageBoxImage.Information);
+        }
+
+        [CommandMethod("PYCHECK", CommandFlags.Modal)]
+        public void CheckCustomScriptRegistry()
+        {
+            if (!EnsurePlant3D())
+            {
+                return;
+            }
+
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            var title = LocalizationManager.IsChinese ? "P3dPyPad 脚本注册体检 (PYCHECK)" : "P3dPyPad Script Registry Check (PYCHECK)";
+            var csDir = OneClickDeployService.GetTargetCustomScriptsDir();
+            if (string.IsNullOrEmpty(csDir))
+            {
+                System.Windows.MessageBox.Show(
+                    LocalizationManager.IsChinese ? "未能定位当前 Plant 3D 的 CPak Common\\CustomScripts 目录。" : "Cannot locate CPak Common\\CustomScripts for the current Plant 3D.",
+                    title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            var rep = CustomScriptRegistry.Analyze(csDir);
+            var sb = new StringBuilder();
+            if (LocalizationManager.IsChinese)
+            {
+                sb.AppendLine("P3dPyPad 自定义脚本注册体检");
+                sb.AppendLine("目录：" + csDir);
+                sb.AppendLine("脚本数：" + rep.ScriptCount + "；ScriptGroup 条目 " + rep.ScriptGroupEntries + "（去重 " + rep.ScriptGroupUnique + "，重复 " + rep.ScriptGroupDuplicates + "）；variants.map " + rep.MapEntries + "；variants.xml 缺 id " + rep.VariantsMissingIds + "；缺 xml " + rep.MissingScriptXml + "；缺缩略图 " + rep.MissingThumbnail + "；__pycache__ .pyc " + rep.StalePycCount);
+                if (rep.Issues.Count == 0)
+                {
+                    sb.AppendLine("✔ 未发现遗留问题。若「创建新元件」仍看不到脚本，请完全退出 AutoCAD Plant 3D 再重新打开。");
+                }
+                else
+                {
+                    sb.AppendLine("发现 " + rep.Issues.Count + " 项遗留问题：");
+                    foreach (var it in rep.Issues)
+                    {
+                        sb.AppendLine(" [" + (it.Severity == "error" ? "错误" : "提示") + "] " + it.Message);
+                    }
+                }
+            }
+            else
+            {
+                sb.AppendLine("P3dPyPad Custom Script Registry Check");
+                sb.AppendLine("Dir: " + csDir);
+                sb.AppendLine("Scripts: " + rep.ScriptCount + "; ScriptGroup entries " + rep.ScriptGroupEntries + " (unique " + rep.ScriptGroupUnique + ", dup " + rep.ScriptGroupDuplicates + "); variants.map " + rep.MapEntries + "; variants.xml missing ids " + rep.VariantsMissingIds + "; missing xml " + rep.MissingScriptXml + "; missing thumbs " + rep.MissingThumbnail + "; pycache pyc " + rep.StalePycCount);
+                if (rep.Issues.Count == 0)
+                {
+                    sb.AppendLine("OK: no legacy issue found. If Create New Component still shows no script, fully exit and reopen AutoCAD Plant 3D.");
+                }
+                else
+                {
+                    sb.AppendLine(rep.Issues.Count + " legacy issue(s) found:");
+                    foreach (var it in rep.Issues)
+                    {
+                        sb.AppendLine(" [" + (it.Severity == "error" ? "ERROR" : "WARN") + "] " + it.Message);
+                    }
+                }
+            }
+            try { doc.Editor.WriteMessage("\n" + sb.ToString() + "\n"); } catch { }
+
+            if (rep.Issues.Count > 0)
+            {
+                var confirm = System.Windows.MessageBox.Show(
+                    sb.ToString() + (LocalizationManager.IsChinese
+                        ? "\n是否立即清理坏注册表（ScriptGroup.xml / variants.map / variants.xml / __pycache__）并重新注册？\n（会先进入部署快照，可用 PYROLLBACK 还原）"
+                        : "\nClean the broken registries (ScriptGroup.xml / variants.map / variants.xml / __pycache__) and re-register now?\n(backed up in the deploy snapshot; PYROLLBACK can restore)"),
+                    title,
+                    System.Windows.MessageBoxButton.YesNo,
+                    System.Windows.MessageBoxImage.Question);
+                if (confirm == System.Windows.MessageBoxResult.Yes)
+                {
+                    var snap = DeploySnapshotStore.LoadOrCreate();
+                    var removed = CustomScriptRegistry.ResetGeneratedRegistries(csDir, snap);
+                    snap.Save();
+                    try { doc.Editor.Command("PLANTREGISTERCUSTOMSCRIPTS"); } catch { }
+                    var verify = CustomScriptRegistry.VerifyAfterRegister(csDir);
+                    var after = CustomScriptRegistry.Analyze(csDir);
+                    var doneMsg = LocalizationManager.IsChinese
+                        ? "已清理 " + removed + " 个坏注册表文件/缓存并重新执行 PLANTREGISTERCUSTOMSCRIPTS。\n" + (string.IsNullOrEmpty(verify) ? "回读验证通过。" : "回读验证未通过：" + verify) + "\n剩余问题：" + after.Issues.Count + " 项。\n\n★ 必须完全退出 AutoCAD Plant 3D 再重新打开，才会看到新的「创建新元件」列表。"
+                        : "Cleaned " + removed + " stale registry file(s) and re-ran PLANTREGISTERCUSTOMSCRIPTS.\n" + (string.IsNullOrEmpty(verify) ? "Read-back verification passed." : "Read-back failed: " + verify) + "\nRemaining issues: " + after.Issues.Count + ".\n\n★ Fully exit and reopen AutoCAD Plant 3D to see the refreshed Create New Component list.";
+                    System.Windows.MessageBox.Show(doneMsg, title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    return;
+                }
+            }
+            System.Windows.MessageBox.Show(sb.ToString(), title, System.Windows.MessageBoxButton.OK,
+                rep.Issues.Count == 0 ? System.Windows.MessageBoxImage.Information : System.Windows.MessageBoxImage.Warning);
         }
 
         private static void EnsureRibbon()

@@ -48,6 +48,9 @@ namespace P3dPyPad
             public int CatalogsCopied { get; set; }
             public int SpecsCopied { get; set; }
             public bool RegisterCommandSent { get; set; }
+            public bool RegisterVerified { get; set; }
+            public string RegistryMessage { get; set; }
+            public int RegistryIssueCount { get; set; }
         }
 
         public static DeployResult Execute(Document doc)
@@ -85,6 +88,9 @@ namespace P3dPyPad
                 snapshot.EnsureOwnedDirectory(Path.Combine(targetCustomScripts, "supports"));
                 result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot);
                 RegisterCustomScriptsMetadata(srcScripts, targetCustomScripts, snapshot);
+                // 旧版手写并反复合并 ScriptGroup.xml / variants.map → 同名条目重复，整棵自定义脚本树加载失败。
+                // 统一清掉这些“半成品注册表”（有快照可还原），交给下面 PLANTREGISTERCUSTOMSCRIPTS 全量重建。
+                CustomScriptRegistry.ResetGeneratedRegistries(targetCustomScripts, snapshot);
 
                 // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
                 var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
@@ -131,18 +137,30 @@ namespace P3dPyPad
                 snapshot.Save();
             }
 
-            // 5. 自动触发 PLANTREGISTERCUSTOMSCRIPTS
+            // 5. PLANTREGISTERCUSTOMSCRIPTS：同步执行 + 回读验证（不再“发出去就算成功”）
+            var customScriptsDir = string.IsNullOrEmpty(result.TargetCpakDir) ? string.Empty : Path.Combine(result.TargetCpakDir, "CustomScripts");
             if (doc != null)
             {
+                result.RegisterCommandSent = true;
                 try
                 {
-                    doc.SendStringToExecute("PLANTREGISTERCUSTOMSCRIPTS\n", true, false, false);
-                    result.RegisterCommandSent = true;
+                    // Editor.Command 是同步执行；旧实现用 SendStringToExecute（异步，发完即忘），
+                    // 出没出结果完全不知道 —— 现场 variants.xml 还是部署前的时间戳就是这么来的。
+                    doc.Editor.Command("PLANTREGISTERCUSTOMSCRIPTS");
                 }
                 catch
                 {
-                    result.RegisterCommandSent = false;
+                    try { doc.SendStringToExecute("PLANTREGISTERCUSTOMSCRIPTS\n", true, false, false); } catch { }
                 }
+
+                try
+                {
+                    var verify = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
+                    result.RegistryMessage = verify;
+                    result.RegisterVerified = string.IsNullOrEmpty(verify);
+                    result.RegistryIssueCount = CustomScriptRegistry.Analyze(customScriptsDir).Issues.Count;
+                }
+                catch { }
             }
 
             result.Success = true;
@@ -166,6 +184,27 @@ namespace P3dPyPad
                 }
             }
             return res;
+        }
+
+        /// <summary>
+        /// 当前 Plant 3D 的 CPak Common\CustomScripts 目录（PYCHECK / 部署结果展示用）。
+        /// 定位不到返回空串。
+        /// </summary>
+        internal static string GetTargetCustomScriptsDir()
+        {
+            try
+            {
+                var cpak = ResolveTargetCpakDir();
+                if (string.IsNullOrEmpty(cpak))
+                {
+                    return string.Empty;
+                }
+                return Path.Combine(cpak, "CustomScripts");
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
 
         private static string ResolveSourceScriptsDir()
@@ -831,41 +870,11 @@ namespace P3dPyPad
                 }
             }
 
+            // 注册表（ScriptGroup.xml / variants.map / variants.xml）不再手写：
+            // 由 PLANTREGISTERCUSTOMSCRIPTS 的 varmain.custom.dumpAll() 全量生成（唯一权威）。
+            // 旧版手写合并会叠出同名重复条目，导致「创建新元件 → Plant 3D 参数化图形」整棵树加载失败。
+            // registeredAny 变量保留（旧逻辑的诊断信息），不再写盘。
             if (!registeredAny) return;
-
-            // 合并写回 variants.map（先备份原文件，保留用户自有脚本映射）
-            try
-            {
-                snapshot?.PrepareFileWrite(mapPath);
-                var mapSb = new StringBuilder();
-                foreach (var k in mapEntries.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-                {
-                    mapSb.Append(k).Append('=').Append(mapEntries[k]).Append("\r\n");
-                }
-                File.WriteAllText(mapPath, mapSb.ToString(), Utf8NoBom);
-            }
-            catch { }
-
-            // 合并写回 ScriptGroup.xml（先备份原文件，保留用户自有脚本分组）
-            try
-            {
-                snapshot?.PrepareFileWrite(sgPath);
-                var sgSb = new StringBuilder();
-                sgSb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-                sgSb.AppendLine("<ScriptInfo>");
-                foreach (var k in sgEntries.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-                {
-                    var val = sgEntries[k];
-                    sgSb.AppendLine("\t<ScriptGroup>");
-                    sgSb.AppendFormat("\t\t<ScriptName>{0}</ScriptName>\n", SecurityElement.Escape(k) ?? k);
-                    sgSb.AppendFormat("\t\t<Group>{0}</Group>\n", SecurityElement.Escape(val.Item1) ?? val.Item1);
-                    sgSb.AppendFormat("\t\t<FirstPortEndtypes>{0}</FirstPortEndtypes>\n", SecurityElement.Escape(val.Item2) ?? val.Item2);
-                    sgSb.AppendLine("\t</ScriptGroup>");
-                }
-                sgSb.AppendLine("</ScriptInfo>");
-                File.WriteAllText(sgPath, sgSb.ToString(), new UTF8Encoding(true));
-            }
-            catch { }
         }
 
         private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions, DeploySnapshotStore snapshot, bool owned = false)
