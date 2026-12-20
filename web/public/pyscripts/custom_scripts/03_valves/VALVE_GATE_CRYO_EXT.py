@@ -25,12 +25,6 @@ from varmain.custom import *
 @param(H_EXT=LENGTH, TooltipShort=u"保冷长颈高", TooltipLong=u"管道中心至填料函底部的加长颈高度 (mm)", Ask4Dist=True)
 @param(H_OPEN=LENGTH, TooltipShort=u"全开总高", TooltipLong=u"管道中心至明杆顶面高度 H (mm)", Ask4Dist=True)
 @param(D_HW=LENGTH, TooltipShort=u"手轮直径", TooltipLong=u"操作手轮外径 (mm)")
-
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
-@enum(0, u"法兰连接 (FL)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"对焊 (BW)")
-@enum(3, u"螺纹连接 (TH)")
 def VALVE_GATE_CRYO_EXT(
     s,
     D=114.3,
@@ -40,18 +34,11 @@ def VALVE_GATE_CRYO_EXT(
     H_EXT=480.0,
     H_OPEN=820.0,
     D_HW=280.0,
-    END_TYPE=0,
     ID=u"VALVE_GATE_CRYO_EXT",
     **kw
 ):
 
     # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 3:
-        END_TYPE = 0
-    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
-    _END_DIA = (1.0, 1.28, 1.06, 1.35)
-    _END_LEN = (1.0, 1.0, 1.0, 1.0)
 
     D = max(25.0, float(D))
     L_FACE = float(L_FACE)

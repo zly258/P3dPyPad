@@ -40,5 +40,5 @@ def HG_J15(s, D=508.0, SH=404.0, SL=562.6, SW=370.2, ST=12.0, HH=0.0, ID=u"J15",
         o_bot = BOX(s, L=wing_l, W=ST * 1.4, H=SW * 0.65).translate((0.0, R1 + ST + wing_l / 2.0, -(SL * 0.39))).rotateZ(ang)
         for p in (o_w, o_fl, o_bot):
             o_main.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

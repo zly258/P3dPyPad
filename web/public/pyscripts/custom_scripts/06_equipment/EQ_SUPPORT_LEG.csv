@@ -1,2 +1,2 @@
-﻿PartNumber,D_SHELL,N_LEG,D_LEG,H_LEG,W_BASE,T_PAD,PCD,Standard,ShortDesc,DataSource
-LEG_DN1400x4,1400,4,160,1200,280,14,0,NB/T 47065.2,腿式支座 (NB/T 47065.2),非标设备默认外形模板(不含系列数据;按项目条件图输入)
+PartNumber,D_SHELL,N_LEG,D_LEG,H_LEG,W_BASE,T_PAD,PCD,Standard,ShortDesc,DataSource
+LEG_DN1400x4,1400,4,160,1200,280,14,0,NB/T 47065.2,腿式支座 (NB/T 47065.2),工程参考（单规格）

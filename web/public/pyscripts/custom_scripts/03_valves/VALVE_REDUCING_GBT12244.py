@@ -18,6 +18,7 @@ from varmain.custom import *
           Ports="2",
           FirstPortEndtypes="FL")
 @group("MainDimensions", TooltipLong=u"先导式减压阀主要几何尺寸参数")
+@param(D=LENGTH, TooltipShort=u"管外径", TooltipLong=u"连接管道公称外径 D (mm)，按 GB/T 12244 适用系列")
 @param(L_FACE=LENGTH, TooltipShort=u"结构长度", TooltipLong=u"两端法兰面间结构长度 L (mm)", Ask4Dist=True)
 @param(D_FL=LENGTH, TooltipShort=u"法兰外径", TooltipLong=u"端法兰外径 Df (mm)")
 @param(C_FL=LENGTH, TooltipShort=u"法兰厚度", TooltipLong=u"端法兰总厚度含突面 C (mm)")
@@ -25,55 +26,43 @@ from varmain.custom import *
 @param(H_DOME=LENGTH, TooltipShort=u"膜片室高度", TooltipLong=u"阀体顶面至膜片室顶盖高度 (mm)", Ask4Dist=True)
 @param(D_DOME=LENGTH, TooltipShort=u"膜片室直径", TooltipLong=u"顶部膜片室外径 (mm)")
 @param(H_ADJ=LENGTH, TooltipShort=u"调节螺杆高", TooltipLong=u"膜片室顶面至调节螺杆顶端高度 (mm)")
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"阀体壁厚 t (mm)，0 表示实心建模")
-
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
-@enum(0, u"法兰连接 (FL)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"对焊 (BW)")
-@enum(3, u"螺纹连接 (TH)")
+@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"阀体壁厚 t (mm)，<=0 表示按管径推导标准内径")
 def VALVE_REDUCING_GBT12244(
     s,
-    L_FACE=330.0,
-    D_FL=220.0,
-    C_FL=24.0,
-    D_BODY=160.0,
-    H_DOME=220.0,
-    D_DOME=260.0,
-    H_ADJ=120.0,
+    D=60.3,
+    L_FACE=230.0,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_BODY=100.0,
+    H_DOME=160.0,
+    D_DOME=180.0,
+    H_ADJ=90.0,
     OF=-1.0,
-    END_TYPE=0,
     ID=u"VALVE_REDUCING_GBT12244",
     **kw
 ):
     u"""先导式减压阀 (Port 1 进口在 X=-L/2，Port 2 出口在 X=+L/2)。"""
-
-    # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 3:
-        END_TYPE = 0
-    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
-    _END_DIA = (1.0, 1.28, 1.06, 1.35)
-    _END_LEN = (1.0, 1.0, 1.0, 1.0)
-
+    D = max(21.3, float(D))
     L_FACE = max(100.0, float(L_FACE))
-    D_FL = max(80.0, float(D_FL))
+    D_FL = max(D + 50.0, float(D_FL))
     C_FL = max(12.0, float(C_FL))
     if C_FL * 2.0 > L_FACE * 0.7:
         C_FL = L_FACE * 0.35
-    D_BODY = max(D_FL * 0.55, float(D_BODY))
+    D_BODY = max(D * 1.25, float(D_BODY))
     H_DOME = max(80.0, float(H_DOME))
     D_DOME = max(D_BODY * 1.2, float(D_DOME))
     H_ADJ = max(40.0, float(H_ADJ))
 
-    OF = float(OF)
-    r_bore = (D_BODY / 2.0) * 0.42
-    if OF > 0.0:
-        r_bore = max(4.0, (D_BODY / 2.0) - OF)
-
     half_l = L_FACE / 2.0
     r_fl = D_FL / 2.0
     r_body = D_BODY / 2.0
+    r_pipe = D / 2.0
+
+    OF = float(OF)
+    if OF > 0.0:
+        r_bore = max(4.0, min(r_body - 2.0, r_pipe - OF))
+    else:
+        r_bore = max(4.0, min(r_body - 2.0, r_pipe * 0.85))
 
     # 1. 阀体筒段（沿 X），长度覆盖两端法兰之间的范围
     l_body = max(20.0, L_FACE - 2.0 * C_FL + 8.0)
@@ -127,7 +116,7 @@ def VALVE_REDUCING_GBT12244(
     o_main.uniteWith(o_pipe)
     o_pipe.erase()
 
-    # 7. 贯通流道
+    # 7. 贯通流道（由 D 与 OF 推导）
     o_cut = CYLINDER(s, R=r_bore, H=L_FACE + 6.0, O=0.0).rotateY(90.0).translate((-half_l - 3.0, 0.0, 0.0))
     o_main.subtractFrom(o_cut)
     o_cut.erase()

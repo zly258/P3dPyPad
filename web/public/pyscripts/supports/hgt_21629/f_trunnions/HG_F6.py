@@ -38,5 +38,5 @@ def HG_F6(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"F6", **kw):
         o_tri = CYLINDER(s, R=R_leg_in, H=tr_l + 4.0, O=0.0).rotateX(-90.0 * sy).translate((0.0, sy * (R1 * 0.8 - 2.0), 0.0))
         o_tr.subtractFrom(o_tri); o_tr_i = o_tri; o_tr_i.erase()
         o1.uniteWith(o_tr); o_tr.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

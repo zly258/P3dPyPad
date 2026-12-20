@@ -1,8 +1,8 @@
-# 开源参数化构件脚本全量清单（532 个脚本）
+# 开源参数化构件脚本全量清单（546 个脚本）
 
 [English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [返回 README](../README.md)
 
-P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **532** 个 AutoCAD Plant 3D 参数化 Python 构件脚本（附带 **599** 份同目录 `.csv` 规格参数表）。全部脚本均已通过 OpenCASCADE 离屏三维实体验证，可在 AutoCAD Plant 3D 插件（Python 2.7/3.x）、OCC 离线桌面工作台（Python 3）以及 WebAssembly 浏览器三维工作台中直接运行。
+P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **546** 个 AutoCAD Plant 3D 参数化 Python 构件脚本（附带 **613** 份同目录 `.csv` 规格参数表）。全部脚本均已通过 OpenCASCADE 离屏三维实体验证，可在 AutoCAD Plant 3D 插件（Python 2.7/3.x）、OCC 离线桌面工作台（Python 3）以及 WebAssembly 浏览器三维工作台中直接运行。
 
 ![P3dPyPad 开源参数化构件脚本库总览](./images/scripts_showcase.png)
 
@@ -10,13 +10,13 @@ P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **532** 个 AutoCA
 
 | 脚本库 | 目录路径 | 脚本数量 | 规格表 CSV 数量 | 快速跳转 |
 |---|---|---:|---:|---|
-| 化工行业自定义元件库 | `pyscripts/custom_scripts/` | 222 | 222 | [1. 化工行业自定义元件库](#1-化工行业自定义元件库222-个脚本) |
-| 电力行业支吊架标准库 (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | [2. 电力行业支吊架标准库 CD/ZD 2010](#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
-| 化工行业支吊架标准库 (HG/T 22229) | `pyscripts/supports/hgt_22229/` | 159 | 159 | [3. 化工行业支吊架标准库 HG/T 22229](#3-化工行业支吊架标准库-hgt-22229159-个脚本) |
+| 化工行业自定义元件库 | `pyscripts/custom_scripts/` | 304 | 305 | [1. 化工行业自定义元件库](#1-化工行业自定义元件库304-个脚本) |
+| 电力行业支吊架标准库 (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 86 | [2. 电力行业支吊架标准库 CD/ZD 2010](#2-电力行业支吊架标准库-cdzd-201083-个脚本) |
+| 化工行业支吊架标准库 (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 222 | [3. 化工行业支吊架标准库 HG/T 22229](#3-化工行业支吊架标准库-hgt-22229159-个脚本) |
 | AutoCAD Plant 3D 系统默认脚本 | `pyscripts/system_defaults/` | 160 | 0 | [4. AutoCAD Plant 3D 系统默认脚本](#4-autocad-plant-3d-system-defaults-系统默认脚本160-个脚本) |
-| **合计** | **`pyscripts/`** | **532** | **599** | 下方按分类展示全部 532 个脚本合集预览图与明细 |
+| **合计** | **`pyscripts/`** | **546** | **613** | 下方按分类展示全部 546 个脚本合集预览图与明细 |
 
-## 1. 化工行业自定义元件库（222 个脚本）
+## 1. 化工行业自定义元件库（304 个脚本）
 
 目录：`pyscripts/custom_scripts/`
 

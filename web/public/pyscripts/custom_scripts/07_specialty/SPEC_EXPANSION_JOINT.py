@@ -59,7 +59,7 @@ def SPEC_EXPANSION_JOINT(
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
-    o_core = CYLINDER(s, R=r_pipe * 1.05, H=L_FACE - 2.0 * C_FL + 6.0, O=0.0).rotateY(90.0).translate((-(half_l - C_FL + 3.0), 0.0, 0.0))
+    o_core = CYLINDER(s, R=max(r_pipe * 1.05, r_bel - 10.0), H=L_FACE - 2.0 * C_FL + 6.0, O=0.0).rotateY(90.0).translate((-(half_l - C_FL + 3.0), 0.0, 0.0))
     o_main.uniteWith(o_core)
     o_core.erase()
 
@@ -77,16 +77,19 @@ def SPEC_EXPANSION_JOINT(
         o_main.uniteWith(o_w)
         o_w.erase()
 
-    # 3. 外置双限位拉杆与耳板 (沿 +/-Y 对称布置)
+    # 3. 外置双限位拉杆与耳板 (沿 +/-Y 对称布置，耳板内嵌法兰盘 >=6mm 且外延覆盖拉杆中心，保证单一连通实体)
     y_rod = r_fl + r_rod * 1.8
     lug_t = max(14.0, C_FL * 0.85)
-    lug_w = r_rod * 3.8
-    lug_len = y_rod - r_fl + r_rod * 2.2 + 12.0
+    lug_z = r_rod * 3.8
+    y_inner = max(r_bel + 2.0, r_fl - 12.0)
+    y_outer = y_rod + r_rod * 2.2
+    lug_y = y_outer - y_inner
     for sx in (-1.0, 1.0):
-        lx = sx * (half_l - C_FL - lug_t * 0.5)
+        # 耳板 X 方向骑跨法兰内侧面，与法兰盘重合 >=4mm
+        lx0 = (-half_l + C_FL - 6.0) if sx < 0 else (half_l - C_FL + 6.0 - lug_t)
         for sy in (-1.0, 1.0):
-            ly = sy * (r_fl - 12.0 + lug_len / 2.0)
-            o_lug = BOX(s, L=lug_len, W=lug_w, H=lug_t).translate((lx, ly, 0.0))
+            ly0 = y_inner if sy > 0 else -y_outer
+            o_lug = CORNERBOX(s, L=lug_t, W=lug_y, H=lug_z).translate((lx0, ly0, -lug_z / 2.0))
             o_main.uniteWith(o_lug)
             o_lug.erase()
 
@@ -98,7 +101,7 @@ def SPEC_EXPANSION_JOINT(
         o_rod.erase()
         # 限位双螺母
         for sx in (-1.0, 1.0):
-            nx = sx * (half_l - C_FL + 2.0) - (r_rod * 0.8 if sx > 0 else r_rod * 0.8)
+            nx = sx * (half_l - C_FL + 2.0) - r_rod * 0.8
             o_nut = CYLINDER(s, R=r_rod * 1.7, H=r_rod * 1.6, O=0.0).rotateY(90.0).translate((nx, ry, 0.0))
             o_main.uniteWith(o_nut)
             o_nut.erase()

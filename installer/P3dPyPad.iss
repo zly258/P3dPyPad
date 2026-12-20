@@ -1,8 +1,8 @@
 ﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
 ; 支持两种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad 切换):
-; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.6.7.exe
+; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.7.0.exe
 ;            （一次装齐 Plant 3D 2019-2026 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
-; 2. pad:    OCC 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.6.7.exe
+; 2. pad:    OCC 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.7.0.exe
 ;
 ; 可选代码签名宏（默认关闭）：
 ;   ISCC /DENABLE_SIGNING=1 /Ssigntool="signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $f" P3dPyPad.iss
@@ -12,7 +12,7 @@
 #endif
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.6.7"
+  #define MyAppVersion "1.7.0"
 #endif
 
 #define MyAppPublisher "zly258 (zhangly1403)"

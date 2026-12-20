@@ -70,11 +70,11 @@ def _std_noz_dims(dn_val):
 @param(NOZ_EXT=LENGTH, TooltipShort=u"接管伸出长", TooltipLong=u"接管法兰面伸出长度 (mm)")
 def EQ_FILTER_BAG_VESSEL(
     s,
-    D=800.0,
-    H_SHELL=1200.0,
-    H_LEG=650.0,
-    DN_NOZ=150.0,
-    NOZ_EXT=240.0,
+    D=600.0,
+    H_SHELL=1050.0,
+    H_LEG=550.0,
+    DN_NOZ=100.0,
+    NOZ_EXT=220.0,
     ID=u"EQ_FILTER_BAG_VESSEL",
     **kw
 ):

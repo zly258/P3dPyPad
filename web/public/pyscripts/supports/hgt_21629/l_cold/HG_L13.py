@@ -36,5 +36,9 @@ def HG_L13(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"L13", **kw):
     o_base = BOX(s, L=LEG_D * 2.2, W=ST * 1.4, H=LEG_D * 2.0).translate((0.0, LEG_D * 0.4, -(SH - ST * 0.7)))
     for p in (o_tr, o_cold, o_web, o_base):
         o1.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    # 把整件平移，使被支撑的竖直母管轴线落到 X=0/Y=0（遵守"原点位于管道中心轴线"的约定）。
+    # 端口点随即回到原点、法向沿母线 Z 向下。原来的 (-1,0,0) 既不在母管轴线上，
+    # 方向也与竖直母管垂直，Plant 3D 插入后管托会转 90°。
+    o1.translate((0.0, -y_main, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

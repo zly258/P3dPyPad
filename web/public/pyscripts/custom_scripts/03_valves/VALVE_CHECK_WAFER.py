@@ -16,7 +16,7 @@ from varmain.custom import *
           TooltipLong=u"对夹式双瓣蝶形止回阀，含紧凑厚圆环阀体、双侧突面密封台阶、双销轴定位螺塞与顶部吊耳",
           LengthUnit="mm",
           Ports="2",
-          FirstPortEndtypes="WAF")
+          FirstPortEndtypes="WF")
 @group("MainDimensions", TooltipLong=u"对夹双瓣止回阀外形尺寸")
 @param(D=LENGTH, TooltipShort=u"公称管径外径", TooltipLong=u"连接管道外径 D (mm)")
 @param(L_FACE=LENGTH, TooltipShort=u"结构长度", TooltipLong=u"对夹阀体端面至端面厚度 L (mm)", Ask4Dist=True)

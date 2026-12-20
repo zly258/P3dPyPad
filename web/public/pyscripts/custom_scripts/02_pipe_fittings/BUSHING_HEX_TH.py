@@ -31,7 +31,7 @@ def _hex_x(s, W, H):
           TooltipLong=u"GB/T 14383 / ASME B16.11 锻钢六角内外螺纹补芯，含外螺纹柱体、六角扳手头台阶与贯通内螺纹孔",
           LengthUnit="mm",
           Ports="2",
-          FirstPortEndtypes="THM")
+          FirstPortEndtypes="THDM")
 @group("MainDimensions", TooltipLong=u"六角补芯主要几何参数")
 @param(D1=LENGTH, TooltipShort=u"外螺纹大径", TooltipLong=u"外螺纹主体外径 D1 (mm)")
 @param(D2=LENGTH, TooltipShort=u"内螺纹孔径", TooltipLong=u"内螺纹公称孔径 D2 (mm)")
@@ -44,9 +44,9 @@ def BUSHING_HEX_TH(
     D1=33.4,
     D2=21.3,
     D_IN=15.8,
-    W_HEX=36.0,
-    L_BODY=20.0,
-    H_HEX=8.0,
+    W_HEX=35.0,
+    L_BODY=19.0,
+    H_HEX=6.0,
     ID=u"BUSHING_HEX_TH",
     **kw
 ):

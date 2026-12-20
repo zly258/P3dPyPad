@@ -76,8 +76,8 @@ def SHOE_T_SLIDE_HGT21629(
         o_rib.erase()
 
     # 4. 中部两侧低矮侧向加劲肋
-    gus_w = (B1 - T_PLT) * 0.42
-    gus_h = min(H1 * 0.65, max(25.0, H1 - T_PLT - 10.0))
+    gus_w = max(2.0, (B1 - T_PLT) * 0.42)
+    gus_h = max(2.0, min(H1 * 0.65, max(25.0, H1 - T_PLT - 10.0)))
     for sy in (-1.0, 1.0):
         gy = (T_PLT / 2.0 - 1.0) if sy > 0 else -(T_PLT / 2.0 - 1.0 + gus_w)
         o_gus = CORNERBOX(s, L=T_PLT, W=gus_w, H=gus_h).translate((-T_PLT / 2.0, gy, z_base_top - 1.0))

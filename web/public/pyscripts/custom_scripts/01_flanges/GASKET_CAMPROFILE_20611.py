@@ -26,8 +26,8 @@ from varmain.custom import *
 @param(N_TOOTH=INT, TooltipShort=u"齿数", TooltipLong=u"径向同心密封齿数量，常用 3~6 道")
 def GASKET_CAMPROFILE_20611(
     s,
-    D_IN=114.0,
-    D_OUT=162.0,
+    D_IN=61.0,
+    D_OUT=107.0,
     T_G=3.5,
     H_TOOTH=0.9,
     N_TOOTH=4,

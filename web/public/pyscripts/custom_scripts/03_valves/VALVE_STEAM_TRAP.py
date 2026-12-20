@@ -24,12 +24,6 @@ from varmain.custom import *
 @param(C_FL=LENGTH, TooltipShort=u"法兰厚度", TooltipLong=u"端法兰总厚度含突面 (mm)")
 @param(D_POT=LENGTH, TooltipShort=u"疏水桶外径", TooltipLong=u"下沉式倒吊桶/浮球桶体外径 (mm)")
 @param(H_DROP=LENGTH, TooltipShort=u"下沉深度", TooltipLong=u"管道中心至疏水桶底面高度 (mm)", Ask4Dist=True)
-
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
-@enum(0, u"法兰连接 (FL)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"对焊 (BW)")
-@enum(3, u"螺纹连接 (TH)")
 def VALVE_STEAM_TRAP(
     s,
     D=33.4,
@@ -38,18 +32,11 @@ def VALVE_STEAM_TRAP(
     C_FL=16.0,
     D_POT=138.0,
     H_DROP=195.0,
-    END_TYPE=0,
     ID=u"VALVE_STEAM_TRAP",
     **kw
 ):
 
     # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 3:
-        END_TYPE = 0
-    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
-    _END_DIA = (1.0, 1.28, 1.06, 1.35)
-    _END_LEN = (1.0, 1.0, 1.0, 1.0)
 
     D = max(18.0, float(D))
     L_FACE = float(L_FACE)

@@ -45,6 +45,7 @@ def _cyl_x(s, r, h, x0):
     h = max(0.2, float(h))
     return CYLINDER(s, R=r, H=h, O=0.0).rotateY(90.0).translate((float(x0), 0.0, 0.0))
 
+# ---
 
 def _cyl_y(s, r, h, y0):
     u"""沿 +Y 轴 [y0, y0 + h] 生成实心圆柱。"""
@@ -52,6 +53,7 @@ def _cyl_y(s, r, h, y0):
     h = max(0.2, float(h))
     return CYLINDER(s, R=r, H=h, O=0.0).rotateX(-90.0).translate((0.0, float(y0), 0.0))
 
+# ---
 
 def _cyl_z(s, r, h, z0):
     u"""沿 +Z 轴 [z0, z0 + h] 生成实心圆柱。"""
@@ -59,6 +61,7 @@ def _cyl_z(s, r, h, z0):
     h = max(0.2, float(h))
     return CYLINDER(s, R=r, H=h, O=0.0).translate((0.0, 0.0, float(z0)))
 
+# ---
 
 @activate(Group="Cap", FirstPortEndtypes="PL", Ports="1", TooltipShort=u"SHXI-LOK C型卡套式管帽", TooltipLong=u"盛兴洛克 SHXI-LOK C型单口卡套式管帽(Cap)，SUS316L，公制3-25mm及英制1/8-1英寸。", LengthUnit="mm")
 @group("MainDimensions", TooltipLong=u"SHXI-LOK C型卡套管帽主要尺寸")

@@ -792,11 +792,11 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 )
             self.table.setItem(row, 0, chk)
 
-            # Col 1: 缩略图（优先 CustomScripts 渲染图，兜底脚本同目录 _640.png / _iso.png）
+            # Col 1: 缩略图（优先 CustomScripts 渲染图，兜底脚本同目录 _640.png / _200.png / _64.png / _32.png）
             local_preview = ""
             if item.get("path"):
                 base_no_ext = os.path.splitext(item["path"])[0]
-                for suffix in ("_640.png", "_200.png", "_iso.png"):
+                for suffix in ("_640.png", "_200.png", "_64.png", "_32.png"):
                     cand = base_no_ext + suffix
                     if os.path.isfile(cand):
                         local_preview = cand

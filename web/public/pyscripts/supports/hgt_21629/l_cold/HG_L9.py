@@ -41,5 +41,5 @@ def HG_L9(s, D=42.4, SH=106.2, SL=160.0, SW=92.6, ST=6.0, HH=50.0, ID=u"L9", **k
     o_base = BOX(s, L=SW * 1.2, W=ST * 1.5, H=SW * 1.2).translate((0.0, y_leg, -(SL * 0.5 - ST * 0.75)))
     for p in (o_link, o_leg, o_base):
         o_main.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

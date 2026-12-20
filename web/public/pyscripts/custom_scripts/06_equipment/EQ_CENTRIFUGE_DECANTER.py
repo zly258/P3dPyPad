@@ -73,12 +73,12 @@ def _std_noz_dims(dn_val):
 def EQ_CENTRIFUGE_DECANTER(
     s,
     DN_FEED=80.0,
-    DN_LIQ=150.0,
-    DN_SOL=200.0,
-    L_BASE=3200.0,
-    W_BASE=1250.0,
-    H_CL=860.0,
-    D_BOWL=760.0,
+    DN_LIQ=125.0,
+    DN_SOL=150.0,
+    L_BASE=2600.0,
+    W_BASE=1050.0,
+    H_CL=740.0,
+    D_BOWL=620.0,
     ID=u"EQ_CENTRIFUGE_DECANTER",
     **kw
 ):

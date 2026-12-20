@@ -71,12 +71,12 @@ def _std_noz_dims(dn_val):
 @param(N_PLATES=INT, TooltipShort=u"滤板片数", TooltipLong=u"滤板组视觉分段数 (片)")
 def EQ_FILTER_PRESS_PLATE(
     s,
-    DN_FEED=100.0,
-    DN_FILT=80.0,
-    L_TOTAL=4600.0,
-    W_PLATE=1250.0,
-    H_PLATE=1250.0,
-    N_PLATES=14,
+    DN_FEED=80.0,
+    DN_FILT=65.0,
+    L_TOTAL=3800.0,
+    W_PLATE=1000.0,
+    H_PLATE=1000.0,
+    N_PLATES=12,
     ID=u"EQ_FILTER_PRESS_PLATE",
     **kw
 ):

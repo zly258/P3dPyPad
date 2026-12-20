@@ -58,7 +58,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.6.7',
+    [string]$Version = '1.7.0',
     [string]$PythonExe = '',
     [string]$IsccPath = '',
     [string]$SevenZipPath = '',

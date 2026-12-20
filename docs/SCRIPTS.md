@@ -1,8 +1,8 @@
-# Open-Source Parametric Script Catalog (532 Scripts)
+# Open-Source Parametric Script Catalog (546 Scripts)
 
 [English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [Back to README](../README.en.md)
 
-P3dPyPad ships **532** open-source AutoCAD Plant 3D parametric Python component scripts (with **599** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script is verified with OpenCASCADE offscreen solid rendering and runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline desktop workbench (Python 3), and the WebAssembly 3D browser studio.
+P3dPyPad ships **546** open-source AutoCAD Plant 3D parametric Python component scripts (with **613** co-located `.csv` specification tables) under [`pyscripts/`](../pyscripts/). Every script is verified with OpenCASCADE offscreen solid rendering and runs across the AutoCAD Plant 3D plugin (Python 2.7/3.x), the OCC offline desktop workbench (Python 3), and the WebAssembly 3D browser studio.
 
 ![P3dPyPad Open-Source Parametric Script Library Showcase](./images/scripts_showcase.png)
 
@@ -10,13 +10,13 @@ P3dPyPad ships **532** open-source AutoCAD Plant 3D parametric Python component 
 
 | Library | Directory | Scripts | CSV Spec Tables | Jump to Section |
 |---|---|---:|---:|---|
-| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 222 | 222 | [1. Chemical Industry Custom Components](#1-chemical-industry-custom-components-222-scripts) |
-| Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 83 | [2. Power Industry Pipe Supports - CD/ZD 2010](#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
-| Chemical Industry Pipe Supports (HG/T 22229) | `pyscripts/supports/hgt_22229/` | 159 | 159 | [3. Chemical Industry Pipe Supports - HG/T 22229](#3-chemical-industry-pipe-supports---hgt-22229-159-scripts) |
+| Chemical Industry Custom Components | `pyscripts/custom_scripts/` | 304 | 305 | [1. Chemical Industry Custom Components](#1-chemical-industry-custom-components-304-scripts) |
+| Power Industry Pipe Supports (CD/ZD 2010) | `pyscripts/supports/cd_zd2010/` | 83 | 86 | [2. Power Industry Pipe Supports - CD/ZD 2010](#2-power-industry-pipe-supports---cdzd-2010-83-scripts) |
+| Chemical Industry Pipe Supports (HG/T 21629) | `pyscripts/supports/hgt_21629/` | 159 | 222 | [3. Chemical Industry Pipe Supports - HG/T 22229](#3-chemical-industry-pipe-supports---hgt-22229-159-scripts) |
 | AutoCAD Plant 3D System Defaults | `pyscripts/system_defaults/` | 160 | 0 | [4. AutoCAD Plant 3D System Defaults](#4-autocad-plant-3d-system-defaults-160-scripts) |
-| **Total** | **`pyscripts/`** | **532** | **599** | All 532 scripts illustrated below |
+| **Total** | **`pyscripts/`** | **546** | **613** | All 546 scripts illustrated below |
 
-## 1. Chemical Industry Custom Components (222 scripts)
+## 1. Chemical Industry Custom Components (304 scripts)
 
 Directory: `pyscripts/custom_scripts/`
 

@@ -13,7 +13,7 @@ from varmain.custom import *
 
 @activate(Group="Valve",
           TooltipShort=u"弹簧全启式安全阀 (API 526)",
-          TooltipLong=u"API 526 弹簧全启式安全阀 (PSV)，含90度水平面异径角式突面法兰、铸钢阀体、细高锥形弹簧罩与顶部封闭顶帽；两口成90度，请连接在管端(端点)或设备管嘴，不可直接插入连续直管中间",
+          TooltipLong=u"API 526 弹簧全启式安全阀 (PSV)，含90度底进侧出异径角式突面法兰、铸钢阀体、细高锥形弹簧罩与顶部封闭顶帽；两口成90度，请连接在管端(端点)或设备管嘴，不可直接插入连续直管中间",
           LengthUnit="mm",
           Ports="2",
           FirstPortEndtypes="FL")
@@ -25,12 +25,6 @@ from varmain.custom import *
 @param(D_FL_IN=LENGTH, TooltipShort=u"入口法兰外径", TooltipLong=u"底部入口法兰外径 (mm)")
 @param(D_FL_OUT=LENGTH, TooltipShort=u"出口法兰外径", TooltipLong=u"侧面出口法兰外径 (mm)")
 @param(H_TOP=LENGTH, TooltipShort=u"中心至顶帽高", TooltipLong=u"出口中心线至安全阀顶帽顶面高度 (mm)", Ask4Dist=True)
-
-@param(END_TYPE=ENUM, TooltipShort=u"连接端型式", TooltipLong=u"0=法兰(FL) 1=承插焊(SW) 2=对焊(BW) 3=螺纹(TH)")
-@enum(0, u"法兰连接 (FL)")
-@enum(1, u"承插焊 (SW)")
-@enum(2, u"对焊 (BW)")
-@enum(3, u"螺纹连接 (TH)")
 def VALVE_SAFETY_PSV(
     s,
     D_IN=88.9,
@@ -40,18 +34,10 @@ def VALVE_SAFETY_PSV(
     D_FL_IN=200.0,
     D_FL_OUT=220.0,
     H_TOP=460.0,
-    END_TYPE=0,
     ID=u"VALVE_SAFETY_PSV",
     **kw
 ):
 
-    # ---- 连接端型几何参数 (FL/SW/BW/TH) ----
-    END_TYPE = int(END_TYPE)
-    if END_TYPE < 0 or END_TYPE > 3:
-        END_TYPE = 0
-    # 端部外径系数：法兰 1.0(用 D_FL)，承插焊 1.28，对焊 1.06，螺纹 1.35
-    _END_DIA = (1.0, 1.28, 1.06, 1.35)
-    _END_LEN = (1.0, 1.0, 1.0, 1.0)
 
     D_IN = max(25.0, float(D_IN))
     D_OUT = max(D_IN, float(D_OUT))
@@ -75,12 +61,12 @@ def VALVE_SAFETY_PSV(
     c_out = max(18.0, r_fl_out * 0.2)
     rf_t = 2.5
 
-    # 1. 水平入口，沿 -Y，和 +X 出口成 90 度。入口朝下时 Plant 会报「无法连接不平行的端口」。
-    o_main = CYLINDER(s, R=r_fl_in * 0.72, H=rf_t + 2.0, O=0.0).rotateX(-90.0).translate((0.0, -H_IN, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl_in, H=c_in - rf_t, O=0.0).rotateX(-90.0).translate((0.0, -H_IN + rf_t, 0.0))
+    # 1. 底部入口法兰与入口颈管（沿 -Z 方向，Port 1: (0, 0, -H_IN)，与 API 526 及 VALVE_SAFETY_PILOT 一致）
+    o_main = CYLINDER(s, R=r_fl_in * 0.72, H=rf_t + 2.0, O=0.0).translate((0.0, 0.0, -H_IN))
+    o_fl1 = CYLINDER(s, R=r_fl_in, H=c_in - rf_t, O=0.0).translate((0.0, 0.0, -H_IN + rf_t))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
-    o_in_neck = CYLINDER(s, R=r_in * 1.18, H=H_IN - c_in + 10.0, O=0.0).rotateX(-90.0).translate((0.0, -H_IN + c_in - 2.0, 0.0))
+    o_in_neck = CYLINDER(s, R=r_in * 1.18, H=max(10.0, H_IN - c_in + 10.0), O=0.0).translate((0.0, 0.0, -H_IN + c_in - 2.0))
     o_main.uniteWith(o_in_neck)
     o_in_neck.erase()
 
@@ -132,8 +118,8 @@ def VALVE_SAFETY_PSV(
     o_main.uniteWith(o_cap_top)
     o_cap_top.erase()
 
+    s.setPoint((0.0, 0.0, -H_IN), (0.0, 0.0, -1.0))
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
-    s.setPoint((0.0, -H_IN, 0.0), (0.0, -1.0, 0.0))
     s.setLinearDimension('L_OUT', (0.0, 0.0, 0.0), (L_OUT, 0.0, 0.0))
-    s.setLinearDimension('H_IN', (0.0, 0.0, 0.0), (0.0, -H_IN, 0.0))
+    s.setLinearDimension('H_IN', (0.0, 0.0, 0.0), (0.0, 0.0, -H_IN))
     s.setLinearDimension('H_TOP', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOP))

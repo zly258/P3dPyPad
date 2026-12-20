@@ -45,6 +45,7 @@ def _cyl_x(s, r, h, x0):
     h = max(0.2, float(h))
     return CYLINDER(s, R=r, H=h, O=0.0).rotateY(90.0).translate((float(x0), 0.0, 0.0))
 
+# ---
 
 def _cyl_y(s, r, h, y0):
     u"""沿 +Y 轴 [y0, y0 + h] 生成实心圆柱。"""
@@ -52,6 +53,7 @@ def _cyl_y(s, r, h, y0):
     h = max(0.2, float(h))
     return CYLINDER(s, R=r, H=h, O=0.0).rotateX(-90.0).translate((0.0, float(y0), 0.0))
 
+# ---
 
 def _cyl_z(s, r, h, z0):
     u"""沿 +Z 轴 [z0, z0 + h] 生成实心圆柱。"""
@@ -59,6 +61,7 @@ def _cyl_z(s, r, h, z0):
     h = max(0.2, float(h))
     return CYLINDER(s, R=r, H=h, O=0.0).translate((0.0, 0.0, float(z0)))
 
+# ---
 
 @activate(Group="Coupling", FirstPortEndtypes="PL", Ports="2", TooltipShort=u"SHXI-LOK U型卡套式直通接头", TooltipLong=u"盛兴洛克 SHXI-LOK U型双卡套式直通接头(Union)，SUS316L，适用公制3-25mm及英制1/8-1英寸导管。", LengthUnit="mm")
 @group("MainDimensions", TooltipLong=u"SHXI-LOK U型卡套直通接头主要尺寸")

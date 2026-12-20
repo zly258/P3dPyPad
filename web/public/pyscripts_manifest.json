@@ -1,5 +1,14 @@
 [
   {
+    "id": "custom_scripts/01_flanges/BLIND_B1647_AB.py",
+    "filename": "BLIND_B1647_AB.py",
+    "name": "BLIND_B1647_AB",
+    "title": "BLIND_B1647_AB",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/BLIND_B1647_AB.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py",
     "filename": "BLIND_FIGURE8_HGT21547.py",
     "name": "BLIND_FIGURE8_HGT21547",
@@ -36,12 +45,39 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/01_flanges/FLANGE_CLASS_TYPES_B165.py",
+    "filename": "FLANGE_CLASS_TYPES_B165.py",
+    "name": "FLANGE_CLASS_TYPES_B165",
+    "title": "FLANGE_CLASS_TYPES_B165",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_CLASS_TYPES_B165.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_EQ_NBT47021_22.py",
+    "filename": "FLANGE_EQ_NBT47021_22.py",
+    "name": "FLANGE_EQ_NBT47021_22",
+    "title": "FLANGE_EQ_NBT47021_22",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_EQ_NBT47021_22.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/01_flanges/FLANGE_EQ_NBT47023.py",
     "filename": "FLANGE_EQ_NBT47023.py",
     "name": "FLANGE_EQ_NBT47023",
     "title": "FLANGE_EQ_NBT47023",
     "category": "01 法兰垫片 (Flanges & Gaskets)",
     "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_EQ_NBT47023.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/FLANGE_HP_LENS_JBT2768.py",
+    "filename": "FLANGE_HP_LENS_JBT2768.py",
+    "name": "FLANGE_HP_LENS_JBT2768",
+    "title": "FLANGE_HP_LENS_JBT2768",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/FLANGE_HP_LENS_JBT2768.py",
     "description": ""
   },
   {
@@ -189,6 +225,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/01_flanges/GASKET_BOLT_ENVELOPE_EXT.py",
+    "filename": "GASKET_BOLT_ENVELOPE_EXT.py",
+    "name": "GASKET_BOLT_ENVELOPE_EXT",
+    "title": "GASKET_BOLT_ENVELOPE_EXT",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/GASKET_BOLT_ENVELOPE_EXT.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/01_flanges/GASKET_CAMPROFILE_20611.py",
     "filename": "GASKET_CAMPROFILE_20611.py",
     "name": "GASKET_CAMPROFILE_20611",
@@ -252,48 +297,21 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/01_pipe_fittings/ELBOW_90.py",
-    "filename": "ELBOW_90.py",
-    "name": "ELBOW_90",
-    "title": "ELBOW_90 (90度对焊弯头)",
-    "category": "其他构件",
-    "path": "public/pyscripts/custom_scripts/01_pipe_fittings/ELBOW_90.py",
-    "description": "90度长半径无缝对焊弯头（带标准对焊坡口与全贯通内流道）"
-  },
-  {
-    "id": "custom_scripts/01_pipe_fittings/REDUCER_CONCENTRIC.py",
-    "filename": "REDUCER_CONCENTRIC.py",
-    "name": "REDUCER_CONCENTRIC",
-    "title": "REDUCER_CONCENTRIC",
-    "category": "其他构件",
-    "path": "public/pyscripts/custom_scripts/01_pipe_fittings/REDUCER_CONCENTRIC.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/01_pipe_fittings/TEE_EQUAL.py",
-    "filename": "TEE_EQUAL.py",
-    "name": "TEE_EQUAL",
-    "title": "TEE_EQUAL",
-    "category": "其他构件",
-    "path": "public/pyscripts/custom_scripts/01_pipe_fittings/TEE_EQUAL.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/02_flanges_gaskets/FLANGE_WN.py",
-    "filename": "FLANGE_WN.py",
-    "name": "FLANGE_WN",
-    "title": "FLANGE_WN (带颈对焊法兰 WN)",
-    "category": "其他构件",
-    "path": "public/pyscripts/custom_scripts/02_flanges_gaskets/FLANGE_WN.py",
-    "description": "带颈对焊法兰（WN/RF，突面密封，锥形高颈过渡，全贯通内孔）"
-  },
-  {
     "id": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
     "filename": "BEND_3D_5D_SHT3408.py",
     "name": "BEND_3D_5D_SHT3408",
     "title": "BEND_3D_5D_SHT3408",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/BOSS_WELD_HGT21581.py",
+    "filename": "BOSS_WELD_HGT21581.py",
+    "name": "BOSS_WELD_HGT21581",
+    "title": "BOSS_WELD_HGT21581",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/BOSS_WELD_HGT21581.py",
     "description": ""
   },
   {
@@ -324,6 +342,24 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/COUPLING_GROOVED_CJT156.py",
+    "filename": "COUPLING_GROOVED_CJT156.py",
+    "name": "COUPLING_GROOVED_CJT156",
+    "title": "COUPLING_GROOVED_CJT156",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/COUPLING_GROOVED_CJT156.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/COUPLING_SW_RED_GBT14383.py",
+    "filename": "COUPLING_SW_RED_GBT14383.py",
+    "name": "COUPLING_SW_RED_GBT14383",
+    "title": "COUPLING_SW_RED_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/COUPLING_SW_RED_GBT14383.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/CROSS_BW_GBT12459.py",
     "filename": "CROSS_BW_GBT12459.py",
     "name": "CROSS_BW_GBT12459",
@@ -342,12 +378,39 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/CROSS_SW_TH_GBT14383.py",
+    "filename": "CROSS_SW_TH_GBT14383.py",
+    "name": "CROSS_SW_TH_GBT14383",
+    "title": "CROSS_SW_TH_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/CROSS_SW_TH_GBT14383.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/CROSS_TRUE_WYE_45.py",
+    "filename": "CROSS_TRUE_WYE_45.py",
+    "name": "CROSS_TRUE_WYE_45",
+    "title": "CROSS_TRUE_WYE_45",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/CROSS_TRUE_WYE_45.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
     "filename": "ELBOW_180_GBT12459.py",
     "name": "ELBOW_180_GBT12459",
     "title": "ELBOW_180_GBT12459",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_180_SR_B169.py",
+    "filename": "ELBOW_180_SR_B169.py",
+    "name": "ELBOW_180_SR_B169",
+    "title": "ELBOW_180_SR_B169",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_SR_B169.py",
     "description": ""
   },
   {
@@ -369,6 +432,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_45_TH_GBT14383.py",
+    "filename": "ELBOW_45_TH_GBT14383.py",
+    "name": "ELBOW_45_TH_GBT14383",
+    "title": "ELBOW_45_TH_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_TH_GBT14383.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.py",
     "filename": "ELBOW_90_LR_GBT12459.py",
     "name": "ELBOW_90_LR_GBT12459",
@@ -384,6 +456,15 @@
     "title": "ELBOW_90_SR_GBT12459",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/ELBOW_90_TH_GBT14383.py",
+    "filename": "ELBOW_90_TH_GBT14383.py",
+    "name": "ELBOW_90_TH_GBT14383",
+    "title": "ELBOW_90_TH_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_TH_GBT14383.py",
     "description": ""
   },
   {
@@ -414,12 +495,66 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_FRP_HDPE_FUSION.py",
+    "filename": "FITTING_FRP_HDPE_FUSION.py",
+    "name": "FITTING_FRP_HDPE_FUSION",
+    "title": "FITTING_FRP_HDPE_FUSION (FRP/HDPE 承插热熔90°弯头)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_FRP_HDPE_FUSION.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_HP_JBT2770.py",
+    "filename": "FITTING_HP_JBT2770.py",
+    "name": "FITTING_HP_JBT2770",
+    "title": "FITTING_HP_JBT2770",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_HP_JBT2770.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_JACKET_ELBOW_TEE.py",
+    "filename": "FITTING_JACKET_ELBOW_TEE.py",
+    "name": "FITTING_JACKET_ELBOW_TEE",
+    "title": "FITTING_JACKET_ELBOW_TEE",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_JACKET_ELBOW_TEE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_JACKET_REDUCER_JUMP.py",
+    "filename": "FITTING_JACKET_REDUCER_JUMP.py",
+    "name": "FITTING_JACKET_REDUCER_JUMP",
+    "title": "FITTING_JACKET_REDUCER_JUMP",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_JACKET_REDUCER_JUMP.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py",
     "filename": "FITTING_LINED_PTFE_ELBOW.py",
     "name": "FITTING_LINED_PTFE_ELBOW",
     "title": "FITTING_LINED_PTFE_ELBOW (衬氟/衬胶防腐 90°法兰弯头)",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_TEE_RED.py",
+    "filename": "FITTING_LINED_PTFE_TEE_RED.py",
+    "name": "FITTING_LINED_PTFE_TEE_RED",
+    "title": "FITTING_LINED_PTFE_TEE_RED",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_TEE_RED.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/FITTING_SANITARY_BPE_CLAMP.py",
+    "filename": "FITTING_SANITARY_BPE_CLAMP.py",
+    "name": "FITTING_SANITARY_BPE_CLAMP",
+    "title": "FITTING_SANITARY_BPE_CLAMP",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/FITTING_SANITARY_BPE_CLAMP.py",
     "description": ""
   },
   {
@@ -441,6 +576,33 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/NIPPLE_HEX_TH.py",
+    "filename": "NIPPLE_HEX_TH.py",
+    "name": "NIPPLE_HEX_TH",
+    "title": "NIPPLE_HEX_TH",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/NIPPLE_HEX_TH.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/OLET_ELBOLET.py",
+    "filename": "OLET_ELBOLET.py",
+    "name": "OLET_ELBOLET",
+    "title": "OLET_ELBOLET",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_ELBOLET.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/OLET_FLANGEOLET.py",
+    "filename": "OLET_FLANGEOLET.py",
+    "name": "OLET_FLANGEOLET",
+    "title": "OLET_FLANGEOLET",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_FLANGEOLET.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/OLET_GBT19326.py",
     "filename": "OLET_GBT19326.py",
     "name": "OLET_GBT19326",
@@ -456,6 +618,24 @@
     "title": "OLET_LATROLET_45",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_LATROLET_45.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/OLET_NIPOLET.py",
+    "filename": "OLET_NIPOLET.py",
+    "name": "OLET_NIPOLET",
+    "title": "OLET_NIPOLET",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_NIPOLET.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/OLET_SWEEPOLET.py",
+    "filename": "OLET_SWEEPOLET.py",
+    "name": "OLET_SWEEPOLET",
+    "title": "OLET_SWEEPOLET",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/OLET_SWEEPOLET.py",
     "description": ""
   },
   {
@@ -486,6 +666,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/REDUCER_INSERT_SW.py",
+    "filename": "REDUCER_INSERT_SW.py",
+    "name": "REDUCER_INSERT_SW",
+    "title": "REDUCER_INSERT_SW",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/REDUCER_INSERT_SW.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/STUB_END_GBT12459.py",
     "filename": "STUB_END_GBT12459.py",
     "name": "STUB_END_GBT12459",
@@ -501,6 +690,24 @@
     "title": "SWAGE_NIPPLE_CON",
     "category": "02 管道管件 (Pipe Fittings)",
     "path": "public/pyscripts/custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_CON.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_ECC.py",
+    "filename": "SWAGE_NIPPLE_ECC.py",
+    "name": "SWAGE_NIPPLE_ECC",
+    "title": "SWAGE_NIPPLE_ECC",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/SWAGE_NIPPLE_ECC.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/TEE_BARRED_PIGGING.py",
+    "filename": "TEE_BARRED_PIGGING.py",
+    "name": "TEE_BARRED_PIGGING",
+    "title": "TEE_BARRED_PIGGING",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_BARRED_PIGGING.py",
     "description": ""
   },
   {
@@ -540,6 +747,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/TEE_TH_GBT14383.py",
+    "filename": "TEE_TH_GBT14383.py",
+    "name": "TEE_TH_GBT14383",
+    "title": "TEE_TH_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/TEE_TH_GBT14383.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/TEE_WYE_45_RED.py",
     "filename": "TEE_WYE_45_RED.py",
     "name": "TEE_WYE_45_RED",
@@ -558,6 +774,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/UNION_TH_GBT14383.py",
+    "filename": "UNION_TH_GBT14383.py",
+    "name": "UNION_TH_GBT14383",
+    "title": "UNION_TH_GBT14383",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/UNION_TH_GBT14383.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py",
     "filename": "ACTUATOR_ELECTRIC_MULTI.py",
     "name": "ACTUATOR_ELECTRIC_MULTI",
@@ -567,12 +792,12 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_ANGLE_CONTROL.py",
-    "filename": "VALVE_ANGLE_CONTROL.py",
-    "name": "VALVE_ANGLE_CONTROL",
-    "title": "VALVE_ANGLE_CONTROL (气动薄膜高压角式调节阀)",
+    "id": "custom_scripts/03_valves/ACTUATOR_GEAR_PNEU_MANUAL.py",
+    "filename": "ACTUATOR_GEAR_PNEU_MANUAL.py",
+    "name": "ACTUATOR_GEAR_PNEU_MANUAL",
+    "title": "ACTUATOR_GEAR_PNEU_MANUAL",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_ANGLE_CONTROL.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/ACTUATOR_GEAR_PNEU_MANUAL.py",
     "description": ""
   },
   {
@@ -582,15 +807,6 @@
     "title": "VALVE_ANGLE_GLOBE (90度角式截止阀 / 放料阀)",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_BALL.py",
-    "filename": "VALVE_BALL.py",
-    "name": "VALVE_BALL",
-    "title": "VALVE_BALL",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL.py",
     "description": ""
   },
   {
@@ -639,6 +855,24 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_BALL_TOP_ENTRY_ORBIT.py",
+    "filename": "VALVE_BALL_TOP_ENTRY_ORBIT.py",
+    "name": "VALVE_BALL_TOP_ENTRY_ORBIT",
+    "title": "VALVE_BALL_TOP_ENTRY_ORBIT",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_TOP_ENTRY_ORBIT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BALL_TRUNNION_API6D.py",
+    "filename": "VALVE_BALL_TRUNNION_API6D.py",
+    "name": "VALVE_BALL_TRUNNION_API6D",
+    "title": "VALVE_BALL_TRUNNION_API6D",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BALL_TRUNNION_API6D.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_BALL_WELDED_GBT30818.py",
     "filename": "VALVE_BALL_WELDED_GBT30818.py",
     "name": "VALVE_BALL_WELDED_GBT30818",
@@ -648,39 +882,21 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_BELLOWS_GLOBE.py",
-    "filename": "VALVE_BELLOWS_GLOBE.py",
-    "name": "VALVE_BELLOWS_GLOBE",
-    "title": "VALVE_BELLOWS_GLOBE (波纹管密封零泄漏截止阀)",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BELLOWS_GLOBE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_BREATHER.py",
-    "filename": "VALVE_BREATHER.py",
-    "name": "VALVE_BREATHER",
-    "title": "VALVE_BREATHER",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BREATHER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_BUTTERFLY.py",
-    "filename": "VALVE_BUTTERFLY.py",
-    "name": "VALVE_BUTTERFLY",
-    "title": "VALVE_BUTTERFLY",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/03_valves/VALVE_BUTTERFLY_FLANGED.py",
     "filename": "VALVE_BUTTERFLY_FLANGED.py",
     "name": "VALVE_BUTTERFLY_FLANGED",
     "title": "VALVE_BUTTERFLY_FLANGED",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_FLANGED.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_BUTTERFLY_LUG_API609.py",
+    "filename": "VALVE_BUTTERFLY_LUG_API609.py",
+    "name": "VALVE_BUTTERFLY_LUG_API609",
+    "title": "VALVE_BUTTERFLY_LUG_API609",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_BUTTERFLY_LUG_API609.py",
     "description": ""
   },
   {
@@ -702,6 +918,24 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_CHECK_AXIAL.py",
+    "filename": "VALVE_CHECK_AXIAL.py",
+    "name": "VALVE_CHECK_AXIAL",
+    "title": "VALVE_CHECK_AXIAL",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_AXIAL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_CHECK_DUAL_PLATE_API594.py",
+    "filename": "VALVE_CHECK_DUAL_PLATE_API594.py",
+    "name": "VALVE_CHECK_DUAL_PLATE_API594",
+    "title": "VALVE_CHECK_DUAL_PLATE_API594",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_DUAL_PLATE_API594.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_CHECK_LIFT.py",
     "filename": "VALVE_CHECK_LIFT.py",
     "name": "VALVE_CHECK_LIFT",
@@ -720,30 +954,21 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_CHECK_TILTING_SILENT_FOOT.py",
+    "filename": "VALVE_CHECK_TILTING_SILENT_FOOT.py",
+    "name": "VALVE_CHECK_TILTING_SILENT_FOOT",
+    "title": "VALVE_CHECK_TILTING_SILENT_FOOT",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_TILTING_SILENT_FOOT.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_CHECK_WAFER.py",
     "filename": "VALVE_CHECK_WAFER.py",
     "name": "VALVE_CHECK_WAFER",
     "title": "VALVE_CHECK_WAFER",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_CHECK_WAFER_DUAL.py",
-    "filename": "VALVE_CHECK_WAFER_DUAL.py",
-    "name": "VALVE_CHECK_WAFER_DUAL",
-    "title": "VALVE_CHECK_WAFER_DUAL",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CHECK_WAFER_DUAL.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_CONTROL_PNEUMATIC.py",
-    "filename": "VALVE_CONTROL_PNEUMATIC.py",
-    "name": "VALVE_CONTROL_PNEUMATIC",
-    "title": "VALVE_CONTROL_PNEUMATIC",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_CONTROL_PNEUMATIC.py",
     "description": ""
   },
   {
@@ -756,15 +981,6 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_DIAPHRAGM.py",
-    "filename": "VALVE_DIAPHRAGM.py",
-    "name": "VALVE_DIAPHRAGM",
-    "title": "VALVE_DIAPHRAGM (堰式衬氟法兰隔膜阀)",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_DIAPHRAGM.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/03_valves/VALVE_DIAPHRAGM_PLUG.py",
     "filename": "VALVE_DIAPHRAGM_PLUG.py",
     "name": "VALVE_DIAPHRAGM_PLUG",
@@ -774,31 +990,13 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_ECCENTRIC_ROTARY.py",
-    "filename": "VALVE_ECCENTRIC_ROTARY.py",
-    "name": "VALVE_ECCENTRIC_ROTARY",
-    "title": "VALVE_ECCENTRIC_ROTARY (气动偏心旋转调节阀)",
+    "id": "custom_scripts/03_valves/VALVE_GATE_CAST_API600.py",
+    "filename": "VALVE_GATE_CAST_API600.py",
+    "name": "VALVE_GATE_CAST_API600",
+    "title": "VALVE_GATE_CAST_API600",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_ECCENTRIC_ROTARY.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE_CAST_API600.py",
     "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_FLUSH_BOTTOM.py",
-    "filename": "VALVE_FLUSH_BOTTOM.py",
-    "name": "VALVE_FLUSH_BOTTOM",
-    "title": "VALVE_FLUSH_BOTTOM (反应釜底45度放料阀)",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_FLUSH_BOTTOM.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_GATE.py",
-    "filename": "VALVE_GATE.py",
-    "name": "VALVE_GATE",
-    "title": "VALVE_GATE (明杆楔式闸阀)",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE.py",
-    "description": "工业级法兰连接明杆楔式闸阀总成（Z41H 带螺栓中法兰、双柱支架与手轮）"
   },
   {
     "id": "custom_scripts/03_valves/VALVE_GATE_CRYO_EXT.py",
@@ -828,13 +1026,13 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_GLOBE.py",
-    "filename": "VALVE_GLOBE.py",
-    "name": "VALVE_GLOBE",
-    "title": "VALVE_GLOBE",
+    "id": "custom_scripts/03_valves/VALVE_GATE_SLAB_API6D.py",
+    "filename": "VALVE_GATE_SLAB_API6D.py",
+    "name": "VALVE_GATE_SLAB_API6D",
+    "title": "VALVE_GATE_SLAB_API6D (平板闸阀（带导流孔 API 6D）)",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GLOBE.py",
-    "description": ""
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE_SLAB_API6D.py",
+    "description": "API 6D / GB/T 19672 长输管线与清管系统通径平板闸阀，含突面端法兰、深下垂底部排污腔、方形/矩形平板阀体、OS&Y 支架与操作手轮"
   },
   {
     "id": "custom_scripts/03_valves/VALVE_GLOBE_BELLOWS.py",
@@ -864,12 +1062,12 @@
     "description": "Y型直流斜杆法兰截止阀，含突面端法兰、直通低阻流道、45度倾斜阀盖与支架、斜置明杆与手轮"
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_JACKETED_BALL.py",
-    "filename": "VALVE_JACKETED_BALL.py",
-    "name": "VALVE_JACKETED_BALL",
-    "title": "VALVE_JACKETED_BALL (蒸汽保温夹套法兰球阀)",
+    "id": "custom_scripts/03_valves/VALVE_HYDRAULIC_BREAKAWAY.py",
+    "filename": "VALVE_HYDRAULIC_BREAKAWAY.py",
+    "name": "VALVE_HYDRAULIC_BREAKAWAY",
+    "title": "VALVE_HYDRAULIC_BREAKAWAY",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_JACKETED_BALL.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_HYDRAULIC_BREAKAWAY.py",
     "description": ""
   },
   {
@@ -882,21 +1080,12 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_NEEDLE.py",
-    "filename": "VALVE_NEEDLE.py",
-    "name": "VALVE_NEEDLE",
-    "title": "VALVE_NEEDLE",
+    "id": "custom_scripts/03_valves/VALVE_NEEDLE_ROOT.py",
+    "filename": "VALVE_NEEDLE_ROOT.py",
+    "name": "VALVE_NEEDLE_ROOT",
+    "title": "VALVE_NEEDLE_ROOT",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_NEEDLE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/03_valves/VALVE_PINCH.py",
-    "filename": "VALVE_PINCH.py",
-    "name": "VALVE_PINCH",
-    "title": "VALVE_PINCH (化工耐磨胶管夹管阀)",
-    "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PINCH.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_NEEDLE_ROOT.py",
     "description": ""
   },
   {
@@ -918,12 +1107,39 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_PRESSURE_SEAL_GATE_GLOBE.py",
+    "filename": "VALVE_PRESSURE_SEAL_GATE_GLOBE.py",
+    "name": "VALVE_PRESSURE_SEAL_GATE_GLOBE",
+    "title": "VALVE_PRESSURE_SEAL_GATE_GLOBE",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PRESSURE_SEAL_GATE_GLOBE.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_PRV_PILOT.py",
     "filename": "VALVE_PRV_PILOT.py",
     "name": "VALVE_PRV_PILOT",
     "title": "VALVE_PRV_PILOT",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PRV_PILOT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_PSV_BELLOWS_API526.py",
+    "filename": "VALVE_PSV_BELLOWS_API526.py",
+    "name": "VALVE_PSV_BELLOWS_API526",
+    "title": "VALVE_PSV_BELLOWS_API526",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PSV_BELLOWS_API526.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/VALVE_PSV_CHANGEOVER_3WAY.py",
+    "filename": "VALVE_PSV_CHANGEOVER_3WAY.py",
+    "name": "VALVE_PSV_CHANGEOVER_3WAY",
+    "title": "VALVE_PSV_CHANGEOVER_3WAY",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_PSV_CHANGEOVER_3WAY.py",
     "description": ""
   },
   {
@@ -954,21 +1170,21 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_SAFETY_RELIEF.py",
-    "filename": "VALVE_SAFETY_RELIEF.py",
-    "name": "VALVE_SAFETY_RELIEF",
-    "title": "VALVE_SAFETY_RELIEF",
+    "id": "custom_scripts/03_valves/VALVE_SANITARY_DIAPHRAGM_MIX.py",
+    "filename": "VALVE_SANITARY_DIAPHRAGM_MIX.py",
+    "name": "VALVE_SANITARY_DIAPHRAGM_MIX",
+    "title": "VALVE_SANITARY_DIAPHRAGM_MIX",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SAFETY_RELIEF.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SANITARY_DIAPHRAGM_MIX.py",
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_SAMPLING.py",
-    "filename": "VALVE_SAMPLING.py",
-    "name": "VALVE_SAMPLING",
-    "title": "VALVE_SAMPLING (化工密闭在线取样阀总成)",
+    "id": "custom_scripts/03_valves/VALVE_SPECIAL_NRS_PLUG_4WAY.py",
+    "filename": "VALVE_SPECIAL_NRS_PLUG_4WAY.py",
+    "name": "VALVE_SPECIAL_NRS_PLUG_4WAY",
+    "title": "VALVE_SPECIAL_NRS_PLUG_4WAY",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SAMPLING.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SPECIAL_NRS_PLUG_4WAY.py",
     "description": ""
   },
   {
@@ -981,192 +1197,30 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_STRAINER_BASKET.py",
-    "filename": "VALVE_STRAINER_BASKET.py",
-    "name": "VALVE_STRAINER_BASKET",
-    "title": "VALVE_STRAINER_BASKET",
+    "id": "custom_scripts/03_valves/VALVE_STEAM_TRAP_BUCKET.py",
+    "filename": "VALVE_STEAM_TRAP_BUCKET.py",
+    "name": "VALVE_STEAM_TRAP_BUCKET",
+    "title": "VALVE_STEAM_TRAP_BUCKET",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_STRAINER_BASKET.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP_BUCKET.py",
     "description": ""
   },
   {
-    "id": "custom_scripts/03_valves/VALVE_STRAINER_Y.py",
-    "filename": "VALVE_STRAINER_Y.py",
-    "name": "VALVE_STRAINER_Y",
-    "title": "VALVE_STRAINER_Y",
+    "id": "custom_scripts/03_valves/VALVE_STEAM_TRAP_FAMILY.py",
+    "filename": "VALVE_STEAM_TRAP_FAMILY.py",
+    "name": "VALVE_STEAM_TRAP_FAMILY",
+    "title": "VALVE_STEAM_TRAP_FAMILY",
     "category": "03 阀门类 (Valves)",
-    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_STRAINER_Y.py",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_STEAM_TRAP_FAMILY.py",
     "description": ""
   },
   {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_AIR_FILTER_REGULATOR.py",
-    "filename": "INSTRUMENT_AIR_FILTER_REGULATOR.py",
-    "name": "INSTRUMENT_AIR_FILTER_REGULATOR",
-    "title": "INSTRUMENT_AIR_FILTER_REGULATOR (气动仪表风过滤减压阀组)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_AIR_FILTER_REGULATOR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_BIMETAL_THERMOMETER.py",
-    "filename": "INSTRUMENT_BIMETAL_THERMOMETER.py",
-    "name": "INSTRUMENT_BIMETAL_THERMOMETER",
-    "title": "INSTRUMENT_BIMETAL_THERMOMETER",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_BIMETAL_THERMOMETER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_CORIOLIS_FLOWMETER.py",
-    "filename": "INSTRUMENT_CORIOLIS_FLOWMETER.py",
-    "name": "INSTRUMENT_CORIOLIS_FLOWMETER",
-    "title": "INSTRUMENT_CORIOLIS_FLOWMETER",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_CORIOLIS_FLOWMETER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_DIFF_PRESSURE_XMTR.py",
-    "filename": "INSTRUMENT_DIFF_PRESSURE_XMTR.py",
-    "name": "INSTRUMENT_DIFF_PRESSURE_XMTR",
-    "title": "INSTRUMENT_DIFF_PRESSURE_XMTR",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_DIFF_PRESSURE_XMTR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_FLAME_ARRESTER.py",
-    "filename": "INSTRUMENT_FLAME_ARRESTER.py",
-    "name": "INSTRUMENT_FLAME_ARRESTER",
-    "title": "INSTRUMENT_FLAME_ARRESTER",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_FLAME_ARRESTER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_GUIDED_WAVE_RADAR.py",
-    "filename": "INSTRUMENT_GUIDED_WAVE_RADAR.py",
-    "name": "INSTRUMENT_GUIDED_WAVE_RADAR",
-    "title": "INSTRUMENT_GUIDED_WAVE_RADAR (导波雷达液位变送器)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_GUIDED_WAVE_RADAR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_MAG_FLOWMETER.py",
-    "filename": "INSTRUMENT_MAG_FLOWMETER.py",
-    "name": "INSTRUMENT_MAG_FLOWMETER",
-    "title": "INSTRUMENT_MAG_FLOWMETER",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_MAG_FLOWMETER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_MAG_LEVEL_GAUGE.py",
-    "filename": "INSTRUMENT_MAG_LEVEL_GAUGE.py",
-    "name": "INSTRUMENT_MAG_LEVEL_GAUGE",
-    "title": "INSTRUMENT_MAG_LEVEL_GAUGE",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_MAG_LEVEL_GAUGE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_ORIFICE_FLANGE.py",
-    "filename": "INSTRUMENT_ORIFICE_FLANGE.py",
-    "name": "INSTRUMENT_ORIFICE_FLANGE",
-    "title": "INSTRUMENT_ORIFICE_FLANGE",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_ORIFICE_FLANGE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_PH_ANALYZER.py",
-    "filename": "INSTRUMENT_PH_ANALYZER.py",
-    "name": "INSTRUMENT_PH_ANALYZER",
-    "title": "INSTRUMENT_PH_ANALYZER (在线pH电导率水质分析仪)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_PH_ANALYZER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_PRESSURE_GAUGE.py",
-    "filename": "INSTRUMENT_PRESSURE_GAUGE.py",
-    "name": "INSTRUMENT_PRESSURE_GAUGE",
-    "title": "INSTRUMENT_PRESSURE_GAUGE (化工隔膜耐震压力表)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_PRESSURE_GAUGE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_RADAR_LEVEL.py",
-    "filename": "INSTRUMENT_RADAR_LEVEL.py",
-    "name": "INSTRUMENT_RADAR_LEVEL",
-    "title": "INSTRUMENT_RADAR_LEVEL",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_RADAR_LEVEL.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_ROTAMETER.py",
-    "filename": "INSTRUMENT_ROTAMETER.py",
-    "name": "INSTRUMENT_ROTAMETER",
-    "title": "INSTRUMENT_ROTAMETER (立式金属管浮子流量计)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_ROTAMETER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_SIGHT_GLASS.py",
-    "filename": "INSTRUMENT_SIGHT_GLASS.py",
-    "name": "INSTRUMENT_SIGHT_GLASS",
-    "title": "INSTRUMENT_SIGHT_GLASS (化工管道直通双面视镜)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_SIGHT_GLASS.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_TEMP_TRANSMITTER.py",
-    "filename": "INSTRUMENT_TEMP_TRANSMITTER.py",
-    "name": "INSTRUMENT_TEMP_TRANSMITTER",
-    "title": "INSTRUMENT_TEMP_TRANSMITTER",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_TEMP_TRANSMITTER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_TUNING_FORK_SWITCH.py",
-    "filename": "INSTRUMENT_TUNING_FORK_SWITCH.py",
-    "name": "INSTRUMENT_TUNING_FORK_SWITCH",
-    "title": "INSTRUMENT_TUNING_FORK_SWITCH (防爆音叉液位开关)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_TUNING_FORK_SWITCH.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_TURBINE_FLOWMETER.py",
-    "filename": "INSTRUMENT_TURBINE_FLOWMETER.py",
-    "name": "INSTRUMENT_TURBINE_FLOWMETER",
-    "title": "INSTRUMENT_TURBINE_FLOWMETER (法兰式精密液体涡轮流量计)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_TURBINE_FLOWMETER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_ULTRASONIC_FLOWMETER.py",
-    "filename": "INSTRUMENT_ULTRASONIC_FLOWMETER.py",
-    "name": "INSTRUMENT_ULTRASONIC_FLOWMETER",
-    "title": "INSTRUMENT_ULTRASONIC_FLOWMETER (四声道管段式超声波流量计)",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_ULTRASONIC_FLOWMETER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/04_instruments/INSTRUMENT_VORTEX_FLOWMETER.py",
-    "filename": "INSTRUMENT_VORTEX_FLOWMETER.py",
-    "name": "INSTRUMENT_VORTEX_FLOWMETER",
-    "title": "INSTRUMENT_VORTEX_FLOWMETER",
-    "category": "04 仪表构件 (Instruments)",
-    "path": "public/pyscripts/custom_scripts/04_instruments/INSTRUMENT_VORTEX_FLOWMETER.py",
+    "id": "custom_scripts/03_valves/VALVE_TANK_BOTTOM.py",
+    "filename": "VALVE_TANK_BOTTOM.py",
+    "name": "VALVE_TANK_BOTTOM",
+    "title": "VALVE_TANK_BOTTOM",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_TANK_BOTTOM.py",
     "description": ""
   },
   {
@@ -1185,6 +1239,15 @@
     "title": "INST_CONTROL_3WAY",
     "category": "04 仪表构件 (Instruments)",
     "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_3WAY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_CONTROL_CAGE_HANDWHEEL.py",
+    "filename": "INST_CONTROL_CAGE_HANDWHEEL.py",
+    "name": "INST_CONTROL_CAGE_HANDWHEEL",
+    "title": "INST_CONTROL_CAGE_HANDWHEEL",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_CAGE_HANDWHEEL.py",
     "description": ""
   },
   {
@@ -1215,12 +1278,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/04_instruments/INST_CONTROL_VALVE_ACC.py",
+    "filename": "INST_CONTROL_VALVE_ACC.py",
+    "name": "INST_CONTROL_VALVE_ACC",
+    "title": "INST_CONTROL_VALVE_ACC",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_CONTROL_VALVE_ACC.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/04_instruments/INST_FLAME_DETECTOR.py",
     "filename": "INST_FLAME_DETECTOR.py",
     "name": "INST_FLAME_DETECTOR",
     "title": "INST_FLAME_DETECTOR",
     "category": "04 仪表构件 (Instruments)",
     "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLAME_DETECTOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_FLOW_AVERAGING_PITOT.py",
+    "filename": "INST_FLOW_AVERAGING_PITOT.py",
+    "name": "INST_FLOW_AVERAGING_PITOT",
+    "title": "INST_FLOW_AVERAGING_PITOT",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_AVERAGING_PITOT.py",
     "description": ""
   },
   {
@@ -1260,6 +1341,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/04_instruments/INST_FLOW_ULTRASONIC_TURBINE.py",
+    "filename": "INST_FLOW_ULTRASONIC_TURBINE.py",
+    "name": "INST_FLOW_ULTRASONIC_TURBINE",
+    "title": "INST_FLOW_ULTRASONIC_TURBINE",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_FLOW_ULTRASONIC_TURBINE.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/04_instruments/INST_FLOW_VENTURI.py",
     "filename": "INST_FLOW_VENTURI.py",
     "name": "INST_FLOW_VENTURI",
@@ -1293,6 +1383,15 @@
     "title": "INST_LEVEL_DISPLACER",
     "category": "04 仪表构件 (Instruments)",
     "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_DISPLACER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_LEVEL_DPT_DIAPHRAGM.py",
+    "filename": "INST_LEVEL_DPT_DIAPHRAGM.py",
+    "name": "INST_LEVEL_DPT_DIAPHRAGM",
+    "title": "INST_LEVEL_DPT_DIAPHRAGM",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_LEVEL_DPT_DIAPHRAGM.py",
     "description": ""
   },
   {
@@ -1341,6 +1440,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/04_instruments/INST_PRESSURE_SYPHON.py",
+    "filename": "INST_PRESSURE_SYPHON.py",
+    "name": "INST_PRESSURE_SYPHON",
+    "title": "INST_PRESSURE_SYPHON",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_PRESSURE_SYPHON.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/04_instruments/INST_PT_DPT_TRANSMITTER.py",
     "filename": "INST_PT_DPT_TRANSMITTER.py",
     "name": "INST_PT_DPT_TRANSMITTER",
@@ -1365,6 +1473,15 @@
     "title": "INST_TEMP_THERMOWELL",
     "category": "04 仪表构件 (Instruments)",
     "path": "public/pyscripts/custom_scripts/04_instruments/INST_TEMP_THERMOWELL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/04_instruments/INST_VALVE_MANIFOLD.py",
+    "filename": "INST_VALVE_MANIFOLD.py",
+    "name": "INST_VALVE_MANIFOLD",
+    "title": "INST_VALVE_MANIFOLD",
+    "category": "04 仪表构件 (Instruments)",
+    "path": "public/pyscripts/custom_scripts/04_instruments/INST_VALVE_MANIFOLD.py",
     "description": ""
   },
   {
@@ -1431,39 +1548,12 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/05_supports/SUPPORT_ANCHOR_CHAIR.py",
-    "filename": "SUPPORT_ANCHOR_CHAIR.py",
-    "name": "SUPPORT_ANCHOR_CHAIR",
-    "title": "SUPPORT_ANCHOR_CHAIR (双U型螺栓带肋固定管座)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_CHAIR.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/05_supports/SUPPORT_ANCHOR_HGT21629.py",
     "filename": "SUPPORT_ANCHOR_HGT21629.py",
     "name": "SUPPORT_ANCHOR_HGT21629",
     "title": "SUPPORT_ANCHOR_HGT21629",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ANCHOR_HGT21629.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_AXIAL_STOP.py",
-    "filename": "SUPPORT_AXIAL_STOP.py",
-    "name": "SUPPORT_AXIAL_STOP",
-    "title": "SUPPORT_AXIAL_STOP (双向轴向止推固定管托)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_AXIAL_STOP.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_BEAM_BOLTED_HANGER.py",
-    "filename": "SUPPORT_BEAM_BOLTED_HANGER.py",
-    "name": "SUPPORT_BEAM_BOLTED_HANGER",
-    "title": "SUPPORT_BEAM_BOLTED_HANGER (双耳管夹吊杆吊架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_BEAM_BOLTED_HANGER.py",
     "description": ""
   },
   {
@@ -1476,66 +1566,12 @@
     "description": "角钢三角形牛腿支架，含立墙背板、水平角钢横臂、斜撑角钢、节点板与管底垫块"
   },
   {
-    "id": "custom_scripts/05_supports/SUPPORT_CANTILEVER_BRACKET.py",
-    "filename": "SUPPORT_CANTILEVER_BRACKET.py",
-    "name": "SUPPORT_CANTILEVER_BRACKET",
-    "title": "SUPPORT_CANTILEVER_BRACKET (三角斜撑悬臂托架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_CANTILEVER_BRACKET.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_COLD_INSULATED_SHOE.py",
-    "filename": "SUPPORT_COLD_INSULATED_SHOE.py",
-    "name": "SUPPORT_COLD_INSULATED_SHOE",
-    "title": "SUPPORT_COLD_INSULATED_SHOE (深冷PIR高密度保冷管托)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_COLD_INSULATED_SHOE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_CONSTANT_SPRING.py",
-    "filename": "SUPPORT_CONSTANT_SPRING.py",
-    "name": "SUPPORT_CONSTANT_SPRING",
-    "title": "SUPPORT_CONSTANT_SPRING (平卧式恒力弹簧支吊架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_CONSTANT_SPRING.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/05_supports/SUPPORT_CONST_SPRING.py",
     "filename": "SUPPORT_CONST_SPRING.py",
     "name": "SUPPORT_CONST_SPRING",
     "title": "SUPPORT_CONST_SPRING",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_CONST_SPRING.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_CRADLE_SADDLE.py",
-    "filename": "SUPPORT_CRADLE_SADDLE.py",
-    "name": "SUPPORT_CRADLE_SADDLE",
-    "title": "SUPPORT_CRADLE_SADDLE (大口径双腹板重型鞍式管托)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_CRADLE_SADDLE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_EAR_LUG.py",
-    "filename": "SUPPORT_EAR_LUG.py",
-    "name": "SUPPORT_EAR_LUG",
-    "title": "SUPPORT_EAR_LUG",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_EAR_LUG.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_ELBOW_TRUNNION.py",
-    "filename": "SUPPORT_ELBOW_TRUNNION.py",
-    "name": "SUPPORT_ELBOW_TRUNNION",
-    "title": "SUPPORT_ELBOW_TRUNNION (弯头竖直耳轴支座)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ELBOW_TRUNNION.py",
     "description": ""
   },
   {
@@ -1548,66 +1584,12 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/05_supports/SUPPORT_GUIDED_SHOE.py",
-    "filename": "SUPPORT_GUIDED_SHOE.py",
-    "name": "SUPPORT_GUIDED_SHOE",
-    "title": "SUPPORT_GUIDED_SHOE",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_GUIDED_SHOE.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/05_supports/SUPPORT_GUIDE_HGT21629.py",
     "filename": "SUPPORT_GUIDE_HGT21629.py",
     "name": "SUPPORT_GUIDE_HGT21629",
     "title": "SUPPORT_GUIDE_HGT21629",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_GUIDE_HGT21629.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_HYDRAULIC_SNUBBER.py",
-    "filename": "SUPPORT_HYDRAULIC_SNUBBER.py",
-    "name": "SUPPORT_HYDRAULIC_SNUBBER",
-    "title": "SUPPORT_HYDRAULIC_SNUBBER (动载管道液压阻尼器总成)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_HYDRAULIC_SNUBBER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_INSULATED_HANGER.py",
-    "filename": "SUPPORT_INSULATED_HANGER.py",
-    "name": "SUPPORT_INSULATED_HANGER",
-    "title": "SUPPORT_INSULATED_HANGER (深冷保冷外包钢箍管道吊架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_INSULATED_HANGER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_PIPE_CLAMP.py",
-    "filename": "SUPPORT_PIPE_CLAMP.py",
-    "name": "SUPPORT_PIPE_CLAMP",
-    "title": "SUPPORT_PIPE_CLAMP (管卡滑动管托)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_PIPE_CLAMP.py",
-    "description": "标准管道管卡焊接滑动管托总成（HG/T 21629 带双耳紧固螺栓、加劲肋与底座）"
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_PIPE_RACK_TEE.py",
-    "filename": "SUPPORT_PIPE_RACK_TEE.py",
-    "name": "SUPPORT_PIPE_RACK_TEE",
-    "title": "SUPPORT_PIPE_RACK_TEE (H型钢单柱T型地面管廊架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_PIPE_RACK_TEE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_PORTAL_FRAME.py",
-    "filename": "SUPPORT_PORTAL_FRAME.py",
-    "name": "SUPPORT_PORTAL_FRAME",
-    "title": "SUPPORT_PORTAL_FRAME (双立柱地面生根龙门管架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_PORTAL_FRAME.py",
     "description": ""
   },
   {
@@ -1620,39 +1602,12 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/05_supports/SUPPORT_RISER_SPRING_STAND.py",
-    "filename": "SUPPORT_RISER_SPRING_STAND.py",
-    "name": "SUPPORT_RISER_SPRING_STAND",
-    "title": "SUPPORT_RISER_SPRING_STAND (双可变弹簧鞍式支承座架)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_RISER_SPRING_STAND.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/05_supports/SUPPORT_ROLLER_SINGLE.py",
     "filename": "SUPPORT_ROLLER_SINGLE.py",
     "name": "SUPPORT_ROLLER_SINGLE",
     "title": "SUPPORT_ROLLER_SINGLE",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_SINGLE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_ROLLER_STAND.py",
-    "filename": "SUPPORT_ROLLER_STAND.py",
-    "name": "SUPPORT_ROLLER_STAND",
-    "title": "SUPPORT_ROLLER_STAND (化工单滚轮管道支座)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_ROLLER_STAND.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_SLIDING_SHOE.py",
-    "filename": "SUPPORT_SLIDING_SHOE.py",
-    "name": "SUPPORT_SLIDING_SHOE",
-    "title": "SUPPORT_SLIDING_SHOE",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_SLIDING_SHOE.py",
     "description": ""
   },
   {
@@ -1665,33 +1620,6 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/05_supports/SUPPORT_SPRING_BASE.py",
-    "filename": "SUPPORT_SPRING_BASE.py",
-    "name": "SUPPORT_SPRING_BASE",
-    "title": "SUPPORT_SPRING_BASE (座式可变弹簧支座)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_SPRING_BASE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_SPRING_HANGER.py",
-    "filename": "SUPPORT_SPRING_HANGER.py",
-    "name": "SUPPORT_SPRING_HANGER",
-    "title": "SUPPORT_SPRING_HANGER",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_SPRING_HANGER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_SWAY_BRACE.py",
-    "filename": "SUPPORT_SWAY_BRACE.py",
-    "name": "SUPPORT_SWAY_BRACE",
-    "title": "SUPPORT_SWAY_BRACE (双向预紧弹簧减振拉撑杆)",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_SWAY_BRACE.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/05_supports/SUPPORT_TRAPEZE_FRAME.py",
     "filename": "SUPPORT_TRAPEZE_FRAME.py",
     "name": "SUPPORT_TRAPEZE_FRAME",
@@ -1701,30 +1629,12 @@
     "description": ""
   },
   {
-    "id": "custom_scripts/05_supports/SUPPORT_TRUNNION_BASE.py",
-    "filename": "SUPPORT_TRUNNION_BASE.py",
-    "name": "SUPPORT_TRUNNION_BASE",
-    "title": "SUPPORT_TRUNNION_BASE",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_BASE.py",
-    "description": ""
-  },
-  {
     "id": "custom_scripts/05_supports/SUPPORT_TRUNNION_ELBOW.py",
     "filename": "SUPPORT_TRUNNION_ELBOW.py",
     "name": "SUPPORT_TRUNNION_ELBOW",
     "title": "SUPPORT_TRUNNION_ELBOW",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_TRUNNION_ELBOW.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/05_supports/SUPPORT_UBOLT_CLAMP.py",
-    "filename": "SUPPORT_UBOLT_CLAMP.py",
-    "name": "SUPPORT_UBOLT_CLAMP",
-    "title": "SUPPORT_UBOLT_CLAMP",
-    "category": "05 定制支吊架 (Custom Supports)",
-    "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_UBOLT_CLAMP.py",
     "description": ""
   },
   {
@@ -1743,186 +1653,6 @@
     "title": "SUPPORT_WALL_SLEEVE",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_WALL_SLEEVE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_AIR_COOLED_EXCHANGER.py",
-    "filename": "EQUIPMENT_AIR_COOLED_EXCHANGER.py",
-    "name": "EQUIPMENT_AIR_COOLED_EXCHANGER",
-    "title": "EQUIPMENT_AIR_COOLED_EXCHANGER (鼓风式翅片管空冷器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_AIR_COOLED_EXCHANGER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_BAG_FILTER_HOUSING.py",
-    "filename": "EQUIPMENT_BAG_FILTER_HOUSING.py",
-    "name": "EQUIPMENT_BAG_FILTER_HOUSING",
-    "title": "EQUIPMENT_BAG_FILTER_HOUSING (立式多袋式精密过滤器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_BAG_FILTER_HOUSING.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_CENTRIFUGAL_PUMP.py",
-    "filename": "EQUIPMENT_CENTRIFUGAL_PUMP.py",
-    "name": "EQUIPMENT_CENTRIFUGAL_PUMP",
-    "title": "EQUIPMENT_CENTRIFUGAL_PUMP",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_CENTRIFUGAL_PUMP.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_CONICAL_STORAGE_TANK.py",
-    "filename": "EQUIPMENT_CONICAL_STORAGE_TANK.py",
-    "name": "EQUIPMENT_CONICAL_STORAGE_TANK",
-    "title": "EQUIPMENT_CONICAL_STORAGE_TANK (立式平底锥顶常压储罐)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_CONICAL_STORAGE_TANK.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_CYCLONE_SEPARATOR.py",
-    "filename": "EQUIPMENT_CYCLONE_SEPARATOR.py",
-    "name": "EQUIPMENT_CYCLONE_SEPARATOR",
-    "title": "EQUIPMENT_CYCLONE_SEPARATOR (立式切向进气旋风分离器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_CYCLONE_SEPARATOR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_DECANTER_CENTRIFUGE.py",
-    "filename": "EQUIPMENT_DECANTER_CENTRIFUGE.py",
-    "name": "EQUIPMENT_DECANTER_CENTRIFUGE",
-    "title": "EQUIPMENT_DECANTER_CENTRIFUGE (卧式螺旋卸料沉降离心机)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_DECANTER_CENTRIFUGE.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_DIAPHRAGM_COMPRESSOR.py",
-    "filename": "EQUIPMENT_DIAPHRAGM_COMPRESSOR.py",
-    "name": "EQUIPMENT_DIAPHRAGM_COMPRESSOR",
-    "title": "EQUIPMENT_DIAPHRAGM_COMPRESSOR (化工高压隔膜压缩机撬块)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_DIAPHRAGM_COMPRESSOR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_DISTILLATION_COLUMN.py",
-    "filename": "EQUIPMENT_DISTILLATION_COLUMN.py",
-    "name": "EQUIPMENT_DISTILLATION_COLUMN",
-    "title": "EQUIPMENT_DISTILLATION_COLUMN (化工板式填料精馏塔器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_DISTILLATION_COLUMN.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_FALLING_FILM_EVAPORATOR.py",
-    "filename": "EQUIPMENT_FALLING_FILM_EVAPORATOR.py",
-    "name": "EQUIPMENT_FALLING_FILM_EVAPORATOR",
-    "title": "EQUIPMENT_FALLING_FILM_EVAPORATOR (立式降膜蒸发器带分离器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_FALLING_FILM_EVAPORATOR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_HORIZONTAL_DRUM.py",
-    "filename": "EQUIPMENT_HORIZONTAL_DRUM.py",
-    "name": "EQUIPMENT_HORIZONTAL_DRUM",
-    "title": "EQUIPMENT_HORIZONTAL_DRUM",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_HORIZONTAL_DRUM.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_JACKETED_REACTOR.py",
-    "filename": "EQUIPMENT_JACKETED_REACTOR.py",
-    "name": "EQUIPMENT_JACKETED_REACTOR",
-    "title": "EQUIPMENT_JACKETED_REACTOR",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_JACKETED_REACTOR.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_KETTLE_REBOILER.py",
-    "filename": "EQUIPMENT_KETTLE_REBOILER.py",
-    "name": "EQUIPMENT_KETTLE_REBOILER",
-    "title": "EQUIPMENT_KETTLE_REBOILER (AKT型釜式重沸器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_KETTLE_REBOILER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_LIQUID_RING_VACUUM_PUMP.py",
-    "filename": "EQUIPMENT_LIQUID_RING_VACUUM_PUMP.py",
-    "name": "EQUIPMENT_LIQUID_RING_VACUUM_PUMP",
-    "title": "EQUIPMENT_LIQUID_RING_VACUUM_PUMP (水环式真空泵机组)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_LIQUID_RING_VACUUM_PUMP.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_METERING_PUMP.py",
-    "filename": "EQUIPMENT_METERING_PUMP.py",
-    "name": "EQUIPMENT_METERING_PUMP",
-    "title": "EQUIPMENT_METERING_PUMP (液压隔膜计量加药泵组)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_METERING_PUMP.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_PLATE_HEAT_EXCHANGER.py",
-    "filename": "EQUIPMENT_PLATE_HEAT_EXCHANGER.py",
-    "name": "EQUIPMENT_PLATE_HEAT_EXCHANGER",
-    "title": "EQUIPMENT_PLATE_HEAT_EXCHANGER (可拆式板式换热器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_PLATE_HEAT_EXCHANGER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_SCRUBBER_TOWER.py",
-    "filename": "EQUIPMENT_SCRUBBER_TOWER.py",
-    "name": "EQUIPMENT_SCRUBBER_TOWER",
-    "title": "EQUIPMENT_SCRUBBER_TOWER (化工尾气喷淋洗涤吸收塔)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_SCRUBBER_TOWER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_SHELL_TUBE_EXCHANGER.py",
-    "filename": "EQUIPMENT_SHELL_TUBE_EXCHANGER.py",
-    "name": "EQUIPMENT_SHELL_TUBE_EXCHANGER",
-    "title": "EQUIPMENT_SHELL_TUBE_EXCHANGER",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_SHELL_TUBE_EXCHANGER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_SPHERICAL_TANK.py",
-    "filename": "EQUIPMENT_SPHERICAL_TANK.py",
-    "name": "EQUIPMENT_SPHERICAL_TANK",
-    "title": "EQUIPMENT_SPHERICAL_TANK (赤道正切柱式球形储罐)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_SPHERICAL_TANK.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_STATIC_MIXER.py",
-    "filename": "EQUIPMENT_STATIC_MIXER.py",
-    "name": "EQUIPMENT_STATIC_MIXER",
-    "title": "EQUIPMENT_STATIC_MIXER (管道法兰式静态混合器)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_STATIC_MIXER.py",
-    "description": ""
-  },
-  {
-    "id": "custom_scripts/06_equipment/EQUIPMENT_TWIN_SCREW_PUMP.py",
-    "filename": "EQUIPMENT_TWIN_SCREW_PUMP.py",
-    "name": "EQUIPMENT_TWIN_SCREW_PUMP",
-    "title": "EQUIPMENT_TWIN_SCREW_PUMP (化工卧式双螺杆容积泵组)",
-    "category": "06 工艺设备 (Equipment)",
-    "path": "public/pyscripts/custom_scripts/06_equipment/EQUIPMENT_TWIN_SCREW_PUMP.py",
     "description": ""
   },
   {
@@ -1953,6 +1683,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_BLOWER_FAN_ROOTS.py",
+    "filename": "EQ_BLOWER_FAN_ROOTS.py",
+    "name": "EQ_BLOWER_FAN_ROOTS",
+    "title": "EQ_BLOWER_FAN_ROOTS",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_BLOWER_FAN_ROOTS.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_CENTRIFUGE_DECANTER.py",
     "filename": "EQ_CENTRIFUGE_DECANTER.py",
     "name": "EQ_CENTRIFUGE_DECANTER",
@@ -1960,6 +1699,15 @@
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_CENTRIFUGE_DECANTER.py",
     "description": "卧式螺旋卸料沉降离心机，含重型减振机座、圆柱+圆锥转鼓分箱保护罩、主副双驱动电机、差速器端壳体及进料/液相/固相 3 个工艺接口"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_CENTRIFUGE_PEELER.py",
+    "filename": "EQ_CENTRIFUGE_PEELER.py",
+    "name": "EQ_CENTRIFUGE_PEELER",
+    "title": "EQ_CENTRIFUGE_PEELER",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_CENTRIFUGE_PEELER.py",
+    "description": ""
   },
   {
     "id": "custom_scripts/06_equipment/EQ_CHILLER_SCREW_SKID.py",
@@ -1989,6 +1737,24 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_COMP_TURBINE_API.py",
+    "filename": "EQ_COMP_TURBINE_API.py",
+    "name": "EQ_COMP_TURBINE_API",
+    "title": "EQ_COMP_TURBINE_API",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_COMP_TURBINE_API.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_COOLING_TOWER_MECH.py",
+    "filename": "EQ_COOLING_TOWER_MECH.py",
+    "name": "EQ_COOLING_TOWER_MECH",
+    "title": "EQ_COOLING_TOWER_MECH",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_COOLING_TOWER_MECH.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_CYCLONE_SEPARATOR.py",
     "filename": "EQ_CYCLONE_SEPARATOR.py",
     "name": "EQ_CYCLONE_SEPARATOR",
@@ -2007,6 +1773,69 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_DRYER_FLUID_BED.py",
+    "filename": "EQ_DRYER_FLUID_BED.py",
+    "name": "EQ_DRYER_FLUID_BED",
+    "title": "EQ_DRYER_FLUID_BED",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_DRYER_FLUID_BED.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_DRYER_ROTARY.py",
+    "filename": "EQ_DRYER_ROTARY.py",
+    "name": "EQ_DRYER_ROTARY",
+    "title": "EQ_DRYER_ROTARY",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_DRYER_ROTARY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_DRYER_SPRAY.py",
+    "filename": "EQ_DRYER_SPRAY.py",
+    "name": "EQ_DRYER_SPRAY",
+    "title": "EQ_DRYER_SPRAY",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_DRYER_SPRAY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_DRYER_VACUUM_CONICAL.py",
+    "filename": "EQ_DRYER_VACUUM_CONICAL.py",
+    "name": "EQ_DRYER_VACUUM_CONICAL",
+    "title": "EQ_DRYER_VACUUM_CONICAL",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_DRYER_VACUUM_CONICAL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_DUST_COLLECTOR_BAGHOUSE.py",
+    "filename": "EQ_DUST_COLLECTOR_BAGHOUSE.py",
+    "name": "EQ_DUST_COLLECTOR_BAGHOUSE",
+    "title": "EQ_DUST_COLLECTOR_BAGHOUSE",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_DUST_COLLECTOR_BAGHOUSE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_ENV_SCRUBBER_RTO_RO.py",
+    "filename": "EQ_ENV_SCRUBBER_RTO_RO.py",
+    "name": "EQ_ENV_SCRUBBER_RTO_RO",
+    "title": "EQ_ENV_SCRUBBER_RTO_RO",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_ENV_SCRUBBER_RTO_RO.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_EVAPORATOR_FALLING_FILM.py",
+    "filename": "EQ_EVAPORATOR_FALLING_FILM.py",
+    "name": "EQ_EVAPORATOR_FALLING_FILM",
+    "title": "EQ_EVAPORATOR_FALLING_FILM (立式降膜蒸发器与强制循环蒸发器)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_EVAPORATOR_FALLING_FILM.py",
+    "description": "《化工工艺设计手册》立式降膜蒸发器与强制循环蒸发器成套单元，含立式加热室、旁侧汽液分离室、底部循环连通管及 4 个工艺接口"
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_FILTER_BAG_VESSEL.py",
     "filename": "EQ_FILTER_BAG_VESSEL.py",
     "name": "EQ_FILTER_BAG_VESSEL",
@@ -2014,6 +1843,15 @@
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FILTER_BAG_VESSEL.py",
     "description": "多袋式精密过滤压力容器，含立式圆筒体、下椭圆封头、上部快开螺栓主法兰盖（含摇臂吊柱与手轮）、3 根均布支腿及侧进底出 2 个标准接管法兰"
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_FILTER_CONVEYOR_CRYSTAL.py",
+    "filename": "EQ_FILTER_CONVEYOR_CRYSTAL.py",
+    "name": "EQ_FILTER_CONVEYOR_CRYSTAL",
+    "title": "EQ_FILTER_CONVEYOR_CRYSTAL (固液分离/结晶与粉体输送成套设备)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FILTER_CONVEYOR_CRYSTAL.py",
+    "description": "《化工设备设计全书》带式真空过滤机、烛式密闭过滤器、OSLO/DTB 结晶器及螺旋输送机/星型卸料阀通用成套设备"
   },
   {
     "id": "custom_scripts/06_equipment/EQ_FILTER_PRESS_PLATE.py",
@@ -2025,6 +1863,15 @@
     "description": "自动液压厢式/板框压滤机，含前后立柱支架、双侧水平主梁、液压压紧油缸及油缸座、多片厢式滤板组、活动压紧板、止推板及进料/滤液 2 个标准法兰"
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_FILTER_ROTARY_DRUM.py",
+    "filename": "EQ_FILTER_ROTARY_DRUM.py",
+    "name": "EQ_FILTER_ROTARY_DRUM",
+    "title": "EQ_FILTER_ROTARY_DRUM",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FILTER_ROTARY_DRUM.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_FIRED_HEATER.py",
     "filename": "EQ_FIRED_HEATER.py",
     "name": "EQ_FIRED_HEATER",
@@ -2032,6 +1879,15 @@
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FIRED_HEATER.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_FLARE_STACK_SYSTEM.py",
+    "filename": "EQ_FLARE_STACK_SYSTEM.py",
+    "name": "EQ_FLARE_STACK_SYSTEM",
+    "title": "EQ_FLARE_STACK_SYSTEM (高架火炬系统（含分液罐/水封罐 API 537）)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_FLARE_STACK_SYSTEM.py",
+    "description": "API 537 / SH/T 3009 石化装置高架火炬成套系统，含火炬筒体、分子封/水封罐底座、钢构塔架及火炬总管进气口"
   },
   {
     "id": "custom_scripts/06_equipment/EQ_HEAD_LIBRARY.py",
@@ -2043,12 +1899,39 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AEL.py",
+    "filename": "EQ_HEAT_EXCHANGER_AEL.py",
+    "name": "EQ_HEAT_EXCHANGER_AEL",
+    "title": "EQ_HEAT_EXCHANGER_AEL",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AEL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AEP.py",
+    "filename": "EQ_HEAT_EXCHANGER_AEP.py",
+    "name": "EQ_HEAT_EXCHANGER_AEP",
+    "title": "EQ_HEAT_EXCHANGER_AEP",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AEP.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.py",
     "filename": "EQ_HEAT_EXCHANGER_AES.py",
     "name": "EQ_HEAT_EXCHANGER_AES",
     "title": "EQ_HEAT_EXCHANGER_AES",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AES.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AEU.py",
+    "filename": "EQ_HEAT_EXCHANGER_AEU.py",
+    "name": "EQ_HEAT_EXCHANGER_AEU",
+    "title": "EQ_HEAT_EXCHANGER_AEU",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_AEU.py",
     "description": ""
   },
   {
@@ -2079,6 +1962,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_NEN.py",
+    "filename": "EQ_HEAT_EXCHANGER_NEN.py",
+    "name": "EQ_HEAT_EXCHANGER_NEN",
+    "title": "EQ_HEAT_EXCHANGER_NEN",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HEAT_EXCHANGER_NEN.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_HORIZONTAL_VESSEL.py",
     "filename": "EQ_HORIZONTAL_VESSEL.py",
     "name": "EQ_HORIZONTAL_VESSEL",
@@ -2086,6 +1978,24 @@
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HORIZONTAL_VESSEL.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HX_PLATE_FIN_GRAPHITE.py",
+    "filename": "EQ_HX_PLATE_FIN_GRAPHITE.py",
+    "name": "EQ_HX_PLATE_FIN_GRAPHITE",
+    "title": "EQ_HX_PLATE_FIN_GRAPHITE",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HX_PLATE_FIN_GRAPHITE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_HX_TEMA_AKT_CEU.py",
+    "filename": "EQ_HX_TEMA_AKT_CEU.py",
+    "name": "EQ_HX_TEMA_AKT_CEU",
+    "title": "EQ_HX_TEMA_AKT_CEU (TEMA AKT / CEU / CFU 特种管壳式换热器)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_HX_TEMA_AKT_CEU.py",
+    "description": "TEMA 标准 AKT 釜式再沸器、CEU / CFU 整体管板U形管式特种管壳换热器，含壳体、管箱封头、双鞍座及 4 个管程/壳程法兰接管"
   },
   {
     "id": "custom_scripts/06_equipment/EQ_KETTLE_REBOILER_BKU.py",
@@ -2133,6 +2043,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_PIG_LAUNCHER_RECEIVER.py",
+    "filename": "EQ_PIG_LAUNCHER_RECEIVER.py",
+    "name": "EQ_PIG_LAUNCHER_RECEIVER",
+    "title": "EQ_PIG_LAUNCHER_RECEIVER",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PIG_LAUNCHER_RECEIVER.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_PUMP_CENTRIFUGAL_H.py",
     "filename": "EQ_PUMP_CENTRIFUGAL_H.py",
     "name": "EQ_PUMP_CENTRIFUGAL_H",
@@ -2148,6 +2067,15 @@
     "title": "EQ_PUMP_INLINE_V",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_INLINE_V.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_MAG_CANNED_AODD.py",
+    "filename": "EQ_PUMP_MAG_CANNED_AODD.py",
+    "name": "EQ_PUMP_MAG_CANNED_AODD",
+    "title": "EQ_PUMP_MAG_CANNED_AODD",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_MAG_CANNED_AODD.py",
     "description": ""
   },
   {
@@ -2169,6 +2097,33 @@
     "description": "卧式节段式多级高压离心泵总成，含公共底座、吸入段、多级节段式泵体与拉紧凸缘环、吐出段、两端独立轴承箱、联轴器护罩、大功率电机及 2 个标准接管法兰"
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_RECIP_PLUNGER.py",
+    "filename": "EQ_PUMP_RECIP_PLUNGER.py",
+    "name": "EQ_PUMP_RECIP_PLUNGER",
+    "title": "EQ_PUMP_RECIP_PLUNGER",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_RECIP_PLUNGER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_SCREW_GEAR.py",
+    "filename": "EQ_PUMP_SCREW_GEAR.py",
+    "name": "EQ_PUMP_SCREW_GEAR",
+    "title": "EQ_PUMP_SCREW_GEAR",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_SCREW_GEAR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_PUMP_SUMP_VS4.py",
+    "filename": "EQ_PUMP_SUMP_VS4.py",
+    "name": "EQ_PUMP_SUMP_VS4",
+    "title": "EQ_PUMP_SUMP_VS4",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_PUMP_SUMP_VS4.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_REACTOR_AGITATED.py",
     "filename": "EQ_REACTOR_AGITATED.py",
     "name": "EQ_REACTOR_AGITATED",
@@ -2176,6 +2131,24 @@
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_REACTOR_AGITATED.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SEPARATOR_3PHASE_BOOT.py",
+    "filename": "EQ_SEPARATOR_3PHASE_BOOT.py",
+    "name": "EQ_SEPARATOR_3PHASE_BOOT",
+    "title": "EQ_SEPARATOR_3PHASE_BOOT",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SEPARATOR_3PHASE_BOOT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SILO_CONICAL_BIN.py",
+    "filename": "EQ_SILO_CONICAL_BIN.py",
+    "name": "EQ_SILO_CONICAL_BIN",
+    "title": "EQ_SILO_CONICAL_BIN (柱锥式钢制粉料仓/锥底料斗 Silo)",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SILO_CONICAL_BIN.py",
+    "description": "《粉体工程设计手册》/ HG/T 20580 柱锥式钢制粉料仓，含锥顶盖、圆柱筒体、大锥角活化卸料锥斗、4 根钢支腿、顶部除尘口与底部下料法兰"
   },
   {
     "id": "custom_scripts/06_equipment/EQ_SPHERICAL_TANK.py",
@@ -2214,12 +2187,30 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_STORAGE_TANK_FLOATING.py",
+    "filename": "EQ_STORAGE_TANK_FLOATING.py",
+    "name": "EQ_STORAGE_TANK_FLOATING",
+    "title": "EQ_STORAGE_TANK_FLOATING",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_STORAGE_TANK_FLOATING.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_SUPPORT_LEG.py",
     "filename": "EQ_SUPPORT_LEG.py",
     "name": "EQ_SUPPORT_LEG",
     "title": "EQ_SUPPORT_LEG",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_LEG.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_SUPPORT_LUG_BRACKET.py",
+    "filename": "EQ_SUPPORT_LUG_BRACKET.py",
+    "name": "EQ_SUPPORT_LUG_BRACKET",
+    "title": "EQ_SUPPORT_LUG_BRACKET",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_LUG_BRACKET.py",
     "description": ""
   },
   {
@@ -2232,12 +2223,48 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_SUPPORT_SKIRT_NBT47065.py",
+    "filename": "EQ_SUPPORT_SKIRT_NBT47065.py",
+    "name": "EQ_SUPPORT_SKIRT_NBT47065",
+    "title": "EQ_SUPPORT_SKIRT_NBT47065",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_SUPPORT_SKIRT_NBT47065.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_TANK_CRYO_DOUBLE_WALL.py",
+    "filename": "EQ_TANK_CRYO_DOUBLE_WALL.py",
+    "name": "EQ_TANK_CRYO_DOUBLE_WALL",
+    "title": "EQ_TANK_CRYO_DOUBLE_WALL",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TANK_CRYO_DOUBLE_WALL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_TANK_NOZZLE_ACCESSORIES.py",
+    "filename": "EQ_TANK_NOZZLE_ACCESSORIES.py",
+    "name": "EQ_TANK_NOZZLE_ACCESSORIES",
+    "title": "EQ_TANK_NOZZLE_ACCESSORIES",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TANK_NOZZLE_ACCESSORIES.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_TANK_STAIR_PLATFORM.py",
     "filename": "EQ_TANK_STAIR_PLATFORM.py",
     "name": "EQ_TANK_STAIR_PLATFORM",
     "title": "EQ_TANK_STAIR_PLATFORM",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TANK_STAIR_PLATFORM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_TOWER_COLLECTOR_REDISTRIBUTOR.py",
+    "filename": "EQ_TOWER_COLLECTOR_REDISTRIBUTOR.py",
+    "name": "EQ_TOWER_COLLECTOR_REDISTRIBUTOR",
+    "title": "EQ_TOWER_COLLECTOR_REDISTRIBUTOR",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TOWER_COLLECTOR_REDISTRIBUTOR.py",
     "description": ""
   },
   {
@@ -2250,12 +2277,39 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/06_equipment/EQ_TOWER_DISTRIBUTOR.py",
+    "filename": "EQ_TOWER_DISTRIBUTOR.py",
+    "name": "EQ_TOWER_DISTRIBUTOR",
+    "title": "EQ_TOWER_DISTRIBUTOR",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TOWER_DISTRIBUTOR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_TOWER_PACKING_BED.py",
+    "filename": "EQ_TOWER_PACKING_BED.py",
+    "name": "EQ_TOWER_PACKING_BED",
+    "title": "EQ_TOWER_PACKING_BED",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TOWER_PACKING_BED.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/06_equipment/EQ_TOWER_TRAY.py",
     "filename": "EQ_TOWER_TRAY.py",
     "name": "EQ_TOWER_TRAY",
     "title": "EQ_TOWER_TRAY",
     "category": "06 工艺设备 (Equipment)",
     "path": "public/pyscripts/custom_scripts/06_equipment/EQ_TOWER_TRAY.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/06_equipment/EQ_VACUUM_PUMP_SKID.py",
+    "filename": "EQ_VACUUM_PUMP_SKID.py",
+    "name": "EQ_VACUUM_PUMP_SKID",
+    "title": "EQ_VACUUM_PUMP_SKID",
+    "category": "06 工艺设备 (Equipment)",
+    "path": "public/pyscripts/custom_scripts/06_equipment/EQ_VACUUM_PUMP_SKID.py",
     "description": ""
   },
   {
@@ -2283,6 +2337,15 @@
     "title": "FLAME_ARRESTER_TANK",
     "category": "07 特种管件 (Specialty)",
     "path": "public/pyscripts/custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_BREATHER_ARRESTER_API2000.py",
+    "filename": "SPEC_BREATHER_ARRESTER_API2000.py",
+    "name": "SPEC_BREATHER_ARRESTER_API2000",
+    "title": "SPEC_BREATHER_ARRESTER_API2000 (API 2000 / 2210 储罐顶阻火呼吸阀总成)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_BREATHER_ARRESTER_API2000.py",
     "description": ""
   },
   {
@@ -2367,6 +2430,15 @@
     "description": "化工管道在线动态混合器，含双端HG/T 20592 PN16法兰、扩径混料腔、排净口与径向驱动电机减速机"
   },
   {
+    "id": "custom_scripts/07_specialty/SPEC_RESTRICTION_ORIFICE.py",
+    "filename": "SPEC_RESTRICTION_ORIFICE.py",
+    "name": "SPEC_RESTRICTION_ORIFICE",
+    "title": "SPEC_RESTRICTION_ORIFICE",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_RESTRICTION_ORIFICE.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/07_specialty/SPEC_RUPTURE_DISC.py",
     "filename": "SPEC_RUPTURE_DISC.py",
     "name": "SPEC_RUPTURE_DISC",
@@ -2391,6 +2463,15 @@
     "title": "SPEC_SAMPLE_COOLER",
     "category": "07 特种管件 (Specialty)",
     "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_SAMPLE_COOLER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_SAMPLING_CLOSED_LOOP.py",
+    "filename": "SPEC_SAMPLING_CLOSED_LOOP.py",
+    "name": "SPEC_SAMPLING_CLOSED_LOOP",
+    "title": "SPEC_SAMPLING_CLOSED_LOOP",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_SAMPLING_CLOSED_LOOP.py",
     "description": ""
   },
   {
@@ -2430,6 +2511,24 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/07_specialty/SPEC_STEAM_HEADER.py",
+    "filename": "SPEC_STEAM_HEADER.py",
+    "name": "SPEC_STEAM_HEADER",
+    "title": "SPEC_STEAM_HEADER",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STEAM_HEADER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STEAM_TRAP_STATION.py",
+    "filename": "SPEC_STEAM_TRAP_STATION.py",
+    "name": "SPEC_STEAM_TRAP_STATION",
+    "title": "SPEC_STEAM_TRAP_STATION",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STEAM_TRAP_STATION.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/07_specialty/SPEC_STRAINER_BASKET.py",
     "filename": "SPEC_STRAINER_BASKET.py",
     "name": "SPEC_STRAINER_BASKET",
@@ -2445,6 +2544,15 @@
     "title": "SPEC_STRAINER_CONE",
     "category": "07 特种管件 (Specialty)",
     "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_CONE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_STRAINER_DUPLEX.py",
+    "filename": "SPEC_STRAINER_DUPLEX.py",
+    "name": "SPEC_STRAINER_DUPLEX",
+    "title": "SPEC_STRAINER_DUPLEX",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_DUPLEX.py",
     "description": ""
   },
   {
@@ -2464,6 +2572,15 @@
     "category": "07 特种管件 (Specialty)",
     "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_STRAINER_Y.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/07_specialty/SPEC_TRACING_MANIFOLD.py",
+    "filename": "SPEC_TRACING_MANIFOLD.py",
+    "name": "SPEC_TRACING_MANIFOLD",
+    "title": "SPEC_TRACING_MANIFOLD (伴热分配站/集管)",
+    "category": "07 特种管件 (Specialty)",
+    "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_TRACING_MANIFOLD.py",
+    "description": "蒸汽/热水伴热分配站（集管），含主进气法兰、排凝底堵、挂墙支架与4~12路带隔离阀伴热支路，参考伴热设计规定与SH/T 3040（待核实）"
   },
   {
     "id": "custom_scripts/07_specialty/SPEC_TRAP_AIR_ELIMINATOR.py",
@@ -2491,6 +2608,132 @@
     "category": "07 特种管件 (Specialty)",
     "path": "public/pyscripts/custom_scripts/07_specialty/SPEC_VACUUM_BREAKER.py",
     "description": "化工储罐顶用真空破坏阀，含底部HG/T 20592 PN16法兰、阀座、四柱导向罩与配重阀盖"
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_BU.py",
+    "filename": "SHXI_BU.py",
+    "name": "SHXI_BU",
+    "title": "SHXI_BU (SHXI-LOK BU型卡套式穿板直通接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_BU.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_BV.py",
+    "filename": "SHXI_BV.py",
+    "name": "SHXI_BV",
+    "title": "SHXI_BV (SHXI-LOK BV型精小型高压直通卡套球阀)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_BV.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_C.py",
+    "filename": "SHXI_C.py",
+    "name": "SHXI_C",
+    "title": "SHXI_C (SHXI-LOK C型卡套式管帽)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_C.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_CV.py",
+    "filename": "SHXI_CV.py",
+    "name": "SHXI_CV",
+    "title": "SHXI_CV (SHXI-LOK CV型精小型直通卡套止回阀)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_CV.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_FC.py",
+    "filename": "SHXI_FC.py",
+    "name": "SHXI_FC",
+    "title": "SHXI_FC (SHXI-LOK FC型卡套式内螺纹接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_FC.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_FL.py",
+    "filename": "SHXI_FL.py",
+    "name": "SHXI_FL",
+    "title": "SHXI_FL (SHXI-LOK FL型同轴直通过滤器)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_FL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_FLT.py",
+    "filename": "SHXI_FLT.py",
+    "name": "SHXI_FLT",
+    "title": "SHXI_FLT (SHXI-LOK FLT型三通T型过滤器)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_FLT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_MC.py",
+    "filename": "SHXI_MC.py",
+    "name": "SHXI_MC",
+    "title": "SHXI_MC (SHXI-LOK MC型卡套式外螺纹接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_MC.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_NVF.py",
+    "filename": "SHXI_NVF.py",
+    "name": "SHXI_NVF",
+    "title": "SHXI_NVF (SHXI-LOK NVF型卡套连接方体针阀)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_NVF.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_RU.py",
+    "filename": "SHXI_RU.py",
+    "name": "SHXI_RU",
+    "title": "SHXI_RU (SHXI-LOK RU型卡套式异径直通接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_RU.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_U.py",
+    "filename": "SHXI_U.py",
+    "name": "SHXI_U",
+    "title": "SHXI_U (SHXI-LOK U型卡套式直通接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_U.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_UCR.py",
+    "filename": "SHXI_UCR.py",
+    "name": "SHXI_UCR",
+    "title": "SHXI_UCR (SHXI-LOK UCR型卡套式四通接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_UCR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_UE.py",
+    "filename": "SHXI_UE.py",
+    "name": "SHXI_UE",
+    "title": "SHXI_UE (SHXI-LOK UE型卡套式90度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_UE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/08_shxi_lok/SHXI_UT.py",
+    "filename": "SHXI_UT.py",
+    "name": "SHXI_UT",
+    "title": "SHXI_UT (SHXI-LOK UT型卡套式三通接头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_UT.py",
+    "description": ""
   },
   {
     "id": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py",

@@ -344,11 +344,11 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             cell.setData(QtCore.Qt.UserRole, job["path"])
             self.table.setItem(i, 0, cell)
 
-            # 第 1 列：设备缩略图预览（优先 CustomScripts 渲染图，兜底脚本旁 _640.png / _iso.png）
+            # 第 1 列：设备缩略图预览（优先 CustomScripts 渲染图，兜底脚本旁 _640.png / _200.png / _64.png / _32.png）
             local_preview = ""
             if job.get("path"):
                 base_no_ext = os.path.splitext(job["path"])[0]
-                for suffix in ("_640.png", "_200.png", "_iso.png"):
+                for suffix in ("_640.png", "_200.png", "_64.png", "_32.png"):
                     cand = base_no_ext + suffix
                     if os.path.isfile(cand):
                         local_preview = cand

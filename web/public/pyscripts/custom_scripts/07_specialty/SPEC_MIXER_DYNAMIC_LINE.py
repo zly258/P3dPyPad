@@ -27,13 +27,13 @@ from varmain.custom import *
 @param(D_MOTOR=LENGTH, TooltipShort=u"电机外径", TooltipLong=u"驱动电机机座外径 D_MOTOR (mm)")
 def SPEC_MIXER_DYNAMIC_LINE(
     s,
-    D=114.3,
-    L_FACE=650.0,
-    D_FL=220.0,
-    C_FL=20.0,
-    D_CHAMBER=273.0,
-    H_DRIVE=540.0,
-    D_MOTOR=200.0,
+    D=60.3,
+    L_FACE=450.0,
+    D_FL=165.0,
+    C_FL=18.0,
+    D_CHAMBER=168.3,
+    H_DRIVE=420.0,
+    D_MOTOR=160.0,
     ID=u"SPEC_MIXER_DYNAMIC_LINE",
     **kw
 ):

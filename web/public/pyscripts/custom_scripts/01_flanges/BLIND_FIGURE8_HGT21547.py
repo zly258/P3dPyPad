@@ -27,12 +27,12 @@ from varmain.custom import *
 @param(T_WEB=LENGTH, TooltipShort=u"连接柄厚", TooltipLong=u"加厚连接柄厚度 Tw (mm)")
 def BLIND_FIGURE8_HGT21547(
     s,
-    D_OUT=162.0,
-    B_ID=106.3,
-    T_DISC=14.0,
-    C_DIST=180.0,
-    W_WEB=44.0,
-    T_WEB=18.0,
+    D_OUT=172.0,
+    B_ID=114.0,
+    T_DISC=9.7,
+    C_DIST=190.0,
+    W_WEB=64.0,
+    T_WEB=9.7,
     ID=u"BLIND_FIGURE8_HGT21547",
     **kw
 ):

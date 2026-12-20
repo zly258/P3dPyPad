@@ -11,7 +11,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Cap",
+@activate(Group="Instrument",
           TooltipShort=u"罐顶阻火器 (SY/T 0512)",
           TooltipLong=u"SY/T 0512 储罐阻火器，安装于罐顶呼吸阀下部，内含多层波纹阻火芯，阻止外部火焰经呼吸口窜入罐内",
           LengthUnit="mm",
@@ -25,10 +25,10 @@ from varmain.custom import *
 @param(N_ELEM=INT, TooltipShort=u"阻火芯层数", TooltipLong=u"波纹阻火芯叠层数，常用 3~6")
 def FLAME_ARRESTER_TANK(
     s,
-    DN=100.0,
-    D_FL=220.0,
-    H_BODY=200.0,
-    D_BODY=160.0,
+    DN=50.0,
+    D_FL=165.0,
+    H_BODY=160.0,
+    D_BODY=110.0,
     N_ELEM=4,
     ID=u"FLAME_ARRESTER_TANK",
     **kw
@@ -60,38 +60,38 @@ def FLAME_ARRESTER_TANK(
     o_main.uniteWith(o_f2)
     o_f2.erase()
 
-    # 3. 波纹阻火芯：多层同心薄环叠片
-    #    叠片外径必须**压入**筒体内壁，否则会与筒体分离成悬空件。
-    elem_t = max(6.0, H_BODY * 0.72 / N_ELEM)
-    gap = (H_BODY * 0.72 - elem_t * N_ELEM) / (N_ELEM + 1)
-    if gap < 2.0:
-        gap = 2.0
-    z_start = t_fl + gap
-    for i in range(N_ELEM):
-        x_e = z_start + (elem_t + gap) * i
-        # 外径固定压入筒壁 6 mm，内孔按层交错变化以体现阻火芯结构
-        r_layer = r_body - 6.0
-        r_bore_e = r_layer * (0.30 + 0.05 * (i % 3))
-        o_elem = CYLINDER(s, R=r_layer, H=elem_t, O=r_bore_e).rotateY(90.0).translate((x_e, 0.0, 0.0))
-        o_main.uniteWith(o_elem)
-        o_elem.erase()
-
-    # 4. 外壁加强筋（贴筒壁外侧，径向压入筒体确保连通）
+    # 3. 外壁加强筋（贴筒壁外侧，径向压入筒体确保连通）
     n_rib = 4
     rib_w = 14.0
     for i in range(n_rib):
         ang = 360.0 / n_rib * i
-        # 沿 X 方向的扁钢，先平移到筒壁半径处（径向压入 6 mm），再绕 X 轴均布
         o_rib = CORNERBOX(s, L=H_BODY * 0.9, W=rib_w, H=rib_w).translate(
             (t_fl + H_BODY * 0.05, -rib_w / 2.0, r_body - 6.0))
         o_rib.rotateX(ang)
         o_main.uniteWith(o_rib)
         o_rib.erase()
 
-    # 5. 贯通流道
+    # 4. 先掏空阻火壳体内腔与两端贯通流道，再安装阻火芯（修正原实心内并集无效缺陷）
+    r_cav = max(r_bore + 4.0, r_body - 8.0)
+    h_cav = max(20.0, H_BODY - 8.0)
+    o_cav = CYLINDER(s, R=r_cav, H=h_cav, O=0.0).rotateY(90.0).translate((t_fl + 4.0, 0.0, 0.0))
+    o_main.subtractFrom(o_cav)
+    o_cav.erase()
     o_cut = CYLINDER(s, R=r_bore, H=H_BODY + t_fl * 2.0 + 6.0, O=0.0).rotateY(90.0).translate((-3.0, 0.0, 0.0))
     o_main.subtractFrom(o_cut)
     o_cut.erase()
+
+    # 5. 波纹阻火芯：多层同心薄环叠片，外径 r_cav+2 压入筒体内壁确保单实体连通
+    elem_t = max(6.0, h_cav * 0.72 / N_ELEM)
+    gap = max(2.0, (h_cav * 0.72 - elem_t * N_ELEM) / (N_ELEM + 1))
+    z_start = t_fl + 4.0 + gap
+    for i in range(N_ELEM):
+        x_e = z_start + (elem_t + gap) * i
+        r_layer = min(r_body - 2.0, r_cav + 2.0)
+        r_bore_e = max(6.0, min(r_layer - 6.0, r_layer * (0.30 + 0.05 * (i % 3))))
+        o_elem = CYLINDER(s, R=r_layer, H=elem_t, O=r_bore_e).rotateY(90.0).translate((x_e, 0.0, 0.0))
+        o_main.uniteWith(o_elem)
+        o_elem.erase()
 
     t_total = H_BODY + 2.0 * t_fl
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))

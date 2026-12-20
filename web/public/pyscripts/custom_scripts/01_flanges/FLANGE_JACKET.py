@@ -27,11 +27,11 @@ from varmain.custom import *
 @param(OF=LENGTH0, TooltipShort=u"内管壁厚", TooltipLong=u"内管壁厚 t (mm)，0 表示实心建模")
 def FLANGE_JACKET(
     s,
-    D=114.3,
-    D_FL=235.0,
-    D_JK=273.0,
-    C_FL=20.0,
-    C_JK=16.0,
+    D=60.3,
+    D_FL=165.0,
+    D_JK=219.1,
+    C_FL=18.0,
+    C_JK=14.0,
     D_JN=25.0,
     OF=-1.0,
     ID=u"FLANGE_JACKET",
@@ -46,7 +46,7 @@ def FLANGE_JACKET(
     D_JN = max(15.0, float(D_JN))
 
     OF = float(OF)
-    if OF < 0.0:
+    if OF <= 0.0:
         r_bore = max(1.0, (D / 2.0) - max(1.5, D * 0.05))
     else:
         r_bore = max(0.5, (D / 2.0) - OF)

@@ -1,0 +1,11 @@
+PartNumber,DN,NPS,EndType,PressureClass,D,L_FACE,D_BODY,N_LUGS,H_OPER,D_HW,DataSource
+VALVE-BFV-LUG-DN50-CL150,50,2",LUG,CL150,60.3,43.0,152.0,4,245.0,200.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN100-CL150,100,4",LUG,CL150,114.3,54.0,229.0,8,300.0,250.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN150-CL150,150,6",LUG,CL150,168.3,57.0,279.0,8,345.0,300.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN200-CL150,200,8",LUG,CL150,219.1,64.0,343.0,8,395.0,300.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN200-CL300,200,8",LUG,CL300,219.1,73.0,381.0,12,420.0,350.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 300；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN300-CL150,300,12",LUG,CL150,323.9,81.0,483.0,12,485.0,350.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN300-CL300,300,12",LUG,CL300,323.9,92.0,521.0,16,520.0,400.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 300；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN500-CL150,500,20",LUG,CL150,508.0,127.0,699.0,20,660.0,450.0,结构长度依据 API 609 Category B；支耳外径与孔数依据 ASME B16.5 Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN800-CL150,800,32",LUG,CL150,813.0,241.0,1060.0,28,920.0,550.0,结构长度依据 API 609 Category B（大口径工程参考包络）；支耳外径与孔数参考 ASME B16.47A Class 150；操作高度与手轮为工程参考包络
+VALVE-BFV-LUG-DN1200-CL150,1200,48",LUG,CL150,1219.0,300.0,1511.0,44,1220.0,650.0,结构长度依据 API 609 Category B（大口径工程参考包络）；支耳外径与孔数参考 ASME B16.47A Class 150；操作高度与手轮为工程参考包络

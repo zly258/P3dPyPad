@@ -39,5 +39,5 @@ def HG_T17(s, D=508.0, SH=409.0, SL=612.6, SW=400.8, ST=80.0, HH=0.0, ID=u"T17",
         o_bp = BOX(s, L=wing_l * 1.05, W=t_p * 1.3, H=SW * 0.85).translate((0.0, yc, -(SL * 0.35 + ins_t + t_p * 0.65))).rotateZ(ang)
         for p in (o_w, o_fl, o_ins, o_bp):
             o_main.uniteWith(p); p.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))
