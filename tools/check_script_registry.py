@@ -32,7 +32,7 @@ def _stems(root):
         if "__pycache__" in dp:
             continue
         for f in fn:
-            if f.endswith(".py") and not f.startswith("_"):
+            if f.endswith(".py") and not f.startswith("_") and f != "sitecustomize.py":
                 out.add(f[:-3])
     return out
 
