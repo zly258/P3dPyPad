@@ -157,6 +157,28 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     _icons_dir = os.path.join(occ_dir, "Display", "icons")
     if os.path.isdir(_icons_dir):
         datas.append((_icons_dir, "OCC/Display/icons"))
+    # conda 版 PySide6/shiboken6 的核心 DLL（shiboken6.cp312-win_amd64.dll / pyside6.cp312-win_amd64.dll）只在 <env>\Library\bin，不在 site-packages 里，PyInstaller 的 PySide6 hook 收集不到。
+    # 缺了它冻结版一 import PySide6 就报 "DLL load failed while importing Shiboken"，整个便携包不可用。
+    # 这里显式收进 shiboken6/ 与 PySide6/ 目录（与 .pyd 同目录，DLL 搜索路径直接命中）。
+    _site = os.path.join(sys.prefix, "Lib", "site-packages")
+    for _name, _dest in (
+        ("shiboken6.cp312-win_amd64.dll", "shiboken6"),
+        ("pyside6.cp312-win_amd64.dll", "PySide6"),
+    ):
+        for _cand in (os.path.join(_conda_bin, _name),
+                      os.path.join(_site, "shiboken6", _name),
+                      os.path.join(_site, "PySide6", _name)):
+            if os.path.isfile(_cand):
+                occ_binaries.append((_cand, _dest))
+                break
+        else:
+            print("[build] WARN: 未找到 " + _name)
+
+    # Pillow 的 _imaging / _webp 依赖 conda Library\bin 的 zlib-ng2.dll / libwebpdemux.dll，不收集就报 "DLL load failed while importing _imaging"。
+    for _n in ("zlib-ng2.dll", "libwebpdemux.dll"):
+        _cand = os.path.join(_conda_bin, _n)
+        if os.path.isfile(_cand):
+            occ_binaries.append((_cand, "PIL"))
     spec = _PRUNE_OCC_TK_SOURCE + f'''# -*- mode: python ; coding: utf-8 -*-
 import os
 
