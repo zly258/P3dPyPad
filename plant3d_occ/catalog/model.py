@@ -133,6 +133,15 @@ _GROUPS = {
         "iso": "TYPE=INSTRUMENT,SKEY=IIFL",
         "category": "Instrumentation",
     },
+    "Filter": {
+        "domain": "piping",
+        "pnp_class": "Filter",
+        "image": "Filter",
+        "chain": ["PipeRunComponent", "Filter"],
+        "end": "BV",
+        "iso": "TYPE=FILTER,SKEY=FIBW",
+        "category": "Fittings",
+    },
     "Valve": {
         "domain": "piping",
         "pnp_class": "Valve",
@@ -939,6 +948,9 @@ def normalize_iso_symbol(pnp_class, iso, skey="", stem="", end_type=""):
         return "TYPE=MISC-COMPONENT,SKEY=OP"
     if "RUPTURE_DISC" in st:
         return "TYPE=MISC-COMPONENT,SKEY=PR"
+
+    if cls == "Filter":
+        return "TYPE=FILTER,SKEY=FI" + end_suf
 
     if cls == "Instrument":
         if any(k in st for k in ("GAUGE", "THERMOWELL", "TRANSMITTER", "RADAR", "TUNING_FORK", "DETECTOR", "SYPHON", "ANALYZER")):
