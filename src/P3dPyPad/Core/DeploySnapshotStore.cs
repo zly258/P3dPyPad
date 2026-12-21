@@ -197,19 +197,59 @@ namespace P3dPyPad
             }
         }
 
+        private static readonly string[] OwnedCategoryFolders = new[]{
+            "法兰", "管件", "阀门", "仪表", "支吊架", "设备", "特殊件", "卡套", "其他"
+        };
+
+        /// <summary>判断文件是否由先前的 P3dPyPad 部署写入（记录在 FILE_CREATED 中）。</summary>
+        public bool WasCreatedByP3dPyPad(string targetFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(targetFilePath)) return false;
+            var full = Path.GetFullPath(targetFilePath);
+            return _createdFiles.Contains(full);
+        }
+
+        /// <summary>
+        /// 删除明确属于旧版 P3dPyPad 部署残留的自有文件（如旧版 custom_scripts/supports 子树或旧快照已登记文件）前调用：
+        /// 不再把旧部署垃圾备份进 originals，避免 PYROLLBACK 时把旧残留错误还原出来。
+        /// </summary>
+        public void PrepareLegacyOwnedDelete(string targetFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(targetFilePath)) return;
+            var full = Path.GetFullPath(targetFilePath);
+            if (_backedUpFiles.ContainsKey(full))
+            {
+                _backedUpFiles.Remove(full);
+                _backedUpOrder.RemoveAll(x => string.Equals(x, full, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
         private static bool IsInsideOwnedSubtree(string dirPath)
         {
             var norm = dirPath.Replace('/', '\\');
-            return norm.IndexOf(@"\custom_scripts\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   norm.EndsWith(@"\custom_scripts", StringComparison.OrdinalIgnoreCase) ||
-                   norm.IndexOf(@"\supports\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   norm.EndsWith(@"\supports", StringComparison.OrdinalIgnoreCase) ||
-                   norm.IndexOf(@"\P3dPyPadCustom\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   norm.EndsWith(@"\P3dPyPadCustom", StringComparison.OrdinalIgnoreCase) ||
-                   norm.IndexOf(@"\P3dPyPad Pipes and Fittings Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   norm.EndsWith(@"\P3dPyPad Pipes and Fittings Catalog", StringComparison.OrdinalIgnoreCase) ||
-                   norm.IndexOf(@"\P3dPyPad Valves Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   norm.EndsWith(@"\P3dPyPad Valves Catalog", StringComparison.OrdinalIgnoreCase);
+            if (norm.IndexOf(@"\custom_scripts\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\custom_scripts", StringComparison.OrdinalIgnoreCase) ||
+                norm.IndexOf(@"\supports\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\supports", StringComparison.OrdinalIgnoreCase) ||
+                norm.IndexOf(@"\P3dPyPadCustom\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\P3dPyPadCustom", StringComparison.OrdinalIgnoreCase) ||
+                norm.IndexOf(@"\P3dPyPad Pipes and Fittings Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\P3dPyPad Pipes and Fittings Catalog", StringComparison.OrdinalIgnoreCase) ||
+                norm.IndexOf(@"\P3dPyPad Valves Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\P3dPyPad Valves Catalog", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            foreach (var cat in OwnedCategoryFolders)
+            {
+                var seg = @"\CustomScripts\" + cat;
+                if (norm.IndexOf(seg + "\\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    norm.EndsWith(seg, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>

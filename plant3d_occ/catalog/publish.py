@@ -13,7 +13,7 @@ from .preview import (
     open_offscreen_display,
     render_custom_script_previews,
 )
-from .store import PLANT_CONTENT, LibrarySession, copy_script, preview_paths
+from .store import PLANT_CONTENT, LibrarySession, copy_script, preview_paths, script_target_dir
 
 REGISTER_HINT = "请在 Plant 3D 中执行 PLANTREGISTERCUSTOMSCRIPTS，然后重新打开。"
 
@@ -350,11 +350,13 @@ def _render_equipment_preview(display, job, custom_scripts_dir=None):
             pass
         return None
     if custom_scripts_dir:
-        # CustomScripts 下的四档缩略图同样走 HLR + 标注，保持与 peqx 主图一致。
+        # CustomScripts 下的四档缩略图同步落入分类子目录，保持与 peqx 主图一致。
+        target_dir = script_target_dir(custom_scripts_dir, job.get("path") or "")
+        os.makedirs(target_dir, exist_ok=True)
         render_custom_script_previews(
             display,
             shapes,
-            custom_scripts_dir,
+            target_dir,
             job["stem"],
             session=session,
             params_meta=job.get("params_meta") or job.get("params"),
@@ -378,10 +380,12 @@ def _render(display, job, content_dir, catalog_file, family):
         call_values=size["call"],
     )
     custom_scripts_dir = os.path.join(content_dir, "CustomScripts")
+    target_dir = script_target_dir(custom_scripts_dir, job.get("path") or "")
+    os.makedirs(target_dir, exist_ok=True)
     render_custom_script_previews(
         display,
         shapes,
-        custom_scripts_dir,
+        target_dir,
         job["stem"],
         session=session,
         params_meta=job.get("params_meta") or job.get("params"),

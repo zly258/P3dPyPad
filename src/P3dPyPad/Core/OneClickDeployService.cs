@@ -16,11 +16,11 @@ namespace P3dPyPad
 {
     /// <summary>
     /// 工程师一键部署服务 (PYDEPLOY)：
-    /// 1. 拷贝 pyscripts 到当前 Plant 3D 的 Content\CustomScripts 目录；
+    /// 1. 拷贝 .py 与 _32/_64/_200/_640.png 到当前 Plant 3D 的 Content\CustomScripts 中文分类子目录，并清理旧版残留；
     /// 2. 自动为 06_equipment\*.py 生成标准 .peqx 设备模板并注册到 CPak Common\equipment；
-    /// 3. 自动拷贝扩展元件库 (.pcat/.acat) 到 CPak Common；
-    /// 4. 自动拷贝扩展等级库 (.pspc/.pspx) 到当前 Plant 3D 项目的 Spec Sheets 目录；
-    /// 5. 自动向命令行发送 PLANTREGISTERCUSTOMSCRIPTS 完成脚本注册。
+    /// 3. 自动拷贝扩展元件库 (.pcat/.acat) 及同名缩略图目录到 CPak Common；
+    /// 4. 自动拷贝扩展等级库 (.pspc/.pspx) 到 CPak Common 及当前 Plant 3D 项目的 Spec Sheets 目录；
+    /// 5. 清空旧注册表后由 PLANTREGISTERCUSTOMSCRIPTS 独占重新生成并回读校验。
     /// </summary>
     internal static class OneClickDeployService
     {
@@ -81,15 +81,16 @@ namespace P3dPyPad
 
             try
             {
-                // 1. 拷贝 scripts -> <CPak Common>\CustomScripts，并生成 Spec Editor 所需的 <Script>.xml / ScriptGroup.xml / variants.map
+                // 1. 把 .py 和 _32/_64/_200/_640.png 按分类放进 CustomScripts 子目录。
+                //    xml / ScriptGroup.xml / variants.map / variants.xml 由 PLANTREGISTERCUSTOMSCRIPTS 生成
+                //    （现场验证：只拷 py+缩略图再编译，新建零件里就能看到）。
+                //    不再把整库摊平到根目录，也不再预写脚本 xml。
                 var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
                 snapshot.EnsureDirectory(targetCustomScripts);
-                snapshot.EnsureOwnedDirectory(Path.Combine(targetCustomScripts, "custom_scripts"));
-                snapshot.EnsureOwnedDirectory(Path.Combine(targetCustomScripts, "supports"));
                 result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot);
-                RegisterCustomScriptsMetadata(srcScripts, targetCustomScripts, snapshot);
-                // 旧版手写并反复合并 ScriptGroup.xml / variants.map → 同名条目重复，整棵自定义脚本树加载失败。
-                // 统一清掉这些“半成品注册表”（有快照可还原），交给下面 PLANTREGISTERCUSTOMSCRIPTS 全量重建。
+                CustomScriptRegistry.RemoveLegacyScriptTrees(targetCustomScripts, snapshot);
+                // 清掉旧版残留的坏注册表与过期缓存（已入快照，可 PYROLLBACK 还原），
+                // 交由下方 PLANTREGISTERCUSTOMSCRIPTS 独占全新生成。
                 CustomScriptRegistry.ResetGeneratedRegistries(targetCustomScripts, snapshot);
 
                 // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
@@ -137,30 +138,85 @@ namespace P3dPyPad
                 snapshot.Save();
             }
 
-            // 5. PLANTREGISTERCUSTOMSCRIPTS：同步执行 + 回读验证（不再“发出去就算成功”）
+            // 5. 由官方命令 PLANTREGISTERCUSTOMSCRIPTS 独占重建注册表并回读校验；
+            //    不再静默调用 Repair() 手写注册表或向根目录写 <stem>.xml，失败则如实汇报原因。
             var customScriptsDir = string.IsNullOrEmpty(result.TargetCpakDir) ? string.Empty : Path.Combine(result.TargetCpakDir, "CustomScripts");
             if (doc != null)
             {
                 result.RegisterCommandSent = true;
+                string cmdError = null;
                 try
                 {
-                    // Editor.Command 是同步执行；旧实现用 SendStringToExecute（异步，发完即忘），
-                    // 出没出结果完全不知道 —— 现场 variants.xml 还是部署前的时间戳就是这么来的。
                     doc.Editor.Command("PLANTREGISTERCUSTOMSCRIPTS");
                 }
-                catch
+                catch (Exception ex)
                 {
-                    try { doc.SendStringToExecute("PLANTREGISTERCUSTOMSCRIPTS\n", true, false, false); } catch { }
+                    // 不退回异步 SendStringToExecute：异步执行无法同步回读验证结果。
+                    cmdError = ex.Message;
                 }
 
                 try
                 {
                     var verify = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
-                    result.RegistryMessage = verify;
-                    result.RegisterVerified = string.IsNullOrEmpty(verify);
-                    result.RegistryIssueCount = CustomScriptRegistry.Analyze(customScriptsDir).Issues.Count;
+                    if (!string.IsNullOrEmpty(verify))
+                    {
+                        result.RegistryMessage = string.IsNullOrEmpty(cmdError)
+                            ? verify
+                            : "PLANTREGISTERCUSTOMSCRIPTS 调用异常（" + cmdError + "）；" + verify;
+                        result.RegisterVerified = false;
+                    }
+                    else if (!string.IsNullOrEmpty(cmdError))
+                    {
+                        result.RegistryMessage = "PLANTREGISTERCUSTOMSCRIPTS 调用异常：" + cmdError;
+                        result.RegisterVerified = false;
+                    }
+                    else
+                    {
+                        result.RegistryMessage = string.Empty;
+                        result.RegisterVerified = true;
+                    }
+                    result.RegistryIssueCount = CustomScriptRegistry.Analyze(customScriptsDir).ErrorCount;
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    result.RegistryMessage = ex.Message;
+                    result.RegisterVerified = false;
+                }
+            }
+
+            // 官方命令未能生成完整注册表（2019 出现过命令后 ScriptGroup.xml、variants.map、variants.xml 全缺）时，
+            // 按磁盘脚本补齐注册表与分类目录下的 <stem>.xml，保证 Spec Editor 与「创建新元件」能识别全部脚本。
+            if (!string.IsNullOrEmpty(customScriptsDir) && Directory.Exists(customScriptsDir))
+            {
+                try
+                {
+                    var remaining = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
+                    if (!string.IsNullOrEmpty(remaining))
+                    {
+                        CustomScriptRegistry.Repair(customScriptsDir, snapshot);
+                        var afterRepair = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
+                        if (string.IsNullOrEmpty(afterRepair))
+                        {
+                            result.RegistryMessage = (string.IsNullOrEmpty(result.RegistryMessage) ? remaining : result.RegistryMessage)
+                                + "；已按磁盘脚本补齐注册表";
+                            result.RegisterVerified = true;
+                        }
+                        else
+                        {
+                            result.RegistryMessage = afterRepair;
+                            result.RegisterVerified = false;
+                        }
+                        result.RegistryIssueCount = CustomScriptRegistry.Analyze(customScriptsDir).ErrorCount;
+                    }
+                    else if (doc == null)
+                    {
+                        result.RegisterVerified = true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    result.RegistryMessage = ex.Message;
+                }
             }
 
             result.Success = true;
@@ -683,6 +739,7 @@ namespace P3dPyPad
             }
 
             var copied = 0;
+            var seenStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in Directory.EnumerateFiles(srcRoot, "*", SearchOption.AllDirectories))
             {
                 var rel = file.Substring(srcRoot.Length).TrimStart('\\', '/');
@@ -693,188 +750,167 @@ namespace P3dPyPad
                 {
                     continue;
                 }
-                var ext = Path.GetExtension(file).ToLowerInvariant();
-                if (ext == ".pyc" || ext == ".pyo" || ext == ".log" || ext == ".bak")
+
+                var name = Path.GetFileName(file);
+                var isPy = name.EndsWith(".py", StringComparison.OrdinalIgnoreCase);
+                var isThumb = name.EndsWith("_32.png", StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith("_64.png", StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith("_200.png", StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith("_640.png", StringComparison.OrdinalIgnoreCase);
+                if (!isPy && !isThumb)
                 {
                     continue;
                 }
 
-                var dstFile = Path.Combine(dstRoot, rel);
+                var category = CategoryFolderFor(rel);
+                if (string.IsNullOrEmpty(category))
+                {
+                    continue;
+                }
+                if (isPy)
+                {
+                    var stem = Path.GetFileNameWithoutExtension(name);
+                    if (!seenStems.Add(stem))
+                    {
+                        continue;
+                    }
+                }
+
+                var categoryDir = Path.Combine(dstRoot, category);
+                Directory.CreateDirectory(categoryDir);
+                snapshot?.EnsureOwnedDirectory(categoryDir);
+                var dstFile = Path.Combine(categoryDir, name);
                 snapshot?.PrepareOwnedFileWrite(dstFile);
                 File.Copy(file, dstFile, true);
                 copied++;
+
+                // 根目录上一次部署摊平的同名文件会和分类目录里的脚本重复注册，整棵树又会加载失败。
+                RemoveRootDuplicate(dstRoot, name, snapshot);
             }
+            // 保守清理历史上已改名/下线的旧版 P3dPyPad 根目录平铺脚本（绝不触碰用户自建脚本）
+            CleanupLegacyRootP3dPyPadScripts(dstRoot, seenStems, snapshot);
             return copied;
         }
 
-        /// <summary>
-        /// 为全部扩展脚本生成 Spec Editor「创建新元件 → Plant 3D 参数化图形」所需的注册元数据：
-        /// 1. CustomScripts\&lt;ScriptName&gt;.xml；
-        /// 2. CustomScripts\ScriptGroup.xml（与用户既有自定义脚本合并保留）；
-        /// 3. CustomScripts\variants.map（与用户既有条目合并保留）；
-        /// 4. CustomScripts\&lt;ScriptName&gt;_200.png / _640.png 缩略图。
-        /// </summary>
-        private static void RegisterCustomScriptsMetadata(string srcScripts, string targetCustomScripts, DeploySnapshotStore snapshot)
+        /// <summary>源码相对路径 → CustomScripts 下的分类目录名。源文件仍留在安装目录，不进 CustomScripts。</summary>
+        private static string CategoryFolderFor(string relativePath)
         {
-            if (string.IsNullOrEmpty(srcScripts) || !Directory.Exists(srcScripts) ||
-                string.IsNullOrEmpty(targetCustomScripts) || !Directory.Exists(targetCustomScripts))
+            var norm = (relativePath ?? string.Empty).Replace('/', '\\');
+            if (norm.StartsWith(@"custom_scripts\01_flanges\", StringComparison.OrdinalIgnoreCase)) return "法兰";
+            if (norm.StartsWith(@"custom_scripts\02_pipe_fittings\", StringComparison.OrdinalIgnoreCase)) return "管件";
+            if (norm.StartsWith(@"custom_scripts\03_valves\", StringComparison.OrdinalIgnoreCase)) return "阀门";
+            if (norm.StartsWith(@"custom_scripts\04_instruments\", StringComparison.OrdinalIgnoreCase)) return "仪表";
+            if (norm.StartsWith(@"custom_scripts\05_supports\", StringComparison.OrdinalIgnoreCase)) return "支吊架";
+            if (norm.StartsWith(@"custom_scripts\06_equipment\", StringComparison.OrdinalIgnoreCase)) return "设备";
+            if (norm.StartsWith(@"custom_scripts\07_specialty\", StringComparison.OrdinalIgnoreCase)) return "特殊件";
+            if (norm.StartsWith(@"custom_scripts\08_shxi_lok\", StringComparison.OrdinalIgnoreCase)) return "卡套";
+            if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "支吊架";
+            if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "其他";
+            return null;
+        }
+
+        private static void RemoveRootDuplicate(string customScriptsRoot, string fileName, DeploySnapshotStore snapshot)
+        {
+            var rootCopy = Path.Combine(customScriptsRoot, fileName);
+            TryDeleteDeployed(rootCopy, snapshot);
+            if (!fileName.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
-
-            var mapEntries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var mapPath = Path.Combine(targetCustomScripts, "variants.map");
-            if (File.Exists(mapPath))
+            var stem = Path.GetFileNameWithoutExtension(fileName);
+            foreach (var extra in new[]
             {
-                try
-                {
-                    foreach (var raw in File.ReadAllLines(mapPath, Encoding.UTF8))
-                    {
-                        var line = raw.Trim();
-                        var eq = line.IndexOf('=');
-                        if (eq > 0)
-                        {
-                            var k = line.Substring(0, eq).Trim();
-                            var v = line.Substring(eq + 1).Trim();
-                            if (!string.IsNullOrEmpty(k) && !string.IsNullOrEmpty(v))
-                            {
-                                mapEntries[k] = v;
-                            }
-                        }
-                    }
-                }
-                catch { }
+                stem + ".xml",
+                stem + "_32.png",
+                stem + "_64.png",
+                stem + "_200.png",
+                stem + "_640.png",
+                stem + ".pyc"
+            })
+            {
+                TryDeleteDeployed(Path.Combine(customScriptsRoot, extra), snapshot);
             }
+        }
 
-            var sgEntries = new Dictionary<string, Tuple<string, string>>(StringComparer.OrdinalIgnoreCase);
-            var sgPath = Path.Combine(targetCustomScripts, "ScriptGroup.xml");
-            if (File.Exists(sgPath))
+        private static void TryDeleteDeployed(string path, DeploySnapshotStore snapshot)
+        {
+            if (!File.Exists(path)) return;
+            try
             {
-                try
-                {
-                    var sgText = File.ReadAllText(sgPath, Encoding.UTF8);
-                    foreach (Match m in Regex.Matches(
-                        sgText,
-                        @"<ScriptGroup>\s*<ScriptName>([^<]+)</ScriptName>\s*<Group>([^<]*)</Group>\s*<FirstPortEndtypes>([^<]*)</FirstPortEndtypes>\s*</ScriptGroup>",
-                        RegexOptions.Singleline))
-                    {
-                        var sname = m.Groups[1].Value.Trim();
-                        if (!string.IsNullOrEmpty(sname))
-                        {
-                            sgEntries[sname] = Tuple.Create(m.Groups[2].Value.Trim(), m.Groups[3].Value.Trim());
-                        }
-                    }
-                }
-                catch { }
+                if (snapshot != null) snapshot.PrepareFileWrite(path);
+                File.Delete(path);
             }
-
-            var registeredAny = false;
-            foreach (var sub in new[] { "custom_scripts", "supports" })
+            catch
             {
-                var subRoot = Path.Combine(srcScripts, sub);
-                if (!Directory.Exists(subRoot)) continue;
+            }
+        }
 
-                foreach (var pyPath in Directory.EnumerateFiles(subRoot, "*.py", SearchOption.AllDirectories))
+        // 历史上 P3dPyPad 旧版曾部署到 CustomScripts 根目录、但后续版本已改名或下线的脚本名清单。
+        // 清理时仍走快照备份（可 PYROLLBACK 还原），绝不触碰任何不确定的用户自建脚本。
+        private static readonly HashSet<string> LegacyRemovedP3dPyPadStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "BUTTERFLY_VALVE_HANDLE",
+            "CHECK_VALVE_144F"
+        };
+
+        /// <summary>
+        /// 保守清理历史遗留的旧版根目录平铺 P3dPyPad 脚本：
+        /// 1. 先前 P3dPyPad 部署快照中记录为 FILE_CREATED、但当前脚本库已不再包含的根目录 .py；
+        /// 2. 命中 LegacyRemovedP3dPyPadStems 已知改名/下线清单的根目录 .py（删除前仍备份进快照，可回滚）。
+        /// 其他任何用户自建脚本一律不碰。
+        /// </summary>
+        private static void CleanupLegacyRootP3dPyPadScripts(string customScriptsRoot, HashSet<string> activeStems, DeploySnapshotStore snapshot)
+        {
+            if (string.IsNullOrEmpty(customScriptsRoot) || !Directory.Exists(customScriptsRoot)) return;
+            try
+            {
+                foreach (var rootPy in Directory.EnumerateFiles(customScriptsRoot, "*.py", SearchOption.TopDirectoryOnly).ToList())
                 {
-                    var stem = Path.GetFileNameWithoutExtension(pyPath);
-                    if (string.IsNullOrEmpty(stem) || stem.StartsWith("_", StringComparison.Ordinal))
+                    var name = Path.GetFileName(rootPy);
+                    var stem = Path.GetFileNameWithoutExtension(rootPy);
+                    if (string.IsNullOrEmpty(stem) || stem.StartsWith("_", StringComparison.Ordinal) ||
+                        string.Equals(stem, "sitecustomize", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(stem, "DEV_PROXY", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
-
-                    string text;
-                    try { text = File.ReadAllText(pyPath, Encoding.UTF8); }
-                    catch { continue; }
-                    if (text.IndexOf("@activate", StringComparison.OrdinalIgnoreCase) < 0)
+                    if (activeStems != null && activeStems.Contains(stem))
                     {
                         continue;
                     }
-
-                    var meta = ScriptParser.Parse(text, pyPath);
-                    var group = string.IsNullOrWhiteSpace(meta.Group) ? "Support" : meta.Group.Trim();
-                    var ports = Math.Max(1, meta.Ports);
-                    var unit = string.IsNullOrWhiteSpace(meta.LengthUnit) ? "mm" : meta.LengthUnit.Trim();
-                    var firstEnd = (meta.FirstPortEndtypes ?? string.Empty).Trim();
-
-                    // 1. 写入 <stem>.xml
-                    var xmlPath = Path.Combine(targetCustomScripts, stem + ".xml");
-                    var xmlSb = new StringBuilder();
-                    xmlSb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-                    xmlSb.AppendLine("<ArrayOfScript xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">");
-                    var escStem = SecurityElement.Escape(stem) ?? stem;
-                    var escUnit = SecurityElement.Escape(unit) ?? unit;
-                    xmlSb.AppendFormat(
-                        "\t<Script Name=\"{0}\" LDesId=\"{0}\" SDesId=\"{0}\" ConnPortNum=\"{1}\" LengthUnit=\"{2}\" " +
-                        "ThumbnailImage=\"{0}_200.png\" ParamDimImage=\"{0}_640.png\" SCEditDimImage=\"{0}_640.png\" " +
-                        "SizingImg=\"{0}_640.png\" SCESizingImg=\"{0}_640.png\">\n",
-                        escStem, ports, escUnit);
-                    xmlSb.AppendLine("\t\t<Params>");
-                    foreach (var p in meta.Parameters)
+                    var wasOwned = snapshot != null && snapshot.WasCreatedByP3dPyPad(rootPy);
+                    var isKnownLegacy = LegacyRemovedP3dPyPadStems.Contains(stem);
+                    if (!wasOwned && !isKnownLegacy)
                     {
-                        if (string.IsNullOrWhiteSpace(p.Name)) continue;
-                        var pn = SecurityElement.Escape(p.Name.Trim()) ?? p.Name.Trim();
-                        var pt = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.TypeName) ? "LENGTH" : p.TypeName.Trim()) ?? "LENGTH";
-                        var pv = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.DefaultText) ? "0" : p.DefaultText.Trim()) ?? "0";
-                        var pg = SecurityElement.Escape(string.IsNullOrWhiteSpace(p.ParamGroup) ? "MainDimensions" : p.ParamGroup.Trim()) ?? "MainDimensions";
-                        var ask = p.Ask4Dist ? "true" : "false";
-                        xmlSb.AppendFormat(
-                            "\t\t\t<Param Name=\"{0}\" LDesId=\"{1}.{0}\" SDesId=\"{1}.{0}\" Type=\"{2}\" Ask4Dist=\"{3}\" Value=\"{4}\" pg=\"{5}\" />\n",
-                            pn, escStem, pt, ask, pv, pg);
+                        continue;
                     }
-                    xmlSb.AppendLine("\t\t</Params>");
-                    xmlSb.AppendLine("\t</Script>");
-                    xmlSb.AppendLine("</ArrayOfScript>");
-
-                    try
+                    if (wasOwned)
                     {
-                        snapshot?.PrepareOwnedFileWrite(xmlPath);
-                        File.WriteAllText(xmlPath, xmlSb.ToString(), new UTF8Encoding(true));
+                        RemoveLegacyOwnedRootFile(customScriptsRoot, name, snapshot);
                     }
-                    catch { }
-
-                    // 2. 复制缩略图到 CustomScripts 根目录供 Spec Editor 图形卡片显示
-                    var pyDir = Path.GetDirectoryName(pyPath) ?? string.Empty;
-                    var src200 = Path.Combine(pyDir, stem + "_200.png");
-                    if (!File.Exists(src200)) src200 = Path.Combine(pyDir, stem + "_iso.png");
-                    if (File.Exists(src200))
+                    else
                     {
-                        try
-                        {
-                            var dst200 = Path.Combine(targetCustomScripts, stem + "_200.png");
-                            snapshot?.PrepareOwnedFileWrite(dst200);
-                            File.Copy(src200, dst200, true);
-                        }
-                        catch { }
+                        RemoveRootDuplicate(customScriptsRoot, name, snapshot);
                     }
-                    var src640 = Path.Combine(pyDir, stem + "_640.png");
-                    if (File.Exists(src640))
-                    {
-                        try
-                        {
-                            var dst640 = Path.Combine(targetCustomScripts, stem + "_640.png");
-                            snapshot?.PrepareOwnedFileWrite(dst640);
-                            File.Copy(src640, dst640, true);
-                        }
-                        catch { }
-                    }
-
-                    // 3. 记录 variants.map 与 ScriptGroup.xml 映射
-                    var relNoExt = pyPath.Substring(srcScripts.Length).TrimStart('\\', '/');
-                    if (relNoExt.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
-                    {
-                        relNoExt = relNoExt.Substring(0, relNoExt.Length - 3);
-                    }
-                    mapEntries[stem] = relNoExt.Replace('/', '\\');
-                    sgEntries[stem] = Tuple.Create(group, firstEnd);
-                    registeredAny = true;
                 }
             }
+            catch { }
+        }
 
-            // 注册表（ScriptGroup.xml / variants.map / variants.xml）不再手写：
-            // 由 PLANTREGISTERCUSTOMSCRIPTS 的 varmain.custom.dumpAll() 全量生成（唯一权威）。
-            // 旧版手写合并会叠出同名重复条目，导致「创建新元件 → Plant 3D 参数化图形」整棵树加载失败。
-            // registeredAny 变量保留（旧逻辑的诊断信息），不再写盘。
-            if (!registeredAny) return;
+        private static void RemoveLegacyOwnedRootFile(string customScriptsRoot, string fileName, DeploySnapshotStore snapshot)
+        {
+            var stem = Path.GetFileNameWithoutExtension(fileName);
+            foreach (var candidate in new[]{ fileName, stem + ".xml", stem + "_32.png", stem + "_64.png", stem + "_200.png", stem + "_640.png", stem + ".pyc" })
+            {
+                var full = Path.Combine(customScriptsRoot, candidate);
+                if (!File.Exists(full)) continue;
+                try
+                {
+                    snapshot?.PrepareLegacyOwnedDelete(full);
+                    File.Delete(full);
+                }
+                catch { }
+            }
         }
 
         private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions, DeploySnapshotStore snapshot, bool owned = false)
@@ -1019,21 +1055,8 @@ namespace P3dPyPad
                 ResolveEquipmentType(stem, meta.Group, out partType, out partSubType);
                 var subType = ResolveEquipmentSubType(partType, partSubType, stem);
 
-                // 若脚本库内自带 640 HLR 标注图，同步到 CustomScripts 根目录供【创建设备】界面高清预览
-                var src640 = Path.Combine(eqSrcDir, stem + "_640.png");
-                if (!string.IsNullOrEmpty(targetCustomScripts) && File.Exists(src640))
-                {
-                    try
-                    {
-                        var dst640 = Path.Combine(targetCustomScripts, stem + "_640.png");
-                        snapshot?.PrepareOwnedFileWrite(dst640);
-                        File.Copy(src640, dst640, true);
-                    }
-                    catch
-                    {
-                    }
-                }
-
+                // .peqx 已内嵌高清预览图（由 ResolvePreviewPngPath 直接从 eqSrcDir 读取 _640.png），
+                // 不再向 CustomScripts 根目录拷贝设备 _640.png，保持 CustomScripts 根目录整洁。
                 var peqxPath = Path.Combine(targetEquipmentDir, stem + ".peqx");
                 var pngPath = ResolvePreviewPngPath(eqSrcDir, targetCustomScripts, stem);
                 snapshot?.PrepareOwnedFileWrite(peqxPath);

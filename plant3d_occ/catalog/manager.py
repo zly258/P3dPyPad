@@ -1702,7 +1702,13 @@ def add_catalog_item_to_spec(
             _insert(spec_con, "EngineeringItems", filtered_ei)
 
             # 同步子类表 (PipeRunComponent / Support / Valve / Elbow / ...)
-            from .store import _VALVE_EXTRA_COLS, _VALVE_SQL
+            from .store import (
+                _VALVE_EXTRA_COLS,
+                _VALVE_SQL,
+                _valve_face_length,
+                derive_valve_actuator_fields,
+                parse_param_definition,
+            )
             for tbl_name, tbl_sql in cat_tables.items():
                 sub_row = cat_con.execute(f'SELECT * FROM "{tbl_name}" WHERE PnPID=?', (cat_pid,)).fetchone()
                 if sub_row is None:
@@ -1723,9 +1729,33 @@ def add_catalog_item_to_spec(
                 sub_vals = dict(sub_row)
                 sub_vals["PnPID"] = new_pid
                 if tbl_name == "Valve":
-                    sub_vals.setdefault("ValveAlignment", "Inline")
-                    sub_vals.setdefault("ValveDetail", "Continuous")
-                    sub_vals.setdefault("ValveBodyType", "Valve")
+                    call_params = parse_param_definition(ei_vals.get("ContentGeometryParamDefinition"))
+                    derived = derive_valve_actuator_fields(
+                        ei_vals.get("ContentGeometryTemplate") or script_name,
+                        call_params,
+                        subtype=sub_vals.get("ValveBodyType") or "Valve",
+                    )
+                    for k, v in derived.items():
+                        cur_v = sub_vals.get(k)
+                        if cur_v is None or (isinstance(cur_v, str) and not cur_v.strip()):
+                            sub_vals[k] = v
+                        elif k in ("ActuatorHeight", "ActuatorWidth"):
+                            try:
+                                if float(cur_v) <= 0.0:
+                                    sub_vals[k] = v
+                            except (TypeError, ValueError):
+                                sub_vals[k] = v
+                    cur_len = sub_vals.get("Length")
+                    need_len = cur_len is None
+                    if not need_len:
+                        try:
+                            need_len = float(cur_len) <= 0.0
+                        except (TypeError, ValueError):
+                            need_len = True
+                    if need_len:
+                        vlen = _valve_face_length(call_params)
+                        if vlen is not None:
+                            sub_vals["Length"] = float(vlen)
                 spec_sub_cols = set(_columns(spec_con, tbl_name))
                 _insert(spec_con, tbl_name, {k: v for k, v in sub_vals.items() if k in spec_sub_cols})
 

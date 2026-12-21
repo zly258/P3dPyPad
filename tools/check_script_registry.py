@@ -4,14 +4,15 @@ u"""自定义脚本注册表体检（与插件 PYCHECK 同一套判定，离线�
 用法：
     python tools/check_script_registry.py [CustomScripts 目录]
     python tools/check_script_registry.py <目录> --json
+    python tools/check_script_registry.py <目录> --fix
 
 检查「创建新元件 → Plant 3D 参数化图形」看不到自定义脚本的遗留问题：
   · ScriptGroup.xml 同名重复 / 悬空 / 缺条目
   · variants.map 重复 / 悬空 / 缺条目
   · variants.xml（dumpAll 生成）是否缺少 <stem>_L 文案 id
-  · 缺 <stem>.xml / 缺缩略图 / 存在 __pycache__ .pyc
+  · 缺缩略图 / 存在早于 .py 的陈旧 __pycache__ .pyc
 
---fix 仅对“重复/悬空”的注册表做去重，不能代替重新执行 PLANTREGISTERCUSTOMSCRIPTS。
+--fix 仅对“重复/悬空”的 ScriptGroup.xml 与 variants.map 做去重清理，不能代替重新执行 PLANTREGISTERCUSTOMSCRIPTS。
 """
 from __future__ import print_function
 
@@ -26,24 +27,126 @@ SG_RE = re.compile(
 )
 
 
-def _stems(root):
-    out = set()
-    for dp, dn, fn in os.walk(root):
-        if "__pycache__" in dp:
+def _xml_escape(s):
+    return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def detect_default_custom_scripts_dir():
+    """自动探测本机 Plant 3D (2026..2019) 的 CPak Common\CustomScripts 目录。"""
+    for env_key in ("P3D_CUSTOM_SCRIPTS_DIR",):
+        v = os.environ.get(env_key)
+        if v and os.path.isdir(v):
+            return v
+    for env_key in ("P3D_CPAK_DIR", "PLANT3D_CONTENT_DIR"):
+        v = os.environ.get(env_key)
+        if v:
+            cand = os.path.join(v, "CustomScripts")
+            if os.path.isdir(cand):
+                return cand
+            cand2 = os.path.join(v, "CPak Common", "CustomScripts")
+            if os.path.isdir(cand2):
+                return cand2
+    drive = os.environ.get("SystemDrive", "C:") + "\\"
+    for year in ("2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019"):
+        cand = os.path.join(drive, "AutoCAD Plant 3D %s Content" % year, "CPak Common", "CustomScripts")
+        if os.path.isdir(cand):
+            return cand
+    return os.path.join(drive, "AutoCAD Plant 3D 2026 Content", "CPak Common", "CustomScripts")
+
+
+def _walk_py(root):
+    if not root or not os.path.isdir(root):
+        return
+    for dp, _dn, fn in os.walk(root):
+        if "__pycache__" in dp.lower():
             continue
         for f in fn:
-            if f.endswith(".py") and not f.startswith("_") and f != "sitecustomize.py":
-                out.add(f[:-3])
+            if f.lower().endswith(".py") and not f.startswith("_") and f.lower() != "sitecustomize.py":
+                yield os.path.join(dp, f), f[:-3]
+
+
+def _stems(root):
+    return set(stem for _path, stem in _walk_py(root))
+
+
+def _catalog_entries(root):
+    """返回 [(path, stem)]，仅包含带 @activate 的可注册脚本（不含 DEV_PROXY）。"""
+    out = []
+    seen = set()
+    for path, stem in _walk_py(root):
+        low = stem.lower()
+        if low == "dev_proxy" or low in seen:
+            continue
+        try:
+            text = open(path, "r", encoding="utf-8", errors="ignore").read()
+        except OSError:
+            continue
+        if "@activate" in text.lower():
+            seen.add(low)
+            out.append((path, stem))
     return out
+
+
+def _catalog(root):
+    """带 @activate 的脚本才该出现在「创建新元件」。DEV_PROXY 是热重载外壳，不算。"""
+    return set(stem for _path, stem in _catalog_entries(root))
+
+
+def _count_stale_pyc(root):
+    """仅当对应 .py 存在且 .pyc 修改时间早于 .py 时才计为过期缓存。"""
+    stale = 0
+    if not root or not os.path.isdir(root):
+        return 0
+    for dp, _dn, fn in os.walk(root):
+        if os.path.basename(dp).lower() != "__pycache__":
+            continue
+        parent = os.path.dirname(dp)
+        for f in fn:
+            if not f.lower().endswith(".pyc"):
+                continue
+            dot = f.find(".")
+            if dot <= 0:
+                continue
+            py_path = os.path.join(parent, f[:dot] + ".py")
+            if not os.path.isfile(py_path):
+                continue
+            try:
+                if os.path.getmtime(os.path.join(dp, f)) < os.path.getmtime(py_path):
+                    stale += 1
+            except OSError:
+                pass
+    return stale
+
+
+def _has_thumb(root, py_path, stem):
+    """先看脚本所在分类子目录，再看 CustomScripts 根目录（与 C# CustomScriptRegistry.Analyze 对齐）。"""
+    script_dir = os.path.dirname(py_path)
+    for folder in (script_dir, root):
+        if not folder or not os.path.isdir(folder):
+            continue
+        for suffix in ("_200.png", "_640.png"):
+            if os.path.isfile(os.path.join(folder, stem + suffix)):
+                return True
+    return False
 
 
 def analyze(root):
     stamps = _stems(root)
-    rep = {"dir": root, "script_count": len(stamps), "issues": []}
+    cat_entries = _catalog_entries(root)
+    catalog = set(stem for _p, stem in cat_entries)
+    stamps_lower = set(s.lower() for s in stamps)
+    catalog_lower = set(s.lower() for s in catalog)
+    rep = {"dir": root, "script_count": len(stamps), "catalog_count": len(catalog), "issues": []}
     issues = rep["issues"]
 
     def add(sev, code, msg):
         issues.append({"severity": sev, "code": code, "message": msg})
+
+    if not root or not os.path.isdir(root):
+        add("error", "NO_DIR", "找不到 CustomScripts 目录：%s" % (root or "(null)"))
+        rep["error_count"] = 1
+        rep["ok"] = False
+        return rep
 
     sg = os.path.join(root, "ScriptGroup.xml")
     if os.path.isfile(sg):
@@ -51,8 +154,8 @@ def analyze(root):
         names = [m.group(1).strip() for m in SG_RE.finditer(txt)]
         uniq = set(n.lower() for n in names)
         rep.update(sg_entries=len(names), sg_unique=len(uniq), sg_dup=len(names) - len(uniq))
-        rep["sg_dangling"] = len(set(n for n in names if n not in stamps))
-        rep["sg_missing"] = len([s for s in stamps if s.lower() not in uniq])
+        rep["sg_dangling"] = len(set(n.lower() for n in names if n.lower() not in stamps_lower and n.lower() not in catalog_lower))
+        rep["sg_missing"] = len([s for s in catalog if s.lower() not in uniq])
         if rep["sg_dup"]:
             add("error", "SCRIPTGROUP_DUP",
                 "ScriptGroup.xml 重复条目：共 %d 条 / 去重 %d 个 → 重复 %d 条" % (len(names), len(uniq), rep["sg_dup"]))
@@ -65,13 +168,16 @@ def analyze(root):
 
     mp = os.path.join(root, "variants.map")
     if os.path.isfile(mp):
-        keys = [l.split("=", 1)[0].strip() for l in open(mp, "r", encoding="utf-8", errors="ignore").read().splitlines() if "=" in l]
+        keys = [l.split("=", 1)[0].strip() for l in open(mp, "r", encoding="utf-8", errors="ignore").read().splitlines() if "=" in l and l.split("=", 1)[0].strip()]
+        keys_lower = set(k.lower() for k in keys)
         rep["map_entries"] = len(keys)
-        rep["map_dup"] = len(keys) - len(set(k.lower() for k in keys))
-        rep["map_dangling"] = len(set(k for k in keys if k not in stamps))
-        rep["map_missing"] = len([s for s in stamps if s.lower() not in set(k.lower() for k in keys)])
+        rep["map_dup"] = len(keys) - len(keys_lower)
+        rep["map_dangling"] = len(set(k.lower() for k in keys if k.lower() not in stamps_lower and k.lower() not in catalog_lower))
+        rep["map_missing"] = len([s for s in catalog if s.lower() not in keys_lower])
         if rep["map_dup"]:
             add("error", "MAP_DUP", "variants.map 重复 %d 条" % rep["map_dup"])
+        if rep["map_dangling"]:
+            add("warn", "MAP_DANGLING", "variants.map 悬空条目 %d" % rep["map_dangling"])
         if rep["map_missing"]:
             add("error", "MAP_MISSING", "variants.map 缺 %d 个脚本映射" % rep["map_missing"])
     else:
@@ -79,36 +185,115 @@ def analyze(root):
 
     vx = os.path.join(root, "variants.xml")
     if os.path.isfile(vx):
-        txt = open(vx, "r", encoding="utf-8", errors="ignore").read()
-        miss = sum(1 for s in stamps if ('id="%s_L"' % s) not in txt and ("id='%s_L'" % s) not in txt)
+        txt_lower = open(vx, "r", encoding="utf-8", errors="ignore").read().lower()
+        miss = sum(1 for s in catalog if ('id="%s_l"' % s.lower()) not in txt_lower and ("id='%s_l'" % s.lower()) not in txt_lower)
         rep["variants_missing_ids"] = miss
         if miss:
-            add("error", "VARIANTS_MISSING_IDS", "variants.xml 缺 %d 个脚本的 <stem>_L 文案 id" % miss)
+            add("error", "VARIANTS_MISSING_IDS", "variants.xml 缺 %d 个脚本的 <名称>_L 文案 id" % miss)
     else:
         add("error", "VARIANTS_NONE", "缺少 variants.xml")
 
-    rep["stale_pyc"] = sum(len([f for f in fn if f.endswith(".pyc")]) for dp, _, fn in os.walk(root) if "__pycache__" in dp)
-    if rep["stale_pyc"]:
-        add("warn", "STALE_PYC", "存在 %d 个 __pycache__ .pyc 缓存" % rep["stale_pyc"])
+    miss_thumb = sum(1 for py_path, stem in cat_entries if not _has_thumb(root, py_path, stem))
+    rep["missing_thumbnail"] = miss_thumb
+    if miss_thumb:
+        add("warn", "MISSING_THUMB", "有 %d 个脚本缺少 _200/_640 缩略图（不阻断注册）" % miss_thumb)
 
-    rep["ok"] = len(issues) == 0
+    rep["stale_pyc"] = _count_stale_pyc(root)
+    if rep["stale_pyc"]:
+        add("warn", "STALE_PYC", "存在 %d 个早于 .py 的陈旧 __pycache__ .pyc 缓存" % rep["stale_pyc"])
+
+    rep["error_count"] = sum(1 for i in issues if i["severity"] == "error")
+    rep["ok"] = rep["error_count"] == 0
     return rep
+
+
+def fix_registries(root):
+    """对 ScriptGroup.xml 与 variants.map 做去重并清理悬空条目（不代替 PLANTREGISTERCUSTOMSCRIPTS）。"""
+    stamps_lower = set(s.lower() for s in _stems(root))
+    catalog_lower = set(s.lower() for s in _catalog(root))
+    valid_lower = stamps_lower | catalog_lower
+    summary = {"sg_removed": 0, "map_removed": 0}
+
+    sg = os.path.join(root, "ScriptGroup.xml")
+    if os.path.isfile(sg):
+        txt = open(sg, "r", encoding="utf-8", errors="ignore").read()
+        seen = set()
+        kept = []
+        total = 0
+        for m in SG_RE.finditer(txt):
+            total += 1
+            name = m.group(1).strip()
+            low = name.lower()
+            if not name or low in seen or low not in valid_lower:
+                continue
+            seen.add(low)
+            kept.append((name, m.group(2).strip(), m.group(3).strip()))
+        summary["sg_removed"] = total - len(kept)
+        if summary["sg_removed"] > 0:
+            lines = ['<?xml version="1.0" encoding="utf-8"?>', "<ScriptInfo>"]
+            for name, grp, endt in kept:
+                lines.append("\t<ScriptGroup>")
+                lines.append("\t\t<ScriptName>%s</ScriptName>" % _xml_escape(name))
+                lines.append("\t\t<Group>%s</Group>" % _xml_escape(grp))
+                lines.append("\t\t<FirstPortEndtypes>%s</FirstPortEndtypes>" % _xml_escape(endt))
+                lines.append("\t</ScriptGroup>")
+            lines.append("</ScriptInfo>")
+            with open(sg, "w", encoding="utf-8-sig") as fp:
+                fp.write("\n".join(lines) + "\n")
+
+    mp = os.path.join(root, "variants.map")
+    if os.path.isfile(mp):
+        raw_lines = open(mp, "r", encoding="utf-8", errors="ignore").read().splitlines()
+        seen = set()
+        kept_lines = []
+        total = 0
+        for raw in raw_lines:
+            line = raw.strip()
+            if "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip()
+            if not k:
+                continue
+            total += 1
+            low = k.lower()
+            if low in seen or low not in valid_lower:
+                continue
+            seen.add(low)
+            kept_lines.append("%s=%s" % (k, v))
+        summary["map_removed"] = total - len(kept_lines)
+        if summary["map_removed"] > 0:
+            with open(mp, "w", encoding="utf-8") as fp:
+                fp.write("\n".join(kept_lines) + ("\n" if kept_lines else ""))
+
+    return summary
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    root = args[0] if args else r"C:\AutoCAD Plant 3D 2026 Content\CPak Common\CustomScripts"
+    root = args[0] if args else detect_default_custom_scripts_dir()
+    fix_info = None
+    if "--fix" in sys.argv:
+        fix_info = fix_registries(root)
     rep = analyze(root)
+    if fix_info is not None:
+        rep["fix"] = fix_info
     if "--json" in sys.argv:
         print(json.dumps(rep, ensure_ascii=False, indent=2))
     else:
         print(u"=== 自定义脚本注册表体检 ===")
         print(u"目录: %s" % rep["dir"])
-        print(u"脚本数: %d | ScriptGroup: %d 条（去重 %d，重复 %d） | variants.map: %d | variants.xml 缺 id %d | __pycache__ .pyc %d"
-              % (rep["script_count"], rep.get("sg_entries", 0), rep.get("sg_unique", 0), rep.get("sg_dup", 0),
-                 rep.get("map_entries", 0), rep.get("variants_missing_ids", 0), rep.get("stale_pyc", 0)))
+        if fix_info is not None:
+            print(u"已清理重复/悬空条目：ScriptGroup.xml 移除 %d 条，variants.map 移除 %d 条（仍建议在 Plant 3D 中执行 PLANTREGISTERCUSTOMSCRIPTS）。"
+                  % (fix_info["sg_removed"], fix_info["map_removed"]))
+        print(u"脚本数: %d（可注册 %d） | ScriptGroup: %d 条（去重 %d，重复 %d） | variants.map: %d | variants.xml 缺 id %d | 缺缩略图 %d | 陈旧 .pyc %d"
+              % (rep["script_count"], rep.get("catalog_count", 0), rep.get("sg_entries", 0), rep.get("sg_unique", 0), rep.get("sg_dup", 0),
+                 rep.get("map_entries", 0), rep.get("variants_missing_ids", 0), rep.get("missing_thumbnail", 0), rep.get("stale_pyc", 0)))
         if rep["ok"]:
-            print(u"OK：未发现遗留问题。若「创建新元件」仍看不到脚本，请完全退出 AutoCAD Plant 3D 再重开。")
+            print(u"OK：未发现阻塞错误。若「创建新元件」仍看不到脚本，请完全退出 AutoCAD Plant 3D 再重开。")
+            for it in rep["issues"]:
+                print(u" [%s] %s" % (it["severity"], it["message"]))
         else:
             for it in rep["issues"]:
                 print(u" [%s] %s" % (it["severity"], it["message"]))

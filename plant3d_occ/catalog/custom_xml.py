@@ -14,6 +14,8 @@ import os
 import re
 from xml.sax.saxutils import escape
 
+from .store import script_target_dir
+
 
 def write_custom_script_metadata(custom_scripts_dir: str, job: dict) -> dict:
     """Writes `<stem>.xml` and updates `variants.map`, `ScriptGroup.xml`, and `variants.xml`."""
@@ -42,12 +44,21 @@ def write_custom_script_metadata(custom_scripts_dir: str, job: dict) -> dict:
         for k, v in job["defaults"].items():
             call_defaults.setdefault(k, v)
 
-    # 1. Write <stem>.xml
-    xml_path = os.path.join(custom_scripts_dir, stem + ".xml")
+    # 1. Write <stem>.xml（同步分类子目录落盘策略，避免在根目录产生双份冲突；LDesId 带 _L 与 Plant 3D 2019-2026 对齐）
+    target_dir = script_target_dir(custom_scripts_dir, job.get("path") or "")
+    os.makedirs(target_dir, exist_ok=True)
+    xml_path = os.path.join(target_dir, stem + ".xml")
+    if os.path.normcase(os.path.abspath(target_dir)) != os.path.normcase(os.path.abspath(custom_scripts_dir)):
+        root_xml = os.path.join(custom_scripts_dir, stem + ".xml")
+        if os.path.isfile(root_xml):
+            try:
+                os.remove(root_xml)
+            except OSError:
+                pass
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
         '<ArrayOfScript xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">',
-        '\t<Script Name="%s" LDesId="%s" SDesId="%s" ConnPortNum="%d" LengthUnit="%s" '
+        '\t<Script Name="%s" LDesId="%s_L" SDesId="%s" ConnPortNum="%d" LengthUnit="%s" '
         'ThumbnailImage="%s_200.png" ParamDimImage="%s_640.png" SCEditDimImage="%s_640.png" '
         'SizingImg="%s_640.png" SCESizingImg="%s_640.png">'
         % (

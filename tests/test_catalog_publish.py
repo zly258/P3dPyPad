@@ -233,8 +233,12 @@ class TestCatalogPublish(unittest.TestCase):
         finally:
             con.close()
 
-        copied = os.path.join(self.content_dir, "CustomScripts", os.path.basename(script))
-        self.assertTrue(os.path.exists(copied), "脚本应复制到 CustomScripts")
+        from plant3d_occ.catalog.store import category_folder_for_script, script_target_dir
+        cs_root = os.path.join(self.content_dir, "CustomScripts")
+        copied = os.path.join(script_target_dir(cs_root, script), os.path.basename(script))
+        self.assertTrue(os.path.exists(copied), "脚本应复制到 CustomScripts 对应分类目录")
+        if category_folder_for_script(script):
+            self.assertFalse(os.path.exists(os.path.join(cs_root, os.path.basename(script))), "分类落盘后根目录不应有同名旧副本")
         self.assertTrue(any("PLANTREGISTERCUSTOMSCRIPTS" in text for text in messages),
                         "发布后应提示执行 PLANTREGISTERCUSTOMSCRIPTS")
 
@@ -386,7 +390,12 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
             )
             self.assertEqual(len(res_a), 1)
             self.assertEqual(res_a[0].status, "published", res_a[0].message)
-            self.assertTrue(os.path.isfile(os.path.join(tmp, "CustomScripts", os.path.basename(script))))
+            from plant3d_occ.catalog.store import category_folder_for_script, script_target_dir
+            cs_root = os.path.join(tmp, "CustomScripts")
+            expected_copied = os.path.join(script_target_dir(cs_root, script), os.path.basename(script))
+            self.assertTrue(os.path.isfile(expected_copied))
+            if category_folder_for_script(script):
+                self.assertFalse(os.path.exists(os.path.join(cs_root, os.path.basename(script))))
             # 确认未生成任何 .pspc 文件
             self.assertEqual([f for f in os.listdir(tmp) if f.lower().endswith(".pspc")], [])
 
@@ -430,7 +439,7 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
             self.assertTrue(rem_all["ok"])
             idx_after_all = build_catalog_membership_index(tmp)
             self.assertEqual(idx_after_all.get(stem.upper(), []), [])
-            self.assertTrue(os.path.isfile(os.path.join(tmp, "CustomScripts", os.path.basename(script))))
+            self.assertTrue(os.path.isfile(expected_copied))
 
     def test_mixed_domains_batch_publish_same_custom_catalog_no_lock(self):
         """同一批次将 piping + instrumentation + support 写入同一自定义 .pcat 不得触发 database is locked。"""

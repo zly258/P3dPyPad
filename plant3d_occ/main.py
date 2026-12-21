@@ -21,6 +21,8 @@ if pkg_root not in sys.path:
 
 def _run_cli(argv):
     parser = argparse.ArgumentParser(description="Plant 3D CLI & Desktop Workbench")
+    parser.add_argument("--check-gui", action="store_true",
+                        help="验证冻结环境能否正常导入 PySide6 QtCore/QtGui/QtWidgets")
     parser.add_argument("--render-preview", metavar="SCRIPT",
                         help="使用 OpenCASCADE 渲染指定脚本的轴测着色预览图")
     parser.add_argument("--vendor-component", metavar="STEM",
@@ -57,6 +59,18 @@ def _run_cli(argv):
             warmup_rasterizer_async()
         except Exception:
             pass
+
+    if args.check_gui:
+        try:
+            from PySide6 import QtCore, QtGui, QtWidgets
+            qt_ver = getattr(QtCore, "__version__", "") or QtCore.qVersion()
+            print(json.dumps({"ok": True, "qt": qt_ver}, ensure_ascii=False))
+            return 0
+        except Exception as exc:
+            import traceback
+            print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+            sys.stderr.write(traceback.format_exc())
+            return 1
 
     if args.publish_json:
         return _run_publish_job(args.publish_json)
@@ -439,7 +453,7 @@ def main():
     except Exception:
         pass
 
-    cli_flags = ("--render-preview", "--publish", "--publish-json",
+    cli_flags = ("--check-gui", "--render-preview", "--publish", "--publish-json",
                  "--update-previews-json", "--add-to-spec", "--remove-from-spec")
     if any(f in sys.argv[1:] for f in cli_flags):
         code = _run_cli(sys.argv[1:])

@@ -475,12 +475,62 @@ class LibrarySession(object):
         self._schema_sql["Valve"] = _VALVE_CATALOG_SQL
 
 
+_SCRIPT_CATEGORY_PREFIXES = (
+    ("custom_scripts/01_flanges/", "法兰"),
+    ("custom_scripts/02_pipe_fittings/", "管件"),
+    ("custom_scripts/03_valves/", "阀门"),
+    ("custom_scripts/04_instruments/", "仪表"),
+    ("custom_scripts/05_supports/", "支吊架"),
+    ("custom_scripts/06_equipment/", "设备"),
+    ("custom_scripts/07_specialty/", "特殊件"),
+    ("custom_scripts/08_shxi_lok/", "卡套"),
+    ("supports/", "支吊架"),
+    ("custom_scripts/", "其他"),
+)
+
+
+def category_folder_for_script(script_path):
+    """按脚本源路径映射到 CustomScripts 下的中文分类子目录（与 C# OneClickDeployService 对齐）。
+
+    仅对 P3dPyPad 源码树（custom_scripts/** 或 supports/**）返回分类子目录；
+    用户外部自定义脚本返回空串，保持落在 CustomScripts 根目录。
+    """
+    if not script_path:
+        return ""
+    norm = str(script_path).replace("\\", "/").lower()
+    for prefix, folder in _SCRIPT_CATEGORY_PREFIXES:
+        needle = "/" + prefix
+        if needle in norm or norm.startswith(prefix):
+            return folder
+    return ""
+
+
+def script_target_dir(custom_scripts_dir, script_path):
+    """返回脚本在 CustomScripts 下的目标落盘目录（分类子目录或根目录）。"""
+    category = category_folder_for_script(script_path)
+    if category:
+        return os.path.join(custom_scripts_dir, category)
+    return custom_scripts_dir
+
+
 def copy_script(content_dir, script_path):
-    folder = os.path.join(content_dir, "CustomScripts")
+    cs_root = os.path.join(content_dir, "CustomScripts")
+    folder = script_target_dir(cs_root, script_path)
     if not os.path.isdir(folder):
         os.makedirs(folder)
-    dest = os.path.join(folder, os.path.basename(script_path))
+    base_name = os.path.basename(script_path)
+    dest = os.path.join(folder, base_name)
     shutil.copy2(script_path, dest)
+    # 落入分类子目录时清掉根目录同名旧副本，防止 PLANTREGISTERCUSTOMSCRIPTS 重复注册
+    if os.path.normcase(os.path.abspath(folder)) != os.path.normcase(os.path.abspath(cs_root)):
+        stem = os.path.splitext(base_name)[0]
+        for dup in (base_name, stem + ".xml", stem + ".pyc"):
+            root_dup = os.path.join(cs_root, dup)
+            if os.path.isfile(root_dup):
+                try:
+                    os.remove(root_dup)
+                except OSError:
+                    pass
     return dest
 
 
@@ -783,6 +833,251 @@ def _face_length(call):
     return None
 
 
+def _pos_float(call, *keys):
+    """返回 call 字典中首个大于 0 的浮点数值（mm），无匹配返回 None。"""
+    if not isinstance(call, dict):
+        return None
+    for key in keys:
+        if key not in call:
+            continue
+        try:
+            val = float(call[key])
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(val) and val > 0.0:
+            return val
+    return None
+
+
+def _valve_face_length(call):
+    """阀门与在线特殊件的端面长度（mm，保证 > 0，避免 Plant 3D 按 0 缩放导致外形异常）。"""
+    base = _face_length(call)
+    if isinstance(base, (int, float)) and base > 0.0:
+        return float(base)
+    if not isinstance(call, dict):
+        return None
+    val = _pos_float(
+        call,
+        "L_TOTAL", "L_HDR", "L_SPAN", "L_RING", "L_ACT", "W_SPAN",
+        "H_TOTAL", "H_VALVE", "H_SHELL", "H_BOX", "H_DROP",
+    )
+    if val is not None:
+        return val
+    if "L_OUT" in call and "H_DROP" in call:
+        try:
+            v = math.hypot(float(call["L_OUT"]), float(call["H_DROP"]))
+            if v > 0.0:
+                return v
+        except (TypeError, ValueError):
+            pass
+    # 卡套球阀等使用 A 作为端面总长（仅在存在管外径 T 且无角度歧义时启用）
+    if "T" in call and "A" in call:
+        v = _pos_float(call, "A")
+        if v is not None:
+            return v
+    return _pos_float(call, "L_OUT", "D_FL", "D_BODY", "D_COVER", "D_BASE", "D")
+
+
+def parse_param_definition(param_def):
+    """解析 Plant 3D ContentGeometryParamDefinition（如 'D=114.3,L_FACE=229'）为参数字典。"""
+    out = {}
+    if not param_def:
+        return out
+    for token in str(param_def).split(","):
+        token = token.strip()
+        if "=" not in token:
+            continue
+        k, v = token.split("=", 1)
+        k = k.strip()
+        v = v.strip()
+        if not k or k.upper() == "TYPE":
+            continue
+        try:
+            out[k] = float(v)
+        except ValueError:
+            out[k] = v
+    return out
+
+
+def derive_valve_actuator_fields(stem, call, subtype=None):
+    """为 Valve 表推导与脚本几何一致的操作机构/外形字段（统一 mm，保证 ActuatorHeight/Width > 0）。
+
+    Plant 3D 放置 PnPClassName='Valve' 构件时会读取 Valve.ActuatorHeight 与 Valve.ActuatorWidth；
+    当两列为 NULL 或 <=0 时，命令行会报 'Missing ActuatorWidht or ActuatorHeight. Calculated the two values.'
+    并触发内置估算/缩放，导致阀门三维外形异常。
+    本库阀门脚本均自带一体化手轮/手柄/气动头几何，因此不绑定外部 ActuatorFamilyName/Id，
+    只填入与脚本实际尺寸一致的 mm 值。
+    """
+    st = str(stem or "").upper()
+    call = call if isinstance(call, dict) else {}
+
+    # 1. ActuatorHeight (mm): 优先取脚本显式操作机构/顶部总高参数
+    height = _pos_float(
+        call,
+        "H_OPEN", "H_OPER", "H_LEVER", "H_TOTAL", "H_TOT", "H_TOP",
+        "H_STEM_TUBE", "H_STEM", "H_NECK", "H_VALVE", "H_BODY",
+        "H_EXT", "H_BYP", "H_DROP", "H_BOX", "H_SHELL", "H_PLATE",
+        "H_TAG", "H_TAB", "L_STEM", "H1", "H",
+    )
+    if height is None and "H_DOME" in call:
+        h_dome = _pos_float(call, "H_DOME") or 0.0
+        h_adj = _pos_float(call, "H_ADJ") or 0.0
+        if h_dome + h_adj > 0.0:
+            height = h_dome + h_adj
+    if height is None and "T" in call and "C" in call:
+        # SHXI_BV 等卡套球阀用 C 表示手柄高度
+        height = _pos_float(call, "C")
+    if height is None:
+        # 止回阀/过滤器等无独立阀杆高度时，取阀体/法兰外半径包络高度
+        env_d = _pos_float(
+            call,
+            "D_FL", "D_FL_OUT", "D_FL_IN", "D_BELLY", "D_CORE", "D_BODY",
+            "D_PLATE", "D_HOLDER", "D_RING", "D_LEG", "L_LEG", "D",
+        )
+        if env_d is not None:
+            height = round(max(env_d * 0.5, 25.0), 2)
+    if height is None:
+        fl = _valve_face_length(call)
+        height = round(max((fl or 100.0) * 0.5, 50.0), 2)
+
+    # 2. ActuatorWidth (mm): 优先取手轮直径 / 手柄长度 / 气动头长度或宽幅
+    width = _pos_float(
+        call,
+        "D_HW", "L_LEVER", "L_HANDLE", "L_ACT", "L_BAR",
+        "D_ACT", "D_DIAPH", "D_DOME", "D_MOTOR", "D_CYL",
+        "W_TOTAL", "W_SPAN", "W_BOX", "W_PLATE", "W_TAG", "W_TAB",
+        "D_COVER", "D_CAP", "D_WEIGHT", "D_TRAP", "D_POT", "D_BUCKET",
+    )
+    if width is None and "T" in call and "D" in call:
+        # SHXI_BV / SHXI_NVF 等卡套阀中 D 表示手柄长度/宽度
+        width = _pos_float(call, "D")
+    if width is None:
+        # 无独立操作手轮/手柄时，取阀体/法兰外径或结构长度作为有效宽度包络
+        width = _pos_float(
+            call,
+            "D_FL", "D_FL_OUT", "D_FL_IN", "D_BODY", "D_BELLY", "D_CORE",
+            "D_PLATE", "D_HOLDER", "D_RING", "D_TC", "D_HDR", "D", "L_FACE",
+        )
+    if width is None:
+        fl = _valve_face_length(call)
+        width = round(max((fl or 100.0) * 0.5, 50.0), 2)
+
+    # 3. ActuatorType / OperatorType
+    if "ACTUATOR_ELECTRIC" in st or "D_MOTOR" in call:
+        act_type, op_type = "Electric", "Motor"
+    elif "ACTUATOR_GEAR" in st:
+        act_type, op_type = "Gear", "Gear"
+    elif "PNEU" in st or "L_ACT" in call or "D_ACT" in call:
+        act_type, op_type = "Pneumatic", "Pneumatic"
+    elif "D_HW" in call:
+        act_type, op_type = "Handwheel", "Handwheel"
+    elif any(k in call for k in ("L_LEVER", "L_HANDLE", "L_BAR")) or st in ("SHXI_BV", "SHXI_NVF"):
+        act_type, op_type = "Lever", "Lever"
+    elif "D_DIAPH" in call or "D_DOME" in call or "PRV" in st or "REDUCING" in st:
+        act_type, op_type = "Diaphragm", "Diaphragm"
+    elif any(k in st for k in ("CHECK", "PSV", "SAFETY", "TRAP", "STRAINER", "SPEC_", "HYDRAULIC")):
+        act_type, op_type = "None", "None"
+    else:
+        act_type, op_type = "Manual", "Manual"
+
+    # 4. ControlValve & ValveAlignment
+    control_valve = 1 if any(k in st for k in ("CONTROL", "PRV", "REDUCING", "PNEU_SDV")) else 0
+    if any(k in st for k in ("ANGLE", "PSV", "SAFETY", "TANK_BOTTOM")):
+        alignment = "Angle"
+    else:
+        alignment = "Inline"
+
+    return {
+        "ValveBodyType": subtype or "Valve",
+        "ValveAlignment": alignment,
+        "ValveDetail": "Continuous",
+        "ActuatorType": act_type,
+        "OperatorType": op_type,
+        "ActuatorHeight": round(float(height), 2),
+        "ActuatorWidth": round(float(width), 2),
+        "ControlValve": control_valve,
+    }
+
+
+def backfill_valve_actuator_fields(db_path_or_con):
+    """修补已有 .pcat/.pspc 中 Valve 表缺失的 ActuatorHeight/ActuatorWidth/Length 等字段。
+
+    返回已更新的行数。兼容 17 列（.pcat）与 23 列（.pspc）Valve 表，仅更新表中真实存在的列。
+    """
+    owns = isinstance(db_path_or_con, (str, os.PathLike))
+    con = sqlite3.connect(str(db_path_or_con)) if owns else db_path_or_con
+    updated = 0
+    try:
+        if not _table_exists(con, "Valve") or not _table_exists(con, "EngineeringItems"):
+            return 0
+        vcols = set(_columns(con, "Valve"))
+        # 旧库或精简库可能没有 ContentIsoSymbolDefinition 列；缺失时按空值处理，不做角阀纠正。
+        iso_expr = (
+            "e.ContentIsoSymbolDefinition"
+            if "ContentIsoSymbolDefinition" in set(_columns(con, "EngineeringItems"))
+            else "NULL"
+        )
+        rows = con.execute(
+            "SELECT v.PnPID, e.ContentGeometryTemplate, e.ContentGeometryParamDefinition, "
+            "v.Length, v.ActuatorHeight, v.ActuatorWidth, v.ActuatorType, v.OperatorType, "
+            "v.ValveAlignment, v.ValveDetail, v.ValveBodyType, v.ControlValve, "
+            + iso_expr + " "
+            "FROM Valve v JOIN EngineeringItems e ON v.PnPID = e.PnPID"
+        ).fetchall()
+        for row in rows:
+            (
+                pid, tmpl, param_def, cur_len, cur_h, cur_w,
+                cur_act, cur_op, cur_align, cur_det, cur_body, cur_ctrl, iso_def,
+            ) = row
+            call = parse_param_definition(param_def)
+            derived = derive_valve_actuator_fields(tmpl, call, subtype=cur_body or "Valve")
+            new_len = _valve_face_length(call)
+            sets = []
+            params = []
+            # 角式阀（ISO 符号 TYPE=VALVE-ANGLE：角式截止阀、各类安全阀）按 ASME 惯例写 Angle。
+            # 旧数据已写成 Inline，不是空值，普通回填不会改；这里按 ISO 符号纠正。
+            iso_angle = "VALVE-ANGLE" in str(iso_def or "").upper()
+            if (iso_angle and "ValveAlignment" in vcols and derived.get("ValveAlignment") == "Angle"
+                    and str(cur_align or "").strip().lower() != "angle"):
+                sets.append('"ValveAlignment"=?')
+                params.append("Angle")
+                cur_align = "Angle"
+
+            def _maybe(col, cur_val, new_val, positive_num=False):
+                if col not in vcols or new_val is None:
+                    return
+                need = cur_val is None or (isinstance(cur_val, str) and not cur_val.strip())
+                if positive_num and not need:
+                    try:
+                        need = float(cur_val) <= 0.0
+                    except (TypeError, ValueError):
+                        need = True
+                if need:
+                    sets.append('"%s"=?' % col)
+                    params.append(new_val)
+
+            _maybe("Length", cur_len, new_len, positive_num=True)
+            _maybe("ActuatorHeight", cur_h, derived["ActuatorHeight"], positive_num=True)
+            _maybe("ActuatorWidth", cur_w, derived["ActuatorWidth"], positive_num=True)
+            _maybe("ActuatorType", cur_act, derived["ActuatorType"])
+            _maybe("OperatorType", cur_op, derived["OperatorType"])
+            _maybe("ValveAlignment", cur_align, derived["ValveAlignment"])
+            _maybe("ValveDetail", cur_det, derived["ValveDetail"])
+            _maybe("ValveBodyType", cur_body, derived["ValveBodyType"])
+            _maybe("ControlValve", cur_ctrl, derived["ControlValve"])
+
+            if sets:
+                params.append(pid)
+                con.execute('UPDATE "Valve" SET %s WHERE PnPID=?' % ",".join(sets), params)
+                updated += 1
+        if owns and updated:
+            con.commit()
+    finally:
+        if owns:
+            con.close()
+    return updated
+
+
 def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family, is_spec, catalog_name):
     now = _ticks()
     part_guid = stable_uuid("pnp:%s:%s" % (job["stem"], size["preset"] if not is_spec else "spec:" + size["preset"]))
@@ -840,20 +1135,22 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
     subtype = size["subtype"] or ("Support" if job["pnp_class"] == "Support" else None)
     # 原厂 CS150：Valve.Length / Reducer.Length 等于脚本端面距离（参数 L）。
     # 空着时 Plant 按 0 缩放，阀门退回系统手轮，大小头被压成对尖双锥。
-    length = _face_length(size.get("call") or {})
+    call = size.get("call") or {}
+    length = _face_length(call)
+    valve_length = _valve_face_length(call) if "Valve" in job["chain"] else length
+    valve_meta = derive_valve_actuator_fields(job["stem"], call, subtype=subtype) if "Valve" in job["chain"] else None
     for table in job["chain"]:
         extra = {"PnPID": part_id}
         cols = _columns(con, table)
         if table == "Support" and subtype and "PartSubType" in cols:
             extra["PartSubType"] = subtype
-        if table == "Valve":
-            if "ValveBodyType" in cols:
-                extra["ValveBodyType"] = subtype or "Valve"
-            if "ValveAlignment" in cols:
-                extra["ValveAlignment"] = "Inline"
-            if "ValveDetail" in cols:
-                extra["ValveDetail"] = "Continuous"
-        if "Length" in cols and isinstance(length, (int, float)):
+        if table == "Valve" and valve_meta:
+            for col_name, col_val in valve_meta.items():
+                if col_name in cols and col_val is not None:
+                    extra[col_name] = col_val
+            if "Length" in cols and isinstance(valve_length, (int, float)):
+                extra["Length"] = float(valve_length)
+        elif "Length" in cols and isinstance(length, (int, float)):
             extra["Length"] = float(length)
         if table == "SingleBranchFitting" and "BranchAngle1" in cols and "A" in size["call"]:
             try:

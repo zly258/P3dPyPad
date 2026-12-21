@@ -137,6 +137,10 @@ def _generate_specs(src: Path, spec_out: Path):
         cols_c = {r[1] for r in cat_fix.execute("PRAGMA table_info(EngineeringItems)")}
         if "ComponentDesignation" in cols_c:
             cat_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
+        from plant3d_occ.catalog.store import backfill_valve_actuator_fields
+        v_fixed = backfill_valve_actuator_fields(cat_fix)
+        if v_fixed:
+            print(f"  Backfilled {v_fixed} Valve rows in {pipe_cat.name} (ActuatorHeight/ActuatorWidth/Length)")
         cat_fix.commit()
     finally:
         cat_fix.close()
@@ -178,7 +182,7 @@ def _generate_specs(src: Path, spec_out: Path):
     bolt_added = _copy_boltsets_to_spec(str(pipe_cat), str(dst), base_name)
 
     # 清理 ComponentDesignation='Custom'（Spec Editor 会过滤隐藏带 Custom 标记的行）、统一 CatalogId，并补齐全部 *_PNP 视图
-    from plant3d_occ.catalog.store import _ensure_pnp_view
+    from plant3d_occ.catalog.store import _ensure_pnp_view, backfill_valve_actuator_fields
     sp_fix = sqlite3.connect(str(dst))
     try:
         cols_s = {r[1] for r in sp_fix.execute("PRAGMA table_info(EngineeringItems)")}
@@ -186,6 +190,7 @@ def _generate_specs(src: Path, spec_out: Path):
             sp_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
         if "CatalogId" in cols_s:
             sp_fix.execute("UPDATE EngineeringItems SET CatalogId=? WHERE CatalogId='ChemicalPlant170'", (base_name,))
+        backfill_valve_actuator_fields(sp_fix)
         for (cls_name,) in sp_fix.execute("SELECT DISTINCT PnPClassName FROM PnPBase").fetchall():
             _ensure_pnp_view(sp_fix, cls_name, force_recreate=False)
         sp_fix.commit()
@@ -594,7 +599,27 @@ def main():
     parser.add_argument("--src", type=Path, default=None, help="Path to CPak Common directory (or set P3D_CPAK_DIR)")
     parser.add_argument("--spec-dir", type=Path, default=None, help="Optional directory containing .pspc/.pspx files")
     parser.add_argument("--split-only", action="store_true", help="Only split installer/output/catalog/P3dPyPadCustom.pcat into 2 catalogs")
+    parser.add_argument(
+        "--fix-valves",
+        nargs="+",
+        type=Path,
+        default=None,
+        help="In-place backfill Valve ActuatorHeight/ActuatorWidth/ActuatorType/Length on one or more .pcat/.pspc files",
+    )
     args = parser.parse_args()
+
+    if args.fix_valves:
+        import sys
+        if str(REPO) not in sys.path:
+            sys.path.insert(0, str(REPO))
+        from plant3d_occ.catalog.store import backfill_valve_actuator_fields
+        for db_path in args.fix_valves:
+            if not db_path.is_file():
+                print(f"  [SKIP] Not found: {db_path}")
+                continue
+            fixed = backfill_valve_actuator_fields(str(db_path))
+            print(f"  [OK] {db_path}: backfilled {fixed} Valve rows")
+        return
 
     if args.split_only:
         out_cat = REPO / "installer" / "output" / "catalog"

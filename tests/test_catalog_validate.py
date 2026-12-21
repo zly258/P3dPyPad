@@ -237,8 +237,12 @@ class TestPublishWithValidation(unittest.TestCase):
 
         peqx = os.path.join(self.content, "equipment", "EQUIPMENT_VERTICAL_VESSEL.peqx")
         self.assertTrue(os.path.isfile(peqx), "设备必须生成 .peqx")
-        copied = os.path.join(self.content, "CustomScripts", "EQUIPMENT_VERTICAL_VESSEL.py")
-        self.assertTrue(os.path.isfile(copied), "脚本要复制到 CustomScripts")
+        from plant3d_occ.catalog.store import category_folder_for_script, script_target_dir
+        cs_root = os.path.join(self.content, "CustomScripts")
+        copied = os.path.join(script_target_dir(cs_root, VESSEL), "EQUIPMENT_VERTICAL_VESSEL.py")
+        self.assertTrue(os.path.isfile(copied), "脚本要复制到 CustomScripts 对应分类目录")
+        if category_folder_for_script(VESSEL):
+            self.assertFalse(os.path.exists(os.path.join(cs_root, "EQUIPMENT_VERTICAL_VESSEL.py")))
 
     def test_broken_script_is_not_published(self):
         broken = write_script(self.tmp, "SPLIT_BODY", SPLIT_SCRIPT)

@@ -21,7 +21,7 @@ from .preview import (
     open_offscreen_display,
     render_custom_script_previews,
 )
-from .store import PLANT_CONTENT
+from .store import PLANT_CONTENT, script_target_dir
 
 PREVIEW_SIZES = (640, 200, 64, 32)
 
@@ -156,11 +156,13 @@ def update_script_previews(
                 % (idx, total_scripts, stem, preset or "默认"),
             )
             try:
+                target_dir = script_target_dir(custom_scripts_dir, job.get("path") or path)
+                os.makedirs(target_dir, exist_ok=True)
                 session, _entry, shapes = run_fn(job["path"], call_values)
                 out_map = render_fn(
                     preview_display,
                     shapes,
-                    custom_scripts_dir,
+                    target_dir,
                     stem,
                     session=session,
                     params_meta=job.get("params_meta") or job.get("params"),
@@ -169,7 +171,7 @@ def update_script_previews(
                 if isinstance(out_map, dict):
                     written_files = [out_map[sz] for sz in PREVIEW_SIZES if sz in out_map]
                 else:
-                    written_files = list(custom_script_preview_paths(custom_scripts_dir, stem).values())
+                    written_files = list(custom_script_preview_paths(target_dir, stem).values())
                 msg = "已更新 %d 张预览图（代表规格 %s）" % (len(written_files), preset or "默认")
                 _tell(on_progress, "完成 %s：%s" % (stem, msg))
                 results.append(

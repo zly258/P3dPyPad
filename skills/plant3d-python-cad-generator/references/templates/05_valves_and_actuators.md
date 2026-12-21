@@ -93,3 +93,7 @@ def CPVI013000(s, D1=114.3, D2=0.0, L=350.0, LS=0.0, H1=220.0, H2=0.0,
 ```
 
 ---
+
+## 阀门写库要求（见 SKILL.md 铁律 25）
+
+阀门写入元件库或等级库时，`Valve` 行必须同时写入 `ActuatorHeight`、`ActuatorWidth`、`ActuatorType` 和非空的 `Valve.Length`；角式阀（ISO `TYPE=VALVE-ANGLE`）的 `ValveAlignment` 写 `Angle`。尺寸取脚本参数中的操作机构尺寸，不凭空编数。自带执行机构几何的脚本不需要补 `ValveActuator` / `ValveActuatorMap`。

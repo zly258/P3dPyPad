@@ -139,7 +139,16 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     # pythonocc-core 的原生 TK*.dll 与 OCC 包内的 .pyd 放在同一个目录，
     # 这样即便构建机（conda）的 Library\bin 不在 PATH 上也能加载。
     import OCC
-    occ_dir = os.path.dirname(os.path.abspath(OCC.__file__))
+    import importlib.util
+    _occ_file = getattr(OCC, "__file__", None)
+    if _occ_file:
+        occ_dir = os.path.dirname(os.path.abspath(_occ_file))
+    else:
+        _spec = importlib.util.find_spec("OCC")
+        _locs = list(getattr(_spec, "submodule_search_locations", None) or [])
+        if not _locs:
+            raise RuntimeError("Cannot locate OCC package directory (namespace without search locations)")
+        occ_dir = os.path.abspath(_locs[0])
     occ_core = os.path.join(occ_dir, "Core")
     occ_dll_dirs = [occ_core]
     # conda 版 pythonocc-core 把 TK*.dll 放在 <env>\Library\bin，构建时一并收集。
@@ -157,28 +166,62 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     _icons_dir = os.path.join(occ_dir, "Display", "icons")
     if os.path.isdir(_icons_dir):
         datas.append((_icons_dir, "OCC/Display/icons"))
-    # conda 版 PySide6/shiboken6 的核心 DLL（shiboken6.cp312-win_amd64.dll / pyside6.cp312-win_amd64.dll）只在 <env>\Library\bin，不在 site-packages 里，PyInstaller 的 PySide6 hook 收集不到。
-    # 缺了它冻结版一 import PySide6 就报 "DLL load failed while importing Shiboken"，整个便携包不可用。
-    # 这里显式收进 shiboken6/ 与 PySide6/ 目录（与 .pyd 同目录，DLL 搜索路径直接命中）。
+    # Qt6*.dll 必须整套来自「当前这个 PySide6」对应的目录：
+    # 先查 PySide6 包目录（wheel 自带成套匹配的 Qt6 DLL），只有该目录没有成套
+    # Qt6Core/Gui/Widgets 时才回退 conda 的 <env>\Library\bin，禁止让旧版 conda Qt 覆盖 wheel DLL。
+    # 曾经打出 Qt6Core 6.12.1 + Qt6Gui/Qt6Widgets 6.8.3：pyd 是 6.12，
+    # 一 import QtWidgets 就报「找不到指定的程序」（入口对不上，不是缺 DLL）。
     _site = os.path.join(sys.prefix, "Lib", "site-packages")
-    for _name, _dest in (
-        ("shiboken6.cp312-win_amd64.dll", "shiboken6"),
-        ("pyside6.cp312-win_amd64.dll", "PySide6"),
+    _pyside_dir = os.path.dirname(os.path.abspath(__import__("PySide6").__file__))
+    try:
+        _shiboken_dir = os.path.dirname(os.path.abspath(__import__("shiboken6").__file__))
+    except Exception:
+        _shiboken_dir = os.path.join(_site, "shiboken6")
+    _qt_dir = ""
+    for _qd in (
+        _pyside_dir,
+        os.path.join(sys.prefix, "Library", "bin"),
     ):
-        for _cand in (os.path.join(_conda_bin, _name),
-                      os.path.join(_site, "shiboken6", _name),
-                      os.path.join(_site, "PySide6", _name)):
+        if (os.path.isfile(os.path.join(_qd, "Qt6Core.dll"))
+                and os.path.isfile(os.path.join(_qd, "Qt6Gui.dll"))
+                and os.path.isfile(os.path.join(_qd, "Qt6Widgets.dll"))):
+            _qt_dir = _qd
+            break
+    _qt_from_conda = bool(_qt_dir and os.path.normcase(os.path.abspath(_qt_dir)) == os.path.normcase(os.path.abspath(_conda_bin)))
+
+    # shiboken6 / pyside6 桥接 DLL 同样先查 PySide6 / shiboken6 包目录（wheel 版含 abi3.dll），
+    # 只有 Qt6 来自 conda Library\bin 时才回退 _conda_bin，避免混入旧版 conda 桥接 DLL。
+    # 名字跟当前解释器走（cp311 / cp312），不写死 cp312。
+    _abi = "cp%d%d" % (sys.version_info.major, sys.version_info.minor)
+    for _names, _pkg_dir, _dest in (
+        (("shiboken6.abi3.dll", "shiboken6.%s-win_amd64.dll" % _abi), _shiboken_dir, "shiboken6"),
+        (("pyside6.abi3.dll", "pyside6.%s-win_amd64.dll" % _abi), _pyside_dir, "PySide6"),
+    ):
+        _cands = [os.path.join(_pkg_dir, _n) for _n in _names]
+        _cands.extend(os.path.join(_site, _dest, _n) for _n in _names)
+        if _qt_from_conda:
+            _cands.extend(os.path.join(_conda_bin, _n) for _n in _names)
+        for _cand in _cands:
             if os.path.isfile(_cand):
                 occ_binaries.append((_cand, _dest))
                 break
         else:
-            print("[build] WARN: 未找到 " + _name)
+            print("[build] WARN: 未找到 " + " / ".join(_names))
 
     # Pillow 的 _imaging / _webp 依赖 conda Library\bin 的 zlib-ng2.dll / libwebpdemux.dll，不收集就报 "DLL load failed while importing _imaging"。
     for _n in ("zlib-ng2.dll", "libwebpdemux.dll"):
         _cand = os.path.join(_conda_bin, _n)
         if os.path.isfile(_cand):
             occ_binaries.append((_cand, "PIL"))
+    if not _qt_dir:
+        print("[build] WARN: 没有找到成套的 Qt6Core/Gui/Widgets，便携包会无法启动")
+    _qt_map = {}
+    if _qt_dir:
+        for _qn in os.listdir(_qt_dir):
+            if _qn.lower().startswith("qt6") and _qn.lower().endswith(".dll"):
+                _qt_map[_qn.lower()] = os.path.join(_qt_dir, _qn)
+        print("[build] Qt DLLs from " + _qt_dir + " (" + str(len(_qt_map)) + ")")
+
     spec = _PRUNE_OCC_TK_SOURCE + f'''# -*- mode: python ; coding: utf-8 -*-
 import os
 
@@ -232,6 +275,33 @@ def _bin_unused(dest):
 
 a.binaries = [x for x in a.binaries if not _bin_unused(x[0])]
 a.binaries = _prune_occ_tk(a.binaries)
+
+# 把已经收进来的 Qt6*.dll 全部换成同一目录里的那一套，丢掉其它版本。
+# 只补启动必需的几份，不把 QtQuick/Qml 整套塞回来。
+_QT_DIR = {_qt_dir!r}
+_QT_MAP = {_qt_map!r}
+_QT_REQUIRED = (
+    "qt6core.dll", "qt6gui.dll", "qt6widgets.dll",
+    "qt6opengl.dll", "qt6openglwidgets.dll",
+)
+if _QT_MAP:
+    _qt_fixed = []
+    _qt_seen = set()
+    for _dest, _src, _typ in a.binaries:
+        _base = os.path.basename(_dest).lower()
+        if _base.startswith("qt6") and _base.endswith(".dll"):
+            if _base not in _QT_MAP:
+                continue
+            _src = _QT_MAP[_base]
+            _dest = os.path.basename(_src)
+            if _base in _qt_seen:
+                continue
+            _qt_seen.add(_base)
+        _qt_fixed.append((_dest, _src, _typ))
+    for _base in _QT_REQUIRED:
+        if _base not in _qt_seen and _base in _QT_MAP:
+            _qt_fixed.append((os.path.basename(_QT_MAP[_base]), _QT_MAP[_base], "BINARY"))
+    a.binaries = _qt_fixed
 
 # 2) 不打包 __pycache__/.pyc 与 Qt 翻译文件（界面只有中文，Qt 内建字符串足够）。
 def _data_keep(dest):
@@ -294,8 +364,33 @@ def cleanup_app_dir(app_dir):
 
 
 def run_smoke_test(exe_path, repo_root):
+    # 1) 必须真正验证冻结版能执行 `from PySide6 import QtCore, QtGui, QtWidgets`，
+    #    且在干净 PATH 下运行，防止构建机的 conda/Qt 路径掩盖缺失或错配的 Qt6 DLL。
+    smoke_env = os.environ.copy()
+    smoke_env["QT_QPA_PLATFORM"] = "offscreen"
+    sys_root = smoke_env.get("SystemRoot") or r"C:\Windows"
+    smoke_env["PATH"] = os.pathsep.join([os.path.join(sys_root, "System32"), sys_root])
+    smoke_env.pop("CONDA_PREFIX", None)
+
+    gui_proc = subprocess.run(
+        [os.path.abspath(exe_path), "--check-gui"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=60,
+        text=True,
+        cwd=os.path.dirname(exe_path),
+        env=smoke_env,
+    )
+    if gui_proc.returncode != 0 or '"ok": true' not in gui_proc.stdout.replace("\u00a0", " "):
+        print("[build] GUI smoke test (--check-gui) failed:", gui_proc.returncode,
+              gui_proc.stdout[-400:], gui_proc.stderr[-400:])
+        return False
+    print("[build] GUI smoke test passed:", gui_proc.stdout.strip())
+
+    # 2) 几何内核离屏渲染冒烟
     sample = os.path.join(repo_root, "pyscripts", "custom_scripts", "05_supports", "HANGER_RIGID_ROD.py")
     if not os.path.isfile(sample):
+        print("[build] smoke test sample missing:", sample)
         return False
     proc = subprocess.run(
         [os.path.abspath(exe_path), "--render-preview", os.path.abspath(sample)],
@@ -304,6 +399,7 @@ def run_smoke_test(exe_path, repo_root):
         timeout=60,
         text=True,
         cwd=os.path.dirname(exe_path),
+        env=smoke_env,
     )
     if proc.returncode == 0 and '"ok": true' in proc.stdout.replace("\u00a0", " "):
         print("[build] smoke test passed")
@@ -341,7 +437,9 @@ def build():
     if not os.path.isfile(exe_path):
         print("[build] missing executable:", exe_path)
         return False
-    run_smoke_test(exe_path, repo_root)
+    if not run_smoke_test(exe_path, repo_root):
+        print("[build] ERROR: 冒烟测试未通过，终止打包")
+        return False
     # 冒烟测试会在工作目录留下空崩溃日志，压缩前再清一次。
     cleanup_app_dir(app_dir)
     # 发布资产固定 5 个：便携包只出 .7z（由 Publish-AllRelease.ps1 压缩），
