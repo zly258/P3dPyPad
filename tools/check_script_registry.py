@@ -20,11 +20,35 @@ import json
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 SG_RE = re.compile(
     r"<ScriptGroup>\s*<ScriptName>([^<]+)</ScriptName>\s*<Group>([^<]*)</Group>\s*<FirstPortEndtypes>([^<]*)</FirstPortEndtypes>\s*</ScriptGroup>",
     re.S | re.I,
 )
+DATA_EL_RE = re.compile(r'(<Data\s+id="[^"]*">)(.*?)(</Data>)', re.S | re.I)
+BARE_AMP_RE = re.compile(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)")
+
+
+def _read_utf8_or_gbk(path):
+    raw = open(path, "rb").read()
+    try:
+        return raw.decode("utf-8-sig"), True
+    except UnicodeDecodeError:
+        return raw.decode("gbk", errors="replace"), False
+
+
+def _sanitize_variants_xml(text):
+    fixed = [0]
+
+    def repl(m):
+        inner = m.group(2)
+        new_inner = BARE_AMP_RE.sub("&amp;", inner).replace("<", "&lt;").replace(">", "&gt;")
+        if new_inner != inner:
+            fixed[0] += 1
+        return m.group(1) + new_inner + m.group(3)
+
+    return DATA_EL_RE.sub(repl, text), fixed[0]
 
 
 def _xml_escape(s):
@@ -32,7 +56,7 @@ def _xml_escape(s):
 
 
 def detect_default_custom_scripts_dir():
-    """自动探测本机 Plant 3D (2026..2019) 的 CPak Common\CustomScripts 目录。"""
+    r"""自动探测本机 Plant 3D (2026..2019) 的 CPak Common\CustomScripts 目录。"""
     for env_key in ("P3D_CUSTOM_SCRIPTS_DIR",):
         v = os.environ.get(env_key)
         if v and os.path.isdir(v):
@@ -168,7 +192,11 @@ def analyze(root):
 
     mp = os.path.join(root, "variants.map")
     if os.path.isfile(mp):
-        keys = [l.split("=", 1)[0].strip() for l in open(mp, "r", encoding="utf-8", errors="ignore").read().splitlines() if "=" in l and l.split("=", 1)[0].strip()]
+        mp_text, mp_is_utf8 = _read_utf8_or_gbk(mp)
+        rep["map_utf8"] = mp_is_utf8
+        if not mp_is_utf8:
+            add("error", "MAP_ENCODING", "variants.map 不是 UTF-8 编码（中文路径可能乱码，可用 --fix 转为 UTF-8）")
+        keys = [l.split("=", 1)[0].strip() for l in mp_text.splitlines() if "=" in l and l.split("=", 1)[0].strip()]
         keys_lower = set(k.lower() for k in keys)
         rep["map_entries"] = len(keys)
         rep["map_dup"] = len(keys) - len(keys_lower)
@@ -185,6 +213,13 @@ def analyze(root):
 
     vx = os.path.join(root, "variants.xml")
     if os.path.isfile(vx):
+        try:
+            ET.parse(vx)
+            rep["variants_xml_valid"] = True
+        except Exception as ex:
+            rep["variants_xml_valid"] = False
+            add("error", "VARIANTS_XML_INVALID",
+                "variants.xml XML 语法非法（常见原因：脚本 Tooltip 含未转义的 <、>、&）：%s" % ex)
         txt_lower = open(vx, "r", encoding="utf-8", errors="ignore").read().lower()
         miss = sum(1 for s in catalog if ('id="%s_l"' % s.lower()) not in txt_lower and ("id='%s_l'" % s.lower()) not in txt_lower)
         rep["variants_missing_ids"] = miss
@@ -212,7 +247,7 @@ def fix_registries(root):
     stamps_lower = set(s.lower() for s in _stems(root))
     catalog_lower = set(s.lower() for s in _catalog(root))
     valid_lower = stamps_lower | catalog_lower
-    summary = {"sg_removed": 0, "map_removed": 0}
+    summary = {"sg_removed": 0, "map_removed": 0, "map_reencoded": False, "variants_xml_escaped": 0}
 
     sg = os.path.join(root, "ScriptGroup.xml")
     if os.path.isfile(sg):
@@ -243,7 +278,8 @@ def fix_registries(root):
 
     mp = os.path.join(root, "variants.map")
     if os.path.isfile(mp):
-        raw_lines = open(mp, "r", encoding="utf-8", errors="ignore").read().splitlines()
+        mp_text, mp_is_utf8 = _read_utf8_or_gbk(mp)
+        raw_lines = mp_text.splitlines()
         seen = set()
         kept_lines = []
         total = 0
@@ -263,9 +299,19 @@ def fix_registries(root):
             seen.add(low)
             kept_lines.append("%s=%s" % (k, v))
         summary["map_removed"] = total - len(kept_lines)
-        if summary["map_removed"] > 0:
+        if summary["map_removed"] > 0 or not mp_is_utf8:
+            summary["map_reencoded"] = not mp_is_utf8
             with open(mp, "w", encoding="utf-8") as fp:
                 fp.write("\n".join(kept_lines) + ("\n" if kept_lines else ""))
+
+    vx = os.path.join(root, "variants.xml")
+    if os.path.isfile(vx):
+        vx_text = open(vx, "r", encoding="utf-8-sig", errors="replace").read()
+        vx_fixed, escaped_cnt = _sanitize_variants_xml(vx_text)
+        summary["variants_xml_escaped"] = escaped_cnt
+        if escaped_cnt > 0:
+            with open(vx, "w", encoding="utf-8-sig") as fp:
+                fp.write(vx_fixed)
 
     return summary
 

@@ -22,7 +22,7 @@ from varmain.custom import *
 @param(D_BOSS=LENGTH, TooltipShort=u"凸台外径", TooltipLong=u"焊接凸台外径 D_BOSS (mm)")
 @param(D_BORE=LENGTH, TooltipShort=u"内孔直径", TooltipLong=u"取源内螺纹或承插孔径 D_BORE (mm)")
 @param(H_LEN=LENGTH, TooltipShort=u"凸台高度", TooltipLong=u"主管外壁至凸台端面高度 H_LEN (mm)", Ask4Dist=True)
-@param(W_RIB=LENGTH, TooltipShort=u"加强筋宽度", TooltipLong=u"轴向加强筋厚度（<=0 表示无筋直凸台）W_RIB (mm)")
+@param(W_RIB=LENGTH, TooltipShort=u"加强筋宽度", TooltipLong=u"轴向加强筋厚度（小于等于0 表示无筋直凸台）W_RIB (mm)")
 def BOSS_WELD_HGT21581(
     s,
     D_RUN=219.1,

@@ -13,7 +13,7 @@ from varmain.custom import *
 
 @activate(Group="Valve",
           TooltipShort=u"疏水阀全家族 (热动力圆盘/杠杆浮球/热静力式)",
-          TooltipLong=u"GB/T 22654 / ISO 6552 蒸汽疏水阀扩展家族，覆盖热动力圆盘式(TD)、杠杆浮球式(F&T)与双金属片/波纹管热静力式疏水阀",
+          TooltipLong=u"GB/T 22654 / ISO 6552 蒸汽疏水阀扩展家族，覆盖热动力圆盘式(TD)、杠杆浮球式(F/T)与双金属片/波纹管热静力式疏水阀",
           LengthUnit="mm",
           Ports="2",
           FirstPortEndtypes="FL")

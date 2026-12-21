@@ -876,9 +876,21 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     aspect.SetWidth(EDGE_LINE_WIDTH)
                     aspect.SetTypeOfLine(Aspect_TOL_SOLID)
                 if hasattr(drawer, "SetDeviationCoefficient"):
-                    drawer.SetDeviationCoefficient(0.002)
+                    drawer.SetDeviationCoefficient(0.001)
                 if hasattr(drawer, "SetDeviationAngle"):
-                    drawer.SetDeviationAngle(0.2)
+                    drawer.SetDeviationAngle(0.15)
+        except Exception:
+            pass
+
+    def _configure_view_antialiasing(self):
+        """开启原生 OpenGL MSAA 抗锯齿（当前 OCC 的 V3d_View 已无 SetAntialiasingOn）。"""
+        try:
+            view = getattr(self.display, "View", None)
+            if view is None or not hasattr(view, "ChangeRenderingParams"):
+                return
+            rp = view.ChangeRenderingParams()
+            rp.NbMsaaSamples = 4
+            rp.IsAntialiasingEnabled = True
         except Exception:
             pass
 
@@ -899,12 +911,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             _set_view_background(self.display, [245, 247, 250], [235, 238, 242])
             self._configure_lights()
 
-            # 纯 Python 渲染器固定使用平滑 Gouraud/Phong 近似着色。
-            try:
-                if hasattr(self.display.View, "SetAntialiasingOn"):
-                    self.display.View.SetAntialiasingOn()
-            except Exception:
-                pass
+            # 原生 OpenGL 视口开启 MSAA；软件回退视口没有 ChangeRenderingParams，自动忽略。
+            self._configure_view_antialiasing()
 
             self._configure_smooth_drawer(show_edges=(self._display_style == "shaded_with_edges"))
             self.display.View_Iso()

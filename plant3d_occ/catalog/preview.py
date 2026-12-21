@@ -90,16 +90,12 @@ def _configure_native_occt_display(display, size: int = PREVIEW_RENDER_SIZE) -> 
     try:
         rp = display.View.ChangeRenderingParams()
         rp.NbMsaaSamples = 8
+        rp.IsAntialiasingEnabled = True
     except Exception:
         pass
     try:
         from OCC.Core.Graphic3d import Graphic3d_TypeOfShadingModel_Phong
         display.View.SetShadingModel(Graphic3d_TypeOfShadingModel_Phong)
-    except Exception:
-        pass
-    try:
-        if hasattr(display.View, "SetAntialiasingOn"):
-            display.View.SetAntialiasingOn()
     except Exception:
         pass
     try:
@@ -173,11 +169,6 @@ def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = Fa
     try:
         from OCC.Core.Graphic3d import Graphic3d_TypeOfShadingModel_Phong
         display.View.SetShadingModel(Graphic3d_TypeOfShadingModel_Phong)
-    except Exception:
-        pass
-    try:
-        if hasattr(display.View, "SetAntialiasingOn"):
-            display.View.SetAntialiasingOn()
     except Exception:
         pass
     try:

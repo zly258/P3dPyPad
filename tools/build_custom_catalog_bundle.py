@@ -401,7 +401,7 @@ def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_
         if dst_thumb_root.exists():
             shutil.rmtree(dst_thumb_root)
         copied = 0
-        for sub in ("32", "64", "200"):
+        for sub in ("32", "64", "200", "640"):
             src_sub = src_thumbs / sub
             dst_sub = dst_thumb_root / sub
             dst_sub.mkdir(parents=True, exist_ok=True)
@@ -412,7 +412,7 @@ def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_
                 if sp.is_file():
                     shutil.copy2(sp, dst_sub / fname)
                     copied += 1
-        print(f"  Copied {copied} matched thumbnails -> {dst_thumb_root.name}/{{32,64,200}}")
+        print(f"  Copied {copied} matched thumbnails -> {dst_thumb_root.name}/{{32,64,200,640}}")
 
     pipes_fams = _prune(out_cat / f"{PIPES_CATALOG_NAME}.pcat", False, PIPES_CATALOG_NAME, "P3dPyPad 通用管道管件与法兰元件库")
     valves_fams = _prune(out_cat / f"{VALVES_CATALOG_NAME}.pcat", True, VALVES_CATALOG_NAME, "P3dPyPad 通用阀门与执行机构元件库")
@@ -578,7 +578,12 @@ def build(year: str, src: Path, spec_dir: Path | None):
     # Spec Editor 打开时阀门等整类零件会不显示。宁可在打包阶段直接失败，也不发这种包。
     spec_candidate = specs_out / "P3dPyPadCustom.pspc"
     if spec_candidate.is_file():
-        problems = validate_spec_catalog_links(spec_candidate, cpak, extra_dirs=[src])
+        # 仅当打包为双拆库时，不把开发机 src 里的旧单库 P3dPyPadCustom.pcat 拿来兜底，
+        # 否则会放行「CatalogId 仍指着旧单库」的半拆分等级库；内置库 CustomParts Metric Catalog 允许从 src 查。
+        extra = [src] if copied_split == 0 else []
+        problems = validate_spec_catalog_links(spec_candidate, cpak, extra_dirs=extra)
+        if copied_split > 0:
+            problems = [p for p in problems if "'CustomParts Metric Catalog'" not in p]
         if problems:
             raise RuntimeError("等级库与元件库引用不一致，已中止打包：\n  " + "\n  ".join(problems))
 

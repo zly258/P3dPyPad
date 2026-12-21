@@ -270,6 +270,16 @@ if R <= (D / 2.0):
    - 离线可验证：全部 .py 执行 py_compile；离线 OCC 跑全部部署脚本；按库参数逐行跑库中引用的脚本；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
    - 只能在 Plant 3D 界面验证：「创建新元件 → Plant 3D 参数化图形」是否列出全部自定义脚本及缩略图、放置到管线后的外形、Spec Editor 能否编辑、等级库插入、2019 的注册命令。离线通过不能写成这些项已通过。
 
+### 铁律 26：装饰器文案（`TooltipShort`/`TooltipLong`）严禁出现 XML 非法字符 `<`、`>`、`&`（2026-12-21 复盘）
+
+- **错误症状**：执行 `PLANTREGISTERCUSTOMSCRIPTS` 后，Spec Editor「创建新元件 → Plant 3D 参数化图形」**看不到任何自定义脚本**，Plant 3D 2026 插入自定义零件**全部报「找不到表示指定的零件的符号。」**；用 `xml.etree.ElementTree.parse` 校验 `variants.xml` 报 `not well-formed (invalid token): line 2268, column 62`。
+- **根因**：Plant 3D 自带的 `PLANTREGISTERCUSTOMSCRIPTS`（`varmain.custom.dumpAll()`）往 `variants.xml` 写 `<Data id="...">...</Data>` 时**不做 XML 转义**，脚本 `@activate` / `@group` / `@param` 的 `TooltipShort`/`TooltipLong` 里的 `<`、`>`、`&` 会原样写进 XML，导致整份 `variants.xml` 解析失败；同时 Plant 3D 2026（Python 3）在中文 Windows 下默认以 `cp936`（GBK）写 `variants.map`，其中文子目录路径（`仪表\`、`管件\` 等）按 UTF-8 读取时会乱码。
+  - **2026-12-21 实测命中的 10 处非法字符**：`<=0为FF`、`<=0表示仅垫片`、`<=0 表示无筋直凸台`、`<=0 表示按管径推导标准内径`（4 处 `<`），`>0=支耳式 LUG`（1 处 `>`），`Double Block & Bleed`、`OS&Y`（3 处）、`F&T`（共 5 处 `&`）。
+- **正确写法（新建/修改脚本强制遵守）**：
+  1. `@activate`、`@group`、`@param`、`@enum` 的 `TooltipShort`/`TooltipLong` **严禁**出现裸 `<`、`>`、`&`（以及控制字符）；
+  2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
+  3. 交付与每次 `PLANTREGISTERCUSTOMSCRIPTS` 后，必须用 `tools/check_script_registry.py <CustomScripts>` 确认 `variants.xml` XML 语法合法（`ET.parse` 通过）且 `variants.map` 为 UTF-8 编码；插件端 `CustomScriptRegistry` 已补齐 `VARIANTS_XML_INVALID` / `MAP_ENCODING` 体检与 `Repair()` 自动转义/转码。
+
 ## 四、用 OCC 离线引擎做建模与外形核验
 
 > **依赖声明**：几何核验统一使用 `plant3d_occ`（pythonocc-core / OpenCASCADE），**没有纯 Python 兜底内核**；缺少 `pythonocc-core` 会直接抛 `ImportError`。

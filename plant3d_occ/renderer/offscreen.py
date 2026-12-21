@@ -26,9 +26,9 @@ def _disable_face_boundaries(display):
             if hasattr(drawer, "SetFaceBoundaryDraw"):
                 drawer.SetFaceBoundaryDraw(False)
             if hasattr(drawer, "SetDeviationCoefficient"):
-                drawer.SetDeviationCoefficient(0.002)
+                drawer.SetDeviationCoefficient(0.0008)
             if hasattr(drawer, "SetDeviationAngle"):
-                drawer.SetDeviationAngle(0.2)
+                drawer.SetDeviationAngle(0.12)
     except Exception:
         pass
 
@@ -62,6 +62,7 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         try:
             rp = display.View.ChangeRenderingParams()
             rp.NbMsaaSamples = 8
+            rp.IsAntialiasingEnabled = True
         except Exception:
             pass
         viewer = display.Viewer
@@ -72,6 +73,8 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         viewer.AddLight(light)
         viewer.SetLightOn()
         steel_color = _make_steel_color()
+        # 必须在 DisplayShape 之前设置 Drawer，否则 AIS 已按默认精度网格化，后续偏差系数不生效。
+        _disable_face_boundaries(display)
         for shape in valid_shapes:
             display.DisplayShape(shape, material=Graphic3d_NOM_PLASTIC, color=steel_color, transparency=0.0, update=False)
         is_native = True

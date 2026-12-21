@@ -51,7 +51,10 @@ namespace P3dPyPad
             public int MapDuplicates { get; set; }
             public int MapDangling { get; set; }
             public int MapMissing { get; set; }
+            public bool MapNotUtf8 { get; set; }
             public bool VariantsXmlExists { get; set; }
+            public bool VariantsXmlInvalid { get; set; }
+            public string VariantsXmlError { get; set; }
             public int VariantsMissingIds { get; set; }
             public int MissingScriptXml { get; set; }
             public int MissingThumbnail { get; set; }
@@ -174,7 +177,18 @@ namespace P3dPyPad
             if (File.Exists(mapPath))
             {
                 string[] lines = new string[0];
-                try { lines = File.ReadAllLines(mapPath, Encoding.UTF8); } catch { }
+                try
+                {
+                    bool mapIsUtf8;
+                    var mapText = ReadTextUtf8OrDefault(mapPath, out mapIsUtf8);
+                    if (!mapIsUtf8)
+                    {
+                        rep.MapNotUtf8 = true;
+                        Add(rep, "error", "MAP_ENCODING", "variants.map 不是 UTF-8 编码（PLANTREGISTERCUSTOMSCRIPTS 在中文 Windows 下默认写 GBK，含中文路径会乱码）");
+                    }
+                    lines = mapText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                }
+                catch { }
                 var keys = new List<string>();
                 foreach (var raw in lines)
                 {
@@ -208,6 +222,18 @@ namespace P3dPyPad
                 rep.VariantsXmlExists = true;
                 string vt = "";
                 try { vt = File.ReadAllText(varPath, Encoding.UTF8); } catch { }
+                try
+                {
+                    var xdoc = new System.Xml.XmlDocument();
+                    xdoc.LoadXml(vt);
+                }
+                catch (Exception ex)
+                {
+                    rep.VariantsXmlInvalid = true;
+                    rep.VariantsXmlError = ex.Message;
+                    Add(rep, "error", "VARIANTS_XML_INVALID",
+                        "variants.xml XML 语法非法（常见原因：脚本 Tooltip 含未转义的 <、>、&）→ 整个自定义脚本列表会加载失败：" + ex.Message);
+                }
                 int missing = 0;
                 foreach (var name in catalogNames)
                 {
@@ -400,6 +426,10 @@ namespace P3dPyPad
                 {
                     return "找不到 CustomScripts 目录";
                 }
+                if (rep.VariantsXmlInvalid)
+                {
+                    return "variants.xml XML 语法非法（脚本 Tooltip 含未转义的 <、>、&）：" + rep.VariantsXmlError;
+                }
                 if (rep.VariantsMissingIds > 0)
                 {
                     return string.Format("variants.xml 仍缺 {0} 个脚本 id（<名称>_L）→ 这些脚本不会出现在「创建新元件」", rep.VariantsMissingIds);
@@ -411,6 +441,10 @@ namespace P3dPyPad
                 if (rep.ScriptGroupDuplicates > 0 || rep.ScriptGroupMissing > 0)
                 {
                     return string.Format("ScriptGroup.xml 仍异常（重复 {0} / 缺 {1}）", rep.ScriptGroupDuplicates, rep.ScriptGroupMissing);
+                }
+                if (rep.MapNotUtf8)
+                {
+                    return "variants.map 不是 UTF-8 编码（含中文路径可能导致加载失败）";
                 }
                 if (rep.MapMissing > 0 || rep.MapDuplicates > 0)
                 {
@@ -713,10 +747,22 @@ namespace P3dPyPad
         {
             var path = Path.Combine(dir, "variants.map");
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var mapWasNonUtf8 = false;
             if (File.Exists(path))
             {
                 string[] lines = new string[0];
-                try { lines = File.ReadAllLines(path, Encoding.UTF8); } catch { }
+                try
+                {
+                    bool isUtf8;
+                    var mapText = ReadTextUtf8OrDefault(path, out isUtf8);
+                    mapWasNonUtf8 = !isUtf8;
+                    if (mapWasNonUtf8)
+                    {
+                        result.MapFixed++;
+                    }
+                    lines = mapText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                }
+                catch { }
                 foreach (var raw in lines)
                 {
                     var line = raw.Trim();
@@ -798,6 +844,8 @@ namespace P3dPyPad
             }
 
             var nl = xml.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
+            var escapedCount = 0;
+            xml = SanitizeVariantsXmlData(xml, out escapedCount);
             xml = EnsureCollection(xml, "ToolTipLongColl", nl);
             xml = EnsureCollection(xml, "ToolTipShortColl", nl);
             var added = 0;
@@ -825,9 +873,59 @@ namespace P3dPyPad
                 }
             }
             result.TooltipIdsAdded = added;
-            if (added > 0 || !File.Exists(path))
+            if (added > 0 || escapedCount > 0 || !File.Exists(path))
             {
                 WriteText(path, xml, true, snapshot);
+            }
+        }
+
+        private static readonly Regex DataElementRegex = new Regex(
+            @"(<Data\s+id=""[^""]*"">)(.*?)(</Data>)",
+            RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex BareAmpRegex = new Regex(
+            @"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)",
+            RegexOptions.Compiled);
+
+        /// <summary>转义 variants.xml 中 &lt;Data&gt; 文本内未转义的 &lt;、&gt;、&amp;（避免官方 dumpAll 写坏 XML）。</summary>
+        private static string SanitizeVariantsXmlData(string xml, out int fixedCount)
+        {
+            int count = 0;
+            var res = DataElementRegex.Replace(xml, m =>
+            {
+                var inner = m.Groups[2].Value;
+                var fixedInner = BareAmpRegex.Replace(inner, "&amp;")
+                    .Replace("<", "&lt;")
+                    .Replace(">", "&gt;");
+                if (fixedInner != inner)
+                {
+                    count++;
+                }
+                return m.Groups[1].Value + fixedInner + m.Groups[3].Value;
+            });
+            fixedCount = count;
+            return res;
+        }
+
+        /// <summary>按严格 UTF-8 读取文本；若解码失败则回退到系统默认编码（中文 Windows 为 GBK/CP936）。</summary>
+        private static string ReadTextUtf8OrDefault(string path, out bool isUtf8)
+        {
+            var bytes = File.ReadAllBytes(path);
+            try
+            {
+                var strictUtf8 = new UTF8Encoding(false, true);
+                var text = strictUtf8.GetString(bytes);
+                if (text.Length > 0 && text[0] == '\uFEFF')
+                {
+                    text = text.Substring(1);
+                }
+                isUtf8 = true;
+                return text;
+            }
+            catch (DecoderFallbackException)
+            {
+                isUtf8 = false;
+                return Encoding.Default.GetString(bytes);
             }
         }
 

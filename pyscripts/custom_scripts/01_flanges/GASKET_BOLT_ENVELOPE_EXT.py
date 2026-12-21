@@ -21,7 +21,7 @@ from varmain.custom import *
 @param(D_OUT=LENGTH, TooltipShort=u"外径", TooltipLong=u"垫片外径或螺栓分布外径 D_OUT (mm)")
 @param(D_IN=LENGTH, TooltipShort=u"内径", TooltipLong=u"垫片内孔直径 D_IN (mm)")
 @param(T_GSK=LENGTH, TooltipShort=u"厚度", TooltipLong=u"垫片厚度或螺柱长度包络 T_GSK (mm)", Ask4Dist=True)
-@param(L_BOLT=LENGTH, TooltipShort=u"螺柱参考长", TooltipLong=u"双头螺柱抽螺栓空间校验包络长度（<=0表示仅垫片）L_BOLT (mm)")
+@param(L_BOLT=LENGTH, TooltipShort=u"螺柱参考长", TooltipLong=u"双头螺柱抽螺栓空间校验包络长度（小于等于0表示仅垫片）L_BOLT (mm)")
 def GASKET_BOLT_ENVELOPE_EXT(
     s,
     D_OUT=160.3,

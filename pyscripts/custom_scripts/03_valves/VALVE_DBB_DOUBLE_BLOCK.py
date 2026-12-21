@@ -13,7 +13,7 @@ from varmain.custom import *
 
 @activate(Group="Valve",
           TooltipShort=u"双阻塞与泄放阀 (DBB)",
-          TooltipLong=u"单阀体整体式双阻塞与泄放阀(Double Block & Bleed)，含突面端法兰、整体式锻钢阀体、顶部双球阀操纵杆及侧向针型泄放阀",
+          TooltipLong=u"单阀体整体式双阻塞与泄放阀(Double Block and Bleed)，含突面端法兰、整体式锻钢阀体、顶部双球阀操纵杆及侧向针型泄放阀",
           LengthUnit="mm",
           Ports="2",
           FirstPortEndtypes="FL")
