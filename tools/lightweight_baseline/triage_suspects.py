@@ -30,6 +30,12 @@ for line in open(os.path.join(BASE, "manifold_occ.jsonl"), encoding="utf-8"):
     mb[m["rel"]] = m
 
 groups = {"B": [], "A": [], "C": []}
+# 回归交叉检测：Round-1 基线名单里不存在、现在却 suspect 的 = 改造引入的回归，强制 B 组
+r1_set = set()
+r1_path = os.path.join(BASE, "suspect_list.txt")
+if os.path.isfile(r1_path):
+    for line in open(r1_path, encoding="utf-8"):
+        r1_set.add(line.split(" | ")[0].strip())
 for x in sus:
     rel = x["rel"]
     g = gmap.get(rel, {})
@@ -45,7 +51,10 @@ for x in sus:
                      mbx[3] - gb[3], mbx[4] - gb[4], mbx[5] - gb[5])
     x["mf_bbox"] = mbx
     x["mf_shrink_mm"] = round(shrink, 2)
-    if mv < ov and shrink > 5.0:
+    if r1_set and rel not in r1_set:
+        x["regression"] = True
+        groups["B"].append(x)          # 改造引入的回归，无论方向都必须修
+    elif mv < ov and shrink > 5.0:
         groups["B"].append(x)          # Manifold 丢部件
     elif mv > ov and expand > 5.0:
         groups["A"].append(x)          # OCC 丢部件/料，MF bbox 更全
