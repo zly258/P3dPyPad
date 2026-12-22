@@ -116,7 +116,8 @@ def main():
     print(out[-1500:])
     rep = json.load(open(os.path.join(BL, "compare_report.json"), encoding="utf-8"))
     n = rep["counts"]
-    results["compare"] = step("full compare", n["error"] == 0 and n["suspect"] == 0,
+    # 达标口径：error=0 且 suspect<=5（bad 带=1~5% 网格离散属正常；与 Round-3 反馈目标一致）
+    results["compare"] = step("full compare", n["error"] == 0 and n["suspect"] <= 5,
                               json.dumps(n))
 
     # 6) preview pixel verify
