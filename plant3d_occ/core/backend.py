@@ -612,11 +612,18 @@ class _MeshData:
 
 
 def _mesh_from_shape(shape, deflection: float = 0.4, angular: float = 0.25) -> _MeshData:
-    """Triangulates a native OCCT shape and collects its sharp feature edges.
+    """Triangulates a native OCCT shape (or adapts a ManifoldShape) and collects feature edges.
 
-    OCCT itself does the meshing (BRepMesh), so the viewport shows exactly the
-    same B-Rep the modelling code produced - no custom mesh modelling is left.
+    Under the default OCCT backend, BRepMesh_IncrementalMesh runs unchanged.
+    Under ``P3D_KERNEL=manifold``, ManifoldShape supplies float64 vertices,
+    triangles, and dihedral-angle sharp feature edges directly.
     """
+    from .geometry_backend import is_manifold_shape
+
+    if is_manifold_shape(shape):
+        v_arr, t_arr, e_arr = shape.to_mesh_arrays_with_edges()
+        return _MeshData(v_arr, t_arr, e_arr)
+
     from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
     from OCC.Core.TopExp import TopExp_Explorer
     from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
@@ -1574,13 +1581,15 @@ def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.
 
 
 # ============================================================================
-# 8. Backend selection - pythonocc-core only
+# 8. Backend selection - pythonocc-core (default) or optional manifold3d
 # ============================================================================
 
-# Kept for API compatibility (older code imported this flag); the pure-Python
-# modelling kernel has been removed, so the answer is always False.
+# Kept for API compatibility (older code imported this flag); the legacy
+# pure-Python modelling kernel has been removed, so the answer is always False.
 USING_PYTHON_BACKEND = False
 USING_NATIVE_OCC = False
+USING_MANIFOLD_BACKEND = False
+ACTIVE_KERNEL = "occ"
 
 
 def native_occ_available() -> bool:
@@ -1592,17 +1601,53 @@ def native_occ_available() -> bool:
         return False
 
 
-def install_backend() -> bool:
-    """Makes sure pythonocc-core is available.
+def manifold_available() -> bool:
+    """True when the optional ``manifold3d`` package is importable."""
+    try:
+        import manifold3d  # noqa: F401
+        return True
+    except Exception:
+        return False
 
-    Modelling runs on OpenCASCADE only, so a missing pythonocc-core is a hard
-    error: we never fall back to a custom (approximate) modelling kernel.
+
+def get_active_kernel() -> str:
+    """Return active modelling kernel name (``'occ'`` or ``'manifold'``)."""
+    from .geometry_backend import get_active_kernel as _get_active_kernel
+
+    return _get_active_kernel()
+
+
+def install_backend(kernel=None) -> bool:
+    """Activate the requested modelling backend (default: ``pythonocc-core``).
+
+    Selection precedence:
+    1. Explicit *kernel* argument (``"occ"`` or ``"manifold"``).
+    2. Environment variable ``P3D_KERNEL`` (defaults to ``"occ"`` when unset).
+
+    Under default ``"occ"``, behavior is identical to before: missing
+    ``pythonocc-core`` raises ``ImportError`` immediately with no silent fallback.
     """
-    global USING_NATIVE_OCC
+    global USING_NATIVE_OCC, USING_MANIFOLD_BACKEND, ACTIVE_KERNEL
+    from .geometry_backend import normalize_kernel_name, set_active_kernel
+
+    target = normalize_kernel_name(kernel)
+    if target == "manifold":
+        if not manifold_available():
+            raise ImportError(
+                "已启用 P3D_KERNEL=manifold，但未安装 manifold3d："
+                "请运行 pip install manifold3d"
+            )
+        USING_MANIFOLD_BACKEND = True
+        USING_NATIVE_OCC = False
+        ACTIVE_KERNEL = set_active_kernel("manifold")
+        return True
+
     if not native_occ_available():
         raise ImportError(
             "plant3d_occ 需要 pythonocc-core（OpenCASCADE 绑定）才能建模："
             "conda install -c conda-forge pythonocc-core 或 pip install pythonocc-core"
         )
     USING_NATIVE_OCC = True
+    USING_MANIFOLD_BACKEND = False
+    ACTIVE_KERNEL = set_active_kernel("occ")
     return True
