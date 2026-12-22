@@ -734,13 +734,85 @@ class ManifoldShapeBackend(GeometryBackend):
             rec = ("op", "fuse_many", (valid_shapes[0].recipe, tuple(sh.recipe for sh in valid_shapes[1:])))
         return ManifoldShape(m.Manifold.batch_boolean(items, m.OpType.Add), recipe=rec)
 
+    @staticmethod
+    def _is_degenerate_full_od_bore_cut(a_mf, b_mf, res_mf) -> bool:
+        """Detect degenerate zero-wall-thickness full-OD internal bore subtractions.
+
+        In Plant 3D scripts with ``OF=-1.0`` (wall thickness == 0), a bore drill
+        ``b`` is constructed with the exact same outer diameter as the port
+        necks of target solid ``a`` (e.g. ``cpvk000000_n_n_n_n_`` op121).
+        While ACIS retains boundary slivers preserving ``a``'s outer silhouette
+        and OCC's ``BRepAlgoAPI_Cut`` leaves ``a`` intact, exact mesh subtraction
+        wipes out the entire coaxial port necks (>45% of ``a``'s volume and
+        >20mm / >15% silhouette collapse along a flush port boundary).
+
+        All 5 conditions must hold simultaneously so valid external cuts
+        (e.g. 45-deg saddle cuts ``cpnl_w_*``), normal bores (``O < R``),
+        bolt holes, and full-width half-box trims are never affected:
+          1. ``a``, ``b``, and ``res`` are non-empty solids.
+          2. ``b`` is fully contained inside ``a`` (bbox containment +
+             ``removed_vol / b_vol >= 0.99``).
+          3. ``b`` is strictly interior on both ends of at least one transverse
+             axis (``b_span < 0.90 * a_span``) — rules out full-width slab trims.
+          4. At least one axis shares a flush boundary between ``a`` and ``b``
+             where ``res`` collapses inward by ``>= max(20.0, 0.15 * a_span)``.
+          5. ``removed_vol / a_vol >= 0.45``.
+        """
+        if a_mf.is_empty() or b_mf.is_empty() or res_mf.is_empty():
+            return False
+        a_vol = float(a_mf.volume())
+        b_vol = float(b_mf.volume())
+        r_vol = float(res_mf.volume())
+        if a_vol <= 1e-6 or b_vol <= 1e-6:
+            return False
+        removed = a_vol - r_vol
+        if removed / b_vol < 0.99 or removed / a_vol < 0.45:
+            return False
+        a_bb = a_mf.bounding_box()
+        b_bb = b_mf.bounding_box()
+        r_bb = res_mf.bounding_box()
+        a_spans = [a_bb[i + 3] - a_bb[i] for i in range(3)]
+        b_spans = [b_bb[i + 3] - b_bb[i] for i in range(3)]
+        max_span = max(a_spans)
+        if max_span <= 1e-6:
+            return False
+        tol = max(1e-3, 1e-4 * max_span)
+        # Condition 2: b_bb inside a_bb
+        for i in range(3):
+            if b_bb[i] < a_bb[i] - tol or b_bb[i + 3] > a_bb[i + 3] + tol:
+                return False
+        # Condition 3: strictly interior on both ends of at least one axis
+        has_interior_axis = False
+        for i in range(3):
+            if (
+                a_spans[i] > tol
+                and b_bb[i] > a_bb[i] + tol
+                and b_bb[i + 3] < a_bb[i + 3] - tol
+                and b_spans[i] < 0.90 * a_spans[i]
+            ):
+                has_interior_axis = True
+                break
+        if not has_interior_axis:
+            return False
+        # Condition 4: flush boundary collapse >= max(20mm, 15% of axis span)
+        for i in range(3):
+            thresh = max(20.0, 0.15 * a_spans[i])
+            if abs(b_bb[i] - a_bb[i]) <= tol and (r_bb[i] - a_bb[i]) >= thresh:
+                return True
+            if abs(b_bb[i + 3] - a_bb[i + 3]) <= tol and (a_bb[i + 3] - r_bb[i + 3]) >= thresh:
+                return True
+        return False
+
     def cut(self, a: ManifoldShape, b: ManifoldShape) -> ManifoldShape:
         if a is None or a.IsNull():
             return ManifoldShape(m.Manifold())
         if b is None or b.IsNull():
             return a
+        res_mf = a.manifold - b.manifold
+        if self._is_degenerate_full_od_bore_cut(a.manifold, b.manifold, res_mf):
+            return a
         rec = ("op", "cut", (a.recipe, b.recipe)) if (a.recipe is not None and b.recipe is not None) else None
-        return ManifoldShape(a.manifold - b.manifold, recipe=rec)
+        return ManifoldShape(res_mf, recipe=rec)
 
     def common(self, a: ManifoldShape, b: ManifoldShape) -> ManifoldShape:
         if a is None or a.IsNull() or b is None or b.IsNull():
