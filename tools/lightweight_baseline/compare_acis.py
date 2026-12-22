@@ -9,6 +9,7 @@
 输出 acis_verdict.json + 控制台摘要。
 """
 import json
+import sys
 import os
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -54,7 +55,10 @@ def dim_dev(a, b):
 
 
 def main():
-    rep = json.load(open(REPORT, encoding="utf-8"))
+    # 支持 CLI: compare_acis.py [report.json] [levels]
+    report = sys.argv[1] if len(sys.argv) > 1 else REPORT
+    levels = set((sys.argv[2] if len(sys.argv) > 2 else "suspect").split(","))
+    rep = json.load(open(report, encoding="utf-8"))
     acis = {}
     for it in rep.get("results", []):
         stem = (it.get("script_name") or "").replace(".py", "")
@@ -65,7 +69,7 @@ def main():
     occ = load_jsonl(os.path.join(BASE, "golden_occ.jsonl"))
     mf = load_jsonl(os.path.join(BASE, "manifold_occ.jsonl"))
     cmprep = json.load(open(os.path.join(BASE, "compare_report.json"), encoding="utf-8"))
-    sus = [x for x in cmprep["items"] if x["level"] == "suspect"]
+    sus = [x for x in cmprep["items"] if x["level"] in levels]
 
     verdicts = {"MANIFOLD_WINS": [], "OCC_WINS": [], "CLOSE": [], "MF_CLOSER": [],
                 "OCC_CLOSER": [], "UNRELIABLE": [], "NO_ACIS": [], "ERR": []}
