@@ -1,0 +1,786 @@
+{
+ "cpv3032000_mjmjmj": {
+  "stem": "cpv3032000_mjmjmj",
+  "rel": "system_defaults/04_阀门_Valves/cpv3032000_mjmjmj.py",
+  "volume": 4278249.8,
+  "bbox": [
+   -195.0,
+   -195.0,
+   -100.0,
+   195.0,
+   90.0,
+   100.0
+  ],
+  "triangle_count": 2022
+ },
+ "cpnl_w_f_": {
+  "stem": "cpnl_w_f_",
+  "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_f_.py",
+  "volume": 2032724.4,
+  "bbox": [
+   -23.7,
+   0.0,
+   -110.0,
+   205.6,
+   205.6,
+   110.0
+  ],
+  "triangle_count": 1174
+ },
+ "cpnl": {
+  "stem": "cpnl",
+  "rel": "system_defaults/03_管件_PipeFittings/cpnl.py",
+  "volume": 1148164.2,
+  "bbox": [
+   -23.7,
+   0.0,
+   -57.1,
+   168.3,
+   168.3,
+   57.2
+  ],
+  "triangle_count": 156
+ },
+ "cpvi004000": {
+  "stem": "cpvi004000",
+  "rel": "system_defaults/04_阀门_Valves/cpvi004000.py",
+  "volume": 9619510.2,
+  "bbox": [
+   -0.0,
+   -110.0,
+   -110.0,
+   350.0,
+   110.0,
+   110.0
+  ],
+  "triangle_count": 17836
+ },
+ "cpve000000_n_n_n_": {
+  "stem": "cpve000000_n_n_n_",
+  "rel": "system_defaults/04_阀门_Valves/cpve000000_n_n_n_.py",
+  "volume": 10442493.0,
+  "bbox": [
+   -175.0,
+   -285.8,
+   -90.0,
+   90.0,
+   57.1,
+   90.0
+  ],
+  "triangle_count": 10576
+ },
+ "cpt2_n_n_n_": {
+  "stem": "cpt2_n_n_n_",
+  "rel": "system_defaults/03_管件_PipeFittings/cpt2_n_n_n_.py",
+  "volume": 2742506.3,
+  "bbox": [
+   -110.2,
+   -57.1,
+   -57.2,
+   110.2,
+   110.2,
+   57.1
+  ],
+  "triangle_count": 3442
+ },
+ "cpvi009000_n_n_": {
+  "stem": "cpvi009000_n_n_",
+  "rel": "system_defaults/04_阀门_Valves/cpvi009000_n_n_.py",
+  "volume": 4656773.2,
+  "bbox": [
+   -0.0,
+   -110.0,
+   -110.0,
+   355.2,
+   110.0,
+   110.0
+  ],
+  "triangle_count": 1348
+ },
+ "BLIND_B1647_AB": {
+  "stem": "BLIND_B1647_AB",
+  "rel": "custom_scripts/01_flanges/BLIND_B1647_AB.py",
+  "volume": 28325041.2,
+  "bbox": [
+   -0.0,
+   -443.5,
+   -443.5,
+   46.1,
+   443.5,
+   443.5
+  ],
+  "triangle_count": 844
+ },
+ "ELBOW_180_GBT12459": {
+  "stem": "ELBOW_180_GBT12459",
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
+  "volume": 2350162.1,
+  "bbox": [
+   -70.7,
+   -70.7,
+   -70.7,
+   190.0,
+   450.6,
+   70.7
+  ],
+  "triangle_count": 8232
+ },
+ "HG_A11": {
+  "stem": "HG_A11",
+  "rel": "supports/hgt_21629/a_parts/HG_A11.py",
+  "volume": 627286.3,
+  "bbox": [
+   -22.5,
+   -60.0,
+   -60.0,
+   22.5,
+   60.0,
+   138.2
+  ],
+  "triangle_count": 244
+ },
+ "cpsy002": {
+  "stem": "cpsy002",
+  "rel": "system_defaults/03_管件_PipeFittings/cpsy002.py",
+  "volume": 9111131.6,
+  "bbox": [
+   -0.0,
+   -110.0,
+   -297.8,
+   450.0,
+   110.0,
+   110.0
+  ],
+  "triangle_count": 5480
+ },
+ "BLIND_FIGURE8_HGT21547": {
+  "stem": "BLIND_FIGURE8_HGT21547",
+  "rel": "custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py",
+  "volume": 438876.3,
+  "bbox": [
+   -0.0,
+   -97.0,
+   -97.0,
+   9.7,
+   97.0,
+   312.0
+  ],
+  "triangle_count": 714
+ },
+ "BLIND_PADDLE_B1648": {
+  "stem": "BLIND_PADDLE_B1648",
+  "rel": "custom_scripts/01_flanges/BLIND_PADDLE_B1648.py",
+  "volume": 322451.4,
+  "bbox": [
+   -0.0,
+   -97.0,
+   -97.0,
+   9.7,
+   97.0,
+   204.5
+  ],
+  "triangle_count": 460
+ },
+ "BEND_3D_5D_SHT3408": {
+  "stem": "BEND_3D_5D_SHT3408",
+  "rel": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
+  "volume": 3663284.8,
+  "bbox": [
+   -84.2,
+   -84.2,
+   -84.2,
+   607.0,
+   607.0,
+   84.2
+  ],
+  "triangle_count": 5988
+ },
+ "BOSS_WELD_HGT21581": {
+  "stem": "BOSS_WELD_HGT21581",
+  "rel": "custom_scripts/02_pipe_fittings/BOSS_WELD_HGT21581.py",
+  "volume": 57422.2,
+  "bbox": [
+   -24.0,
+   -24.0,
+   80.5,
+   24.0,
+   24.0,
+   129.2
+  ],
+  "triangle_count": 280
+ },
+ "BUSHING_HEX_TH": {
+  "stem": "BUSHING_HEX_TH",
+  "rel": "custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.py",
+  "volume": 70338.7,
+  "bbox": [
+   -0.0,
+   -36.7,
+   -31.8,
+   31.0,
+   36.7,
+   31.8
+  ],
+  "triangle_count": 472
+ },
+ "ACTUATOR_ELECTRIC_MULTI": {
+  "stem": "ACTUATOR_ELECTRIC_MULTI",
+  "rel": "custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py",
+  "volume": 24629843.1,
+  "bbox": [
+   -321.0,
+   -106.4,
+   -0.4,
+   349.0,
+   178.0,
+   548.0
+  ],
+  "triangle_count": 10164
+ },
+ "ACTUATOR_GEAR_PNEU_MANUAL": {
+  "stem": "ACTUATOR_GEAR_PNEU_MANUAL",
+  "rel": "custom_scripts/03_valves/ACTUATOR_GEAR_PNEU_MANUAL.py",
+  "volume": 31601478.9,
+  "bbox": [
+   -390.0,
+   -204.8,
+   -230.0,
+   390.0,
+   110.0,
+   379.8
+  ],
+  "triangle_count": 7618
+ },
+ "VALVE_ANGLE_GLOBE": {
+  "stem": "VALVE_ANGLE_GLOBE",
+  "rel": "custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py",
+  "volume": 7951982.9,
+  "bbox": [
+   -140.0,
+   -165.0,
+   -110.0,
+   165.0,
+   140.0,
+   420.0
+  ],
+  "triangle_count": 12326
+ },
+ "INST_ANALYZER_PH_COND": {
+  "stem": "INST_ANALYZER_PH_COND",
+  "rel": "custom_scripts/04_instruments/INST_ANALYZER_PH_COND.py",
+  "volume": 3099161.5,
+  "bbox": [
+   -85.0,
+   -86.9,
+   -800.0,
+   85.0,
+   82.5,
+   346.0
+  ],
+  "triangle_count": 3650
+ },
+ "INST_CONTROL_3WAY": {
+  "stem": "INST_CONTROL_3WAY",
+  "rel": "custom_scripts/04_instruments/INST_CONTROL_3WAY.py",
+  "volume": 18488601.0,
+  "bbox": [
+   -180.0,
+   -180.0,
+   -185.0,
+   180.0,
+   180.0,
+   690.0
+  ],
+  "triangle_count": 5522
+ },
+ "INST_CONTROL_CAGE_HANDWHEEL": {
+  "stem": "INST_CONTROL_CAGE_HANDWHEEL",
+  "rel": "custom_scripts/04_instruments/INST_CONTROL_CAGE_HANDWHEEL.py",
+  "volume": 95551768.1,
+  "bbox": [
+   -271.5,
+   -260.0,
+   -226.9,
+   271.5,
+   303.8,
+   1120.0
+  ],
+  "triangle_count": 18868
+ },
+ "HANGER_RIGID_ROD": {
+  "stem": "HANGER_RIGID_ROD",
+  "rel": "custom_scripts/05_supports/HANGER_RIGID_ROD.py",
+  "volume": 277704.5,
+  "bbox": [
+   -50.0,
+   -50.5,
+   -72.5,
+   50.0,
+   50.5,
+   350.0
+  ],
+  "triangle_count": 2660
+ },
+ "HANGER_VAR_SPRING": {
+  "stem": "HANGER_VAR_SPRING",
+  "rel": "custom_scripts/05_supports/HANGER_VAR_SPRING.py",
+  "volume": 2289144.3,
+  "bbox": [
+   -67.8,
+   -67.8,
+   -87.2,
+   73.5,
+   67.8,
+   450.0
+  ],
+  "triangle_count": 3158
+ },
+ "SHOE_CLAMP_HGT21629": {
+  "stem": "SHOE_CLAMP_HGT21629",
+  "rel": "custom_scripts/05_supports/SHOE_CLAMP_HGT21629.py",
+  "volume": 948197.1,
+  "bbox": [
+   -125.0,
+   -90.9,
+   -157.2,
+   125.0,
+   90.9,
+   63.1
+  ],
+  "triangle_count": 3616
+ },
+ "EQUIPMENT_VERTICAL_VESSEL": {
+  "stem": "EQUIPMENT_VERTICAL_VESSEL",
+  "rel": "custom_scripts/06_equipment/EQUIPMENT_VERTICAL_VESSEL.py",
+  "volume": 900586220.9,
+  "bbox": [
+   -540.0,
+   -510.0,
+   0.0,
+   540.0,
+   553.0,
+   2325.0
+  ],
+  "triangle_count": 16234
+ },
+ "EQ_AGITATOR": {
+  "stem": "EQ_AGITATOR",
+  "rel": "custom_scripts/06_equipment/EQ_AGITATOR.py",
+  "volume": 7829767.7,
+  "bbox": [
+   -287.0,
+   -78.0,
+   -1846.0,
+   287.0,
+   78.0,
+   0.0
+  ],
+  "triangle_count": 564
+ },
+ "EQ_AIR_COOLER_FIN": {
+  "stem": "EQ_AIR_COOLER_FIN",
+  "rel": "custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py",
+  "volume": 16507784864.0,
+  "bbox": [
+   -3000.0,
+   -1259.8,
+   -0.0,
+   3000.0,
+   1259.8,
+   3580.0
+  ],
+  "triangle_count": 5020
+ },
+ "FLAME_ARRESTER_TANK": {
+  "stem": "FLAME_ARRESTER_TANK",
+  "rel": "custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py",
+  "volume": 3849928.0,
+  "bbox": [
+   -0.0,
+   -110.0,
+   -110.0,
+   232.0,
+   110.0,
+   110.0
+  ],
+  "triangle_count": 2720
+ },
+ "SPEC_BREATHER_ARRESTER_API2000": {
+  "stem": "SPEC_BREATHER_ARRESTER_API2000",
+  "rel": "custom_scripts/07_specialty/SPEC_BREATHER_ARRESTER_API2000.py",
+  "volume": 85153284.4,
+  "bbox": [
+   -351.0,
+   -207.5,
+   0.0,
+   351.0,
+   207.5,
+   820.0
+  ],
+  "triangle_count": 7784
+ },
+ "SPEC_BREATHER_MANHOLE": {
+  "stem": "SPEC_BREATHER_MANHOLE",
+  "rel": "custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py",
+  "volume": 111861123.5,
+  "bbox": [
+   -401.8,
+   -390.0,
+   0.0,
+   390.0,
+   390.0,
+   352.0
+  ],
+  "triangle_count": 2416
+ },
+ "SHXI_BU": {
+  "stem": "SHXI_BU",
+  "rel": "custom_scripts/08_shxi_lok/SHXI_BU.py",
+  "volume": 38010.6,
+  "bbox": [
+   -40.2,
+   -15.0,
+   -17.3,
+   40.1,
+   15.0,
+   17.3
+  ],
+  "triangle_count": 608
+ },
+ "SHXI_BV": {
+  "stem": "SHXI_BV",
+  "rel": "custom_scripts/08_shxi_lok/SHXI_BV.py",
+  "volume": 28007.2,
+  "bbox": [
+   -34.2,
+   -10.2,
+   -10.2,
+   35.0,
+   10.2,
+   47.0
+  ],
+  "triangle_count": 760
+ },
+ "SHXI_C": {
+  "stem": "SHXI_C",
+  "rel": "custom_scripts/08_shxi_lok/SHXI_C.py",
+  "volume": 18775.7,
+  "bbox": [
+   -0.0,
+   -16.0,
+   -18.5,
+   34.4,
+   16.0,
+   18.5
+  ],
+  "triangle_count": 300
+ },
+ "CT_CROSS_H": {
+  "stem": "CT_CROSS_H",
+  "rel": "custom_scripts/09_cable_tray/CT_CROSS_H.py",
+  "volume": 2571241.4,
+  "bbox": [
+   -500.0,
+   -500.0,
+   -100.0,
+   500.0,
+   500.0,
+   100.0
+  ],
+  "triangle_count": 148
+ },
+ "CT_CROSS_V_UP": {
+  "stem": "CT_CROSS_V_UP",
+  "rel": "custom_scripts/09_cable_tray/CT_CROSS_V_UP.py",
+  "volume": 24151952.0,
+  "bbox": [
+   -500.0,
+   -200.0,
+   -450.0,
+   500.0,
+   500.0,
+   100.0
+  ],
+  "triangle_count": 122
+ },
+ "CT_ELBOW_H90": {
+  "stem": "CT_ELBOW_H90",
+  "rel": "custom_scripts/09_cable_tray/CT_ELBOW_H90.py",
+  "volume": 1589230.4,
+  "bbox": [
+   0.0,
+   -200.0,
+   -100.0,
+   700.0,
+   500.0,
+   100.0
+  ],
+  "triangle_count": 52
+ },
+ "ZD_101": {
+  "stem": "ZD_101",
+  "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py",
+  "volume": 1535888.4,
+  "bbox": [
+   -45.0,
+   -188.0,
+   -282.0,
+   45.0,
+   188.0,
+   282.0
+  ],
+  "triangle_count": 2184
+ },
+ "ZD_102": {
+  "stem": "ZD_102",
+  "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_102.py",
+  "volume": 2335086.3,
+  "bbox": [
+   -78.5,
+   -174.5,
+   -209.9,
+   78.5,
+   174.5,
+   234.9
+  ],
+  "triangle_count": 3084
+ },
+ "ZD_103": {
+  "stem": "ZD_103",
+  "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_103.py",
+  "volume": 2643832.9,
+  "bbox": [
+   -51.0,
+   -269.0,
+   -231.8,
+   51.0,
+   269.0,
+   361.9
+  ],
+  "triangle_count": 4892
+ },
+ "HG_A12": {
+  "stem": "HG_A12",
+  "rel": "supports/hgt_21629/a_parts/HG_A12.py",
+  "volume": 394029.2,
+  "bbox": [
+   -10.0,
+   -67.8,
+   118.5,
+   10.0,
+   67.8,
+   337.7
+  ],
+  "triangle_count": 248
+ },
+ "HG_A13": {
+  "stem": "HG_A13",
+  "rel": "supports/hgt_21629/a_parts/HG_A13.py",
+  "volume": 354115.1,
+  "bbox": [
+   -10.0,
+   -49.5,
+   138.2,
+   10.0,
+   82.3,
+   341.0
+  ],
+  "triangle_count": 244
+ },
+ "csgb000": {
+  "stem": "csgb000",
+  "rel": "system_defaults/01_支吊架_Supports/csgb000.py",
+  "volume": 271098.7,
+  "bbox": [
+   -90.0,
+   -80.0,
+   -107.2,
+   90.0,
+   80.0,
+   -56.8
+  ],
+  "triangle_count": 88
+ },
+ "csgb001": {
+  "stem": "csgb001",
+  "rel": "system_defaults/01_支吊架_Supports/csgb001.py",
+  "volume": 351023.5,
+  "bbox": [
+   -90.0,
+   -87.2,
+   -150.0,
+   90.0,
+   87.2,
+   61.2
+  ],
+  "triangle_count": 784
+ },
+ "csgb002": {
+  "stem": "csgb002",
+  "rel": "system_defaults/01_支吊架_Supports/csgb002.py",
+  "volume": 497795.4,
+  "bbox": [
+   -90.0,
+   -87.2,
+   -150.0,
+   90.0,
+   87.2,
+   61.2
+  ],
+  "triangle_count": 824
+ },
+ "capd1a": {
+  "stem": "capd1a",
+  "rel": "system_defaults/02_设备_Equipment/capd1a.py",
+  "volume": 123319923.4,
+  "bbox": [
+   -250.0,
+   -250.0,
+   0.0,
+   250.0,
+   450.0,
+   942.8
+  ],
+  "triangle_count": 13012
+ },
+ "cclamp": {
+  "stem": "cclamp",
+  "rel": "system_defaults/03_管件_PipeFittings/cclamp.py",
+  "volume": 159924.9,
+  "bbox": [
+   -14.3,
+   -100.0,
+   -71.4,
+   14.3,
+   100.0,
+   71.4
+  ],
+  "triangle_count": 4148
+ },
+ "cclampd": {
+  "stem": "cclampd",
+  "rel": "system_defaults/03_管件_PipeFittings/cclampd.py",
+  "volume": 355351.9,
+  "bbox": [
+   -28.6,
+   -100.0,
+   -71.4,
+   28.6,
+   100.0,
+   71.4
+  ],
+  "triangle_count": 6160
+ },
+ "ccoupling": {
+  "stem": "ccoupling",
+  "rel": "system_defaults/03_管件_PipeFittings/ccoupling.py",
+  "volume": 1824161.5,
+  "bbox": [
+   -0.0,
+   -62.3,
+   -62.3,
+   150.0,
+   62.3,
+   62.3
+  ],
+  "triangle_count": 156
+ },
+ "cpv3000000": {
+  "stem": "cpv3000000",
+  "rel": "system_defaults/04_阀门_Valves/cpv3000000.py",
+  "volume": 7942341.9,
+  "bbox": [
+   -175.0,
+   -175.0,
+   -110.0,
+   175.0,
+   110.0,
+   110.0
+  ],
+  "triangle_count": 5504
+ },
+ "cpv3000000_mjmjmj": {
+  "stem": "cpv3000000_mjmjmj",
+  "rel": "system_defaults/04_阀门_Valves/cpv3000000_mjmjmj.py",
+  "volume": 6960967.7,
+  "bbox": [
+   -195.0,
+   -195.0,
+   -100.0,
+   195.0,
+   67.5,
+   100.0
+  ],
+  "triangle_count": 5120
+ },
+ "cpv3000000_mjmjpl": {
+  "stem": "cpv3000000_mjmjpl",
+  "rel": "system_defaults/04_阀门_Valves/cpv3000000_mjmjpl.py",
+  "volume": 6677208.4,
+  "bbox": [
+   -195.0,
+   -175.0,
+   -100.0,
+   195.0,
+   67.5,
+   100.0
+  ],
+  "triangle_count": 4784
+ },
+ "cpi001": {
+  "stem": "cpi001",
+  "rel": "system_defaults/05_仪表_Instruments/cpi001.py",
+  "volume": 408554.6,
+  "bbox": [
+   -50.0,
+   -25.0,
+   0.0,
+   50.0,
+   25.0,
+   150.0
+  ],
+  "triangle_count": 276
+ },
+ "cpi001_f_": {
+  "stem": "cpi001_f_",
+  "rel": "system_defaults/05_仪表_Instruments/cpi001_f_.py",
+  "volume": 467195.2,
+  "bbox": [
+   -50.0,
+   -40.0,
+   0.0,
+   50.0,
+   40.0,
+   150.0
+  ],
+  "triangle_count": 468
+ },
+ "cpi001_mj": {
+  "stem": "cpi001_mj",
+  "rel": "system_defaults/05_仪表_Instruments/cpi001_mj.py",
+  "volume": 417790.3,
+  "bbox": [
+   -50.0,
+   -25.0,
+   -20.0,
+   50.0,
+   25.0,
+   150.0
+  ],
+  "triangle_count": 532
+ },
+ "cpvk000000_n_n_n_n_": {
+  "stem": "cpvk000000_n_n_n_n_",
+  "rel": "system_defaults/04_阀门_Valves/cpvk000000_n_n_n_n_.py",
+  "volume": 16196636.0,
+  "bbox": [
+   -175.0,
+   -400.0,
+   -100.0,
+   100.0,
+   57.1,
+   100.0
+  ],
+  "triangle_count": 15672
+ }
+}
