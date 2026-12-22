@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P3dPyPad 零基础用户手册（AutoCAD Plant 3D 2019–2026）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok-bg: #f0fdf4;
+    --ok-border: #16a34a;
+    --ok-text: #166534;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --warn-text: #92400e;
+    --err-bg: #fef2f2;
+    --err-border: #dc2626;
+    --err-text: #991b1b;
+    --code-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 65%, #3b82f6 100%);
+    color: #fff;
+    padding: 32px 24px 26px;
+  }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  .badge-ver {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  header h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; letter-spacing: 0.2px; }
+  header p { margin: 0; opacity: 0.94; font-size: 14.5px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 24px 56px; }
+
+  /* Sticky quick nav */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(244, 247, 251, 0.95);
+    backdrop-filter: blur(6px);
+    padding: 12px 0 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .nav a {
+    text-decoration: none;
+    color: var(--accent-dark);
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .nav a:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .search-row { display: flex; gap: 8px; }
+  .search-box {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
+  .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-copy {
+    border: 1px solid #bfdbfe;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .btn-copy:hover { background: #dbeafe; }
+
+  /* Role / Entry cards */
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .role-card {
+    display: block;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  }
+  .role-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(37,99,235,0.1);
+  }
+  .role-card .tag {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent-dark);
+    background: var(--accent-soft);
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-bottom: 6px;
+  }
+  .role-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .role-card p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  /* Main cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 19px;
+    border-left: 4px solid var(--accent);
+    padding-left: 10px;
+  }
+  h3 { margin: 16px 0 8px; font-size: 15px; color: #0f172a; }
+
+  /* Concepts 3-col */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .concept {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .concept .ext {
+    display: inline-block;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin-bottom: 6px;
+  }
+  .concept strong { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  .concept span { font-size: 13px; color: #475569; }
+
+  /* Flow diagram */
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 4px;
+    padding: 14px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+  }
+  .flow-step {
+    background: #fff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    min-width: 128px;
+    text-align: center;
+  }
+  .flow-step b { display: block; color: var(--accent-dark); font-size: 13px; }
+  .flow-arrow { color: var(--accent); font-weight: 700; font-size: 18px; }
+
+  /* Step-by-step guide */
+  .step {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step:last-child { border-bottom: none; }
+  .step-num {
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .step-body { flex: 1; }
+  .step-body h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .expect {
+    background: var(--ok-bg);
+    border: 1px solid #bbf7d0;
+    color: var(--ok-text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    margin-top: 6px;
+  }
+
+  /* Callouts */
+  .callout {
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    margin: 12px 0;
+    border-left: 4px solid var(--ok-border);
+    background: var(--ok-bg);
+    color: var(--ok-text);
+  }
+  .callout.warn {
+    border-left-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-text);
+  }
+  .callout.err {
+    border-left-color: var(--err-border);
+    background: var(--err-bg);
+    color: var(--err-text);
+  }
+
+  /* Tables & code */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; }
+  code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    margin: 8px 0;
+  }
+
+  /* FAQ filters & accordion */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+  .filter-bar .spacer { flex: 1; }
+  details.faq {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0;
+    margin-bottom: 10px;
+    background: #fcfdff;
+    overflow: hidden;
+  }
+  details.faq[open] { border-color: #93c5fd; }
+  details.faq summary {
+    cursor: pointer;
+    padding: 12px 15px;
+    font-weight: 700;
+    font-size: 14px;
+    color: #1e3a8a;
+    background: #f8fafc;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::before {
+    content: "▸";
+    color: var(--accent);
+    font-size: 14px;
+    transition: transform 0.15s;
+  }
+  details.faq[open] summary::before { transform: rotate(90deg); }
+  .faq-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: #e2e8f0;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .faq-body { padding: 12px 16px 14px; font-size: 13.5px; border-top: 1px solid var(--border); }
+  .faq-body p, .faq-body ol, .faq-body ul { margin: 5px 0 8px; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .empty-tip { display: none; text-align: center; padding: 20px; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 24px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="badge-ver">v1.7.2 离线版 · 无需联网 · 适合零基础小白</div>
+    <h1>P3dPyPad 零基础用户手册</h1>
+    <p>AutoCAD Plant 3D 2019–2026 参数化构件插件 · 安装教程 · 一键部署 · 调试指南 · 常见问题急救箱</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="nav">
+      <a href="#concepts">先懂 3 个概念</a>
+      <a href="#quickstart">5 步保姆级上手</a>
+      <a href="#triage">故障急救速查</a>
+      <a href="#commands">按钮/命令说明</a>
+      <a href="#faq">常见问题大全</a>
+      <a href="#pypad">改脚本/调试教程</a>
+      <a href="#packages">三个安装包区别</a>
+      <a href="#changelog">更新记录</a>
+    </div>
+    <div class="search-row">
+      <input id="search" class="search-box" type="search" placeholder="直接搜你的报错或关键词（例如：没有 dev_reload.log、找不到符号、没图、640、SHXI、PYCHECK）..." oninput="applyFilters()" />
+      <button class="btn" onclick="clearSearch()">清空</button>
+    </div>
+  </div>
+
+  <!-- Role cards -->
+  <div class="role-grid">
+    <a class="role-card" href="#quickstart">
+      <span class="tag">新手必看</span>
+      <h3>第一次安装使用</h3>
+      <p>跟着 5 步走，不需要懂代码，5 分钟把全部管件/阀门/支吊架/设备装进 Plant 3D。</p>
+    </a>
+    <a class="role-card" href="#triage">
+      <span class="tag">救命稻草</span>
+      <h3>突然没图 / 看不到零件</h3>
+      <p>打开后发现新建元件消失、缩略图空白或报错？对照现象 10 秒找到要点的按钮。</p>
+    </a>
+    <a class="role-card" href="#pypad">
+      <span class="tag">进阶调试</span>
+      <h3>改参数 / 调试自己写的脚本</h3>
+      <p>手把手教你用 PYPAD（脚本测试）改尺寸、按 F5 实时看 3D 模型。</p>
+    </a>
+    <a class="role-card" href="#packages">
+      <span class="tag">选包指南</span>
+      <h3>不确定该下哪个文件？</h3>
+      <p>看懂 Plugin-Setup.exe、Portable-x64.7z 和 Skills.zip 的区别。</p>
+    </a>
+  </div>
+
+  <!-- Concepts -->
+  <section id="concepts" class="card">
+    <h2>一、开始前，花 30 秒看懂 3 个大白话概念</h2>
+    <p class="muted" style="margin-top:-6px;">看懂这三个词，以后遇到任何报错你都知道问题出在哪一层。</p>
+    <div class="concept-grid">
+      <div class="concept">
+        <span class="ext">.py + .xml + _640.png</span>
+        <strong>1. 脚本（CustomScripts）</strong>
+        <span>相当于<strong>“菜谱”</strong>，告诉 Plant 3D 怎么用 Python 画出 3D 形状、有哪些尺寸参数、右边显示哪张带尺寸的图纸。存放在 <code>CPak Common\CustomScripts\p3d_*</code>。</span>
+      </div>
+      <div class="concept">
+        <span class="ext">.pcat</span>
+        <strong>2. 元件库（Catalog）</strong>
+        <span>相当于<strong>“总仓库”</strong>，把菜谱做成具体规格（比如 DN15~DN600）。本项目拆成两座仓库：<code>P3dPyPad Pipes and Fittings Catalog</code> 和 <code>P3dPyPad Valves Catalog</code>。</span>
+      </div>
+      <div class="concept">
+        <span class="ext">.pspc / .pspx</span>
+        <strong>3. 等级库（Spec）</strong>
+        <span>相当于<strong>“项目购物清单”</strong>，决定你打开某个工程项目时，右边<strong>工具选项板</strong>里能拖出来哪些零件。默认叫 <code>P3dPyPadCustom.pspc</code>。</span>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <strong>最重要的一条铁律：只要跑过「一键部署 / 体检修复 / PLANTREGISTERCUSTOMSCRIPTS」，必须<u>完全退出并重新打开</u> AutoCAD Plant 3D（和 Spec Editor）！</strong><br />
+      Plant 3D 只在软件<strong>启动那一刻</strong>读取脚本映射表（<code>variants.map</code>），不彻底关掉重开，界面看到的永远是旧缓存。只关 Spec Editor 没用！
+    </div>
+
+    <h3>点击【一键部署】（PYDEPLOY）时，插件自动替你干了哪 5 件事？</h3>
+    <div class="flow">
+      <div class="flow-step"><b>① 放脚本</b>拷贝 547 个构件到纯英文 <code>p3d_*</code> 目录</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>② 迁旧目录</b>无损迁移旧中文目录（不碰你自己的脚本）</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>③ 注册编译</b>运行官方注册命令并校验 XML/UTF-8</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>④ 导库与图</b>拷贝双拆元件库、等级库及 4 档缩略图</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>⑤ 装设备</b>自动生成 <code>.peqx</code> 放进设备库</div>
+    </div>
+  </section>
+
+  <!-- Quickstart -->
+  <section id="quickstart" class="card">
+    <h2>二、5 步保姆级安装与首次使用教程</h2>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h3>先保存图纸，彻底关掉 Plant 3D 和 Spec Editor</h3>
+        <p>确保任务栏里没有打开的 AutoCAD Plant 3D 或 Spec Editor，防止旧插件 DLL 和数据库文件被占用导致覆盖失败。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h3>双击安装 <code>P3dPyPad-Plugin-Setup-v1.7.2.exe</code></h3>
+        <p>保持默认勾选（插件 + <code>pyscripts</code> 脚本库 + 通用扩展元件库与等级库），一路点 <strong>【下一步】→【安装】→【完成】</strong>。</p>
+        <div class="expect"><strong>你应该看到：</strong>不需要自己手动拷贝任何文件，也不需要安装 Python。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h3>打开 AutoCAD Plant 3D，并打开你的工程项目</h3>
+        <p>在左侧「项目管理器」里确认当前有打开的项目（比如 <code>TestProject2026</code>），这样插件才能把 <code>P3dPyPadCustom.pspc</code> 自动放进项目等级库目录。</p>
+        <div class="expect"><strong>你应该看到：</strong>顶部菜单栏多出一个 <strong>【参数化构件】</strong> 选项卡（里面有脚本测试、创建设备、一键部署、体检修复、用户手册等按钮）。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h3>点击【一键部署】按钮（或命令行输入 <code>PYDEPLOY</code> <button class="btn-copy" onclick="copyText('PYDEPLOY')">复制</button>）</h3>
+        <p>等待几十秒到一两分钟（取决于电脑性能，期间 Plant 3D 会自动编译脚本并刷新注册表），直到弹出汇总结果弹窗。</p>
+        <div class="expect"><strong>你应该看到：</strong>弹窗提示脚本、设备、元件库、等级库部署成功，并提示“请完全退出并重新打开 AutoCAD Plant 3D”。</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <h3>完全退出并重新打开 Plant 3D，开始画图！</h3>
+        <p>重启后在右侧「工具选项板」或项目等级库中选择 <code>P3dPyPadCustom</code> 即可插入管件、阀门、法兰、卡套、仪表和支吊架；点击顶部 <strong>【创建设备】</strong> 可浏览并放置 75 台扩展设备。</p>
+        <div class="expect"><strong>想提前查某个构件有没有？</strong>双击打开 <code>%LOCALAPPDATA%\P3dPyPad\pyscripts\index.html</code>，浏览器里可直接搜中文名、看图、看规格表。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Emergency Triage -->
+  <section id="triage" class="card">
+    <h2>三、故障急救速查表（遇到问题先看这张表）</h2>
+    <table>
+      <thead>
+        <tr><th style="width:32%;">你看到的现象</th><th style="width:32%;">最常见原因（大白话）</th><th>你只需要这么做</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable">
+          <td>Spec Editor「创建新元件」里<strong>看不到自定义脚本</strong>，或只有几个英文名</td>
+          <td>① 注册后没重启；② 旧版中文子目录被 2026 写成 GBK 乱码；③ 旧脚本含 <code>&lt; &gt; &amp;</code> 写坏了 <code>variants.xml</code></td>
+          <td>点 <strong>【体检修复】</strong>(<code>PYCHECK</code>) → <strong>完全退出重开</strong> Plant 3D 和 Spec Editor</td>
+        </tr>
+        <tr class="searchable">
+          <td>工具选项板插入零件时，命令行一直报<strong>「找不到表示指定的零件的符号」</strong></td>
+          <td>同上，Plant 3D 启动时没能读到有效的脚本映射表（<code>variants.map</code>）</td>
+          <td>点 <strong>【体检修复】</strong>(<code>PYCHECK</code>) → <strong>完全退出重开</strong> Plant 3D</td>
+        </tr>
+        <tr class="searchable">
+          <td>Spec Editor 打开 <code>P3dPyPad Valves / Pipes</code> 库，<strong>右侧 640 尺寸图空白，而且「尺寸参数」也是空的</strong></td>
+          <td>Spec Editor 读不到脚本注册表（和上一行是同一个根因），不是图片坏了</td>
+          <td>点 <strong>【体检修复】</strong>(<code>PYCHECK</code>) → <strong>完全退出重开</strong> Spec Editor</td>
+        </tr>
+        <tr class="searchable">
+          <td>工具选项板里<strong>新加的卡套/管件（如 <code>SHXI_RU</code>、<code>SHXI_FL</code>）没有缩略图</strong></td>
+          <td>升级前留有旧单库 <code>P3dPyPadCustom.pcat</code>，旧版 <code>.pspc</code> 没指向新双拆库</td>
+          <td>装 <code>v1.7.2</code> → 点 <strong>【一键部署】</strong>(<code>PYDEPLOY</code>) → <strong>完全退出重开</strong></td>
+        </tr>
+        <tr class="searchable">
+          <td>点 <code>PYPAD</code> 的 <strong>F5</strong> 报：<strong><code>DEV_PROXY 没有写日志 / (没有 dev_reload.log)</code></strong></td>
+          <td>热更新外壳 <code>DEV_PROXY.py</code> 没被 Plant 3D 加载起来（通常是注册/更新后没重启）</td>
+          <td>先<strong>完全退出重开</strong> Plant 3D；还不行就执行 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 再重开</td>
+        </tr>
+        <tr class="searchable">
+          <td>点【一键部署】提示<strong>「未检测到打开的 Plant 3D 项目」</strong></td>
+          <td>只开了空白图纸，没打开工程项目，插件不知道把等级库放哪</td>
+          <td>先在左侧项目管理器打开一个项目，再点一次 <strong>【一键部署】</strong></td>
+        </tr>
+        <tr class="searchable">
+          <td>试用后想<strong>恢复到安装插件前的样子</strong></td>
+          <td>不用手动乱删文件，插件部署时自动拍了快照</td>
+          <td>点 <strong>【还原部署】</strong>(<code>PYROLLBACK</code>) 即可无损退回</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Commands -->
+  <section id="commands" class="card">
+    <h2>四、顶部【参数化构件】每个按钮 / 命令说明</h2>
+    <table>
+      <thead>
+        <tr><th style="width:140px;">命令</th><th style="width:110px;">Ribbon 按钮</th><th>通俗说明（什么时候用它？）</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable"><td><code>PYDEPLOY</code> <button class="btn-copy" onclick="copyText('PYDEPLOY')">复制</button></td><td>一键部署</td><td><strong>新装 / 升级后必点一次。</strong>全自动拷脚本到纯英文 <code>p3d_*</code> 目录、注册脚本、装设备、导入双拆元件库与等级库。</td></tr>
+        <tr class="searchable"><td><code>PYCHECK</code> <button class="btn-copy" onclick="copyText('PYCHECK')">复制</button></td><td>体检修复</td><td><strong>没图 / 看不到零件 / 报错时点它。</strong>自动迁移旧中文目录、修 XML 非法字符、把 GBK 转回 UTF-8、清重复条目和过期缓存。</td></tr>
+        <tr class="searchable"><td><code>PYROLLBACK</code> <button class="btn-copy" onclick="copyText('PYROLLBACK')">复制</button></td><td>还原部署</td><td><strong>后悔药。</strong>按部署快照把环境无损还原到上一次部署前。</td></tr>
+        <tr class="searchable"><td><code>PYPAD</code> <button class="btn-copy" onclick="copyText('PYPAD')">复制</button></td><td>脚本测试</td><td><strong>改脚本/调尺寸用。</strong>打开单件测试器，改完参数按 <code>F5</code> 直接在图面看到 3D 效果。</td></tr>
+        <tr class="searchable"><td><code>PYBATCH</code> <button class="btn-copy" onclick="copyText('PYBATCH')">复制</button></td><td>批量测试</td><td><strong>批量验收用。</strong>一次性跑一个文件夹里的全部脚本，自动出报表和图。</td></tr>
+        <tr class="searchable"><td><code>PYEQCREATE</code> <button class="btn-copy" onclick="copyText('PYEQCREATE')">复制</button></td><td>创建设备</td><td>打开带高清图和搜索框的扩展设备库，选中即可放到图面。</td></tr>
+        <tr class="searchable"><td><code>PYEQEDIT</code> <button class="btn-copy" onclick="copyText('PYEQEDIT')">复制</button></td><td>编辑设备</td><td>点选图面上已放好的扩展设备，直接改尺寸和位号。</td></tr>
+        <tr class="searchable"><td><code>PYMANUAL</code> <button class="btn-copy" onclick="copyText('PYMANUAL')">复制</button></td><td>用户手册</td><td>就是你现在正在看的这本离线手册，随时可搜报错。</td></tr>
+        <tr class="searchable"><td><code>PYLANG</code> <button class="btn-copy" onclick="copyText('PYLANG')">复制</button></td><td>中 / EN</td><td>一键切换插件按钮和弹窗的中英文显示。</td></tr>
+        <tr class="searchable"><td><code>PYABOUT</code> <button class="btn-copy" onclick="copyText('PYABOUT')">复制</button></td><td>关于</td><td>查看当前安装的插件版本号（排查问题时方便发截图）。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Detailed FAQ -->
+  <section id="faq" class="card">
+    <h2>五、常见问题大全（可点开查看详细步骤）</h2>
+    <div class="filter-bar">
+      <button class="btn active" data-cat="all" onclick="setCat('all', this)">全部</button>
+      <button class="btn" data-cat="registry" onclick="setCat('registry', this)">新建元件 / 找不到符号</button>
+      <button class="btn" data-cat="thumb" onclick="setCat('thumb', this)">缩略图 / 640 图</button>
+      <button class="btn" data-cat="pypad" onclick="setCat('pypad', this)">PYPAD 调试 / DEV_PROXY</button>
+      <button class="btn" data-cat="deploy" onclick="setCat('deploy', this)">安装 / 部署 / 等级库</button>
+      <span class="spacer"></span>
+      <button class="btn" onclick="toggleAllFaq(true)">展开全部</button>
+      <button class="btn" onclick="toggleAllFaq(false)">收起全部</button>
+    </div>
+
+    <details class="faq searchable" data-cat="pypad" open>
+      <summary>PYPAD 点击「生成 3D 模型 (F5)」报错：DEV_PROXY 没有写日志：外壳未能执行 / (没有 dev_reload.log)<span class="faq-tag">PYPAD 调试</span></summary>
+      <div class="faq-body">
+        <p><strong>先放心：</strong>这不是你正在测试的脚本（比如 <code>FLANGE_BALL_VALVE.py</code>）写错了，而是插件用来热更新的“外壳脚本” <code>DEV_PROXY.py</code> 根本没被 Plant 3D 启动。</p>
+        <ol>
+          <li><strong>最常见（90% 的情况）</strong>：刚刚跑过 <code>PYDEPLOY</code> / <code>PYCHECK</code> / <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后<strong>没有重启 Plant 3D</strong>。请<strong>完全退出并重新打开 AutoCAD Plant 3D</strong> 再按 F5。</li>
+          <li>如果重启后依然提示 <code>(没有 dev_reload.log)</code>，请在 Plant 3D 命令行执行一次：<br />
+            <code>PLANTREGISTERCUSTOMSCRIPTS</code> <button class="btn-copy" onclick="copyText('PLANTREGISTERCUSTOMSCRIPTS')">复制</button><br />
+            跑完后<strong>再次完全退出并重开 Plant 3D</strong>（确保 <code>DEV_PROXY.py</code> 已编译进 <code>__pycache__</code>）。</li>
+          <li>如果还是不行，请在 Plant 3D 命令行依次粘贴下面两行，看 AutoCAD 原生报错是什么（可截图发群反馈）：</li>
+        </ol>
+        <pre>(arxload "PnP3dACPAdapter.arx")
+(testacpscript "DEV_PROXY")</pre>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="registry">
+      <summary>「创建新元件」看不到自定义脚本，或者插入零件全报「找不到表示指定的零件的符号」<span class="faq-tag">新建元件</span></summary>
+      <div class="faq-body">
+        <p><strong>为什么之前修好了又会消失？</strong></p>
+        <ul>
+          <li>旧版把脚本放在 <code>阀门\</code>、<code>管件\</code> 等<strong>中文子目录</strong>里；Plant 3D 2026（Python 3）自带的 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 在中文 Windows 下默认用 GBK 写 <code>variants.map</code>，按 UTF-8 读取就会乱码（而你自己写的纯英文脚本如 <code>UPVC-FV</code> 不受影响）。</li>
+          <li>旧版有 10 个脚本文案含裸 <code>&lt;</code>、<code>&gt;</code>、<code>&amp;</code>，<code>dumpAll()</code> 没做转义直接写坏了 <code>variants.xml</code>。</li>
+        </ul>
+        <p><strong>v1.7.2 已彻底根治：</strong>点一次 <strong>【体检修复】（<code>PYCHECK</code>）</strong> 或 <strong>【一键部署】（<code>PYDEPLOY</code>）</strong>，插件会自动：</p>
+        <ol>
+          <li>把旧的 8 个中文目录<strong>无损迁移</strong>到纯英文 <code>p3d_*</code> 目录（<strong>绝不碰</strong>你自建的目录和已有 <code>.pcat/.pspc</code>）；</li>
+          <li>校验并修复 <code>variants.xml</code> 和 <code>variants.map</code>；</li>
+          <li>此后即使你自己手动运行 <code>PLANTREGISTERCUSTOMSCRIPTS</code>，纯英文路径也不会再变乱码。</li>
+        </ol>
+        <p class="muted">做完一定记得：<strong>完全退出并重开 AutoCAD Plant 3D 和 Spec Editor！</strong></p>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="thumb">
+      <summary>Spec Editor 里 P3dPyPad 元件库右侧「640 尺寸图」和「尺寸参数」都是空白，但我自己建的库正常<span class="faq-tag">缩略图 / 640</span></summary>
+      <div class="faq-body">
+        <p>Spec Editor 显示参数化构件的右侧 <code>640</code> 图纸和「尺寸参数」时，必须先能通过 <code>CustomScripts\variants.map</code> 找到脚本信息。</p>
+        <p>所以当 <code>variants.map</code> 变乱码或 <code>variants.xml</code> 非法时，你自建的纯英文脚本（如 <code>UPVC-FV</code>）还能正常显示，但 <code>P3dPyPad</code> 库会同时丢失「640 图」和「尺寸参数」。</p>
+        <p><strong>解决办法：</strong>在 Plant 3D 里点一次 <strong>【体检修复】（<code>PYCHECK</code>）</strong>，然后<strong>完全退出重开 Spec Editor</strong> 即可恢复。</p>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="thumb">
+      <summary>工具选项板里新增的卡套/管件（SHXI-LOK 系列）没有缩略图<span class="faq-tag">缩略图 / 640</span></summary>
+      <div class="faq-body">
+        <p>如果你之前装过 <code>v1.5.0 ~ v1.6.4</code>，电脑上会残留旧单库 <code>P3dPyPadCustom.pcat</code>；旧版等级库指向它，而它里面没有新加的 <code>SHXI_*</code> 缩略图。</p>
+        <p><strong>解决办法：</strong>安装 <code>v1.7.2</code>，打开项目点一次 <strong>【一键部署】（<code>PYDEPLOY</code>）</strong>，再完全退出重开 Plant 3D。新版已统一使用双拆库（<code>P3dPyPad Pipes and Fittings Catalog</code> + <code>P3dPyPad Valves Catalog</code>），四档 <code>{32,64,200,640}</code> 缩略图全部齐全。</p>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="deploy">
+      <summary>升级到 v1.7.2 会不会把我原来的元件库、等级库、自己写的脚本删掉？<span class="faq-tag">安装 / 部署</span></summary>
+      <div class="faq-body">
+        <p><strong>不会。</strong></p>
+        <ul>
+          <li>迁移只针对我们插件自己的 8 个旧中文目录（<code>法兰/管件/阀门/仪表/支吊架/设备/特殊件/卡套</code>），迁往 <code>p3d_*</code> 时目标目录不存在的文件会自动保留拷过去；</li>
+          <li>你自己的目录和脚本（例如 <code>UPVC-FV</code>、<code>UPVC-VALVE-FL</code>）以及你自己的元件库/等级库完全不会被修改或删除；</li>
+          <li>每次部署前插件都会自动建立快照，万一不满意随时点 <strong>【还原部署】（<code>PYROLLBACK</code>）</strong>。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="deploy">
+      <summary>点击【一键部署】提示“未检测到打开的 Plant 3D 项目”怎么办？<span class="faq-tag">安装 / 部署</span></summary>
+      <div class="faq-body">
+        <p>这不影响脚本、设备和元件库部署到 <code>CPak Common</code>；只是因为当前没打开项目，插件没法替你把等级库复制到项目目录里。</p>
+        <p><strong>解决办法：</strong>在左侧「项目管理器」里打开任意工程项目（打开其中一张 DWG 图纸），再点一次 <strong>【一键部署】</strong> 即可。</p>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="deploy">
+      <summary>我怎么知道某个国标/美标零件（如弯头支管座、平板闸阀、液下泵）在不在库里？<span class="faq-tag">安装 / 部署</span></summary>
+      <div class="faq-body">
+        <p>在文件资源管理器地址栏粘贴以下路径并回车，用浏览器打开离线图库目录即可搜索：</p>
+        <pre>%LOCALAPPDATA%\P3dPyPad\pyscripts\index.html</pre>
+        <p>支持按大类筛选、搜索关键词（如 <code>ELBOLET</code>、<code>SHXI</code>、<code>API 6D</code>、<code>安全阀</code>），还能直接查看图片和完整尺寸表。</p>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="pypad">
+      <summary>在新建/修改 Python 脚本时有什么避坑注意事项？<span class="faq-tag">PYPAD 调试</span></summary>
+      <div class="faq-body">
+        <ul>
+          <li><strong>装饰器文案不要写裸 <code>&lt;</code>、<code>&gt;</code>、<code>&amp;</code></strong>（<code>TooltipShort</code> / <code>TooltipLong</code> 里改写成“小于等于”、“大于”、“与”或“/”），否则 Plant 3D 自带注册命令可能写坏 <code>variants.xml</code>。</li>
+          <li><strong>子目录尽量用纯英文命名</strong>，避免 Plant 3D 2026 Python 3 默认写 GBK 导致 <code>variants.map</code> 乱码。</li>
+          <li><strong>不要写 <code>from __future__ import ...</code></strong>，否则热更新外壳 <code>DEV_PROXY.py</code> 拼接代码时会报 <code>SyntaxError</code>。</li>
+          <li><strong>UTF-8 无 BOM 编码</strong>，中文字符串建议加 <code>u"..."</code> 以同时兼容 Plant 3D 2019–2024（Python 2.7）和 2025–2026（Python 3）。</li>
+        </ul>
+      </div>
+    </details>
+
+    <div id="faq-empty" class="empty-tip">没有找到匹配的条目，试试换个更短的关键词（如 <code>640</code>、<code>DEV_PROXY</code>、<code>PYCHECK</code>）。</div>
+  </section>
+
+  <!-- Beginner PYPAD guide -->
+  <section id="pypad" class="card">
+    <h2>六、零基础改参数 / 调试脚本教程（PYPAD）</h2>
+    <ol>
+      <li>在 Plant 3D 中新建或打开一张测试 DWG 图纸（不要直接拿正式项目图纸试）。</li>
+      <li>点击顶部 <strong>【参数化构件】→【脚本测试】</strong>（或输入 <code>PYPAD</code>）。</li>
+      <li>点左上角 <strong>【选择脚本...】</strong>，选中要看的 <code>.py</code> 文件（脚本如果有同名 <code>.csv</code> 规格表，下拉框还能直接切换 DN 规格）。</li>
+      <li>在左侧参数表格里修改尺寸数值，或直接改右侧 Python 代码。</li>
+      <li>点击右上角 <strong>【生成 3D 模型 (F5)】</strong>，Plant 3D 会立刻在图面上画出 3D 模型，底部「执行与调试日志」会告诉你生成了几个图元或具体哪一行报错。</li>
+    </ol>
+    <div class="callout">
+      <strong>小技巧：</strong>如果你不想开 AutoCAD Plant 3D，也可以解压使用独立离线工作台 <code>P3dPyPad-v1.7.2-Portable-x64.7z</code>，双击 <code>P3dPyPad.exe</code> 就能在桌面直接预览 3D 构件、查看尺寸和一键刷新 4 档预览图。
+    </div>
+  </section>
+
+  <!-- Package guide -->
+  <section id="packages" class="card">
+    <h2>七、下载时看到的 3 个压缩包有什么区别？</h2>
+    <table>
+      <thead>
+        <tr><th style="width:270px;">文件名</th><th style="width:120px;">适合谁？</th><th>作用说明</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable">
+          <td><code>P3dPyPad-Plugin-Setup-v1.7.2.exe</code></td>
+          <td><strong>普通工程师（必装）</strong></td>
+          <td>一站式插件安装包：包含 Plant 3D 2019–2026 插件、全部 547 个扩展脚本、双拆元件库与等级库、完整 4 档缩略图、离线用户手册。<strong>只想画图的人只下这一个就够了！</strong></td>
+        </tr>
+        <tr class="searchable">
+          <td><code>P3dPyPad-v1.7.2-Portable-x64.7z</code></td>
+          <td>想脱机看 3D 的人</td>
+          <td>绿色免安装独立 3D 工作台：不用打开 AutoCAD、也不用装 Python，解压即可双击预览和检查构件模型。</td>
+        </tr>
+        <tr class="searchable">
+          <td><code>P3dPyPad-Skills-v1.7.2.zip</code></td>
+          <td>用 AI 写脚本的人</td>
+          <td>给 AI 编程助手用的规则与模板技能包（含铁律 26 等全部防坑规范）。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Changelog -->
+  <section id="changelog" class="card">
+    <h2>八、近期关键修复记录</h2>
+    <table>
+      <thead>
+        <tr><th style="width:85px;">版本</th><th>修复摘要</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable"><td><strong>v1.7.2</strong></td><td>部署分类目录统一改为纯英文 <code>p3d_*</code>，<code>variants.map</code> 全文件纯 ASCII，彻底免疫 Plant 3D 2026 写 GBK 导致的乱码；<code>PYDEPLOY</code>/<code>PYCHECK</code> 自动无损迁移旧中文目录（不碰用户自建目录与已有库）；插件新增【用户手册】按钮（<code>PYMANUAL</code>）并升级为零基础离线交互手册，收录 <code>DEV_PROXY</code> 排查步骤。</td></tr>
+        <tr class="searchable"><td><strong>v1.7.1</strong></td><td>源头清理 <code>pyscripts/</code> 中 10 处裸 <code>&lt;</code>/<code>&gt;</code>/<code>&amp;</code> 文案；<code>PYCHECK</code> 新增 XML 合法性校验与 UTF-8 编码修复；补齐拆库 <code>640</code> 尺寸缩略图并统一 <code>P3dPyPadCustom.pspc</code> 至双拆库；技能规范新增铁律 26。</td></tr>
+        <tr class="searchable"><td><strong>v1.7.0</strong></td><td>新增 SHXI-LOK 14 个卡套构件（358 规格）；统一四档预览图（<code>_32/_64/_200/_640.png</code>）；新增 <code>PYCHECK</code> 注册表体检修复命令；独立 GUI 新增「只更新脚本预览图」。</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:12px;">如果以上方法还没解决你的问题，请截图附上 <strong>① Plant 3D 年份版本 ② 报错提示全文 ③ PYABOUT 版本截图</strong> 反馈至项目仓库：<a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">https://github.com/zly258/P3dPyPad</a></p>
+  </section>
+
+  <footer>P3dPyPad · GPL-3.0 License · 离线零基础用户手册（随时可在 Plant 3D 顶部点【用户手册】打开）</footer>
+</div>
+
+<div id="toast" class="toast">已复制</div>
+
+<script>
+var currentCat = 'all';
+
+function setCat(cat, btn) {
+  currentCat = cat;
+  var btns = document.querySelectorAll('.filter-bar .btn[data-cat]');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i] === btn);
+  }
+  applyFilters();
+}
+
+function clearSearch() {
+  document.getElementById('search').value = '';
+  applyFilters();
+}
+
+function applyFilters() {
+  var q = (document.getElementById('search').value || '').trim().toLowerCase();
+  var items = document.querySelectorAll('.searchable');
+  var faqVisible = 0;
+  for (var i = 0; i < items.length; i++) {
+    var el = items[i];
+    var isFaq = el.classList.contains('faq');
+    var catOk = !isFaq || currentCat === 'all' || el.getAttribute('data-cat') === currentCat;
+    var textOk = !q || (el.textContent || '').toLowerCase().indexOf(q) >= 0;
+    var show = catOk && textOk;
+    el.style.display = show ? '' : 'none';
+    if (isFaq && show) {
+      faqVisible++;
+      if (q) el.open = true;
+    }
+  }
+  var empty = document.getElementById('faq-empty');
+  if (empty) empty.style.display = (faqVisible === 0) ? 'block' : 'none';
+}
+
+function toggleAllFaq(openState) {
+  var faqs = document.querySelectorAll('details.faq');
+  for (var i = 0; i < faqs.length; i++) {
+    if (faqs[i].style.display !== 'none') faqs[i].open = openState;
+  }
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() { showToast('已复制：' + txt); });
+    return;
+  }
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('已复制：' + txt); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+var toastTimer = null;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+</script>
+</body>
+</html>

@@ -226,7 +226,7 @@ if R <= (D / 2.0):
    - sitecustomize.py、DEV_PROXY.py 不是构件脚本：体检和几何批跑要把它们排除或单独说明，不能算构件失败；DEV_PROXY.py 存在时，variants.map 必须保留 DEV_PROXY=DEV_PROXY，否则插件热更新测试找不到它。
 
 2. **部署布局一致**
-   - 2019、2026 以及发布目录的 CustomScripts 必须是同一布局：8 个中文分类子目录（法兰/管件/阀门/仪表/支吊架/设备/特殊件/卡套），每个脚本旁边放 <stem>.xml 和 _32/_64/_200/_640.png。
+   - 2019、2026 以及发布目录的 CustomScripts 必须是同一布局：8 个纯英文 ASCII 分类子目录（`p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`），每个脚本旁边放 `<stem>.xml` 和 `_32/_64/_200/_640.png`。禁止中文子目录名（Plant 3D 2026 Python 3 `dumpAll()` 在中文 Windows 下以 GBK 写 `variants.map` 会导致乱码）。
    - 根目录必须有 ScriptGroup.xml、variants.map、variants.xml，三者都要覆盖**全部分类**里的可注册脚本，包括支吊架（supports 来源）和新增脚本。
    - 不允许留下根目录平铺副本或旧的 custom_scripts、supports 嵌套目录，否则同名脚本重复注册。清理前先备份，移出而不是直接删除。
    - variants.map 的官方格式由 PLANTREGISTERCUSTOMSCRIPTS（varmain.custom.dumpAll，用 os.walk 递归子目录）生成：根目录脚本写 STEM=STEM，子目录脚本写 STEM=分类\STEM。Repair() 补写时必须用同一格式。
@@ -278,7 +278,7 @@ if R <= (D / 2.0):
 - **正确写法（新建/修改脚本强制遵守）**：
   1. `@activate`、`@group`、`@param`、`@enum` 的 `TooltipShort`/`TooltipLong` **严禁**出现裸 `<`、`>`、`&`（以及控制字符）；
   2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
-  3. 交付与每次 `PLANTREGISTERCUSTOMSCRIPTS` 后，必须用 `tools/check_script_registry.py <CustomScripts>` 确认 `variants.xml` XML 语法合法（`ET.parse` 通过）且 `variants.map` 为 UTF-8 编码；插件端 `CustomScriptRegistry` 已补齐 `VARIANTS_XML_INVALID` / `MAP_ENCODING` 体检与 `Repair()` 自动转义/转码。
+  3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 
 ## 四、用 OCC 离线引擎做建模与外形核验
 

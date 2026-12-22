@@ -476,23 +476,23 @@ class LibrarySession(object):
 
 
 _SCRIPT_CATEGORY_PREFIXES = (
-    ("custom_scripts/01_flanges/", "法兰"),
-    ("custom_scripts/02_pipe_fittings/", "管件"),
-    ("custom_scripts/03_valves/", "阀门"),
-    ("custom_scripts/04_instruments/", "仪表"),
-    ("custom_scripts/05_supports/", "支吊架"),
-    ("custom_scripts/06_equipment/", "设备"),
-    ("custom_scripts/07_specialty/", "特殊件"),
-    ("custom_scripts/08_shxi_lok/", "卡套"),
-    ("supports/", "支吊架"),
-    ("custom_scripts/", "其他"),
+    ("custom_scripts/01_flanges/", "p3d_flanges"),
+    ("custom_scripts/02_pipe_fittings/", "p3d_fittings"),
+    ("custom_scripts/03_valves/", "p3d_valves"),
+    ("custom_scripts/04_instruments/", "p3d_instruments"),
+    ("custom_scripts/05_supports/", "p3d_supports"),
+    ("custom_scripts/06_equipment/", "p3d_equipment"),
+    ("custom_scripts/07_specialty/", "p3d_specials"),
+    ("custom_scripts/08_shxi_lok/", "p3d_shxi_lok"),
+    ("supports/", "p3d_supports"),
+    ("custom_scripts/", "p3d_others"),
 )
 
 
 def category_folder_for_script(script_path):
-    """按脚本源路径映射到 CustomScripts 下的中文分类子目录（与 C# OneClickDeployService 对齐）。
+    """按脚本源路径映射到 CustomScripts 下的纯 ASCII 分类子目录（与 C# OneClickDeployService 对齐）。
 
-    仅对 P3dPyPad 源码树（custom_scripts/** 或 supports/**）返回分类子目录；
+    使用 p3d_* 纯英文目录名，避免 Plant 3D 2026 Python 3 在中文 Windows 下以 GBK 写 variants.map 导致乱码；
     用户外部自定义脚本返回空串，保持落在 CustomScripts 根目录。
     """
     if not script_path:

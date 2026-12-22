@@ -792,20 +792,24 @@ namespace P3dPyPad
             return copied;
         }
 
-        /// <summary>源码相对路径 → CustomScripts 下的分类目录名。源文件仍留在安装目录，不进 CustomScripts。</summary>
+        /// <summary>
+        /// 源码相对路径 → CustomScripts 下的纯 ASCII 分类目录名（源文件仍留在安装目录）。
+        /// 采用 p3d_* 纯英文前缀：避免 Plant 3D 2026 Python 3 在中文 Windows 下以 GBK 写 variants.map
+        /// 导致中文路径乱码，同时绝不与旧版 supports 残留目录或用户自建目录冲突。
+        /// </summary>
         private static string CategoryFolderFor(string relativePath)
         {
             var norm = (relativePath ?? string.Empty).Replace('/', '\\');
-            if (norm.StartsWith(@"custom_scripts\01_flanges\", StringComparison.OrdinalIgnoreCase)) return "法兰";
-            if (norm.StartsWith(@"custom_scripts\02_pipe_fittings\", StringComparison.OrdinalIgnoreCase)) return "管件";
-            if (norm.StartsWith(@"custom_scripts\03_valves\", StringComparison.OrdinalIgnoreCase)) return "阀门";
-            if (norm.StartsWith(@"custom_scripts\04_instruments\", StringComparison.OrdinalIgnoreCase)) return "仪表";
-            if (norm.StartsWith(@"custom_scripts\05_supports\", StringComparison.OrdinalIgnoreCase)) return "支吊架";
-            if (norm.StartsWith(@"custom_scripts\06_equipment\", StringComparison.OrdinalIgnoreCase)) return "设备";
-            if (norm.StartsWith(@"custom_scripts\07_specialty\", StringComparison.OrdinalIgnoreCase)) return "特殊件";
-            if (norm.StartsWith(@"custom_scripts\08_shxi_lok\", StringComparison.OrdinalIgnoreCase)) return "卡套";
-            if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "支吊架";
-            if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "其他";
+            if (norm.StartsWith(@"custom_scripts\01_flanges\", StringComparison.OrdinalIgnoreCase)) return "p3d_flanges";
+            if (norm.StartsWith(@"custom_scripts\02_pipe_fittings\", StringComparison.OrdinalIgnoreCase)) return "p3d_fittings";
+            if (norm.StartsWith(@"custom_scripts\03_valves\", StringComparison.OrdinalIgnoreCase)) return "p3d_valves";
+            if (norm.StartsWith(@"custom_scripts\04_instruments\", StringComparison.OrdinalIgnoreCase)) return "p3d_instruments";
+            if (norm.StartsWith(@"custom_scripts\05_supports\", StringComparison.OrdinalIgnoreCase)) return "p3d_supports";
+            if (norm.StartsWith(@"custom_scripts\06_equipment\", StringComparison.OrdinalIgnoreCase)) return "p3d_equipment";
+            if (norm.StartsWith(@"custom_scripts\07_specialty\", StringComparison.OrdinalIgnoreCase)) return "p3d_specials";
+            if (norm.StartsWith(@"custom_scripts\08_shxi_lok\", StringComparison.OrdinalIgnoreCase)) return "p3d_shxi_lok";
+            if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "p3d_supports";
+            if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "p3d_others";
             return null;
         }
 

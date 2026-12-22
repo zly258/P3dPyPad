@@ -932,6 +932,65 @@ namespace P3dPyPad
             }
         }
 
+        [CommandMethod("PYMANUAL", CommandFlags.Session)]
+        public void ShowUserManual()
+        {
+            if (!EnsurePlant3D()) return;
+
+            var asmDir = Path.GetDirectoryName(typeof(PluginApplication).Assembly.Location) ?? string.Empty;
+            var candidates = new[]
+            {
+                Path.Combine(asmDir, "Resources", "user_manual.html"),
+                Path.Combine(asmDir, "..", "Resources", "user_manual.html"),
+                Path.Combine(asmDir, "..", "..", "docs", "工程师使用手册.md"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "P3dPyPad", "pyscripts", "index.html"),
+            };
+
+            string target = null;
+            foreach (var c in candidates)
+            {
+                try
+                {
+                    var full = Path.GetFullPath(c);
+                    if (File.Exists(full))
+                    {
+                        target = full;
+                        break;
+                    }
+                }
+                catch { }
+            }
+
+            if (string.IsNullOrEmpty(target))
+            {
+                System.Windows.MessageBox.Show(
+                    LocalizationManager.IsChinese
+                        ? "未找到离线用户手册文件 (Resources\\user_manual.html)。\n可访问项目文档：https://github.com/zly258/P3dPyPad"
+                        : "Offline user manual (Resources\\user_manual.html) not found.\nOnline docs: https://github.com/zly258/P3dPyPad",
+                    "P3dPyPad",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = target,
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(
+                    (LocalizationManager.IsChinese ? "打开用户手册失败：" : "Failed to open user manual: ") + ex.Message + "\n" + target,
+                    "P3dPyPad",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
+            }
+        }
+
         [CommandMethod("PYABOUT", CommandFlags.Session)]
         public void ShowAbout()
         {

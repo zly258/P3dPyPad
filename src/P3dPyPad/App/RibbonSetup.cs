@@ -217,8 +217,15 @@ namespace P3dPyPad
                 "Icon.Geo.Info",
                 "PYCHECK"));
 
-            // 面板四：设置（语言切换 / 关于）
+            // 面板四：设置（用户手册 / 语言切换 / 关于）
             var panelSettings = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelSettings") };
+            panelSettings.Items.Add(CreateLargeButton(
+                "P3DPYPAD_CMD_MANUAL",
+                LocalizationManager.T("RibbonBtnManual"),
+                LocalizationManager.T("RibbonBtnManualTip"),
+                AboutAccent,
+                "Icon.Geo.Info",
+                "PYMANUAL"));
             panelSettings.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_LANG",
                 LocalizationManager.IsChinese ? "中 / EN" : "EN / 中",

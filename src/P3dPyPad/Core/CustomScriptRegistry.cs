@@ -496,9 +496,76 @@ namespace P3dPyPad
         /// 新部署已把 .py 和 _200.png 放进「阀门 / 仪表 / 设备」等分类目录，这两棵旧目录再留着会重复注册。
         /// 不把文件抬回根目录。
         /// </summary>
+        /// <summary>旧版中文分类目录 → 纯 ASCII p3d_* 目录映射（避免 dumpAll 写 GBK 导致 variants.map 乱码）。</summary>
+        private static readonly KeyValuePair<string, string>[] LegacyChineseCategoryMap = new[]
+        {
+            new KeyValuePair<string, string>("法兰", "p3d_flanges"),
+            new KeyValuePair<string, string>("管件", "p3d_fittings"),
+            new KeyValuePair<string, string>("阀门", "p3d_valves"),
+            new KeyValuePair<string, string>("仪表", "p3d_instruments"),
+            new KeyValuePair<string, string>("支吊架", "p3d_supports"),
+            new KeyValuePair<string, string>("设备", "p3d_equipment"),
+            new KeyValuePair<string, string>("特殊件", "p3d_specials"),
+            new KeyValuePair<string, string>("卡套", "p3d_shxi_lok"),
+            new KeyValuePair<string, string>("其他", "p3d_others"),
+        };
+
+        /// <summary>
+        /// 无损迁移旧版中文分类目录到纯英文 p3d_* 目录：
+        /// 目标目录中尚不存在的文件自动保留迁入，绝不删丢任何用户文件；旧目录清空后移除，避免重复注册。
+        /// 不会触碰任何非这 9 个名称的用户自定义目录（如 UPVC-FV 等）。
+        /// </summary>
+        internal static int MigrateLegacyChineseCategoryDirs(string customScriptsDir, DeploySnapshotStore snapshot)
+        {
+            if (string.IsNullOrEmpty(customScriptsDir) || !Directory.Exists(customScriptsDir))
+            {
+                return 0;
+            }
+            int migratedDirs = 0;
+            foreach (var kv in LegacyChineseCategoryMap)
+            {
+                var oldDir = Path.Combine(customScriptsDir, kv.Key);
+                if (!Directory.Exists(oldDir)) continue;
+                var newDir = Path.Combine(customScriptsDir, kv.Value);
+                try
+                {
+                    if (!Directory.Exists(newDir))
+                    {
+                        Directory.CreateDirectory(newDir);
+                    }
+                    foreach (var file in Directory.EnumerateFiles(oldDir, "*", SearchOption.AllDirectories).ToList())
+                    {
+                        var rel = file.Substring(oldDir.Length).TrimStart('\\', '/');
+                        if (rel.IndexOf("__pycache__", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            continue;
+                        }
+                        var dst = Path.Combine(newDir, rel);
+                        var dstParent = Path.GetDirectoryName(dst);
+                        if (!string.IsNullOrEmpty(dstParent) && !Directory.Exists(dstParent))
+                        {
+                            Directory.CreateDirectory(dstParent);
+                        }
+                        if (!File.Exists(dst))
+                        {
+                            if (snapshot != null) snapshot.PrepareFileWrite(dst);
+                            File.Copy(file, dst, false);
+                        }
+                        if (snapshot != null) snapshot.PrepareLegacyOwnedDelete(file);
+                    }
+                    Directory.Delete(oldDir, true);
+                    migratedDirs++;
+                }
+                catch { }
+            }
+            return migratedDirs;
+        }
+
         internal static NestedCleanup RemoveLegacyScriptTrees(string customScriptsDir, DeploySnapshotStore snapshot)
         {
-            return RemoveNestedScriptTrees(customScriptsDir, snapshot);
+            var cleanup = RemoveNestedScriptTrees(customScriptsDir, snapshot);
+            cleanup.DirsRemoved += MigrateLegacyChineseCategoryDirs(customScriptsDir, snapshot);
+            return cleanup;
         }
 
         internal static NestedCleanup RemoveNestedScriptTrees(string customScriptsDir, DeploySnapshotStore snapshot)
@@ -558,6 +625,7 @@ namespace P3dPyPad
 
             try
             {
+                MigrateLegacyChineseCategoryDirs(customScriptsDir, snapshot);
                 var stems = CollectScriptStems(customScriptsDir);
                 var catalog = CollectCatalog(customScriptsDir);
                 result.CatalogCount = catalog.Count;
