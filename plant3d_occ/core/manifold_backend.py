@@ -18,34 +18,38 @@ import numpy as np
 from .geometry_backend import GeometryBackend, ManifoldShape
 
 
-# Default chordal tolerance (mm) balancing visual parity with OCCT deflection=0.8 mm
-# and smooth shading on curved pipes/flanges.
-DEFAULT_CHORD_TOL_MM = 0.35
+# Default chordal tolerance (mm): <= 0.25 mm so large-radius flanges/blinds show
+# smooth rims without visible faceting and inscribed-polygon volume error stays < 0.7%.
+DEFAULT_CHORD_TOL_MM = 0.20
 
 
 def adaptive_segments(
     radius: float,
     chord_tol: float = DEFAULT_CHORD_TOL_MM,
-    min_seg: int = 16,
-    max_seg: int = 96,
+    min_seg: int = 32,
+    max_seg: int = 128,
 ) -> int:
     """Adaptive circular segment count rounded up to a multiple of 4.
 
     Formula: ``N = clamp(ceil(pi / arccos(1 - delta / R)), min_seg, max_seg)``.
-    Rounding to a multiple of 4 guarantees exact vertices at 0, 90, 180, 270 deg,
-    aligning cylinder/cone/ellipse/sphere/torus bounding boxes with OCC.
+    For large radii (``R > 100 mm``), enforces at least 96 segments to eliminate
+    visible faceting on large blind flanges and vessels. Rounding to a multiple
+    of 4 guarantees exact vertices at 0, 90, 180, 270 deg, aligning bounding
+    boxes with analytical OCC bounds.
     """
     r = max(float(radius), 1e-3)
+    eff_min = max(int(min_seg), 96) if r > 100.0 else int(min_seg)
+    eff_max = max(int(max_seg), eff_min)
     delta = max(float(chord_tol), 1e-4)
     ratio = max(-1.0, min(1.0, 1.0 - delta / r))
     if ratio >= 1.0 - 1e-12:
-        n = max_seg
+        n = eff_max
     else:
         n = int(math.ceil(math.pi / math.acos(ratio)))
-    n = max(min_seg, min(max_seg, n))
-    # Round up to multiple of 4 while staying within [min_seg, max_seg]
+    n = max(eff_min, min(eff_max, n))
+    # Round up to multiple of 4 while staying within [eff_min, eff_max]
     n4 = ((n + 3) // 4) * 4
-    return min(max_seg, max(min_seg, n4))
+    return min(eff_max, max(eff_min, n4))
 
 
 def _manifold_from_mesh64(verts: np.ndarray, tris: np.ndarray) -> m.Manifold:
@@ -201,13 +205,15 @@ def _resample_rectangle_loop(
 def extract_feature_edges(
     verts: np.ndarray,
     tris: np.ndarray,
-    crease_angle_deg: float = 25.0,
+    crease_angle_deg: float = 30.0,
 ) -> np.ndarray:
     """Extract sharp feature edges from a triangle mesh using dihedral angles.
 
     Returns an ``(K, 2, 3)`` float64 array matching ``_MeshData.edges`` in
-    ``core/backend.py``. Edges where adjacent face normals form an angle above
-    ``crease_angle_deg`` (or boundary edges) are emitted.
+    ``core/backend.py``. Only shared edges whose two adjacent valid faces satisfy
+    BOTH dihedral angle > ``crease_angle_deg`` and adjacent normal jump >
+    ``2*sin(crease_angle_deg/2)`` are emitted — internal coplanar triangulation
+    diagonals and smooth cylindrical wall edges are never drawn.
     """
     if len(verts) == 0 or len(tris) == 0:
         return np.zeros((0, 2, 3), dtype=np.float64)
@@ -217,12 +223,13 @@ def extract_feature_edges(
     p2 = verts[tris[:, 2]]
     normals = np.cross(p1 - p0, p2 - p0)
     lens = np.linalg.norm(normals, axis=1, keepdims=True)
-    valid = (lens[:, 0] > 1e-12)
-    safe_lens = np.where(lens > 1e-12, lens, 1.0)
+    valid = lens[:, 0] > 1e-10
+    safe_lens = np.where(lens > 1e-10, lens, 1.0)
     normals = normals / safe_lens
 
     n_tri = len(tris)
-    tri_idx = np.repeat(np.arange(n_tri, dtype=np.int32), 3)
+    # all_edges stacks [e0 (0..n-1), e1 (0..n-1), e2 (0..n-1)], so triangle IDs tile!
+    tri_idx = np.tile(np.arange(n_tri, dtype=np.int32), 3)
     e0 = np.stack([tris[:, 0], tris[:, 1]], axis=1)
     e1 = np.stack([tris[:, 1], tris[:, 2]], axis=1)
     e2 = np.stack([tris[:, 2], tris[:, 0]], axis=1)
@@ -239,7 +246,9 @@ def extract_feature_edges(
     u_s = u[order]
     v_s = v[order]
 
-    cos_thresh = math.cos(math.radians(float(crease_angle_deg)))
+    rad = math.radians(float(crease_angle_deg))
+    cos_thresh = math.cos(rad)
+    norm_jump_sq_thresh = (2.0 * math.sin(0.5 * rad)) ** 2
     chosen_u: List[np.ndarray] = []
     chosen_v: List[np.ndarray] = []
 
@@ -249,8 +258,17 @@ def extract_feature_edges(
         if len(idx_same) > 0:
             t_a = tri_s[idx_same]
             t_b = tri_s[idx_same + 1]
-            dots = np.sum(normals[t_a] * normals[t_b], axis=1)
-            sharp = valid[t_a] & valid[t_b] & (dots < cos_thresh)
+            n_a = normals[t_a]
+            n_b = normals[t_b]
+            dots = np.sum(n_a * n_b, axis=1)
+            diff = n_a - n_b
+            norm_jump_sq = np.sum(diff * diff, axis=1)
+            sharp = (
+                valid[t_a]
+                & valid[t_b]
+                & (dots < cos_thresh)
+                & (norm_jump_sq > norm_jump_sq_thresh)
+            )
             if np.any(sharp):
                 sel = idx_same[sharp]
                 chosen_u.append(u_s[sel])
@@ -389,19 +407,21 @@ class ManifoldShapeBackend(GeometryBackend):
         theta_min: float,
         theta_max: float,
         phi_sweep: float = 2.0 * math.pi,
+        ref_radius: Optional[float] = None,
     ) -> ManifoldShape:
         """Parametric UV sphere / zone / wedge in float64 with exact pole & cap handling."""
         r = max(1e-3, float(R))
+        r_seg = max(r, float(ref_radius)) if ref_radius is not None else r
         cx, cy, cz = float(center[0]), float(center[1]), float(center[2])
         tmin = max(-0.5 * math.pi, min(0.5 * math.pi, float(theta_min)))
         tmax = max(tmin + 1e-5, min(0.5 * math.pi, float(theta_max)))
         sweep = max(1e-3, min(2.0 * math.pi, float(phi_sweep)))
         full_phi = sweep >= 2.0 * math.pi - 1e-4
 
-        n_phi_full = adaptive_segments(r)
-        n_phi = n_phi_full if full_phi else max(8, int(math.ceil(n_phi_full * sweep / (2.0 * math.pi))))
+        n_phi_full = adaptive_segments(r_seg)
+        n_phi = n_phi_full if full_phi else max(24, int(math.ceil(n_phi_full * sweep / (2.0 * math.pi))))
         lat_span = tmax - tmin
-        n_lat = max(12, int(math.ceil(n_phi_full * (lat_span / math.pi))))
+        n_lat = max(32, int(math.ceil(n_phi_full * (lat_span / math.pi))))
 
         # Ensure equator theta=0 is included as a ring when tmin < 0 < tmax for exact XY bbox
         thetas = np.linspace(tmin, tmax, n_lat + 1)
@@ -532,7 +552,7 @@ class ManifoldShapeBackend(GeometryBackend):
         if n_seg > 0:
             steps = max(2, int(n_seg))
         else:
-            steps = max(16, int(math.ceil(adaptive_segments(r_maj) * sweep / (2.0 * math.pi))))
+            steps = max(24, int(math.ceil(adaptive_segments(r_maj + max(r0, r1)) * sweep / (2.0 * math.pi))))
 
         ring_segs = adaptive_segments(max(r0, r1))
         phi = np.linspace(0.0, 2.0 * math.pi, ring_segs, endpoint=False)

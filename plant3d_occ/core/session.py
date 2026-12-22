@@ -6,6 +6,10 @@
 
 def _bbox_of(shape):
     """形状包围盒 (xmin, ymin, zmin, xmax, ymax, zmax)，失败返回 None。"""
+    from .geometry_backend import is_manifold_shape
+
+    if is_manifold_shape(shape):
+        return shape.bounding_box()
     try:
         from OCC.Core.Bnd import Bnd_Box
         from OCC.Core.BRepBndLib import brepbndlib
@@ -148,10 +152,15 @@ class OccSession:
         2. `_unify_if_valid`：共面/共线合并；若结果被 BRepCheck 判为无效就退回原实体——
            宁可多几条内部棱线，也不能交付坏几何。
         """
+        from .geometry_backend import get_geometry_backend, is_manifold_shape
+
         valid_shapes = [b.shape for b in self.bodies if not b.erased and b.shape is not None and (not hasattr(b.shape, "IsNull") or not b.shape.IsNull())]
         cleaned = []
         for sh in valid_shapes:
-            cleaned.append(self._unify_if_valid(self._merge_solids(sh)))
+            if is_manifold_shape(sh):
+                cleaned.append(get_geometry_backend("manifold").finalize_shape(sh))
+            else:
+                cleaned.append(self._unify_if_valid(self._merge_solids(sh)))
         return cleaned
 
     @staticmethod
@@ -247,6 +256,10 @@ class OccSession:
         """
         if shape is None:
             return False
+        from .geometry_backend import is_manifold_shape
+
+        if is_manifold_shape(shape):
+            return shape.is_valid()
         try:
             from OCC.Core.BRepCheck import BRepCheck_Analyzer
             from OCC.Core.TopExp import TopExp_Explorer

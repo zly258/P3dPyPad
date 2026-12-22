@@ -6,9 +6,15 @@ B-Rep solid produced by OpenCASCADE - no mesh approximation anywhere.
 """
 
 import math
-from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
-from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus
+try:
+    from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
+    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus
+except ImportError:
+    gp_Pnt = gp_Ax2 = gp_Dir = None
+    BRepPrimAPI_MakeSphere = BRepPrimAPI_MakeTorus = None
+
 from ..core.body import OccBody
+from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
 from .native import HALFSPHERE, CONE
 
 
@@ -68,6 +74,9 @@ def _make_b_rep_elbow(ax2: gp_Ax2, r_major: float, r_start: float, r_end: float,
 def SPHERE(s, R=50.0, **kw):
     """Full sphere centered at (0, 0, 0) with radius R."""
     R = max(1e-3, float(R or 0.0))
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_sphere(R)
+        return OccBody(s, shape, params={"R": R, "H": 2.0 * R})
     shape = BRepPrimAPI_MakeSphere(gp_Pnt(0.0, 0.0, 0.0), R).Shape()
     return OccBody(s, shape, params={"R": R, "H": 2.0 * R})
 
@@ -83,6 +92,11 @@ def SPHERESEGMENT(s, R=50.0, P=25.0, Q=0.0, **kw):
     z1 = max(z0 + 1e-4, min(R, Q + P))
     theta_min = math.asin(max(-1.0, min(1.0, z0 / R)))
     theta_max = math.asin(max(-1.0, min(1.0, z1 / R)))
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_sphere_segment(
+            (0.0, 0.0, -z0), R, theta_min, theta_max, phi_sweep=2.0 * math.pi
+        )
+        return OccBody(s, shape, params={"R": R, "P": P, "Q": Q, "H": z1 - z0})
     shape = _make_b_rep_sphere_segment(gp_Pnt(0.0, 0.0, -z0), R, theta_min, theta_max)
     return OccBody(s, shape, params={"R": R, "P": P, "Q": Q, "H": z1 - z0})
 
@@ -115,6 +129,9 @@ def ELLIPSOIDHEAD(s, R=50.0, H=None, **kw):
     """
     R = max(1e-3, float(R or 0.0))
     h_real = float(H) if (H is not None and float(H) > 0.0) else R * 0.5
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_ellipsoid_head(R, h_real)
+        return OccBody(s, shape, params={"R": R, "H": h_real})
     shape = _make_analytical_ellipsoid_head(R, h_real)
     if shape is not None:
         body = OccBody(s, shape, params={"R": R, "H": h_real})
@@ -141,7 +158,12 @@ def ELLIPSOIDSEGMENT(s, RX=50.0, RY=30.0, A1=360.0, A2=0.0, A3=0.0, A4=180.0, **
     t_min = math.radians(90.0 - max(A3, A4))
     t_max = math.radians(90.0 - min(A3, A4))
     phi = math.radians(max(1.0, min(360.0, A1)))
-    shape = _make_b_rep_sphere_segment(gp_Pnt(0.0, 0.0, 0.0), 1.0, t_min, t_max, phi_sweep=phi)
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_sphere_segment(
+            (0.0, 0.0, 0.0), 1.0, t_min, t_max, phi_sweep=phi, ref_radius=max(RX, RY)
+        )
+    else:
+        shape = _make_b_rep_sphere_segment(gp_Pnt(0.0, 0.0, 0.0), 1.0, t_min, t_max, phi_sweep=phi)
     body = OccBody(s, shape, params={"RX": RX, "RY": RY, "H": 2.0 * RY})
     if abs(A2) > 1e-5:
         body.rotateZ(A2)
@@ -214,10 +236,14 @@ def ARC3D2(s, D=25.0, D2=0.0, R=100.0, A=90.0, **kw):
         d1 = (-math.cos(rad), math.sin(rad), 0.0)
 
     start_ang = math.radians(-90.0 - A)
-    vx = gp_Dir(math.cos(start_ang), math.sin(start_ang), 0.0)
-    ax = gp_Ax2(gp_Pnt(cx, cy, 0.0), gp_Dir(0.0, 0.0, 1.0), vx)
-
-    shape = _make_b_rep_elbow(ax, R, r2, r1, rad, n_seg=0)
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_elbow(
+            cx, cy, R, r2, r1, start_ang, rad, n_seg=0
+        )
+    else:
+        vx = gp_Dir(math.cos(start_ang), math.sin(start_ang), 0.0)
+        ax = gp_Ax2(gp_Pnt(cx, cy, 0.0), gp_Dir(0.0, 0.0, 1.0), vx)
+        shape = _make_b_rep_elbow(ax, R, r2, r1, rad, n_seg=0)
     body = OccBody(s, shape, params={"D": r1, "D2": r2, "R": R, "A": A})
     body.addPoint(p0, d0)
     body.addPoint(p1, d1)
@@ -239,8 +265,13 @@ def ARC3DS(s, D=25.0, D2=0.0, R=100.0, A=90.0, S=3, **kw):
     mX = R if abs(A - 180.0) < 1e-4 else R * math.tan(rad / 2.0)
     cx, cy = mX, R
     start_ang = math.radians(-90.0 - A)
-    ax = gp_Ax2(gp_Pnt(cx, cy, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(math.cos(start_ang), math.sin(start_ang), 0.0))
-    shape = _make_b_rep_elbow(ax, R, r2, r1, rad, n_seg=n_seg)
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_elbow(
+            cx, cy, R, r2, r1, start_ang, rad, n_seg=n_seg
+        )
+    else:
+        ax = gp_Ax2(gp_Pnt(cx, cy, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(math.cos(start_ang), math.sin(start_ang), 0.0))
+        shape = _make_b_rep_elbow(ax, R, r2, r1, rad, n_seg=n_seg)
     body = OccBody(s, shape, params={"D": r1, "D2": r2, "R": R, "A": A, "S": n_seg})
     body.addPoint((mX, 0.0, 0.0), (1.0, 0.0, 0.0))
     if abs(A - 180.0) < 1e-4:
@@ -258,6 +289,10 @@ def PYRAMID(s, L=100.0, W=100.0, H=100.0, HT=0.0, **kw):
     W = max(1e-3, float(W or 0.0))
     H = max(1e-3, float(H or 0.0))
     HT = float(HT or 0.0)
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_pyramid(L, W, H, HT=HT)
+        return OccBody(s, shape, params={"L": L, "W": W, "H": H, "HT": HT if HT > 0 else H})
+
     ratio = (HT - H) / HT if HT > H else 0.02
 
     hx0, hy0 = 0.5 * L, 0.5 * W
@@ -295,6 +330,13 @@ def ROUNDRECT(s, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
     H = max(1e-3, float(H or 0.0))
     R2 = max(1e-3, float(R2 or 0.0))
     E = float(E or 0.0)
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_roundrect(L, W, H, R2, E=E)
+        body = OccBody(s, shape, params={"L": L, "W": W, "H": H, "R2": R2, "E": E})
+        body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
+        return body
+
     hx, hy = 0.5 * L, 0.5 * W
 
     from OCC.Core.gp import gp_Circ

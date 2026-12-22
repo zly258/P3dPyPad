@@ -1,7 +1,14 @@
 # -*- coding: utf-8 -*-
 import math
 from math import *
-from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
+import numpy as np
+
+try:
+    from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
+    _HAS_OCC_GP = True
+except ImportError:
+    gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
+    _HAS_OCC_GP = False
 
 mcPi = math.pi
 
@@ -225,8 +232,30 @@ class mTransform(object):
     否则多段弧/管的首尾拼接位置会算错。
     """
 
-    def __init__(self, trsf=None):
-        self._trsf = trsf if trsf is not None else gp_Trsf()
+    def __init__(self, trsf=None, mat=None):
+        if mat is not None:
+            self._mat = np.asarray(mat, dtype=np.float64).reshape(4, 4).copy()
+        else:
+            self._mat = np.eye(4, dtype=np.float64)
+        if _HAS_OCC_GP:
+            if trsf is not None:
+                self._trsf = trsf
+                self._mat = np.array([
+                    [trsf.Value(1, 1), trsf.Value(1, 2), trsf.Value(1, 3), trsf.Value(1, 4)],
+                    [trsf.Value(2, 1), trsf.Value(2, 2), trsf.Value(2, 3), trsf.Value(2, 4)],
+                    [trsf.Value(3, 1), trsf.Value(3, 2), trsf.Value(3, 3), trsf.Value(3, 4)],
+                    [0.0, 0.0, 0.0, 1.0],
+                ], dtype=np.float64)
+            else:
+                self._trsf = gp_Trsf()
+                if mat is not None:
+                    self._trsf.SetValues(
+                        float(self._mat[0, 0]), float(self._mat[0, 1]), float(self._mat[0, 2]), float(self._mat[0, 3]),
+                        float(self._mat[1, 0]), float(self._mat[1, 1]), float(self._mat[1, 2]), float(self._mat[1, 3]),
+                        float(self._mat[2, 0]), float(self._mat[2, 1]), float(self._mat[2, 2]), float(self._mat[2, 3]),
+                    )
+        else:
+            self._trsf = None
 
     def translate(self, offset, dy=None, dz=None):
         if dy is not None and dz is not None:
@@ -235,48 +264,102 @@ class mTransform(object):
             dx, dy_f, dz_f = offset.x(), offset.y(), offset.z()
         else:
             dx, dy_f, dz_f = float(offset[0]), float(offset[1]), float(offset[2])
-        t = gp_Trsf()
-        t.SetTranslation(gp_Vec(dx, dy_f, dz_f))
-        self._trsf = t.Multiplied(self._trsf)
+        m4 = np.eye(4, dtype=np.float64)
+        m4[0, 3], m4[1, 3], m4[2, 3] = dx, dy_f, dz_f
+        self._mat = m4 @ self._mat
+        if _HAS_OCC_GP and self._trsf is not None:
+            t = gp_Trsf()
+            t.SetTranslation(gp_Vec(dx, dy_f, dz_f))
+            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateX(self, rad):
-        axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
-        t = gp_Trsf()
-        t.SetRotation(axis, float(rad))
-        self._trsf = t.Multiplied(self._trsf)
+        r = float(rad)
+        c, s = math.cos(r), math.sin(r)
+        m4 = np.array([
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, c, -s, 0.0],
+            [0.0, s, c, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ], dtype=np.float64)
+        self._mat = m4 @ self._mat
+        if _HAS_OCC_GP and self._trsf is not None:
+            axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
+            t = gp_Trsf()
+            t.SetRotation(axis, r)
+            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateY(self, rad):
-        axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 1.0, 0.0))
-        t = gp_Trsf()
-        t.SetRotation(axis, float(rad))
-        self._trsf = t.Multiplied(self._trsf)
+        r = float(rad)
+        c, s = math.cos(r), math.sin(r)
+        m4 = np.array([
+            [c, 0.0, s, 0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [-s, 0.0, c, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ], dtype=np.float64)
+        self._mat = m4 @ self._mat
+        if _HAS_OCC_GP and self._trsf is not None:
+            axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 1.0, 0.0))
+            t = gp_Trsf()
+            t.SetRotation(axis, r)
+            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateZ(self, rad):
-        axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
-        t = gp_Trsf()
-        t.SetRotation(axis, float(rad))
-        self._trsf = t.Multiplied(self._trsf)
+        r = float(rad)
+        c, s = math.cos(r), math.sin(r)
+        m4 = np.array([
+            [c, -s, 0.0, 0.0],
+            [s, c, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ], dtype=np.float64)
+        self._mat = m4 @ self._mat
+        if _HAS_OCC_GP and self._trsf is not None:
+            axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
+            t = gp_Trsf()
+            t.SetRotation(axis, r)
+            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def to_occ_trsf(self):
         return self._trsf
 
+    def to_matrix4x4(self):
+        return self._mat.copy()
+
+    def to_matrix3x4(self):
+        return self._mat[:3, :].copy()
+
     def __mul__(self, other):
         """矩阵乘点、向量或另一个变换矩阵。"""
+        if _HAS_OCC_GP and self._trsf is not None:
+            if isinstance(other, mPoint):
+                p = gp_Pnt(other.x(), other.y(), other.z()).Transformed(self._trsf)
+                return mPoint(p.X(), p.Y(), p.Z())
+            elif isinstance(other, mVector):
+                v = gp_Vec(other.x(), other.y(), other.z()).Transformed(self._trsf)
+                return mVector(v.X(), v.Y(), v.Z())
+            elif isinstance(other, mTransform):
+                return mTransform(self._trsf.Multiplied(other._trsf))
+            elif hasattr(other, "__len__") and len(other) == 3:
+                p = gp_Pnt(float(other[0]), float(other[1]), float(other[2])).Transformed(self._trsf)
+                return mPoint(p.X(), p.Y(), p.Z())
+            return self
+
         if isinstance(other, mPoint):
-            p = gp_Pnt(other.x(), other.y(), other.z()).Transformed(self._trsf)
-            return mPoint(p.X(), p.Y(), p.Z())
+            v = self._mat @ np.array([other.x(), other.y(), other.z(), 1.0], dtype=np.float64)
+            return mPoint(float(v[0]), float(v[1]), float(v[2]))
         elif isinstance(other, mVector):
-            v = gp_Vec(other.x(), other.y(), other.z()).Transformed(self._trsf)
-            return mVector(v.X(), v.Y(), v.Z())
+            v = self._mat[:3, :3] @ np.array([other.x(), other.y(), other.z()], dtype=np.float64)
+            return mVector(float(v[0]), float(v[1]), float(v[2]))
         elif isinstance(other, mTransform):
-            return mTransform(self._trsf.Multiplied(other._trsf))
+            return mTransform(mat=self._mat @ other._mat)
         elif hasattr(other, "__len__") and len(other) == 3:
-            p = gp_Pnt(float(other[0]), float(other[1]), float(other[2])).Transformed(self._trsf)
-            return mPoint(p.X(), p.Y(), p.Z())
+            v = self._mat @ np.array([float(other[0]), float(other[1]), float(other[2]), 1.0], dtype=np.float64)
+            return mPoint(float(v[0]), float(v[1]), float(v[2]))
         return self
 
 

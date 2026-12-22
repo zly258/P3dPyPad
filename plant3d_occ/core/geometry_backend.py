@@ -13,9 +13,13 @@ identical behavior under the default ``"occ"`` backend.
 
 from __future__ import annotations
 
+import contextlib
+import logging
 import os
 from abc import ABC, abstractmethod
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Iterator, List, Optional, Sequence, Tuple
+
+_LOGGER = logging.getLogger(__name__)
 
 import numpy as np
 
@@ -168,7 +172,7 @@ class ManifoldShape:
         return verts, tris
 
     def to_mesh_arrays_with_edges(
-        self, crease_angle_deg: float = 25.0
+        self, crease_angle_deg: float = 30.0
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return ``(verts_f64, tris_i32, feature_edges_f64 (K, 2, 3))``."""
         from .manifold_backend import extract_feature_edges
@@ -180,9 +184,11 @@ class ManifoldShape:
     def to_occ_shape(self) -> Any:
         """Lazily convert this triangle mesh into a sewn OCCT ``TopoDS_Shape``.
 
-        Intended only as a bridge for OCC-specific downstream modules
-        (e.g., ``catalog/preview.py`` HLR or ``catalog/validate.py``).
-        Requires ``pythonocc-core`` to be installed.
+        WARNING: Do NOT feed sewn triangle meshes into ``HLRBRep_Algo`` for 640
+        engineering drawings — ``HLRBRep_Algo`` requires analytical B-Rep faces.
+        For 640 HLR output under ``P3D_KERNEL=manifold``, use
+        ``rebuild_occ_shapes_for_hlr()`` or ``use_kernel('occ')`` to lazily
+        rebuild native OCCT B-Rep solids.
         """
         if self._cached_occ is not None:
             return self._cached_occ
@@ -261,6 +267,7 @@ class GeometryBackend(ABC):
         theta_min: float,
         theta_max: float,
         phi_sweep: float,
+        ref_radius: Optional[float] = None,
     ) -> Any:
         ...
 
@@ -368,3 +375,51 @@ def get_geometry_backend(kernel: Optional[str] = None) -> Any:
     if _OCC_BACKEND_INSTANCE is None:
         _OCC_BACKEND_INSTANCE = OccShapeBackend()
     return _OCC_BACKEND_INSTANCE
+
+
+@contextlib.contextmanager
+def use_kernel(kernel: str) -> Iterator[str]:
+    """Temporarily switch the active modelling kernel and restore on exit.
+
+    Allows OCC-only consumers (e.g. ``catalog/preview.py`` 640 HLR) to
+    lazily execute a component script under ``'occ'`` even when the process
+    default is ``P3D_KERNEL=manifold``.
+    """
+    from . import backend as _backend
+
+    prev_kernel = get_active_kernel()
+    prev_native = _backend.USING_NATIVE_OCC
+    prev_manifold = _backend.USING_MANIFOLD_BACKEND
+    prev_active = _backend.ACTIVE_KERNEL
+    target = normalize_kernel_name(kernel)
+    try:
+        if target != prev_kernel:
+            _backend.install_backend(target)
+        yield target
+    finally:
+        set_active_kernel(prev_kernel)
+        _backend.USING_NATIVE_OCC = prev_native
+        _backend.USING_MANIFOLD_BACKEND = prev_manifold
+        _backend.ACTIVE_KERNEL = prev_active
+
+
+def rebuild_occ_shapes_for_hlr(
+    build_fn: Callable[..., Any], *args: Any, **kwargs: Any
+) -> Optional[Any]:
+    """Lazily rebuild native OCCT B-Rep shapes for 640 HLR engineering drawings.
+
+    When ``pythonocc-core`` is installed, executes ``build_fn(*args, **kwargs)``
+    inside ``use_kernel('occ')`` so ``HLRBRep_Algo`` receives true analytical
+    B-Rep solids (never sewn triangle meshes). When ``pythonocc-core`` is
+    unavailable, logs a clear degradation notice and returns ``None`` so the
+    caller can fall back to mesh hidden-line rendering (``SetModeHLR()``).
+    """
+    from . import backend as _backend
+
+    if not _backend.native_occ_available():
+        _LOGGER.warning(
+            "[HLR] pythonocc-core 不可用，640 工程消隐线图降级为网格消隐近似（SetModeHLR）"
+        )
+        return None
+    with use_kernel("occ"):
+        return build_fn(*args, **kwargs)
