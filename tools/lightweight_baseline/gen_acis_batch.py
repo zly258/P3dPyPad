@@ -20,13 +20,14 @@ os.chdir(REPO)
 
 from plant3d_occ.catalog.model import inspect_script  # noqa: E402
 
-OUT = os.path.join(REPO, ".tmp", "p3d_batch_suspect")
+OUT = os.path.join(REPO, ".tmp", "p3d_batch_div")
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT, exist_ok=True)
 
 rep = json.load(open(os.path.join(REPO, "tools", "lightweight_baseline", "compare_report.json"),
                      encoding="utf-8"))
-sus = [x for x in rep["items"] if x["level"] == "suspect"]
+LEVELS = set((os.environ.get("ACIS_LEVELS") or "suspect,bad,warn").split(","))
+sus = [x for x in rep["items"] if x["level"] in LEVELS]
 gmap = {}
 for line in open(os.path.join(REPO, "tools", "lightweight_baseline", "golden_occ.jsonl"),
                  encoding="utf-8"):
