@@ -15,12 +15,12 @@ const listeners = [];
 export const DICTIONARY = {
   // 顶部标题栏
   app_title: {
-    zh: 'Plant 3D PyOCC 仿真工作台',
-    en: 'Plant 3D PyOCC Simulation Studio'
+    zh: 'Plant 3D 仿真工作台',
+    en: 'Plant 3D Simulation Studio'
   },
   chip_wasm: {
-    zh: 'OpenCASCADE 8.0.1 WASM',
-    en: 'OpenCASCADE 8.0.1 WASM'
+    zh: 'Manifold-3D WASM',
+    en: 'Manifold-3D WASM'
   },
   lang_zh: { zh: '中文', en: '中文' },
   lang_en: { zh: 'English', en: 'English' },
@@ -166,16 +166,16 @@ export const DICTIONARY = {
 
   // 加载提示
   loading_wasm: {
-    zh: '正在加载 OpenCASCADE 几何造型内核 (WASM)...',
-    en: 'Loading OpenCASCADE Geometry Kernel (WASM)...'
+    zh: '正在加载 Manifold-3D 几何造型内核 (WASM)...',
+    en: 'Loading Manifold-3D Geometry Kernel (WASM)...'
   },
   loading_kernel_ok: {
-    zh: 'OpenCASCADE 几何造型内核就绪！',
-    en: 'OpenCASCADE Geometry Kernel Ready!'
+    zh: 'Manifold-3D 几何造型内核就绪！',
+    en: 'Manifold-3D Geometry Kernel Ready!'
   },
   loading_modeling: {
-    zh: '正在进行 OpenCASCADE 实体造型...',
-    en: 'Modeling OpenCASCADE B-Rep Solids...'
+    zh: '正在进行 Manifold-3D 实体造型...',
+    en: 'Modeling Manifold-3D Solids...'
   },
   loading_meshing: {
     zh: '正在离散剖分 B-Rep 实体与边界特征线...',

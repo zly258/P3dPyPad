@@ -119,7 +119,7 @@ async function runUnitTests() {
   console.log(`Active kernel: ${getActiveKernel()} (init in ${initMs} ms)`);
   assert.equal(getActiveKernel(), 'manifold', 'Default kernel must be manifold');
 
-  // 1.1 Kernel switch check via env (fresh module import with P3D_WEB_KERNEL=occ)
+  // 1.1 彻底化校验：OCC 兜底已移除，即使设 P3D_WEB_KERNEL=occ 也必须恒为 manifold
   {
     const { spawnSync } = await import('node:child_process');
     const loader =
@@ -149,9 +149,9 @@ async function runUnitTests() {
       encoding: 'utf8',
       env: { ...process.env, P3D_WEB_KERNEL: 'occ' },
     });
-    assert.equal(r.status, 0, `Kernel switch subprocess failed: ${r.stderr}`);
-    assert.equal(r.stdout.trim(), 'occ', 'P3D_WEB_KERNEL=occ must select occ');
-    console.log('  Kernel switch (?kernel=occ / P3D_WEB_KERNEL=occ) PASS');
+    assert.equal(r.status, 0, `Kernel probe subprocess failed: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'manifold', 'OCC fallback removed: kernel must stay manifold even with P3D_WEB_KERNEL=occ');
+    console.log('  OCC fallback removed (kernel stays manifold under P3D_WEB_KERNEL=occ) PASS');
   }
 
   // 1.2 All 16 primitives + SessionScope disposal

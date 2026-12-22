@@ -1,7 +1,7 @@
 {
   "name": "p3dpypad-web",
   "version": "1.0.0",
-  "description": "AutoCAD Plant 3D PyOCC 离线仿真与三维预览工作台 (基于 OpenCASCADE.js / libcascade)",
+  "description": "AutoCAD Plant 3D 离线仿真与三维预览工作台 (基于 Manifold-3D WASM)",
   "type": "module",
   "main": "server.js",
   "scripts": {
@@ -11,8 +11,7 @@
   },
   "keywords": [
     "autocad-plant3d",
-    "opencascade",
-    "occt",
+    "manifold",
     "webassembly",
     "threejs",
     "cad"

@@ -548,7 +548,7 @@ async function loadScriptById(scriptId) {
     }
     updateCodeHighlight();
     refreshParameterPanel();
-    await executeCurrentCode(isEn ? `Modeling ${item.name}...` : `正在进行 OpenCASCADE 实体造型 (${item.name})...`);
+    await executeCurrentCode(isEn ? `Modeling ${item.name}...` : `正在进行 Manifold-3D 实体造型 (${item.name})...`);
   } catch (err) {
     console.error('加载构件脚本失败:', err);
     updateStatus(t('status_model_error', { msg: err.message }), 'error');
@@ -1049,7 +1049,7 @@ async function executeCurrentCode(customLoadingMsg) {
 
   const isEn = getLanguage() === LANG_EN;
   const compName = currentScriptItem ? (currentScriptItem.title || currentScriptItem.name) : '';
-  const initialText = customLoadingMsg || (compName ? (isEn ? `Modeling ${currentScriptItem.name}...` : `正在进行 OpenCASCADE 实体造型 (${compName})...`) : t('loading_modeling'));
+  const initialText = customLoadingMsg || (compName ? (isEn ? `Modeling ${currentScriptItem.name}...` : `正在进行 Manifold-3D 实体造型 (${compName})...`) : t('loading_modeling'));
 
   showLoading(initialText);
   // 核心微任务延迟：留出微小间隙让浏览器优先将 Loading 遮罩与小菊花渲染到屏幕上，防止 WASM 运算抢占主线程导致白屏或无反馈
@@ -1313,7 +1313,7 @@ function setViewPreset(preset) {
 }
 
 /**
- * 生成高清预览图 (严格对齐 pyocc: 纯实体标准轴测图 + 带尺寸标注轴测图双出图)
+ * 生成高清预览图 (纯实体标准轴测图 + 带尺寸标注轴测图双出图)
  */
 async function generatePreviewSnapshot() {
   if (!currentMesh) {
