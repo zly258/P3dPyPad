@@ -111,8 +111,8 @@ namespace P3dPyPad
             {
                 doc.Editor.WriteMessage(
                     "\nP3dPyPad 已加载。命令: PYPAD 单个测试 | PYBATCH 批量测试 | " +
-                    "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | " +
-                    "PYBATCH_RUN 无人值守批量测试 | PYLANG 切换语言 | PYABOUT 关于\n");
+                    "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | PYTRAYCONV 管转桥架直段 | " +
+                    "PYCLEANCACHE 清理缓存 | PYLANG 切换语言 | PYABOUT 关于\n");
                 _bannerPrinted = true;
                 return true;
             }
@@ -1414,12 +1414,19 @@ namespace P3dPyPad
                 catch { }
             }
 
-            if (externalCacheFiles.Count == 0 && stalePycFiles.Count == 0)
+            var dcfPath = OneClickDeployService.ResolveCurrentProjectDcfPath(AcadApp.DocumentManager.MdiActiveDocument);
+            string dcfPreviewErr;
+            string dcfPreviewBak;
+            var dupSpecCount = !string.IsNullOrEmpty(dcfPath)
+                ? OneClickDeployService.DeduplicateProjectSpecRowsInDcf(dcfPath, null, true, out dcfPreviewBak, out dcfPreviewErr)
+                : 0;
+
+            if (externalCacheFiles.Count == 0 && stalePycFiles.Count == 0 && dupSpecCount == 0)
             {
                 System.Windows.MessageBox.Show(
                     zh
-                        ? "未发现可清理的 ExternalDataCache 或陈旧 .pyc 缓存。\n等级库下拉框若仍有重复，请完全退出 Plant 3D 后重开刷新。"
-                        : "No regenerable ExternalDataCache or stale .pyc files found.",
+                        ? "未发现可清理的 ExternalDataCache、陈旧 .pyc 缓存或 Piping.dcf 重复等级库记录。\n等级库下拉框若仍有重复，请完全退出 Plant 3D 后重开刷新。"
+                        : "No regenerable ExternalDataCache, stale .pyc files, or duplicate Piping.dcf spec rows found.",
                     title,
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
@@ -1435,21 +1442,23 @@ namespace P3dPyPad
 
             var preview = zh
                 ? string.Format(
-                    "检测到以下 100% 可再生缓存：\n" +
+                    "检测到以下可安全清理项：\n" +
                     "• ExternalDataCache 文件：{0} 个\n" +
                     "• 陈旧 __pycache__/*.pyc：{1} 个\n" +
-                    "• 预计释放：{2:F2} MB\n\n" +
-                    "严格保护、绝不触碰：等级库(.pspc/.pspx)、元件库(.pcat/.acat)、图纸(.dwg)、自定义脚本(.py/.csv/.xml/.png) 与工具选项板配置。\n\n" +
-                    "是否安全移入备份目录（%LOCALAPPDATA%\\P3dPyPad\\cache_backup）？",
-                    externalCacheFiles.Count, stalePycFiles.Count, sizeMb)
+                    "• Piping.dcf 重复等级库记录：{2} 条（仅限 .pspx/.pspc，受引用保护）\n" +
+                    "• 预计释放缓存：{3:F2} MB\n\n" +
+                    "严格保护、绝不触碰：等级库文件(.pspc/.pspx)、元件库(.pcat/.acat)、图纸(.dwg)、自定义脚本(.py/.csv/.xml/.png) 与工具选项板配置。\n\n" +
+                    "是否先备份后执行安全清理（%LOCALAPPDATA%\\P3dPyPad\\cache_backup）？",
+                    externalCacheFiles.Count, stalePycFiles.Count, dupSpecCount, sizeMb)
                 : string.Format(
-                    "Found regenerable cache files:\n" +
+                    "Found safe cleanup items:\n" +
                     "• ExternalDataCache files: {0}\n" +
                     "• Stale __pycache__/*.pyc: {1}\n" +
-                    "• Total size: {2:F2} MB\n\n" +
-                    "Never touched: specs, catalogs, drawings, custom scripts, or tool palette configs.\n\n" +
-                    "Move them safely to %LOCALAPPDATA%\\P3dPyPad\\cache_backup?",
-                    externalCacheFiles.Count, stalePycFiles.Count, sizeMb);
+                    "• Duplicate Piping.dcf spec rows: {2} (.pspx/.pspc only, ref-protected)\n" +
+                    "• Cache size: {3:F2} MB\n\n" +
+                    "Never touched: spec files, catalogs, drawings, custom scripts, or tool palette configs.\n\n" +
+                    "Backup first and proceed?",
+                    externalCacheFiles.Count, stalePycFiles.Count, dupSpecCount, sizeMb);
 
             if (System.Windows.MessageBox.Show(preview, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question)
                 != System.Windows.MessageBoxResult.Yes)
@@ -1478,14 +1487,29 @@ namespace P3dPyPad
                 }
             }
 
+            int dcfRemoved = 0;
+            string dcfBak = string.Empty, dcfErr = string.Empty;
+            if (dupSpecCount > 0 && !string.IsNullOrEmpty(dcfPath))
+            {
+                dcfRemoved = OneClickDeployService.DeduplicateProjectSpecRowsInDcf(dcfPath, backupRoot, false, out dcfBak, out dcfErr);
+            }
+
+            var dcfLine = dupSpecCount > 0
+                ? (string.IsNullOrEmpty(dcfErr)
+                    ? (zh ? string.Format("\n• Piping.dcf 去重：{0} 条重复等级库记录已清理（原文件已备份）。", dcfRemoved)
+                          : string.Format("\n• Piping.dcf deduplicated: {0} duplicate spec row(s) removed (backed up).", dcfRemoved))
+                    : (zh ? string.Format("\n• Piping.dcf 去重失败（已保守跳过）：{0}", dcfErr)
+                          : string.Format("\n• Piping.dcf dedup skipped: {0}", dcfErr)))
+                : string.Empty;
+
             var doneMsg = zh
                 ? string.Format(
-                    "清理完成：已安全移出 {0} 个缓存文件，跳过 {1} 个（可能正被 Plant 3D 占用）。\n" +
-                    "备份位置：{2}\n\n请完全退出并重新打开 AutoCAD Plant 3D（和 Spec Editor）以重建干净缓存。",
-                    moved, skipped, backupRoot)
+                    "清理完成：已安全移出 {0} 个缓存文件，跳过 {1} 个（可能正被 Plant 3D 占用）。{2}\n" +
+                    "备份位置：{3}\n\n请完全退出并重新打开 AutoCAD Plant 3D（和 Spec Editor）以重建干净视图。",
+                    moved, skipped, dcfLine, backupRoot)
                 : string.Format(
-                    "Done: moved {0} cache file(s), skipped {1} (likely in use).\nBackup: {2}\n\nPlease fully exit and reopen AutoCAD Plant 3D.",
-                    moved, skipped, backupRoot);
+                    "Done: moved {0} cache file(s), skipped {1} (likely in use).{2}\nBackup: {3}\n\nPlease fully exit and reopen AutoCAD Plant 3D.",
+                    moved, skipped, dcfLine, backupRoot);
 
             System.Windows.MessageBox.Show(doneMsg, title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         }

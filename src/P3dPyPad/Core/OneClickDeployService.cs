@@ -318,7 +318,7 @@ namespace P3dPyPad
                    Directory.Exists(Path.Combine(dir, "supports"));
         }
 
-        private static string ResolveTargetCpakDir()
+        internal static string ResolveTargetCpakDir()
         {
             var eqDir = EquipmentCatalogService.ResolveEquipmentFolder();
             if (!string.IsNullOrEmpty(eqDir))
@@ -432,7 +432,7 @@ namespace P3dPyPad
             return null;
         }
 
-        private static string ResolveCurrentProjectSpecDir(Document doc, out object pipingPart)
+        internal static string ResolveCurrentProjectSpecDir(Document doc, out object pipingPart)
         {
             pipingPart = null;
 
@@ -586,7 +586,7 @@ namespace P3dPyPad
                 var t = pipingPart.GetType();
                 var existingSpecs = CollectExistingSpecFileNames(pipingPart);
 
-                // 同时检查项目目录下的 Project.xml / PipingPart.xml，避免反射漏读导致重复挂载
+                // 同时检查项目目录下的 Project.xml / PipingPart.xml 与 Piping.dcf (PnPDrawings)，防止漏判重复挂载
                 var projRoot = Directory.GetParent(projectSpecDir.TrimEnd('\\', '/'))?.FullName;
                 if (!string.IsNullOrEmpty(projRoot) && Directory.Exists(projRoot))
                 {
@@ -608,9 +608,25 @@ namespace P3dPyPad
                         }
                         catch { }
                     }
+
+                    // 直读 Piping.dcf 的 PnPDrawings 表做二次精准去重校验
+                    var dcfPath = Path.Combine(projRoot, "Piping.dcf");
+                    if (File.Exists(dcfPath))
+                    {
+                        CollectSpecFileNamesFromDcf(dcfPath, existingSpecs);
+                    }
                 }
 
-                var specFiles = Directory.GetFiles(projectSpecDir, "P3dPyPadCustom*.pspc");
+                // 自动挂载内置全部扩展等级库（P3dPyPadCustom / P3dPyPadCableTray / YOULI_*），已严格按内存+XML+Piping.dcf 三重去重
+                var specFiles = Directory.GetFiles(projectSpecDir, "*.pspc")
+                    .Where(f =>
+                    {
+                        var fn = Path.GetFileName(f) ?? string.Empty;
+                        return fn.StartsWith("P3dPyPadCustom", StringComparison.OrdinalIgnoreCase)
+                            || fn.StartsWith("P3dPyPadCableTray", StringComparison.OrdinalIgnoreCase)
+                            || fn.StartsWith("YOULI_", StringComparison.OrdinalIgnoreCase);
+                    })
+                    .ToArray();
                 var missingSpecs = new List<string>();
                 foreach (var pspc in specFiles)
                 {
@@ -654,6 +670,227 @@ namespace P3dPyPad
                 }
             }
             catch { }
+        }
+
+        /// <summary>
+        /// 解析当前打开项目对应的 Piping.dcf 路径（不存在则返回空字符串）
+        /// </summary>
+        public static string ResolveCurrentProjectDcfPath(Document doc)
+        {
+            try
+            {
+                object pipingPart;
+                var specDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
+                if (string.IsNullOrEmpty(specDir)) return string.Empty;
+                var projRoot = Directory.GetParent(specDir.TrimEnd('\\', '/'))?.FullName;
+                if (string.IsNullOrEmpty(projRoot)) return string.Empty;
+                var dcf = Path.Combine(projRoot, "Piping.dcf");
+                return File.Exists(dcf) ? dcf : string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private static Type ResolveSqliteConnectionType()
+        {
+            try
+            {
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    if (asm.GetName().Name.IndexOf("System.Data.SQLite", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        var t = asm.GetType("System.Data.SQLite.SQLiteConnection", false);
+                        if (t != null) return t;
+                    }
+                }
+                var baseDir = AppDomain.CurrentDomain.BaseDirectory ?? string.Empty;
+                var dll = Path.Combine(baseDir, "System.Data.SQLite.dll");
+                if (File.Exists(dll))
+                {
+                    var asm = Assembly.LoadFrom(dll);
+                    return asm.GetType("System.Data.SQLite.SQLiteConnection", false);
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static void CollectSpecFileNamesFromDcf(string dcfPath, HashSet<string> target)
+        {
+            var connType = ResolveSqliteConnectionType();
+            if (connType == null || target == null || !File.Exists(dcfPath)) return;
+            try
+            {
+                var cs = "Data Source=" + dcfPath + ";Read Only=True;Version=3;";
+                using (var conn = (IDisposable)Activator.CreateInstance(connType, new object[] { cs }))
+                {
+                    connType.GetMethod("Open").Invoke(conn, null);
+                    using (var cmd = (IDisposable)connType.GetMethod("CreateCommand").Invoke(conn, null))
+                    {
+                        var cmdType = cmd.GetType();
+                        cmdType.GetProperty("CommandText").SetValue(cmd,
+                            "SELECT \"Dwg Name\" FROM PnPDrawings WHERE lower(\"Dwg Name\") LIKE '%.pspx' OR lower(\"Dwg Name\") LIKE '%.pspc'");
+                        using (var rdr = (IDisposable)cmdType.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                        {
+                            var rdrType = rdr.GetType();
+                            var readM = rdrType.GetMethod("Read");
+                            var isDbNullM = rdrType.GetMethod("IsDBNull", new[] { typeof(int) });
+                            var getStrM = rdrType.GetMethod("GetString", new[] { typeof(int) });
+                            while ((bool)readM.Invoke(rdr, null))
+                            {
+                                if (!(bool)isDbNullM.Invoke(rdr, new object[] { 0 }))
+                                {
+                                    var name = (string)getStrM.Invoke(rdr, new object[] { 0 });
+                                    if (!string.IsNullOrEmpty(name))
+                                    {
+                                        target.Add(Path.GetFileName(name));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 保守去重 Piping.dcf -> PnPDrawings 中由旧版 CreateSpecItemsFromSpecFolder() 导致的重复等级库记录：
+        /// - 仅匹配 .pspx / .pspc，绝不触碰任何 .dwg 图纸；
+        /// - 按归一化 (文件名, 相对路径/绝对路径) 双重键分组，避免误删不同目录的同名文件；
+        /// - 跳过任何被 PnPDataLinks / P3dDrawingLineGroupRelationship 引用的 PnPID；
+        /// - 实际删除前必须先备份 Piping.dcf 到 backupRoot。
+        /// </summary>
+        public static int DeduplicateProjectSpecRowsInDcf(string dcfPath, string backupRoot, bool dryRun, out string backupPath, out string error)
+        {
+            backupPath = string.Empty;
+            error = string.Empty;
+            if (string.IsNullOrEmpty(dcfPath) || !File.Exists(dcfPath)) return 0;
+
+            var connType = ResolveSqliteConnectionType();
+            if (connType == null)
+            {
+                error = "未找到 System.Data.SQLite.dll";
+                return 0;
+            }
+
+            try
+            {
+                var rows = new List<Tuple<long, string, string, string>>();
+                var protectedIds = new HashSet<long>();
+                var readCs = "Data Source=" + dcfPath + ";Read Only=True;Version=3;";
+                using (var conn = (IDisposable)Activator.CreateInstance(connType, new object[] { readCs }))
+                {
+                    connType.GetMethod("Open").Invoke(conn, null);
+                    var createCmd = connType.GetMethod("CreateCommand");
+                    using (var cmd = (IDisposable)createCmd.Invoke(conn, null))
+                    {
+                        var cmdType = cmd.GetType();
+                        cmdType.GetProperty("CommandText").SetValue(cmd,
+                            "SELECT PnPID, \"Dwg Name\", Path, PnPRelativePath FROM PnPDrawings " +
+                            "WHERE lower(\"Dwg Name\") LIKE '%.pspx' OR lower(\"Dwg Name\") LIKE '%.pspc' " +
+                            "ORDER BY \"Dwg Name\", PnPID");
+                        using (var rdr = (IDisposable)cmdType.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                        {
+                            var rt = rdr.GetType();
+                            var readM = rt.GetMethod("Read");
+                            var isNullM = rt.GetMethod("IsDBNull", new[] { typeof(int) });
+                            var getInt64M = rt.GetMethod("GetInt64", new[] { typeof(int) });
+                            var getStrM = rt.GetMethod("GetString", new[] { typeof(int) });
+                            while ((bool)readM.Invoke(rdr, null))
+                            {
+                                var id = (long)getInt64M.Invoke(rdr, new object[] { 0 });
+                                var name = (bool)isNullM.Invoke(rdr, new object[] { 1 }) ? "" : (string)getStrM.Invoke(rdr, new object[] { 1 });
+                                var path = (bool)isNullM.Invoke(rdr, new object[] { 2 }) ? "" : (string)getStrM.Invoke(rdr, new object[] { 2 });
+                                var rel = (bool)isNullM.Invoke(rdr, new object[] { 3 }) ? "" : (string)getStrM.Invoke(rdr, new object[] { 3 });
+                                rows.Add(Tuple.Create(id, name, path, rel));
+                            }
+                        }
+                    }
+
+                    foreach (var sql in new[]
+                    {
+                        "SELECT DISTINCT DwgId FROM PnPDataLinks WHERE DwgId IS NOT NULL",
+                        "SELECT DISTINCT Drawing FROM P3dDrawingLineGroupRelationship WHERE Drawing IS NOT NULL"
+                    })
+                    {
+                        try
+                        {
+                            using (var cmd = (IDisposable)createCmd.Invoke(conn, null))
+                            {
+                                var ct = cmd.GetType();
+                                ct.GetProperty("CommandText").SetValue(cmd, sql);
+                                using (var rdr = (IDisposable)ct.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                                {
+                                    var rt = rdr.GetType();
+                                    var readM = rt.GetMethod("Read");
+                                    var getInt64M = rt.GetMethod("GetInt64", new[] { typeof(int) });
+                                    while ((bool)readM.Invoke(rdr, null))
+                                    {
+                                        try { protectedIds.Add((long)getInt64M.Invoke(rdr, new object[] { 0 })); } catch { }
+                                    }
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+
+                var toDelete = new List<long>();
+                foreach (var grp in rows.GroupBy(r => Tuple.Create(
+                    (r.Item2 ?? "").Trim().ToLowerInvariant(),
+                    (!string.IsNullOrWhiteSpace(r.Item4) ? r.Item4 : (r.Item3 ?? "")).Trim().ToLowerInvariant())))
+                {
+                    if (grp.Count() <= 1) continue;
+                    var keep = grp.FirstOrDefault(r => protectedIds.Contains(r.Item1)) ?? grp.First();
+                    foreach (var item in grp)
+                    {
+                        if (item.Item1 == keep.Item1) continue;
+                        if (!protectedIds.Contains(item.Item1))
+                        {
+                            toDelete.Add(item.Item1);
+                        }
+                    }
+                }
+
+                if (dryRun || toDelete.Count == 0) return toDelete.Count;
+
+                if (!string.IsNullOrEmpty(backupRoot))
+                {
+                    Directory.CreateDirectory(backupRoot);
+                    backupPath = Path.Combine(backupRoot, "Piping.dcf");
+                    File.Copy(dcfPath, backupPath, true);
+                }
+
+                var writeCs = "Data Source=" + dcfPath + ";Version=3;";
+                using (var conn = (IDisposable)Activator.CreateInstance(connType, new object[] { writeCs }))
+                {
+                    connType.GetMethod("Open").Invoke(conn, null);
+                    using (var cmd = (IDisposable)connType.GetMethod("CreateCommand").Invoke(conn, null))
+                    {
+                        var ct = cmd.GetType();
+                        var idList = string.Join(",", toDelete);
+                        ct.GetProperty("CommandText").SetValue(cmd,
+                            "DELETE FROM PnPDrawings WHERE PnPID IN (" + idList + ") " +
+                            "AND (lower(\"Dwg Name\") LIKE '%.pspx' OR lower(\"Dwg Name\") LIKE '%.pspc')");
+                        ct.GetMethod("ExecuteNonQuery").Invoke(cmd, null);
+
+                        ct.GetProperty("CommandText").SetValue(cmd,
+                            "DELETE FROM PnPBase WHERE PnPID IN (" + idList + ") " +
+                            "AND PnPClassName IN ('PnPDrawings','PnPFile') " +
+                            "AND PnPID NOT IN (SELECT ROWID FROM PnPRowRelations)");
+                        ct.GetMethod("ExecuteNonQuery").Invoke(cmd, null);
+                    }
+                }
+                return toDelete.Count;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return 0;
+            }
         }
 
         private static HashSet<string> CollectExistingSpecFileNames(object pipingPart)

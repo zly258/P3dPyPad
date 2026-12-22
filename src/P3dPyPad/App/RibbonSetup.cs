@@ -193,6 +193,16 @@ namespace P3dPyPad
                 "Icon.Geo.Plus",
                 "PYEQCREATE"));
 
+            // 面板三：桥架（原生 Nipple 直段手动转换）
+            var panelTray = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelTrayConv") };
+            panelTray.Items.Add(CreateLargeButton(
+                "P3DPYPAD_CMD_TRAYCONV",
+                LocalizationManager.T("RibbonBtnTrayConv"),
+                LocalizationManager.T("RibbonBtnTrayConvTip"),
+                UniformBlueAccent,
+                "Icon.Geo.Refresh",
+                "PYTRAYCONV"));
+
             // 面板三：一键部署（拷贝脚本/注册脚本/注册设备/拷贝等级库 + 还原部署）
             var panelDeploy = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelDeploy") };
             panelDeploy.Items.Add(CreateLargeButton(
@@ -256,6 +266,7 @@ namespace P3dPyPad
             };
             tab.Panels.Add(new RibbonPanel { Source = panelTest });
             tab.Panels.Add(new RibbonPanel { Source = panelEquipment });
+            tab.Panels.Add(new RibbonPanel { Source = panelTray });
             tab.Panels.Add(new RibbonPanel { Source = panelDeploy });
             tab.Panels.Add(new RibbonPanel { Source = panelSettings });
             ribbon.Tabs.Add(tab);
