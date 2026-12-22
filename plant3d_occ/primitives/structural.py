@@ -6,24 +6,17 @@ Uses direct 2D polygon extrusion (`BRepBuilderAPI_MakePolygon` -> `BRepBuilderAP
 are generated in <0.1 ms with ZERO boolean operations and ZERO internal coplanar split edges!
 """
 
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Vec
-except ImportError:
-    gp_Pnt = gp_Vec = None
-
+from OCC.Core.gp import gp_Pnt, gp_Vec
 from .native import BOX, CYLINDER
 from .extended import ROUNDRECT, PYRAMID
 from .var_basic import defaultPipeLength, getInsideDiameter, CORNERBOX
 from ..core.body import OccBody
-from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
 
 
 def _extrude_profile_z(outer_pts_xy, length_z: float, inner_pts_xy=None):
-    """Extrudes a closed 2D XY polygon along +Z [0, length_z] into a single seamless solid."""
-    if is_manifold_kernel():
-        return get_geometry_backend("manifold").extrude_polygon_z(
-            outer_pts_xy, length_z, inner_pts_xy=inner_pts_xy
-        )
+    """Extrudes a closed 2D XY polygon along +Z [0, length_z] into a single seamless B-Rep solid
+    when native C++ `pythonocc-core` is present; returns None if running in fallback mode.
+    """
     try:
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace
         from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakePrism

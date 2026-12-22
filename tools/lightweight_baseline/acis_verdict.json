@@ -1,0 +1,1719 @@
+{
+ "MANIFOLD_WINS": [
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_f_.py",
+   "stem": "cpnl_w_f_",
+   "acis_dims": [
+    229.314,
+    220.0,
+    205.642
+   ],
+   "occ_dims": [
+    246.053,
+    246.053,
+    220.0
+   ],
+   "mf_dims": [
+    229.31472913879736,
+    220.0,
+    205.64242404917502
+   ],
+   "occ_dev": 34.13,
+   "mf_dev": 0.0,
+   "occ_vol": 2739042.507,
+   "mf_vol": 2032724.441383614
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_mj.py",
+   "stem": "cpnl_w_mj",
+   "acis_dims": [
+    213.433,
+    189.761,
+    135.082
+   ],
+   "occ_dims": [
+    230.172,
+    230.172,
+    135.082
+   ],
+   "mf_dims": [
+    213.43375365769407,
+    189.76144856807167,
+    135.08181818181822
+   ],
+   "occ_dev": 43.74,
+   "mf_dev": 0.0,
+   "occ_vol": 2139881.388,
+   "mf_vol": 1431543.8550984112
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_n_.py",
+   "stem": "cpnl_w_n_",
+   "acis_dims": [
+    195.618,
+    171.946,
+    124.69
+   ],
+   "occ_dims": [
+    212.357,
+    212.357,
+    124.69
+   ],
+   "mf_dims": [
+    195.61787689352576,
+    171.94557180390333,
+    124.69090909090912
+   ],
+   "occ_dev": 43.74,
+   "mf_dev": 0.0,
+   "occ_vol": 1812209.878,
+   "mf_vol": 1105165.1571820986
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_of.py",
+   "stem": "cpnl_w_of",
+   "acis_dims": [
+    209.76,
+    186.088,
+    124.69
+   ],
+   "occ_dims": [
+    226.499,
+    226.499,
+    124.69
+   ],
+   "mf_dims": [
+    209.7600125172567,
+    186.08770742763429,
+    124.69090909090912
+   ],
+   "occ_dev": 43.74,
+   "mf_dev": 0.0,
+   "occ_vol": 2128866.996,
+   "mf_vol": 1420521.6807456033
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_om.py",
+   "stem": "cpnl_w_om",
+   "acis_dims": [
+    188.27,
+    164.598,
+    114.3
+   ],
+   "occ_dims": [
+    205.00900000000001,
+    205.00900000000001,
+    114.3
+   ],
+   "mf_dims": [
+    188.270394612651,
+    164.59808952302856,
+    114.30000000000001
+   ],
+   "occ_dev": 43.74,
+   "mf_dev": 0.0,
+   "occ_vol": 1823727.543,
+   "mf_vol": 1116635.5159986967
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_pl.py",
+   "stem": "cpnl_w_pl",
+   "acis_dims": [
+    191.944,
+    168.272,
+    114.3
+   ],
+   "occ_dims": [
+    208.683,
+    208.683,
+    114.3
+   ],
+   "mf_dims": [
+    191.94413575308835,
+    168.27183066346595,
+    114.30000000000001
+   ],
+   "occ_dev": 43.74,
+   "mf_dev": 0.0,
+   "occ_vol": 1855386.291,
+   "mf_vol": 1148164.2333919106
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000.py",
+   "stem": "cpvi004000",
+   "acis_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    285.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 65.0,
+   "mf_dev": 0.0,
+   "occ_vol": 7488266.746,
+   "mf_vol": 9619510.24282877
+  }
+ ],
+ "OCC_WINS": [
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvk000000_n_n_n_n_.py",
+   "stem": "cpvk000000_n_n_n_n_",
+   "acis_dims": [
+    457.2,
+    275.0,
+    200.0
+   ],
+   "occ_dims": [
+    457.2,
+    275.0,
+    200.0
+   ],
+   "mf_dims": [
+    457.19999999999993,
+    200.0,
+    182.16517839383846
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 77.09,
+   "occ_vol": 16233921.436,
+   "mf_vol": 6634750.972534622
+  }
+ ],
+ "CLOSE": [
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpbd_ofof.py",
+   "stem": "cpbd_ofof",
+   "acis_dims": [
+    423.6,
+    257.345,
+    124.69
+   ],
+   "occ_dims": [
+    423.6,
+    257.345,
+    124.69
+   ],
+   "mf_dims": [
+    423.6,
+    257.3454545454546,
+    124.69090909090912
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 4485278.462,
+   "mf_vol": 4127361.1463549426
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_f_.py",
+   "stem": "cpne_w_f_",
+   "acis_dims": [
+    237.955,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    237.955,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    241.10817700808738,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 2141893.435,
+   "mf_vol": 2140579.9406680376
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_mj.py",
+   "stem": "cpne_w_mj",
+   "acis_dims": [
+    257.954,
+    135.082,
+    135.082
+   ],
+   "occ_dims": [
+    257.954,
+    135.082,
+    135.082
+   ],
+   "mf_dims": [
+    261.1071770080874,
+    135.08181818181822,
+    135.08181818181822
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 1542732.191,
+   "mf_vol": 1539402.0225455894
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_n_.py",
+   "stem": "cpne_w_n_",
+   "acis_dims": [
+    237.954,
+    124.69,
+    124.69
+   ],
+   "occ_dims": [
+    237.954,
+    124.69,
+    124.69
+   ],
+   "mf_dims": [
+    241.10717700808738,
+    124.69090909090912,
+    124.69090909090912
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 1215060.744,
+   "mf_vol": 1213023.324629277
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_of.py",
+   "stem": "cpne_w_of",
+   "acis_dims": [
+    257.954,
+    124.69,
+    124.69
+   ],
+   "occ_dims": [
+    257.954,
+    124.69,
+    124.69
+   ],
+   "mf_dims": [
+    261.1071770080874,
+    124.69090909090912,
+    124.69090909090912
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 1531717.671,
+   "mf_vol": 1528379.8481927817
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_om.py",
+   "stem": "cpne_w_om",
+   "acis_dims": [
+    237.954,
+    114.3,
+    114.3
+   ],
+   "occ_dims": [
+    237.954,
+    114.3,
+    114.3
+   ],
+   "mf_dims": [
+    241.10717700808738,
+    114.30000000000001,
+    114.30000000000001
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 1226578.205,
+   "mf_vol": 1224493.683445875
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_pl.py",
+   "stem": "cpne_w_pl",
+   "acis_dims": [
+    237.954,
+    114.3,
+    114.3
+   ],
+   "occ_dims": [
+    237.954,
+    114.3,
+    114.3
+   ],
+   "mf_dims": [
+    241.10717700808738,
+    114.30000000000001,
+    114.30000000000001
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 1258236.754,
+   "mf_vol": 1256022.4008390887
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne_w_pof.py",
+   "stem": "cpne_w_pof",
+   "acis_dims": [
+    257.95500000000004,
+    114.3,
+    114.3
+   ],
+   "occ_dims": [
+    257.95500000000004,
+    114.3,
+    114.3
+   ],
+   "mf_dims": [
+    261.1081770080874,
+    114.30000000000001,
+    114.30000000000001
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 3.15,
+   "occ_vol": 1463453.495,
+   "mf_vol": 1460396.0548322124
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002.py",
+   "stem": "cpsy002",
+   "acis_dims": [
+    450.0,
+    407.759,
+    220.0
+   ],
+   "occ_dims": [
+    450.0,
+    407.759,
+    220.0
+   ],
+   "mf_dims": [
+    450.0,
+    407.75863482568593,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 8171039.443,
+   "mf_vol": 9111131.60073317
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_mjmj.py",
+   "stem": "cpsy002_mjmj",
+   "acis_dims": [
+    490.0,
+    365.3,
+    135.082
+   ],
+   "occ_dims": [
+    490.0,
+    365.3,
+    135.082
+   ],
+   "mf_dims": [
+    490.0,
+    365.29954391659504,
+    135.08181818181825
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 7116497.092,
+   "mf_vol": 8455527.04753396
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_mjpl.py",
+   "stem": "cpsy002_mjpl",
+   "acis_dims": [
+    470.0,
+    365.3,
+    135.082
+   ],
+   "occ_dims": [
+    470.0,
+    365.3,
+    135.082
+   ],
+   "mf_dims": [
+    470.0,
+    365.29954391659504,
+    135.08181818181825
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 7235036.429,
+   "mf_vol": 8171767.77605236
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_ofof.py",
+   "stem": "cpsy002_ofof",
+   "acis_dims": [
+    490.0,
+    360.10400000000004,
+    135.082
+   ],
+   "occ_dims": [
+    490.0,
+    360.10400000000004,
+    135.082
+   ],
+   "mf_dims": [
+    490.0,
+    360.1040893711405,
+    135.08181818181822
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 7906251.95,
+   "mf_vol": 8433482.698828345
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_ofom.py",
+   "stem": "cpsy002_ofom",
+   "acis_dims": [
+    470.0,
+    360.10400000000004,
+    135.082
+   ],
+   "occ_dims": [
+    470.0,
+    360.10400000000004,
+    135.082
+   ],
+   "mf_dims": [
+    470.0,
+    360.1040893711405,
+    135.08181818181822
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 7196885.943,
+   "mf_vol": 8133720.986768333
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_omof.py",
+   "stem": "cpsy002_omof",
+   "acis_dims": [
+    470.0,
+    360.10400000000004,
+    135.082
+   ],
+   "occ_dims": [
+    470.0,
+    360.10400000000004,
+    135.082
+   ],
+   "mf_dims": [
+    470.0,
+    360.1040893711405,
+    135.08181818181822
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6723349.31,
+   "mf_vol": 8135417.1286042165
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_omom.py",
+   "stem": "cpsy002_omom",
+   "acis_dims": [
+    450.0,
+    354.909,
+    135.082
+   ],
+   "occ_dims": [
+    450.0,
+    354.909,
+    135.082
+   ],
+   "mf_dims": [
+    450.0,
+    354.9086348256859,
+    135.08181818181822
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6422351.32,
+   "mf_vol": 7835655.416544205
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpsy002_pofof.py",
+   "stem": "cpsy002_pofof",
+   "acis_dims": [
+    490.0,
+    354.914,
+    135.082
+   ],
+   "occ_dims": [
+    493.674,
+    354.914,
+    135.082
+   ],
+   "mf_dims": [
+    493.6737411404374,
+    354.9136348256859,
+    135.08181818181822
+   ],
+   "occ_dev": 3.67,
+   "mf_dev": 3.67,
+   "occ_vol": 7625415.666,
+   "mf_vol": 8298456.180915469
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpt2.py",
+   "stem": "cpt2",
+   "acis_dims": [
+    210.0,
+    162.151,
+    114.32300000000001
+   ],
+   "occ_dims": [
+    210.0,
+    162.15,
+    114.3
+   ],
+   "mf_dims": [
+    209.99999999999997,
+    162.14999999999998,
+    114.30000000000001
+   ],
+   "occ_dev": 0.02,
+   "mf_dev": 0.02,
+   "occ_vol": 366630.3,
+   "mf_vol": 412992.39568393887
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpt2_mjmjmj.py",
+   "stem": "cpt2_mjmjmj",
+   "acis_dims": [
+    260.0,
+    197.541,
+    135.082
+   ],
+   "occ_dims": [
+    260.0,
+    197.541,
+    135.082
+   ],
+   "mf_dims": [
+    260.0,
+    197.5409090909091,
+    135.08181818181822
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 2936462.704,
+   "mf_vol": 3631133.026550625
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpt2_n_n_n_.py",
+   "stem": "cpt2_n_n_n_",
+   "acis_dims": [
+    220.39,
+    167.345,
+    114.3
+   ],
+   "occ_dims": [
+    220.39,
+    162.15,
+    114.3
+   ],
+   "mf_dims": [
+    220.39090909090913,
+    167.34545454545457,
+    114.30000000000001
+   ],
+   "occ_dev": 5.19,
+   "mf_dev": 0.0,
+   "occ_vol": 1909540.053,
+   "mf_vol": 2742506.2765763327
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpt2_ofofof.py",
+   "stem": "cpt2_ofofof",
+   "acis_dims": [
+    260.0,
+    192.345,
+    124.69
+   ],
+   "occ_dims": [
+    260.0,
+    192.345,
+    124.69
+   ],
+   "mf_dims": [
+    260.0,
+    192.34545454545457,
+    124.69090909090912
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 2903397.879,
+   "mf_vol": 3598066.5034922017
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptb_f_f_f_.py",
+   "stem": "cptb_f_f_f_",
+   "acis_dims": [
+    388.001,
+    304.0,
+    220.0
+   ],
+   "occ_dims": [
+    388.001,
+    304.0,
+    220.0
+   ],
+   "mf_dims": [
+    388.00100000000003,
+    304.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 5987364.082,
+   "mf_vol": 7811748.83397097
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptb_ofofof.py",
+   "stem": "cptb_ofofof",
+   "acis_dims": [
+    250.0,
+    187.345,
+    124.69
+   ],
+   "occ_dims": [
+    250.0,
+    187.345,
+    124.69
+   ],
+   "mf_dims": [
+    250.0,
+    187.34545454545457,
+    124.69090909090912
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 4556721.465,
+   "mf_vol": 3605912.7924338547
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_mjmjpl.py",
+   "stem": "cptc_mjmjpl",
+   "acis_dims": [
+    463.488,
+    250.0,
+    232.379
+   ],
+   "occ_dims": [
+    463.488,
+    250.0,
+    232.379
+   ],
+   "mf_dims": [
+    463.48772370115444,
+    250.0,
+    232.3785333750792
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6667748.159,
+   "mf_vol": 7153908.74612264
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_mjplpl.py",
+   "stem": "cptc_mjplpl",
+   "acis_dims": [
+    463.488,
+    232.379,
+    230.0
+   ],
+   "occ_dims": [
+    463.488,
+    232.379,
+    230.0
+   ],
+   "mf_dims": [
+    463.48772370115444,
+    232.3785333750792,
+    230.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6373119.822,
+   "mf_vol": 6860437.5036501335
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_ofofom.py",
+   "stem": "cptc_ofofom",
+   "acis_dims": [
+    458.29200000000003,
+    250.0,
+    227.183
+   ],
+   "occ_dims": [
+    458.29200000000003,
+    250.0,
+    227.183
+   ],
+   "mf_dims": [
+    458.2922691556999,
+    250.0,
+    227.18307882962466
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6614046.535,
+   "mf_vol": 7100335.679997269
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_ofomom.py",
+   "stem": "cptc_ofomom",
+   "acis_dims": [
+    458.29200000000003,
+    230.0,
+    227.183
+   ],
+   "occ_dims": [
+    458.29200000000003,
+    230.0,
+    227.183
+   ],
+   "mf_dims": [
+    458.29226915569984,
+    230.0,
+    227.18307882962466
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6298773.841,
+   "mf_vol": 6786357.894457814
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_omofom.py",
+   "stem": "cptc_omofom",
+   "acis_dims": [
+    458.29200000000003,
+    230.0,
+    227.183
+   ],
+   "occ_dims": [
+    458.29200000000003,
+    230.0,
+    227.183
+   ],
+   "mf_dims": [
+    458.2922691556999,
+    230.0,
+    227.18307882962466
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6298773.841,
+   "mf_vol": 6786357.894484356
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_omomom.py",
+   "stem": "cptc_omomom",
+   "acis_dims": [
+    453.097,
+    221.988,
+    210.0
+   ],
+   "occ_dims": [
+    453.097,
+    221.988,
+    210.0
+   ],
+   "mf_dims": [
+    453.0968146102453,
+    221.9876242841701,
+    210.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 5983501.147,
+   "mf_vol": 6472380.108944901
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_plmjpl.py",
+   "stem": "cptc_plmjpl",
+   "acis_dims": [
+    463.488,
+    232.379,
+    230.0
+   ],
+   "occ_dims": [
+    463.488,
+    232.379,
+    230.0
+   ],
+   "mf_dims": [
+    463.48772370115444,
+    232.3785333750792,
+    230.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6373119.822,
+   "mf_vol": 6860437.5036501335
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cptc_plplpl.py",
+   "stem": "cptc_plplpl",
+   "acis_dims": [
+    453.097,
+    221.988,
+    210.0
+   ],
+   "occ_dims": [
+    453.097,
+    221.988,
+    210.0
+   ],
+   "mf_dims": [
+    453.0968146102453,
+    221.9876242841701,
+    210.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 6078491.484,
+   "mf_vol": 6566966.261177626
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_mjmj.py",
+   "stem": "cpvi004000_mjmj",
+   "acis_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10511442.257,
+   "mf_vol": 9565310.862358764
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_mjpl.py",
+   "stem": "cpvi004000_mjpl",
+   "acis_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10188493.907,
+   "mf_vol": 9144356.97091005
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_n_n_.py",
+   "stem": "cpvi004000_n_n_",
+   "acis_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 9985120.594,
+   "mf_vol": 9081725.472038373
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_ofof.py",
+   "stem": "cpvi004000_ofof",
+   "acis_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10489413.473,
+   "mf_vol": 9543266.513653148
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_ofom.py",
+   "stem": "cpvi004000_ofom",
+   "acis_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10150343.445,
+   "mf_vol": 9106310.181626024
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_omof.py",
+   "stem": "cpvi004000_omof",
+   "acis_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10150347.441,
+   "mf_vol": 9106310.181626024
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_omom.py",
+   "stem": "cpvi004000_omom",
+   "acis_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 9811277.208,
+   "mf_vol": 8669353.849598898
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_plmj.py",
+   "stem": "cpvi004000_plmj",
+   "acis_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10188497.903,
+   "mf_vol": 9144356.97091005
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_plpl.py",
+   "stem": "cpvi004000_plpl",
+   "acis_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    350.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 9865549.348,
+   "mf_vol": 8723403.079461336
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi004000_pofof.py",
+   "stem": "cpvi004000_pofof",
+   "acis_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 10517005.007,
+   "mf_vol": 9790010.601375647
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi009000_mjmj.py",
+   "stem": "cpvi009000_mjmj",
+   "acis_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 1213138.015,
+   "mf_vol": 5190721.643936056
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi009000_mjpl.py",
+   "stem": "cpvi009000_mjpl",
+   "acis_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 1080168.574,
+   "mf_vol": 4805004.40594109
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi009000_n_n_.py",
+   "stem": "cpvi009000_n_n_",
+   "acis_dims": [
+    355.195,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    355.195,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    355.1954545454545,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 554921.417,
+   "mf_vol": 4656773.221794131
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi009000_ofof.py",
+   "stem": "cpvi009000_ofof",
+   "acis_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    390.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 1191109.231,
+   "mf_vol": 5168677.295230441
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvi009000_ofom.py",
+   "stem": "cpvi009000_ofom",
+   "acis_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "mf_dims": [
+    370.0,
+    220.0,
+    220.0
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 1042018.112,
+   "mf_vol": 4766957.616657062
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000.py",
+   "stem": "cpvii002000",
+   "acis_dims": [
+    400.411,
+    366.163,
+    220.0
+   ],
+   "occ_dims": [
+    400.411,
+    350.0,
+    220.0
+   ],
+   "mf_dims": [
+    400.4111525448112,
+    350.0,
+    220.0
+   ],
+   "occ_dev": 16.16,
+   "mf_dev": 16.16,
+   "occ_vol": 5622993.501,
+   "mf_vol": 7074325.820612985
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_mjmj.py",
+   "stem": "cpvii002000_mjmj",
+   "acis_dims": [
+    391.428,
+    357.952,
+    135.082
+   ],
+   "occ_dims": [
+    390.0,
+    357.952,
+    135.082
+   ],
+   "mf_dims": [
+    390.0,
+    357.9520616357203,
+    135.08181818181822
+   ],
+   "occ_dev": 1.43,
+   "mf_dev": 1.43,
+   "occ_vol": 5783105.481,
+   "mf_vol": 6869121.409120236
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_mjpl.py",
+   "stem": "cpvii002000_mjpl",
+   "acis_dims": [
+    386.694,
+    357.952,
+    135.082
+   ],
+   "occ_dims": [
+    370.0,
+    357.952,
+    135.082
+   ],
+   "mf_dims": [
+    370.0,
+    357.9520616357203,
+    135.08181818181822
+   ],
+   "occ_dev": 16.69,
+   "mf_dev": 16.69,
+   "occ_vol": 5444919.511,
+   "mf_vol": 6585362.137638636
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_ofof.py",
+   "stem": "cpvii002000_ofof",
+   "acis_dims": [
+    391.428,
+    352.756,
+    124.69
+   ],
+   "occ_dims": [
+    390.0,
+    352.756,
+    124.69
+   ],
+   "mf_dims": [
+    390.0,
+    352.7566070902658,
+    124.69090909090912
+   ],
+   "occ_dev": 1.43,
+   "mf_dev": 1.43,
+   "occ_vol": 5761076.697,
+   "mf_vol": 6847077.060414621
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_ofom.py",
+   "stem": "cpvii002000_ofom",
+   "acis_dims": [
+    386.694,
+    352.756,
+    124.69
+   ],
+   "occ_dims": [
+    370.0,
+    352.756,
+    124.69
+   ],
+   "mf_dims": [
+    370.0,
+    352.7566070902658,
+    124.69090909090912
+   ],
+   "occ_dev": 16.69,
+   "mf_dev": 16.69,
+   "occ_vol": 5406769.049,
+   "mf_vol": 6547315.34835461
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_omof.py",
+   "stem": "cpvii002000_omof",
+   "acis_dims": [
+    386.694,
+    352.756,
+    124.69
+   ],
+   "occ_dims": [
+    370.0,
+    352.756,
+    124.69
+   ],
+   "mf_dims": [
+    370.0,
+    352.7566070902658,
+    124.69090909090912
+   ],
+   "occ_dev": 16.69,
+   "mf_dev": 16.69,
+   "occ_vol": 5325338.653,
+   "mf_vol": 6547888.083859119
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_plmj.py",
+   "stem": "cpvii002000_plmj",
+   "acis_dims": [
+    386.694,
+    357.952,
+    135.082
+   ],
+   "occ_dims": [
+    370.0,
+    357.952,
+    135.082
+   ],
+   "mf_dims": [
+    370.0,
+    357.9520616357203,
+    135.08181818181822
+   ],
+   "occ_dev": 16.69,
+   "mf_dev": 16.69,
+   "occ_vol": 5363489.115,
+   "mf_vol": 6585934.87311218
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_pofof.py",
+   "stem": "cpvii002000_pofof",
+   "acis_dims": [
+    390.001,
+    347.56600000000003,
+    114.31
+   ],
+   "occ_dims": [
+    390.001,
+    347.56600000000003,
+    114.31
+   ],
+   "mf_dims": [
+    390.001,
+    347.5661525448112,
+    114.31
+   ],
+   "occ_dev": 0.0,
+   "mf_dev": 0.0,
+   "occ_vol": 5504481.041,
+   "mf_vol": 6710922.904253393
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvk000000_mjmjplmj.py",
+   "stem": "cpvk000000_mjmjplmj",
+   "acis_dims": [
+    477.98199999999997,
+    295.0,
+    200.0
+   ],
+   "occ_dims": [
+    467.591,
+    295.0,
+    200.0
+   ],
+   "mf_dims": [
+    477.9818181818182,
+    295.0,
+    200.0
+   ],
+   "occ_dev": 10.39,
+   "mf_dev": 0.0,
+   "occ_vol": 16683512.204,
+   "mf_vol": 17029279.874732025
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvk000000_mjplplmj.py",
+   "stem": "cpvk000000_mjplplmj",
+   "acis_dims": [
+    477.98199999999997,
+    295.0,
+    200.0
+   ],
+   "occ_dims": [
+    467.591,
+    295.0,
+    200.0
+   ],
+   "mf_dims": [
+    477.9818181818182,
+    295.0,
+    200.0
+   ],
+   "occ_dev": 10.39,
+   "mf_dev": 0.0,
+   "occ_vol": 16414348.884,
+   "mf_vol": 16760744.564235486
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvk000000_plmjplmj.py",
+   "stem": "cpvk000000_plmjplmj",
+   "acis_dims": [
+    467.59099999999995,
+    295.0,
+    200.0
+   ],
+   "occ_dims": [
+    457.2,
+    295.0,
+    200.0
+   ],
+   "mf_dims": [
+    467.59090909090907,
+    295.0,
+    200.0
+   ],
+   "occ_dev": 10.39,
+   "mf_dev": 0.0,
+   "occ_vol": 16412508.272,
+   "mf_vol": 16759039.596165152
+  }
+ ],
+ "MF_CLOSER": [
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpnl.py",
+   "stem": "cpnl",
+   "acis_dims": [
+    127.861,
+    127.861,
+    0.0
+   ],
+   "occ_dims": [
+    208.683,
+    208.683,
+    114.3
+   ],
+   "mf_dims": [
+    191.94413575308835,
+    168.27183066346595,
+    114.3
+   ],
+   "occ_dev": 161.64,
+   "mf_dev": 137.13,
+   "occ_vol": 1855386.291,
+   "mf_vol": 1148164.2333919103
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvf000000_n_n_n_n_.py",
+   "stem": "cpvf000000_n_n_n_n_",
+   "acis_dims": [
+    350.0,
+    228.6,
+    200.0
+   ],
+   "occ_dims": [
+    228.6,
+    200.0,
+    164.12
+   ],
+   "mf_dims": [
+    251.9697238483839,
+    228.6,
+    200.0
+   ],
+   "occ_dev": 129.78,
+   "mf_dev": 98.03,
+   "occ_vol": 2474238.791,
+   "mf_vol": 2479064.6016660617
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvg000000_n_n_n_n_.py",
+   "stem": "cpvg000000_n_n_n_n_",
+   "acis_dims": [
+    350.0,
+    342.9,
+    200.0
+   ],
+   "occ_dims": [
+    342.9,
+    200.0,
+    182.06
+   ],
+   "mf_dims": [
+    342.9,
+    269.8045454545454,
+    200.0
+   ],
+   "occ_dev": 144.2,
+   "mf_dev": 73.44,
+   "occ_vol": 4554739.001,
+   "mf_vol": 4556907.787100342
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvh000000_n_n_n_n_.py",
+   "stem": "cpvh000000_n_n_n_n_",
+   "acis_dims": [
+    350.0,
+    342.9,
+    200.0
+   ],
+   "occ_dims": [
+    342.9,
+    200.0,
+    182.06
+   ],
+   "mf_dims": [
+    342.9,
+    269.8045454545454,
+    200.0
+   ],
+   "occ_dev": 144.2,
+   "mf_dev": 73.44,
+   "occ_vol": 4608148.797,
+   "mf_vol": 4609929.618780789
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvj000000_n_n_n_n_.py",
+   "stem": "cpvj000000_n_n_n_n_",
+   "acis_dims": [
+    350.0,
+    342.9,
+    200.0
+   ],
+   "occ_dims": [
+    342.9,
+    200.0,
+    182.06
+   ],
+   "mf_dims": [
+    342.9,
+    269.8045454545454,
+    200.0
+   ],
+   "occ_dev": 144.2,
+   "mf_dev": 73.44,
+   "occ_vol": 4554739.01,
+   "mf_vol": 4556907.787100342
+  }
+ ],
+ "OCC_CLOSER": [],
+ "UNRELIABLE": [
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpne.py",
+   "stem": "cpne",
+   "acis_dims": [
+    100.0,
+    0.0,
+    0.0
+   ],
+   "occ_dims": [
+    237.954,
+    114.3,
+    114.3
+   ],
+   "mf_dims": [
+    241.10717700808738,
+    114.30000000000001,
+    114.3
+   ],
+   "occ_dev": 212.51,
+   "mf_dev": 214.57,
+   "occ_vol": 1258236.754,
+   "mf_vol": 1256022.4008390887
+  },
+  {
+   "rel": "system_defaults/03_管件_PipeFittings/cpno_w_n_.py",
+   "stem": "cpno_w_n_",
+   "acis_dims": [
+    362.346,
+    300.001,
+    124.69
+   ],
+   "occ_dims": [
+    157.149,
+    138.765,
+    124.69
+   ],
+   "mf_dims": [
+    157.15,
+    138.82853891895815,
+    124.69090909090912
+   ],
+   "occ_dev": 260.97,
+   "mf_dev": 260.93,
+   "occ_vol": 1032017.86,
+   "mf_vol": 1091417.8670102803
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_n_n_.py",
+   "stem": "cpvii002000_n_n_",
+   "acis_dims": [
+    376.554,
+    347.561,
+    114.3
+   ],
+   "occ_dims": [
+    350.001,
+    347.561,
+    114.3
+   ],
+   "mf_dims": [
+    350.001,
+    347.5611525448112,
+    114.3
+   ],
+   "occ_dev": 26.55,
+   "mf_dev": 26.55,
+   "occ_vol": 5251623.645,
+   "mf_vol": 6302175.603418549
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_omom.py",
+   "stem": "cpvii002000_omom",
+   "acis_dims": [
+    377.225,
+    347.561,
+    114.3
+   ],
+   "occ_dims": [
+    350.0,
+    347.561,
+    114.3
+   ],
+   "mf_dims": [
+    350.0,
+    347.5611525448112,
+    114.3
+   ],
+   "occ_dev": 27.23,
+   "mf_dev": 27.23,
+   "occ_vol": 5024340.662,
+   "mf_vol": 6248126.371799108
+  },
+  {
+   "rel": "system_defaults/04_阀门_Valves/cpvii002000_plpl.py",
+   "stem": "cpvii002000_plpl",
+   "acis_dims": [
+    377.225,
+    347.561,
+    114.3
+   ],
+   "occ_dims": [
+    350.0,
+    347.561,
+    114.3
+   ],
+   "mf_dims": [
+    350.0,
+    347.5611525448112,
+    114.3
+   ],
+   "occ_dev": 27.23,
+   "mf_dev": 27.23,
+   "occ_vol": 5078612.802,
+   "mf_vol": 6302175.601630581
+  }
+ ],
+ "NO_ACIS": [
+  "cpvmp501000"
+ ],
+ "ERR": []
+}
