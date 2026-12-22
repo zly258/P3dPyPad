@@ -8,7 +8,7 @@
 import os
 import subprocess
 import sys
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -301,11 +301,10 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.lbl_checked = QtWidgets.QLabel("", self)
         action_bar.addWidget(self.lbl_checked)
 
-        self.btn_props = make_action_button("工程属性设置...", min_width=124)
-        self.btn_props.setToolTip(
-            "人工填写/批量覆盖发布写入元件库的工程属性（制造商、材质、材质代码、设计标准、设计压力系数、重量单位、法兰/垫片标准、压力等级、密封面等）；留空则沿用 CSV 原值")
-        self.btn_props.clicked.connect(self._open_metadata_overrides_dialog)
-        action_bar.addWidget(self.btn_props)
+        self.btn_open_csv = make_action_button("打开 CSV", min_width=92)
+        self.btn_open_csv.setToolTip("打开当前选中（或首个勾选）构件的同名 .csv 规格表（打开前自动无损补齐 14 个真实 Plant 3D EngineeringItems 列名）")
+        self.btn_open_csv.clicked.connect(self._open_selected_csv)
+        action_bar.addWidget(self.btn_open_csv)
 
         self.btn_run = make_action_button("发布并加入所选元件库", primary=True, min_width=155)
         self.btn_run.setToolTip("将勾选构件发布到 CustomScripts 并加入上方选中的目标元件库")
@@ -1020,7 +1019,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         has_csv = bool(csv_path and os.path.isfile(csv_path))
         act_design.setEnabled(has_py)
         act_open_py.setEnabled(has_py)
-        act_open_csv.setEnabled(has_csv)
+        act_open_csv.setEnabled(has_py or has_csv)
         act_reveal.setEnabled(has_py)
 
         chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
@@ -1033,7 +1032,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         elif chosen == act_open_py:
             self._open_with_default_app(py_path)
         elif chosen == act_open_csv:
-            self._open_with_default_app(csv_path)
+            self._open_csv_with_auto_columns(py_path)
         elif chosen == act_reveal:
             self._reveal_in_explorer(py_path)
 
@@ -1156,112 +1155,51 @@ class ComponentPublishPage(QtWidgets.QWidget):
         lay.addWidget(btns)
         dlg.exec()
 
-    def _open_metadata_overrides_dialog(self):
-        """弹出工程属性设置窗口：支持人工填写/批量覆盖 Spec Editor 零件族与端口关键特性，留空沿用 CSV 原值。"""
-        dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle("发布工程属性设置（留空则沿用各脚本 CSV 原值）")
-        dlg.resize(560, 560)
-        lay = QtWidgets.QVBoxLayout(dlg)
-        lay.setContentsMargins(14, 14, 14, 14)
-        lay.setSpacing(10)
+    def _active_item_for_csv(self) -> Optional[dict]:
+        row = self.table.currentRow()
+        if 0 <= row < len(self._visible_items):
+            item = self._visible_items[row]
+            if item and (item.get("path") or item.get("py_path")):
+                return item
+        for item in self._checked_visible_items():
+            if item and (item.get("path") or item.get("py_path")):
+                return item
+        return None
 
-        hint = QtWidgets.QLabel(
-            "在此填写的字段将在点击「发布并加入所选元件库」时批量写入目标元件库（含 EngineeringItems 与 Port 表）；"
-            "留空的字段自动保留各脚本 CSV 中的原始值。",
-            dlg,
-        )
-        hint.setWordWrap(True)
-        hint.setObjectName("actionHint")
-        lay.addWidget(hint)
+    @staticmethod
+    def _ensure_csv_real_columns(py_path: str):
+        """复用 model.audit_and_complete_csv 自动无损补齐 14 个真实 Plant 3D 列名。"""
+        from ..catalog.model import audit_and_complete_csv
 
-        editors = {}
+        audit = audit_and_complete_csv(py_path, write=True)
+        return audit["csv_path"], audit["added_cols"]
 
-        def _add_group(title: str, fields):
-            grp = QtWidgets.QGroupBox(title, dlg)
-            form = QtWidgets.QFormLayout(grp)
-            form.setLabelAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
-            form.setHorizontalSpacing(10)
-            form.setVerticalSpacing(6)
-            for key, label, placeholder, choices in fields:
-                cur = self._metadata_overrides.get(key, "")
-                if choices:
-                    w = QtWidgets.QComboBox(grp)
-                    w.setEditable(True)
-                    w.addItem("")
-                    for ch in choices:
-                        w.addItem(ch)
-                    w.setCurrentText(cur)
-                    if w.lineEdit() is not None:
-                        w.lineEdit().setPlaceholderText(placeholder)
-                else:
-                    w = QtWidgets.QLineEdit(cur, grp)
-                    w.setPlaceholderText(placeholder)
-                editors[key] = w
-                form.addRow(label + ":", w)
-            lay.addWidget(grp)
-
-        _add_group(
-            "零件族特性（Spec Editor 左侧面板）",
-            [
-                ("manufacturer", "制造商 (Manufacturer)", "例如：纽威 / 吴忠 / Emerson", None),
-                ("material", "材质 (Material)", "例如：CS / SS304 / SS316L / UPVC / WCB", ["CS", "SS304", "SS316L", "WCB", "CF8", "CF8M", "UPVC", "CPVC"]),
-                ("material_code", "材质代码 (MaterialCode)", "例如：ASTM A105 / 20# / 06Cr19Ni10", None),
-                ("standard", "兼容的标准 (CompatibleStandard)", "例如：HG/T 20592-2009 / ASME B16.5 / API 609", None),
-                ("design_std", "设计标准 (DesignStd)", "留空自动同兼容标准，例如：GB/T 12238", None),
-                ("design_pressure_factor", "设计压力系数", "数值，例如：1.0", None),
-                ("weight_unit", "重量单位 (WeightUnit)", "例如：kg / LB", ["kg", "LB", "g"]),
-                ("short", "简短描述 / 元件名称", "留空保留脚本默认名称（批量发布不同元件时建议留空）", None),
-            ],
-        )
-
-        _add_group(
-            "连接端口特性（法兰 / 垫片 / 压力等级）",
-            [
-                ("flange_std", "法兰标准 (FlangeStd)", "例如：HG/T 20592 / ASME B16.5", None),
-                ("gasket_std", "垫片标准 (GasketStd)", "例如：HG/T 20606 / ASME B16.20", None),
-                ("pressure", "压力等级 (PressureClass)", "例如：PN16 / PN25 / PN40 / CL150 / CL300", ["PN10", "PN16", "PN25", "PN40", "CL150", "CL300", "CL600"]),
-                ("facing", "密封面 (Facing)", "例如：RF / FF / MFM / RTJ", ["RF", "FF", "MFM", "TG", "RTJ"]),
-                ("schedule", "壁厚等级 (Schedule)", "例如：SCH40 / SCH80 / STD / XS", ["SCH20", "SCH40", "SCH80", "STD", "XS", "XXS"]),
-                ("flange_thickness", "法兰厚度 (mm)", "留空自动从脚本几何参数推导，例如：22", None),
-            ],
-        )
-
-        btn_row = QtWidgets.QHBoxLayout()
-        btn_clear = QtWidgets.QPushButton("清空全部", dlg)
-
-        def _clear_all():
-            for w in editors.values():
-                if isinstance(w, QtWidgets.QComboBox):
-                    w.setCurrentText("")
-                else:
-                    w.clear()
-
-        btn_clear.clicked.connect(_clear_all)
-        btn_row.addWidget(btn_clear)
-        btn_row.addStretch()
-
-        btns = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel, dlg)
-        btns.accepted.connect(dlg.accept)
-        btns.rejected.connect(dlg.reject)
-        btn_row.addWidget(btns)
-        lay.addLayout(btn_row)
-
-        if dlg.exec() != QtWidgets.QDialog.Accepted:
+    def _open_csv_with_auto_columns(self, py_path: str):
+        """打开 CSV 前自动无损补齐 14 个真实 Plant 3D EngineeringItems 列名（不存在 CSV 时自动创建）。"""
+        if not py_path:
             return
+        try:
+            csv_path, added_cols = self._ensure_csv_real_columns(py_path)
+            if added_cols:
+                self._append_log(
+                    f"已自动补齐真实 Plant 3D 列：{os.path.basename(csv_path)}（新增：{', '.join(added_cols)}）"
+                )
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, "补齐 CSV 失败", f"写入 CSV 失败：\n{exc}")
+            return
+        self._open_with_default_app(csv_path)
 
-        new_overrides: Dict[str, str] = {}
-        for key, w in editors.items():
-            val = (w.currentText() if isinstance(w, QtWidgets.QComboBox) else w.text()).strip()
-            if val:
-                new_overrides[key] = val
-        self._metadata_overrides = new_overrides
-        self._update_props_button_label()
+    def _open_selected_csv(self):
+        item = self._active_item_for_csv()
+        if not item:
+            QtWidgets.QMessageBox.information(self, "提示", "请先在列表中选中或勾选一个有脚本路径的构件。")
+            return
+        py_path = item.get("path") or item.get("py_path") or ""
+        self._open_csv_with_auto_columns(py_path)
 
     def _update_props_button_label(self):
-        n = len(self._metadata_overrides)
-        if hasattr(self, "btn_props"):
-            self.btn_props.setText(f"工程属性 (已填 {n} 项)" if n > 0 else "工程属性设置...")
+        # 工程属性已改为直接写入 CSV，不再使用右侧面板覆盖。
+        return
 
     # ---- 新建元件库 / 目录变更 ----
 

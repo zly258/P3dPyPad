@@ -525,6 +525,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.btn_run.clicked.connect(lambda: self.run_and_render(force=True))
         tb_layout.addWidget(self.btn_run)
 
+        # 使用手册：打开离线零基础 HTML 手册（介绍每个功能、CSV 14 个真实字段与常见问题修复）
+        self.btn_manual = QtWidgets.QPushButton("使用手册", toolbar_widget)
+        self.btn_manual.setFixedHeight(28)
+        self.btn_manual.setToolTip("在默认浏览器中打开离线使用手册（功能说明、CSV 字段字典、常见问题修复）")
+        self.btn_manual.clicked.connect(self._on_show_manual)
+        tb_layout.addWidget(self.btn_manual)
+
         # 关于：与插件端 PYABOUT 信息口径一致（项目地址 / 许可证 / 作者 / 邮箱 / 打赏）
         self.btn_about = QtWidgets.QPushButton("关于", toolbar_widget)
         self.btn_about.setFixedHeight(28)
@@ -861,10 +868,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._pending_render = False
 
     def _configure_smooth_drawer(self, show_edges: bool = False):
-        """配置视口着色：面着色 + 细边线 / 高精度平滑曲面细分。"""
+        """配置视口着色：亮底深蓝灰粗边线、关等参线、高精度平滑曲面细分。"""
         if not self.display:
             return
         try:
+            from OCC.Core.Quantity import Quantity_Color as _QC, Quantity_TOC_RGB as _RGB
+
             ctx = getattr(self.display, "Context", None)
             if ctx is not None and hasattr(ctx, "DefaultDrawer"):
                 drawer = ctx.DefaultDrawer()
@@ -872,9 +881,15 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     drawer.SetFaceBoundaryDraw(bool(show_edges))
                 if show_edges and hasattr(drawer, "FaceBoundaryAspect"):
                     aspect = drawer.FaceBoundaryAspect()
-                    aspect.SetColor(_solid_color(Quantity_NOC_BLACK))
-                    aspect.SetWidth(EDGE_LINE_WIDTH)
+                    # 深蓝灰 1.4px 实线，配合浅冷灰渐变底获得清晰的 CAD 轮廓层次
+                    aspect.SetColor(_QC(0.10, 0.14, 0.20, _RGB))
+                    aspect.SetWidth(1.4)
                     aspect.SetTypeOfLine(Aspect_TOL_SOLID)
+                # 关闭曲面 UV 等参线，面上只保留真实棱线，消除“脏纹”
+                if hasattr(drawer, "UIsoAspect"):
+                    drawer.UIsoAspect().SetNumber(0)
+                if hasattr(drawer, "VIsoAspect"):
+                    drawer.VIsoAspect().SetNumber(0)
                 if hasattr(drawer, "SetDeviationCoefficient"):
                     drawer.SetDeviationCoefficient(0.001)
                 if hasattr(drawer, "SetDeviationAngle"):
@@ -883,7 +898,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             pass
 
     def _configure_view_antialiasing(self):
-        """开启原生 OpenGL MSAA 抗锯齿（当前 OCC 的 V3d_View 已无 SetAntialiasingOn）。"""
+        """开启原生 OpenGL MSAA 抗锯齿与 HiDPI 逻辑分辨率密度。"""
         try:
             view = getattr(self.display, "View", None)
             if view is None or not hasattr(view, "ChangeRenderingParams"):
@@ -891,6 +906,32 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             rp = view.ChangeRenderingParams()
             rp.NbMsaaSamples = 4
             rp.IsAntialiasingEnabled = True
+            try:
+                dpr = float(self.viewer_widget.devicePixelRatioF()) if hasattr(self.viewer_widget, "devicePixelRatioF") else 1.0
+                if dpr > 0 and hasattr(rp, "Resolution"):
+                    rp.Resolution = int(round(96.0 * dpr))
+            except Exception:
+                pass
+        except Exception:
+            pass
+
+    def _configure_camera_and_helpers(self):
+        """强制正交投影，并在左下角显示坐标轴（Triedron）；不显示 ViewCube。"""
+        try:
+            view = getattr(self.display, "View", None)
+            if view is not None and hasattr(view, "Camera"):
+                from OCC.Core.Graphic3d import Graphic3d_Camera
+                cam = view.Camera()
+                if cam is not None and hasattr(cam, "SetProjectionType"):
+                    cam.SetProjectionType(Graphic3d_Camera.Projection_Orthographic)
+        except Exception:
+            pass
+        try:
+            view = getattr(self.display, "View", None)
+            if view is not None and hasattr(view, "TriedronDisplay"):
+                from OCC.Core.Aspect import Aspect_TOTP_LEFT_LOWER
+                from OCC.Core.Quantity import Quantity_Color as _QC, Quantity_TOC_RGB as _RGB
+                view.TriedronDisplay(Aspect_TOTP_LEFT_LOWER, _QC(0.18, 0.24, 0.34, _RGB), 0.09)
         except Exception:
             pass
 
@@ -908,13 +949,14 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.display = getattr(self.viewer_widget, "_display", None)
             if self.display is None:
                 return False
-            _set_view_background(self.display, [245, 247, 250], [235, 238, 242])
+            # 浅冷灰渐变底（(0.88,0.90,0.93) -> (0.96,0.97,0.98)），提升与深蓝灰边界线的对比度
+            _set_view_background(self.display, [224, 230, 237], [245, 247, 250])
             self._configure_lights()
 
-            # 原生 OpenGL 视口开启 MSAA；软件回退视口没有 ChangeRenderingParams，自动忽略。
+            # 原生 OpenGL 视口开启 MSAA + HiDPI 密度；软件回退视口自动忽略。
             self._configure_view_antialiasing()
-
             self._configure_smooth_drawer(show_edges=(self._display_style == "shaded_with_edges"))
+            self._configure_camera_and_helpers()
             self.display.View_Iso()
             self._update_view_header()
             return True
@@ -1498,7 +1540,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._clear_viewport()
         self._begin_loading(f"正在加载脚本 {os.path.basename(path)}...")
         try:
-            with open(path, 'r', encoding='utf-8') as f:
+            with open(path, 'r', encoding='utf-8-sig') as f:
                 code = f.read()
             self._current_script_path = path
             self.lbl_script_path.setText(os.path.basename(path))
@@ -1511,7 +1553,26 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self._code_parse_timer.stop()
 
             auto_csv = os.path.splitext(path)[0] + ".csv"
+            csv_notes = []
             if os.path.exists(auto_csv):
+                try:
+                    from ..catalog.model import audit_and_complete_csv
+                    norm_path = path.replace("\\", "/").lower()
+                    is_vendor_cache = "/system_defaults/" in norm_path
+                    audit = audit_and_complete_csv(path, write=(not is_vendor_cache))
+                    if audit["added_cols"] and audit["wrote"]:
+                        csv_notes.append(f"CSV 已自动补齐 {len(audit['added_cols'])} 个真实 Plant 3D 字段: {', '.join(audit['added_cols'])}")
+                    if audit["alias_warnings"]:
+                        pairs = ", ".join(f"{o}->{n}" for o, n in audit["alias_warnings"])
+                        csv_notes.append(f"检测到旧别名列（已兼容保留，建议改用标准名）: {pairs}")
+                    if audit["duplicate_cols"]:
+                        csv_notes.append(f"警告：CSV 存在重复列名: {', '.join(audit['duplicate_cols'])}")
+                    if audit["blank_cols"]:
+                        csv_notes.append(f"警告：CSV 存在空白表头列（第 {audit['blank_cols']} 列）")
+                    if audit["unknown_cols"]:
+                        csv_notes.append(f"提示：CSV 存在非参数/非标准列名，请核对是否拼写有误: {', '.join(audit['unknown_cols'])}")
+                except Exception as exc:
+                    csv_notes.append(f"CSV 列名检查失败: {exc}")
                 self.load_csv_file(auto_csv)
             else:
                 self.lbl_csv_path.setText("无预设表")
@@ -1520,6 +1581,10 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 self._parse_and_update_grid()
 
             self.run_and_render()
+            if csv_notes:
+                prev_log = self.log_box.toPlainText().strip()
+                msg = "\n".join(csv_notes)
+                self.log_box.setPlainText((prev_log + "\n" + msg) if prev_log else msg)
         except Exception as e:
             self.log_box.setPlainText("加载脚本失败: " + str(e))
             self._end_loading("加载脚本失败")
@@ -1534,7 +1599,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.preset_combo.blockSignals(True)
             self.preset_combo.clear()
 
-            with open(path, 'r', encoding='utf-8') as f:
+            with open(path, 'r', encoding='utf-8-sig') as f:
                 lines = [line.strip() for line in f if line.strip()]
 
             if lines:
@@ -1980,6 +2045,23 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.retranslate_ui()
         self.lbl_status.setText(tr("status_blank_script"))
+
+    def _on_show_manual(self):
+        """在默认浏览器中打开独立 GUI 离线使用手册。"""
+        base = os.path.dirname(os.path.abspath(__file__))
+        candidates = [
+            os.path.join(base, "gui_manual.html"),
+            os.path.join(base, "..", "..", "src", "P3dPyPad", "Resources", "user_manual.html"),
+        ]
+        target = next((os.path.abspath(p) for p in candidates if os.path.isfile(p)), "")
+        if not target:
+            QtWidgets.QMessageBox.information(
+                self,
+                "使用手册",
+                "未找到离线使用手册 (gui_manual.html)。\n在线文档：https://github.com/zly258/P3dPyPad",
+            )
+            return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(target))
 
     def _on_show_about(self):
         """打开"关于"对话框（项目地址 / 许可证 / 作者 / 邮箱 / 打赏）。"""

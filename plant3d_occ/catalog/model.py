@@ -26,12 +26,170 @@ _META_COLUMNS = {
     "预设名", "名称", "规格名", "PartNumber", "DN", "NominalDiameter", "公称直径",
     "DN2", "DN3", "DN4",
     "EndType", "EndType2", "EndType3", "EndType4",
-    "LongDesc", "ShortDesc", "ItemCode", "Material", "MATL", "MaterialCode",
-    "Standard", "DesignStd", "DesignPressureFactor", "FlangeStd", "GasketStd",
+    "LongDesc", "PartFamilyLongDesc", "PartSizeLongDesc",
+    "ShortDesc", "ShortDescription", "ItemCode",
+    "Material", "MATL", "MaterialCode",
+    "Standard", "CompatibleStandard", "DesignStd", "DesignPressureFactor",
+    "FlangeStd", "GasketStd",
     "Manufacturer", "SKEY", "IsoSymbol", "PartSubType", "PressureClass", "Facing",
     "Schedule", "Weight", "WeightUnit", "FlangeThickness", "WallThickness", "WT",
     "EngagementLength",
 }
+
+# 与真实 Plant 3D .pcat / .pspc 的 EngineeringItems 表列名严格对齐（单一真源，供右侧发布面板与 CSV 补列共用）
+PLANT3D_META_FIELD_DEFS = (
+    # (override_key, group, p3d_column, label_cn, placeholder, choices)
+    ("manufacturer", "family", "Manufacturer", "制造商", "例如：纽威 / 吴忠 / Emerson", None),
+    ("material", "family", "Material", "材质", "例如：CS / SS304 / SS316L / UPVC / WCB",
+     ("CS", "SS304", "SS316L", "WCB", "CF8", "CF8M", "UPVC", "CPVC")),
+    ("material_code", "family", "MaterialCode", "材质代码", "例如：ASTM A105 / 20# / 06Cr19Ni10", None),
+    ("standard", "family", "CompatibleStandard", "兼容的标准", "例如：HG/T 20592-2009 / ASME B16.5", None),
+    ("design_std", "family", "DesignStd", "设计标准", "留空自动同兼容标准，例如：GB/T 12238", None),
+    ("design_pressure_factor", "family", "DesignPressureFactor", "设计压力系数", "数值，例如：1.0", None),
+    ("weight_unit", "family", "WeightUnit", "重量单位", "例如：kg / LB / g", ("kg", "LB", "g")),
+    ("short", "family", "ShortDescription", "简短描述", "留空保留脚本默认名称", None),
+    ("flange_std", "port", "FlangeStd", "法兰标准", "例如：HG/T 20592 / ASME B16.5", None),
+    ("gasket_std", "port", "GasketStd", "垫片标准", "例如：HG/T 20606 / ASME B16.20", None),
+    ("pressure", "port", "PressureClass", "压力等级", "例如：PN16 / PN25 / CL150 / CL300",
+     ("PN10", "PN16", "PN25", "PN40", "CL150", "CL300", "CL600")),
+    ("facing", "port", "Facing", "密封面", "例如：RF / FF / MFM / RTJ",
+     ("RF", "FF", "MFM", "TG", "RTJ")),
+    ("schedule", "port", "Schedule", "壁厚等级", "例如：SCH40 / SCH80 / STD / XS",
+     ("SCH20", "SCH40", "SCH80", "STD", "XS", "XXS")),
+    ("flange_thickness", "port", "FlangeThickness", "法兰厚度 (mm)", "留空自动从几何推导，例如：22", None),
+)
+
+_CSV_COLUMN_ALIASES = {
+    "standard": "CompatibleStandard",
+    "shortdesc": "ShortDescription",
+    "longdesc": "PartSizeLongDesc",
+    "matl": "Material",
+    "wt": "WallThickness",
+}
+
+_CSV_EXTRA_ALLOWED_COLS = {
+    "预设名", "名称", "规格名", "partnumber", "datasource", "dn", "dn2", "dn3", "dn4",
+    "nominaldiameter", "公称直径", "endtype", "endtype2", "endtype3", "endtype4",
+    "skey", "isosymbol", "partsubtype", "itemcode", "weight", "wallthickness",
+    "engagementlength", "partfamilylongdesc", "partsizelongdesc", "shortdescription",
+    "compatiblestandard",
+}
+
+
+def audit_and_complete_csv(py_path, write=True):
+    """检查脚本同名 CSV 的列名异常，并自动无损补齐 14 个真实 Plant 3D EngineeringItems 列。
+
+    返回 dict:
+      - csv_path: CSV 文件路径
+      - added_cols: 自动补齐的列名列表
+      - alias_warnings: 命中的旧别名列 [(old_col, canonical_col), ...]
+      - duplicate_cols: 重复列名列表
+      - blank_cols: 空白列下标列表（1-based）
+      - unknown_cols: 既非脚本参数也非已知 Plant 3D 字段的列列表
+      - wrote: 是否实际写回文件
+    """
+    import csv as _csv
+
+    csv_path = os.path.splitext(py_path)[0] + ".csv"
+    meta_cols = [d[2] for d in PLANT3D_META_FIELD_DEFS]
+    result = {
+        "csv_path": csv_path,
+        "added_cols": [],
+        "alias_warnings": [],
+        "duplicate_cols": [],
+        "blank_cols": [],
+        "unknown_cols": [],
+        "wrote": False,
+    }
+
+    # 提取脚本参数名（仅用于判断未知列，失败时不阻断）
+    script_params = set()
+    if py_path and os.path.isfile(py_path):
+        try:
+            text = open(py_path, "r", encoding="utf-8", errors="ignore").read()
+            for m in re.finditer(r"def\s+[A-Za-z_]\w*\s*\(([^)]*)\)", text):
+                for part in m.group(1).split(","):
+                    name = part.split("=", 1)[0].strip().lstrip("*")
+                    if name and name != "s":
+                        script_params.add(name.lower())
+        except OSError:
+            pass
+
+    known_lower = (
+        {c.lower() for c in _META_COLUMNS}
+        | {c.lower() for c in meta_cols}
+        | _CSV_EXTRA_ALLOWED_COLS
+        | script_params
+    )
+
+    rows = []
+    fieldnames = []
+    if os.path.isfile(csv_path):
+        with open(csv_path, "r", encoding="utf-8-sig", errors="replace", newline="") as fp:
+            reader = _csv.DictReader(fp)
+            fieldnames = list(reader.fieldnames or [])
+            for r in reader:
+                rows.append(dict(r))
+    elif write:
+        fieldnames = ["预设名"]
+        rows = [{"预设名": os.path.splitext(os.path.basename(py_path))[0]}]
+    else:
+        return result
+
+    # 1. 检测空白 / 重复 / 旧别名 / 未知列名
+    seen_lower = set()
+    cleaned_headers = []
+    for idx, col in enumerate(fieldnames, 1):
+        raw_col = "" if col is None else str(col)
+        c = raw_col.strip()
+        if not c:
+            result["blank_cols"].append(idx)
+            cleaned_headers.append(raw_col)
+            continue
+        low = c.lower()
+        if low in seen_lower:
+            result["duplicate_cols"].append(c)
+        else:
+            seen_lower.add(low)
+        if low in _CSV_COLUMN_ALIASES:
+            result["alias_warnings"].append((c, _CSV_COLUMN_ALIASES[low]))
+        elif low not in known_lower:
+            result["unknown_cols"].append(c)
+        cleaned_headers.append(c)
+
+    # 2. 自动无损补齐缺失的 14 个真实 Plant 3D 列名（若存在旧别名列，把原值复制到标准列，保留旧列不动）
+    alias_to_old = {}
+    for old_col, canon in result["alias_warnings"]:
+        alias_to_old.setdefault(canon, old_col)
+
+    existing_lower = {h.strip().lower() for h in cleaned_headers if h and h.strip()}
+    for col in meta_cols:
+        if col.lower() not in existing_lower:
+            cleaned_headers.append(col)
+            existing_lower.add(col.lower())
+            result["added_cols"].append(col)
+
+    changed = bool(result["added_cols"]) or (cleaned_headers != fieldnames)
+    if changed and write:
+        new_rows = []
+        for r in rows:
+            nr = {}
+            for orig_k, k in zip(fieldnames, cleaned_headers[:len(fieldnames)]):
+                nr[k] = "" if r.get(orig_k) is None else r.get(orig_k)
+            for col in result["added_cols"]:
+                old_col = alias_to_old.get(col)
+                nr[col] = r.get(old_col, "") if old_col else ""
+            new_rows.append(nr)
+        try:
+            with open(csv_path, "w", encoding="utf-8-sig", newline="") as fp:
+                writer = _csv.DictWriter(fp, fieldnames=cleaned_headers)
+                writer.writeheader()
+                writer.writerows(new_rows)
+            result["wrote"] = True
+        except OSError:
+            result["wrote"] = False
+
+    return result
 
 _GROUPS = {
     "Support": {
@@ -669,8 +827,8 @@ def _build_size(job, spec, row, preset):
         ods.append(od if od is not None else nominal)
         ends.append(_end_type(spec, row, index))
 
-    short = _cell(row, "ShortDesc") or job["tooltip"]
-    long_desc = _cell(row, "LongDesc") or (short + ", " + preset)
+    short = _cell(row, "ShortDescription") or _cell(row, "ShortDesc") or job["tooltip"]
+    long_desc = _cell(row, "PartSizeLongDesc") or _cell(row, "LongDesc") or (short + ", " + preset)
     iso = normalize_iso_symbol(
         pnp_class=job.get("pnp_class") or spec["pnp_class"],
         iso=_cell(row, "IsoSymbol") or spec["iso"],
@@ -680,7 +838,7 @@ def _build_size(job, spec, row, preset):
     )
     weight = _optional_float(row.get("Weight"))
     weight_unit = (_cell(row, "WeightUnit") or ("kg" if weight is not None else ""))[:32]
-    standard = (_cell(row, "Standard") or "")[:255]
+    standard = (_cell(row, "CompatibleStandard") or _cell(row, "Standard") or "")[:255]
     design_std = (_cell(row, "DesignStd") or standard)[:255]
     design_pressure_factor = _optional_float(row.get("DesignPressureFactor"))
     material = (_cell(row, "Material") or _cell(row, "MATL") or "")[:255]

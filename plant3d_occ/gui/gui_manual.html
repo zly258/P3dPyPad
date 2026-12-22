@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P3dPyPad 独立三维工作台使用手册（零基础完整版）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok-bg: #f0fdf4;
+    --ok-border: #16a34a;
+    --ok-text: #166534;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --warn-text: #92400e;
+    --code-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 65%, #3b82f6 100%);
+    color: #fff;
+    padding: 32px 24px 26px;
+  }
+  header .wrap { max-width: 1100px; margin: 0 auto; }
+  .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 27px; font-weight: 700; }
+  header p { margin: 0; opacity: 0.94; font-size: 14px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 24px 56px; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(244, 247, 251, 0.96);
+    backdrop-filter: blur(6px);
+    padding: 10px 0 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; }
+  .nav a {
+    text-decoration: none;
+    color: var(--accent-dark);
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .nav a:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .search-row { display: flex; gap: 8px; }
+  .search-box {
+    flex: 1;
+    padding: 9px 13px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
+  .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-copy {
+    border: 1px solid #bfdbfe;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    padding: 1px 7px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    cursor: pointer;
+    margin-left: 5px;
+  }
+  .btn-copy:hover { background: #dbeafe; }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .entry-card {
+    display: block; text-decoration: none; color: var(--text);
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 13px 15px;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .entry-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .entry-card .tag {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    color: var(--accent-dark); background: var(--accent-soft);
+    padding: 1px 6px; border-radius: 4px; margin-bottom: 5px;
+  }
+  .entry-card h3 { margin: 0 0 3px; font-size: 14.5px; }
+  .entry-card p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 23px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 19px;
+    border-left: 4px solid var(--accent);
+    padding-left: 10px;
+  }
+  h3 { margin: 16px 0 7px; font-size: 15px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; }
+  code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 11px 13px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .callout {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    margin: 10px 0;
+    border-left: 4px solid var(--ok-border);
+    background: var(--ok-bg);
+    color: var(--ok-text);
+  }
+  .callout.warn {
+    border-left-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-text);
+  }
+  .flow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1;
+    border-radius: 10px; margin: 10px 0;
+  }
+  .flow-step {
+    background: #fff; border: 1.5px solid #93c5fd; border-radius: 8px;
+    padding: 8px 12px; font-size: 12.5px; min-width: 125px; text-align: center;
+  }
+  .flow-step b { display: block; color: var(--accent-dark); font-size: 13px; }
+  .flow-arrow { color: var(--accent); font-weight: 700; font-size: 18px; }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+  .filter-bar .spacer { flex: 1; }
+  details.faq {
+    border: 1px solid var(--border); border-radius: 9px;
+    margin-bottom: 10px; background: #fcfdff; overflow: hidden;
+  }
+  details.faq[open] { border-color: #93c5fd; }
+  details.faq summary {
+    cursor: pointer; padding: 11px 14px; font-weight: 700; font-size: 14px;
+    color: #1e3a8a; background: #f8fafc; list-style: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::before { content: "▸"; color: var(--accent); }
+  details.faq[open] summary::before { transform: rotate(90deg); display: inline-block; }
+  .faq-tag {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    background: #e2e8f0; border-radius: 4px; padding: 1px 6px; margin-left: auto;
+  }
+  .faq-body { padding: 11px 15px 13px; font-size: 13.5px; border-top: 1px solid var(--border); }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .empty-tip { display: none; text-align: center; padding: 18px; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 24px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="badge">独立三维工作台 v1.7.2 · 离线免联网 · 零基础详细指南</div>
+    <h1>P3dPyPad 独立 GUI 使用手册</h1>
+    <p>无需打开 AutoCAD Plant 3D，即可在桌面预览 3D 构件、自动体检/补齐 CSV 真实字段、一键生成 4 档缩略图并发布到元件库与等级库</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="nav">
+      <a href="#workflow">1. 整体流程</a>
+      <a href="#tab-design">2. 构件设计页</a>
+      <a href="#tab-publish">3. 发布与元件库</a>
+      <a href="#tab-equip">4. 发布设备</a>
+      <a href="#tab-spec">5. 等级库管理</a>
+      <a href="#csv-dict">6. CSV 14 个真实字段</a>
+      <a href="#faq">7. 常见问题与修复</a>
+      <a href="#dev-rules">8. 脚本避坑铁律</a>
+    </div>
+    <div class="search-row">
+      <input id="search" class="search-box" type="search" placeholder="输入功能、按钮或报错关键词（例如：CSV、640、缩略图、预览白屏、找不到符号、DEV_PROXY）..." oninput="applyFilters()" />
+      <button class="btn" onclick="clearSearch()">清空</button>
+    </div>
+  </div>
+
+  <div class="grid-4">
+    <a class="entry-card" href="#tab-design">
+      <span class="tag">Tab 1</span>
+      <h3>构件设计</h3>
+      <p>浏览/搜索脚本、改参数、看正交 3D 预览、打开脚本时自动体检并补齐 CSV 列名。</p>
+    </a>
+    <a class="entry-card" href="#tab-publish">
+      <span class="tag">Tab 2</span>
+      <h3>发布与元件库</h3>
+      <p>把脚本发布进 CustomScripts 与元件库（.pcat/.acat）、只刷新 4 档预览图、打开 CSV。</p>
+    </a>
+    <a class="entry-card" href="#tab-equip">
+      <span class="tag">Tab 3</span>
+      <h3>发布设备</h3>
+      <p>将设备脚本生成标准 .peqx 设备模板并注册到 Plant 3D 设备库。</p>
+    </a>
+    <a class="entry-card" href="#tab-spec">
+      <span class="tag">Tab 4</span>
+      <h3>等级库管理</h3>
+      <p>创建或管理 .pspc 等级库，把元件库中的零件添加到项目等级表。</p>
+    </a>
+  </div>
+
+  <!-- 1. Overall workflow -->
+  <section id="workflow" class="card">
+    <h2>一、零基础 5 分钟看懂完整工作流</h2>
+    <p>本工作台基于 <strong>OpenCASCADE (OCC)</strong> 离线 3D 内核，不需要启动 AutoCAD Plant 3D 就能完成从「写/看脚本」到「发布进 Plant 3D 库」的全流程：</p>
+    <div class="flow">
+      <div class="flow-step"><b>① 打开脚本</b>在「构件设计」左侧点选 .py，自动体检 CSV 列</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>② 预览调参</b>改参数按 F5 看 3D 外形、检查端口和尺寸</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>③ 填写 CSV</b>点「打开 CSV」填材质/标准/压力等级等</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>④ 发布入库</b>在「发布与元件库」勾选目标库点发布</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><b>⑤ 进 Plant 3D</b>执行注册并<strong>完全重启</strong> Plant 3D</div>
+    </div>
+    <div class="callout warn">
+      <strong>重要提示：</strong>每次发布新构件、更新 <code>CustomScripts</code> 或修改注册表后，必须<strong>完全退出并重新打开 AutoCAD Plant 3D 与 Spec Editor</strong>（只关 Spec Editor 无效），否则看到的仍然是旧缓存。
+    </div>
+  </section>
+
+  <!-- 2. Tab 1: Design -->
+  <section id="tab-design" class="card">
+    <h2>二、「构件设计」页每个功能用于做什么</h2>
+    <p>打开软件默认进入此页，采用清爽三栏布局：<strong>左：目录树 | 中：参数表 + Python 代码 | 右：3D 正交视口</strong>。</p>
+    <table>
+      <thead>
+        <tr><th style="width:190px;">区域 / 按钮</th><th>作用与使用说明</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable"><td><strong>左侧构件目录树</strong></td><td>按分类浏览 <code>pyscripts/custom_scripts</code> 中的全部 <code>.py</code> 脚本，支持顶部关键字实时搜索，<strong>单击脚本即加载并自动渲染 3D 模型</strong>。</td></tr>
+        <tr class="searchable"><td><strong>打开脚本时自动体检 CSV</strong></td><td>每次打开脚本，工作台会在后台<strong>自动检查同名 <code>.csv</code> 的列名是否异常</strong>（空白列、重复列、旧别名列、疑似拼写错误列），并<strong>自动无损补齐 14 个真实 Plant 3D <code>EngineeringItems</code> 列</strong>（已存在数据和旧别名值都不会丢失）。检查结果直接显示在底部日志框。</td></tr>
+        <tr class="searchable"><td><strong>规格预设下拉框</strong></td><td>读取同名 <code>.csv</code> 的「预设名」列（如 DN15/DN50/DN100），切换后参数表自动填入对应尺寸并重新生成 3D 模型。</td></tr>
+        <tr class="searchable"><td><strong>中间参数网格</strong></td><td>显示脚本 <code>@param</code> 声明的所有参数及默认值。直接双击修改数值，按 <code>F5</code> 立即看 3D 变化。</td></tr>
+        <tr class="searchable"><td><strong>Python 代码编辑器</strong></td><td>支持语法高亮，可直接修改建模逻辑。保存后生效，建议遵守下方「脚本避坑铁律」。</td></tr>
+        <tr class="searchable"><td><strong>运行建模 (F5)</strong></td><td>使用离线 OCC 内核重新执行当前脚本并刷新右侧 3D 视口，底部状态栏显示耗时。</td></tr>
+        <tr class="searchable"><td><strong>右侧 3D 正交视口</strong></td><td>采用<strong>强制正交投影、亮冷灰渐变底 + 深蓝灰 1.4px 轮廓线、关闭等参线脏纹、HiDPI 物理像素密度 + 4x MSAA、左下角坐标轴</strong>（无多余 ViewCube）。左键拖拽旋转、中键平移、滚轮缩放。</td></tr>
+        <tr class="searchable"><td><strong>右上「使用手册」/「关于」</strong></td><td>随时在默认浏览器打开本离线手册；「关于」查看当前版本号（反馈问题时建议附上）。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. Tab 2: Publish & Catalog -->
+  <section id="tab-publish" class="card">
+    <h2>三、「发布与元件库」页每个功能用于做什么</h2>
+    <p>把自定义构件正式写入 Plant 3D 的 <code>CPak Common\CustomScripts</code> 和任意选定的元件库（<code>.pcat</code> / <code>.acat</code>），并自动生成四档预览图（<code>_32/_64/_200/_640.png</code>）。</p>
+    <table>
+      <thead>
+        <tr><th style="width:200px;">按钮 / 控件</th><th>作用与使用说明</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable"><td><strong>CPak Common 目录</strong></td><td>自动探测本机 Plant 3D 内容目录（如 <code>C:\AutoCAD Plant 3D 2026 Content\CPak Common</code>），如有多个版本可点「浏览…」手动切换。</td></tr>
+        <tr class="searchable"><td><strong>构件脚本目录 / 添加脚本…</strong></td><td>默认扫描 <code>pyscripts\custom_scripts</code>；如果自己单独写了脚本放在别处，可点「添加脚本…」临时加入列表。</td></tr>
+        <tr class="searchable"><td><strong>检索范围 / 目标元件库</strong></td><td>「检索范围」决定表格显示哪些库里的归属情况；「目标元件库」决定点发布/移除时写入哪一个 <code>.pcat</code> 或 <code>.acat</code>。</td></tr>
+        <tr class="searchable"><td><strong>新建元件库</strong></td><td>在 <code>CPak Common</code> 下新建一个空白的 Plant 3D 标准 <code>.pcat</code> 元件库。</td></tr>
+        <tr class="searchable"><td><strong>分类筛选 / 勾选未加入目标库</strong></td><td>快速筛出某个类别（Elbow / Tee / Valve / Flange / Coupling 等）或还没入库的新构件。</td></tr>
+        <tr class="searchable"><td><strong>打开 CSV</strong></td><td>打开当前选中（或首个勾选）构件的同名 <code>.csv</code> 规格表；<strong>打开前会自动无损补齐 14 个真实 Plant 3D 列名</strong>（无 CSV 时自动创建），方便直接用 Excel / WPS 填写材质、标准、制造商等。</td></tr>
+        <tr class="searchable"><td><strong>发布并加入所选元件库</strong></td><td>核心发布按钮：自动将勾选构件的 <code>.py</code>、<code>.xml</code> 与四档预览图部署到 <code>CustomScripts\p3d_*</code> 纯英文分类目录，并把全部 CSV 规格行写入所选目标元件库。</td></tr>
+        <tr class="searchable"><td><strong>只更新脚本预览图</strong></td><td>只为勾选构件重新渲染 <code>_32/_64/_200/_640.png</code>（<code>640</code> 为 HLR 消隐带参数标注图，其余为白底着色带边线），<strong>不改动元件库数据和脚本</strong>。</td></tr>
+        <tr class="searchable"><td><strong>从所选 / 全部元件库移除</strong></td><td>仅删除数据库记录（保留磁盘上的 <code>.py</code> 脚本和 <code>.csv</code> 源文件），不会误删你的代码。</td></tr>
+        <tr class="searchable"><td><strong>双击行 / 右键菜单</strong></td><td>双击某行可查看已入库或 CSV 的全部规格明细；右键支持「在构件设计页打开」「打开 .py」「打开 .csv（自动补列）」「在资源管理器中定位」。</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>为什么移除了“工程属性弹窗”和“右侧表单”？</strong> 直接把属性填在同名 <code>.csv</code> 里更直观、不会串库、可随脚本一起版本管理，也避免了批量发布不同材质/压力等级元件时被同一个表单值误覆盖。
+    </div>
+  </section>
+
+  <!-- 4. Tab 3: Equipment -->
+  <section id="tab-equip" class="card">
+    <h2>四、「发布设备」页用于做什么</h2>
+    <p>用于管理与发布非标设备（储罐、换热器、泵、塔器等 <code>06_equipment\*.py</code>）：</p>
+    <ul>
+      <li>自动生成符合 Plant 3D 规范的 OPC 设备包 <code>.peqx</code>，注册到 <code>CPak Common\equipment\</code>；</li>
+      <li>自动校验设备接管端口（<code>Nozzles</code> 非空、禁止 <code>Name="LOC"</code>）与立/卧式属性（<code>SubType="H"/"V"</code>）；</li>
+      <li>同步生成四档设备预览图，发布后在 Plant 3D 内可用插件的【创建设备】（<code>PYEQCREATE</code>）或原厂设备工具调用。</li>
+    </ul>
+  </section>
+
+  <!-- 5. Tab 4: Spec Manager -->
+  <section id="tab-spec" class="card">
+    <h2>五、「等级库管理」页用于做什么</h2>
+    <p>等级库（<code>.pspc</code> / <code>.pspx</code>）决定 Plant 3D 项目工具选项板里显示哪些零件。</p>
+    <ul>
+      <li>支持从任意 <code>.pcat</code> 元件库挑选零件族加入项目等级库，并自动保持 <code>CatalogId</code> / <code>CatalogPartFamilyId</code> 与源库一致；</li>
+      <li>添加阀门或支吊架子类表时，自动补齐 <code>Valve_PNP</code> / <code>Support_PNP</code> 视图（防止工具选项板只剩 Pipe）；</li>
+      <li>自动规范螺栓组 <code>BoltSet</code>（法兰连接 <code>IsLugSet=0</code>，对夹/支耳阀门 <code>IsLugSet=1</code>）。</li>
+    </ul>
+    <div class="callout warn">
+      <strong>双拆库说明：</strong>本项目推荐统一使用 <code>P3dPyPad Pipes and Fittings Catalog</code>（管道/管件/法兰/卡套）+ <code>P3dPyPad Valves Catalog</code>（阀门），与 Plant 3D 原厂结构一致，缩略图与 Spec Editor 右侧 <code>640</code> 图均按对应库存放。
+    </div>
+  </section>
+
+  <!-- 6. CSV Dictionary -->
+  <section id="csv-dict" class="card">
+    <h2>六、CSV 中 14 个真实 Plant 3D 字段填写字典</h2>
+    <p>以下 14 个列名均已与真实 Plant 3D <code>.pcat</code> / <code>.pspc</code> 的 <code>EngineeringItems</code> 表逐列核对，<strong>打开脚本时会自动无损补齐到 CSV 表头</strong>，留空即可（发布时按默认规则处理）：</p>
+    <table>
+      <thead>
+        <tr><th style="width:185px;">CSV 列名（真实库字段）</th><th style="width:110px;">中文含义</th><th style="width:170px;">推荐填写示例</th><th>备注 / 留空时行为</th></tr>
+      </thead>
+      <tbody>
+        <tr class="searchable"><td><code>Manufacturer</code></td><td>制造商</td><td><code>纽威 / Emerson / 盛兴洛克</code></td><td>显示在 Spec Editor 左侧零件族特性</td></tr>
+        <tr class="searchable"><td><code>Material</code></td><td>材质</td><td><code>CS / SS304 / SS316L / WCB</code></td><td>旧别名 <code>MATL</code> 会自动兼容并复制过来</td></tr>
+        <tr class="searchable"><td><code>MaterialCode</code></td><td>材质代码</td><td><code>ASTM A105 / 20# / 06Cr19Ni10</code></td><td>留空时默认沿用 <code>Material</code></td></tr>
+        <tr class="searchable"><td><code>CompatibleStandard</code></td><td>兼容的标准</td><td><code>HG/T 20592-2009 / ASME B16.5</code></td><td>旧别名 <code>Standard</code> 会自动兼容并复制过来</td></tr>
+        <tr class="searchable"><td><code>DesignStd</code></td><td>设计标准</td><td><code>GB/T 12238 / API 609</code></td><td>留空时默认等于 <code>CompatibleStandard</code></td></tr>
+        <tr class="searchable"><td><code>DesignPressureFactor</code></td><td>设计压力系数</td><td><code>1.0</code></td><td>填纯数值，留空不填</td></tr>
+        <tr class="searchable"><td><code>WeightUnit</code></td><td>重量单位</td><td><code>kg / LB / g</code></td><td>有 <code>Weight</code> 列时默认 <code>kg</code></td></tr>
+        <tr class="searchable"><td><code>ShortDescription</code></td><td>简短描述</td><td><code>对焊90°长半径弯头</code></td><td>旧别名 <code>ShortDesc</code> 会自动兼容；留空用脚本 <code>TooltipShort</code></td></tr>
+        <tr class="searchable"><td><code>FlangeStd</code></td><td>法兰标准</td><td><code>HG/T 20592 / ASME B16.5</code></td><td>连接端为 FL/WF 且留空时默认用兼容标准</td></tr>
+        <tr class="searchable"><td><code>GasketStd</code></td><td>垫片标准</td><td><code>HG/T 20606 / ASME B16.20</code></td><td>用于配对垫片匹配</td></tr>
+        <tr class="searchable"><td><code>PressureClass</code></td><td>压力等级</td><td><code>PN16 / PN40 / CL150 / CL300</code></td><td>显示在端口特性与等级表</td></tr>
+        <tr class="searchable"><td><code>Facing</code></td><td>密封面</td><td><code>RF / FF / MFM / TG / RTJ</code></td><td>用于连接匹配校验</td></tr>
+        <tr class="searchable"><td><code>Schedule</code></td><td>壁厚等级</td><td><code>SCH40 / SCH80 / STD / XS</code></td><td>显示在端口壁厚等级</td></tr>
+        <tr class="searchable"><td><code>FlangeThickness</code></td><td>法兰厚度 (mm)</td><td><code>18 / 22 / 24</code></td><td>填纯数字；留空时自动从脚本几何参数（<code>C_FL</code>/<code>T_FL</code> 等）推导</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 7. FAQ -->
+  <section id="faq" class="card">
+    <h2>七、常见问题与报错修复大全</h2>
+    <div class="filter-bar">
+      <button class="btn active" data-cat="all" onclick="setCat('all', this)">全部</button>
+      <button class="btn" data-cat="csv" onclick="setCat('csv', this)">CSV / 列名</button>
+      <button class="btn" data-cat="render" onclick="setCat('render', this)">3D 预览 / 缩略图</button>
+      <button class="btn" data-cat="publish" onclick="setCat('publish', this)">发布 / Plant 3D</button>
+      <span class="spacer"></span>
+      <button class="btn" onclick="toggleAllFaq(true)">展开全部</button>
+      <button class="btn" onclick="toggleAllFaq(false)">收起全部</button>
+    </div>
+
+    <details class="faq searchable" data-cat="csv" open>
+      <summary>打开脚本时日志提示「检测到旧别名列」或「存在非参数/非标准列名」怎么办？<span class="faq-tag">CSV / 列名</span></summary>
+      <div class="faq-body">
+        <ul>
+          <li><strong>旧别名列</strong>（如 <code>Standard</code>、<code>ShortDesc</code>、<code>LongDesc</code>、<code>MATL</code>、<code>WT</code>）：工具已自动保留原列并把值同步复制到对应的真实 Plant 3D 列名（如 <code>CompatibleStandard</code>、<code>ShortDescription</code>），无需担心数据丢失；建议以后统一填写标准列名。</li>
+          <li><strong>空白表头 / 重复列名</strong>：用 Excel/WPS 打开 CSV，补上列名或删除多余重复列后保存（推荐 UTF-8 编码）。</li>
+          <li><strong>非参数/非标准列名</strong>：说明某列既不是脚本函数参数，也不是已知 Plant 3D 字段，请检查是否拼写错误（例如把 <code>Material</code> 误拼成 <code>Matrial</code>）。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="publish">
+      <summary>发布完进入 Plant 3D，「创建新元件」看不到自定义，或插入零件报「找不到表示指定的零件的符号」<span class="faq-tag">发布 / Plant 3D</span></summary>
+      <div class="faq-body">
+        <ol>
+          <li>确认已经在 Plant 3D 里执行过一次 <code>PLANTREGISTERCUSTOMSCRIPTS</code> <button class="btn-copy" onclick="copyText('PLANTREGISTERCUSTOMSCRIPTS')">复制</button> 或插件的【体检修复】<code>PYCHECK</code> <button class="btn-copy" onclick="copyText('PYCHECK')">复制</button>；</li>
+          <li><strong>完全退出并重新打开 AutoCAD Plant 3D 和 Spec Editor</strong>（只关 Spec Editor 无效）；</li>
+          <li><code>v1.7.2</code> 起部署子目录已改为纯英文 <code>p3d_*</code>，<code>variants.map</code> 全文件纯 ASCII，不会再因为 GBK 编码乱码导致列表消失。</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="render">
+      <summary>Spec Editor 右侧 640 尺寸图空白，或者「尺寸参数」也一片空白<span class="faq-tag">3D 预览 / 缩略图</span></summary>
+      <div class="faq-body">
+        <p><strong>先分清两种原因：</strong></p>
+        <ul>
+          <li>如果<strong>「尺寸参数」也是空的</strong>：通常是 <code>CustomScripts</code> 注册表失效（<code>variants.map</code> 乱码或 <code>variants.xml</code> 非法）。在 Plant 3D 点一次 <strong>【体检修复】（<code>PYCHECK</code>）</strong> 后完全重启即可恢复。</li>
+          <li>如果<strong>有参数但没图</strong>：在本工作台「发布与元件库」勾选该构件，点一次 <strong>【只更新脚本预览图】</strong>，再重新发布或补拷 <code>640</code> 目录图片即可。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="render">
+      <summary>3D 视口没出模型 / 报错 BRepCheck 或布尔失败怎么办？<span class="faq-tag">3D 预览 / 缩略图</span></summary>
+      <div class="faq-body">
+        <ol>
+          <li>看底部日志框的具体 Python 报错行（常见：除零、负半径、<code>ARC3D</code> 弯曲半径 ≤ 管径一半导致自交）；</li>
+          <li>检查 <code>CYLINDER(s, R, H, O=r_in)</code>：<code>O</code> 是内孔半径，不是壁厚；</li>
+          <li>确认脚本里没有 <code>from __future__ import ...</code>，且所有数值参数在入口做了 <code>float(...)</code> 转换。</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="publish">
+      <summary>在 Plant 3D 里点 PYPAD 的 F5 报：DEV_PROXY 没有写日志 / (没有 dev_reload.log)<span class="faq-tag">发布 / Plant 3D</span></summary>
+      <div class="faq-body">
+        <p>这不是你的脚本写错了，而是热更新外壳 <code>DEV_PROXY.py</code> 还没被 Plant 3D 启动：</p>
+        <ol>
+          <li>先<strong>完全退出并重新打开 AutoCAD Plant 3D</strong> 再试；</li>
+          <li>若仍报错，在命令行执行 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后<strong>再次完全退出并重开</strong>；</li>
+          <li>仍失败时在 Plant 3D 命令行执行下面两行查看原生报错：</li>
+        </ol>
+        <pre>(arxload "PnP3dACPAdapter.arx")
+(testacpscript "DEV_PROXY")</pre>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="publish">
+      <summary>工具选项板里新增的卡套/管件（如 SHXI_RU、SHXI_FL）没有缩略图<span class="faq-tag">发布 / Plant 3D</span></summary>
+      <div class="faq-body">
+        <p>旧版升级时可能残留旧单库 <code>P3dPyPadCustom.pcat</code>，导致等级库找错了缩略图目录。安装 <code>v1.7.2</code> 后在 Plant 3D 点一次 <strong>【一键部署】（<code>PYDEPLOY</code>）</strong> 并完全重启，统一切换到双拆库（四档缩略图齐全）。</p>
+      </div>
+    </details>
+
+    <details class="faq searchable" data-cat="publish">
+      <summary>用 Excel 编辑保存 CSV 后中文变成乱码怎么办？<span class="faq-tag">CSV / 列名</span></summary>
+      <div class="faq-body">
+        <p>保存时请选择 <strong>「CSV UTF-8 (逗号分隔) (*.csv)」</strong>，不要选 ANSI/GB2312 格式。本工作台写入的 CSV 默认带 UTF-8 BOM，Excel 直接双击打开即可正常显示中文。</p>
+      </div>
+    </details>
+
+    <div id="faq-empty" class="empty-tip">没有找到匹配的条目，试试换个更短的关键词（如 <code>CSV</code>、<code>640</code>、<code>DEV_PROXY</code>）。</div>
+  </section>
+
+  <!-- 8. Script authoring rules -->
+  <section id="dev-rules" class="card">
+    <h2>八、编写 / 修改 Plant 3D Python 脚本避坑铁律</h2>
+    <ul>
+      <li><strong>装饰器文案严禁裸 <code>&lt;</code>、<code>&gt;</code>、<code>&amp;</code></strong>：<code>TooltipShort</code> / <code>TooltipLong</code> 里改用「小于等于」「大于」「与」「/」，避免 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 写出非法 <code>variants.xml</code>。</li>
+      <li><strong>禁止 <code>from __future__ import ...</code></strong>：避免插件 <code>DEV_PROXY.py</code> 热重载拼接时直接报 <code>SyntaxError</code>。</li>
+      <li><strong>Python 2.7 / 3 双兼容</strong>：第 1 行写 <code># -*- coding: utf-8 -*-</code>，文件保存为 UTF-8 无 BOM，中文字符串统一加 <code>u"..."</code>。</li>
+      <li><strong>布尔运算后紧跟 <code>.erase()</code></strong>：<code>uniteWith</code> / <code>subtractFrom</code> / <code>intersectWith</code> 下一行务必释放切刀或子体。</li>
+      <li><strong>装饰器与 <code>def</code> 之间零空行、零注释</strong>，<code>@activate</code> 置顶，函数名与文件名（去 <code>.py</code>）大小写一致。</li>
+      <li><strong>部署目录统一纯英文 ASCII</strong>（<code>p3d_*</code>），避免 Plant 3D 2026 Python 3 默认写 GBK 导致 <code>variants.map</code> 乱码。</li>
+    </ul>
+    <p class="muted" style="margin-top:10px;">更多开发规范与模板详见技能包 <code>plant3d-python-cad-generator</code>；项目主页：<a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">https://github.com/zly258/P3dPyPad</a></p>
+  </section>
+
+  <footer>P3dPyPad 独立三维工作台 · GPL-3.0 License · 离线使用手册（随时可点击顶部【使用手册】打开）</footer>
+</div>
+
+<div id="toast" class="toast">已复制</div>
+
+<script>
+var currentCat = 'all';
+
+function setCat(cat, btn) {
+  currentCat = cat;
+  var btns = document.querySelectorAll('.filter-bar .btn[data-cat]');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i] === btn);
+  }
+  applyFilters();
+}
+
+function clearSearch() {
+  document.getElementById('search').value = '';
+  applyFilters();
+}
+
+function applyFilters() {
+  var q = (document.getElementById('search').value || '').trim().toLowerCase();
+  var items = document.querySelectorAll('.searchable');
+  var faqVisible = 0;
+  for (var i = 0; i < items.length; i++) {
+    var el = items[i];
+    var isFaq = el.classList.contains('faq');
+    var catOk = !isFaq || currentCat === 'all' || el.getAttribute('data-cat') === currentCat;
+    var textOk = !q || (el.textContent || '').toLowerCase().indexOf(q) >= 0;
+    var show = catOk && textOk;
+    el.style.display = show ? '' : 'none';
+    if (isFaq && show) {
+      faqVisible++;
+      if (q) el.open = true;
+    }
+  }
+  var empty = document.getElementById('faq-empty');
+  if (empty) empty.style.display = (faqVisible === 0) ? 'block' : 'none';
+}
+
+function toggleAllFaq(openState) {
+  var faqs = document.querySelectorAll('details.faq');
+  for (var i = 0; i < faqs.length; i++) {
+    if (faqs[i].style.display !== 'none') faqs[i].open = openState;
+  }
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() { showToast('已复制：' + txt); });
+    return;
+  }
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('已复制：' + txt); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+var toastTimer = null;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+</script>
+</body>
+</html>
