@@ -139,6 +139,29 @@
    "mf_vol": 1148164.2333919106
   },
   {
+   "rel": "system_defaults/04_阀门_Valves/cpve000000_n_n_n_.py",
+   "stem": "cpve000000_n_n_n_",
+   "acis_dims": [
+    342.9,
+    265.0,
+    180.0
+   ],
+   "occ_dims": [
+    342.9,
+    180.0,
+    159.526
+   ],
+   "mf_dims": [
+    342.9,
+    265.0,
+    180.0
+   ],
+   "occ_dev": 87.43,
+   "mf_dev": 0.0,
+   "occ_vol": 3343096.092,
+   "mf_vol": 10442493.02543658
+  },
+  {
    "rel": "system_defaults/04_阀门_Valves/cpvi004000.py",
    "stem": "cpvi004000",
    "acis_dims": [
@@ -162,31 +185,7 @@
    "mf_vol": 9619510.24282877
   }
  ],
- "OCC_WINS": [
-  {
-   "rel": "system_defaults/04_阀门_Valves/cpvk000000_n_n_n_n_.py",
-   "stem": "cpvk000000_n_n_n_n_",
-   "acis_dims": [
-    457.2,
-    275.0,
-    200.0
-   ],
-   "occ_dims": [
-    457.2,
-    275.0,
-    200.0
-   ],
-   "mf_dims": [
-    457.19999999999993,
-    200.0,
-    182.16517839383846
-   ],
-   "occ_dev": 0.0,
-   "mf_dev": 77.09,
-   "occ_vol": 16233921.436,
-   "mf_vol": 6634750.972534622
-  }
- ],
+ "OCC_WINS": [],
  "CLOSE": [
   {
    "rel": "custom_scripts/02_pipe_fittings/OLET_ELBOLET.py",

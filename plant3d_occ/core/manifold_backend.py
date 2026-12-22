@@ -736,29 +736,43 @@ class ManifoldShapeBackend(GeometryBackend):
 
     @staticmethod
     def _is_degenerate_full_od_bore_cut(a_mf, b_mf, res_mf) -> bool:
-        """Detect degenerate zero-wall-thickness full-OD internal bore subtractions.
+        """Detect degenerate zero-wall-thickness full-OD coaxial bore subtractions.
 
-        In Plant 3D scripts with ``OF=-1.0`` (wall thickness == 0), a bore drill
-        ``b`` is constructed with the exact same outer diameter as the port
-        necks of target solid ``a`` (e.g. ``cpvk000000_n_n_n_n_`` op121).
-        While ACIS retains boundary slivers preserving ``a``'s outer silhouette
-        and OCC's ``BRepAlgoAPI_Cut`` leaves ``a`` intact, exact mesh subtraction
-        wipes out the entire coaxial port necks (>45% of ``a``'s volume and
-        >20mm / >15% silhouette collapse along a flush port boundary).
+        In Plant 3D scripts with ``OF=-1.0`` (wall thickness == 0) such as
+        ``cpvk000000_n_n_n_n_`` op121, a comb-shaped coaxial bore drill ``b``
+        with ``R_bore == R_neck`` slices open the entire port side of ``a``
+        into a genus-0 open trough without creating any topological through-hole
+        or window, wiping out >45% of ``a``'s volume and collapsing one flush
+        port boundary by >20mm / >15% while leaving a perpendicular full-span
+        axis intact.
 
-        All 5 conditions must hold simultaneously so valid external cuts
-        (e.g. 45-deg saddle cuts ``cpnl_w_*``), normal bores (``O < R``),
-        bolt holes, and full-width half-box trims are never affected:
+        All 6 geometric + topological conditions must hold simultaneously so
+        legitimate through-bores and intersecting window cuts — including
+        ``cpv3032000_*`` (genus=2, 3-way hollow cylinder windows),
+        ``cpvc/cpvd/cpve/cpvl`` (genus>=1, 3-way valves), ``cpns`` (genus=1,
+        hollow collar bore), ``cpnl_w_*`` (external 45-deg saddle cuts),
+        normal pipe bores (``O < R``), and flush half-box trims — are NEVER
+        blocked:
           1. ``a``, ``b``, and ``res`` are non-empty solids.
-          2. ``b`` is fully contained inside ``a`` (bbox containment +
-             ``removed_vol / b_vol >= 0.99``).
-          3. ``b`` is strictly interior on both ends of at least one transverse
-             axis (``b_span < 0.90 * a_span``) — rules out full-width slab trims.
-          4. At least one axis shares a flush boundary between ``a`` and ``b``
-             where ``res`` collapses inward by ``>= max(20.0, 0.15 * a_span)``.
-          5. ``removed_vol / a_vol >= 0.45``.
+          2. No new topological through-hole/window is created:
+             ``res_mf.genus() <= a_mf.genus()`` (``cpvk`` has ``0 <= 0``;
+             ``cpv3032000`` has ``2 > 0``; ``cpns``/pipes have ``1 > 0``).
+          3. ``b`` is fully contained inside ``a`` (bbox containment +
+             ``removed_vol / b_vol >= 0.99``) and wipes out ``>= 45%`` of ``a``.
+          4. Exactly ONE flush boundary face collapses inward by
+             ``>= max(20.0, 0.15 * a_span)`` (multi-port 2-way/3-way valves
+             collapse 2+ faces).
+          5. On a perpendicular axis (distinct from the collapsed axis), ``b``
+             spans 100% of ``a`` (both ends flush) and ``res`` preserves both
+             ends flush.
+          6. On the remaining third axis, ``b`` is strictly interior on both
+             ends with ``b_span < 0.90 * a_span``.
         """
         if a_mf.is_empty() or b_mf.is_empty() or res_mf.is_empty():
+            return False
+        # Condition 2: legitimate through-bores / port windows increase genus
+        # (fast check first; per-component check runs below only for rare hits)
+        if res_mf.genus() > a_mf.genus():
             return False
         a_vol = float(a_mf.volume())
         b_vol = float(b_mf.volume())
@@ -777,31 +791,52 @@ class ManifoldShapeBackend(GeometryBackend):
         if max_span <= 1e-6:
             return False
         tol = max(1e-3, 1e-4 * max_span)
-        # Condition 2: b_bb inside a_bb
+        # Condition 3: b_bb inside a_bb
         for i in range(3):
             if b_bb[i] < a_bb[i] - tol or b_bb[i + 3] > a_bb[i + 3] + tol:
                 return False
-        # Condition 3: strictly interior on both ends of at least one axis
-        has_interior_axis = False
+        # Condition 4: exactly one flush boundary collapses
+        collapsed_axes = []
         for i in range(3):
+            thresh = max(20.0, 0.15 * a_spans[i])
+            if abs(b_bb[i] - a_bb[i]) <= tol and (r_bb[i] - a_bb[i]) >= thresh:
+                collapsed_axes.append(i)
+            if abs(b_bb[i + 3] - a_bb[i + 3]) <= tol and (a_bb[i + 3] - r_bb[i + 3]) >= thresh:
+                collapsed_axes.append(i)
+        if len(collapsed_axes) != 1:
+            return False
+        col_axis = collapsed_axes[0]
+        # Condition 5 & 6: among the other two axes, one is preserved full-span
+        # and the other is strictly interior on both ends (<90% span)
+        other_axes = [i for i in range(3) if i != col_axis]
+        has_preserved_full_span = False
+        has_strict_interior = False
+        for i in other_axes:
             if (
+                abs(b_bb[i] - a_bb[i]) <= tol
+                and abs(b_bb[i + 3] - a_bb[i + 3]) <= tol
+                and abs(r_bb[i] - a_bb[i]) <= tol
+                and abs(r_bb[i + 3] - a_bb[i + 3]) <= tol
+            ):
+                has_preserved_full_span = True
+            elif (
                 a_spans[i] > tol
                 and b_bb[i] > a_bb[i] + tol
                 and b_bb[i + 3] < a_bb[i + 3] - tol
                 and b_spans[i] < 0.90 * a_spans[i]
             ):
-                has_interior_axis = True
-                break
-        if not has_interior_axis:
+                has_strict_interior = True
+        if not (has_preserved_full_span and has_strict_interior):
             return False
-        # Condition 4: flush boundary collapse >= max(20mm, 15% of axis span)
-        for i in range(3):
-            thresh = max(20.0, 0.15 * a_spans[i])
-            if abs(b_bb[i] - a_bb[i]) <= tol and (r_bb[i] - a_bb[i]) >= thresh:
-                return True
-            if abs(b_bb[i + 3] - a_bb[i + 3]) <= tol and (a_bb[i + 3] - r_bb[i + 3]) >= thresh:
-                return True
-        return False
+        # Per-component topological check (handles disconnected end flanges
+        # where raw Manifold.genus() can be offset by component count):
+        a_parts = a_mf.decompose()
+        r_parts = res_mf.decompose()
+        if len(r_parts) > len(a_parts):
+            return False
+        if sum(p.genus() for p in r_parts) > sum(p.genus() for p in a_parts):
+            return False
+        return True
 
     def cut(self, a: ManifoldShape, b: ManifoldShape) -> ManifoldShape:
         if a is None or a.IsNull():
