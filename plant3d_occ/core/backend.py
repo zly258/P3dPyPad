@@ -612,77 +612,23 @@ class _MeshData:
 
 
 def _mesh_from_shape(shape, deflection: float = 0.4, angular: float = 0.25) -> _MeshData:
-    """Triangulates a native OCCT shape (or adapts a ManifoldShape) and collects feature edges.
-
-    Under the default OCCT backend, BRepMesh_IncrementalMesh runs unchanged.
-    Under ``P3D_KERNEL=manifold``, ManifoldShape supplies float64 vertices,
-    triangles, and dihedral-angle sharp feature edges directly.
-    """
+    """Extracts float64 vertices, triangles, and dihedral feature edges from a ManifoldShape."""
     from .geometry_backend import is_manifold_shape
 
+    if isinstance(shape, _MeshData):
+        return shape
     if is_manifold_shape(shape):
         v_arr, t_arr, e_arr = shape.to_mesh_arrays_with_edges(crease_angle_deg=30.0)
         return _MeshData(v_arr, t_arr, e_arr)
-
-    from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
-    from OCC.Core.BRep import BRep_Tool
-    from OCC.Core.TopLoc import TopLoc_Location
-
-    verts: list = []
-    tris: list = []
-    try:
-        BRepMesh_IncrementalMesh(shape, deflection, False, angular, True)
-    except Exception:
-        pass
-
-    exp = TopExp_Explorer(shape, TopAbs_FACE)
-    while exp.More():
-        face = exp.Current()
-        loc = TopLoc_Location()
-        try:
-            tri = BRep_Tool.Triangulation(face, loc)
-        except Exception:
-            tri = None
-        if tri is not None:
-            trsf = loc.Transformation()
-            base = len(verts)
-            nb_nodes = tri.NbNodes()
-            for i in range(1, nb_nodes + 1):
-                p = tri.Node(i).Transformed(trsf)
-                verts.append((p.X(), p.Y(), p.Z()))
-            nb_tris = tri.NbTriangles()
-            for i in range(1, nb_tris + 1):
-                a, b, c = tri.Triangle(i).Get()
-                tris.append((base + a - 1, base + b - 1, base + c - 1))
-        exp.Next()
-
-    edges: list = []
-    exp = TopExp_Explorer(shape, TopAbs_EDGE)
-    while exp.More():
-        edge = exp.Current()
-        try:
-            from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
-            adaptor = BRepAdaptor_Curve(edge)
-            p0 = adaptor.Value(adaptor.FirstParameter())
-            p1 = adaptor.Value(adaptor.LastParameter())
-            a = (p0.X(), p0.Y(), p0.Z())
-            b = (p1.X(), p1.Y(), p1.Z())
-            if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 1e-7:
-                edges.append((a, b))
-        except Exception:
-            pass
-        exp.Next()
-
-    v_arr = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
-    t_arr = np.asarray(tris, dtype=np.int32).reshape(-1, 3)
-    e_arr = np.asarray(edges, dtype=np.float64).reshape(-1, 2, 3)
-    return _MeshData(v_arr, t_arr, e_arr)
+    return _MeshData(
+        np.zeros((0, 3), dtype=np.float64),
+        np.zeros((0, 3), dtype=np.int32),
+        np.zeros((0, 2, 3), dtype=np.float64),
+    )
 
 
 # ============================================================================
-# 7. Supersampled Z-Buffer 3D CAD Offscreen Renderer (OCC.Display.OCCViewer)
+# 7. Supersampled Z-Buffer 3D CAD Offscreen Renderer (Viewer3d)
 # ============================================================================
 
 Aspect_TOL_SOLID = 0
@@ -879,7 +825,7 @@ class _V3d_View:
 
 
 class Viewer3d:
-    """High-precision supersampled Z-buffer CAD renderer compatible with OCC.Display.OCCViewer.Viewer3d."""
+    """High-precision supersampled Z-buffer CAD renderer (Viewer3d)."""
 
     def __init__(self, *args, **kwargs):
         self._width = 800
@@ -1581,11 +1527,9 @@ def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.
 
 
 # ============================================================================
-# 8. Backend selection - pythonocc-core (default) or optional manifold3d
+# 8. Backend selection - sole manifold3d kernel (OCC completely removed)
 # ============================================================================
 
-# Kept for API compatibility (older code imported this flag); the legacy
-# pure-Python modelling kernel has been removed, so the answer is always False.
 USING_PYTHON_BACKEND = False
 USING_NATIVE_OCC = False
 USING_MANIFOLD_BACKEND = True
@@ -1593,16 +1537,12 @@ ACTIVE_KERNEL = "manifold"
 
 
 def native_occ_available() -> bool:
-    """True when the real C++ pythonocc-core bindings are importable."""
-    try:
-        import OCC.Core.gp  # noqa: F401
-        return True
-    except Exception:
-        return False
+    """OCC backend has been completely removed; always returns ``False``."""
+    return False
 
 
 def manifold_available() -> bool:
-    """True when the optional ``manifold3d`` package is importable."""
+    """True when ``manifold3d`` is importable."""
     try:
         import manifold3d  # noqa: F401
         return True
@@ -1611,63 +1551,38 @@ def manifold_available() -> bool:
 
 
 def get_active_kernel() -> str:
-    """Return active modelling kernel name (``'occ'`` or ``'manifold'``)."""
+    """Return active modelling kernel name (always ``'manifold'``)."""
     from .geometry_backend import get_active_kernel as _get_active_kernel
 
     return _get_active_kernel()
 
 
 def use_kernel(kernel: str):
-    """Context manager temporarily switching the active modelling kernel."""
+    """Context manager validating the active modelling kernel (``'manifold'`` only)."""
     from .geometry_backend import use_kernel as _use_kernel
 
     return _use_kernel(kernel)
 
 
 def rebuild_occ_shapes_for_hlr(build_fn, *args, **kwargs):
-    """Lazily rebuild native OCCT B-Rep shapes for 640 HLR engineering drawings."""
-    from .geometry_backend import rebuild_occ_shapes_for_hlr as _rebuild
-
-    return _rebuild(build_fn, *args, **kwargs)
+    """OCC HLR rebuild has been removed; returns ``None`` so callers use mesh HLR."""
+    return None
 
 
 def install_backend(kernel=None) -> bool:
-    """Activate the requested modelling backend (default: ``pythonocc-core``).
-
-    Selection precedence:
-    1. Explicit *kernel* argument (``"occ"`` or ``"manifold"``).
-    2. Environment variable ``P3D_KERNEL`` (defaults to ``"occ"`` when unset).
-
-    Under default ``"occ"``, behavior is identical to before: missing
-    ``pythonocc-core`` raises ``ImportError`` immediately with no silent fallback.
-    """
+    """Activate the sole ``manifold3d`` modelling backend."""
     global USING_NATIVE_OCC, USING_MANIFOLD_BACKEND, ACTIVE_KERNEL
     from .geometry_backend import (
-        install_manifold_occ_interop_hooks,
         normalize_kernel_name,
         set_active_kernel,
     )
 
-    target = normalize_kernel_name(kernel)
-    if target == "manifold":
-        if not manifold_available():
-            raise ImportError(
-                "已启用 P3D_KERNEL=manifold，但未安装 manifold3d："
-                "请运行 pip install manifold3d"
-            )
-        USING_MANIFOLD_BACKEND = True
-        USING_NATIVE_OCC = False
-        ACTIVE_KERNEL = set_active_kernel("manifold")
-        if native_occ_available():
-            install_manifold_occ_interop_hooks()
-        return True
-
-    if not native_occ_available():
+    normalize_kernel_name(kernel)
+    if not manifold_available():
         raise ImportError(
-            "plant3d_occ 需要 pythonocc-core（OpenCASCADE 绑定）才能建模："
-            "conda install -c conda-forge pythonocc-core 或 pip install pythonocc-core"
+            "plant3d_occ 需要 manifold3d 才能建模：请运行 pip install manifold3d"
         )
-    USING_NATIVE_OCC = True
-    USING_MANIFOLD_BACKEND = False
-    ACTIVE_KERNEL = set_active_kernel("occ")
+    USING_MANIFOLD_BACKEND = True
+    USING_NATIVE_OCC = False
+    ACTIVE_KERNEL = set_active_kernel("manifold")
     return True

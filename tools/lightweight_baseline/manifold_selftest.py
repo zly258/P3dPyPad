@@ -348,38 +348,18 @@ def run_selftest() -> int:
     _assert_close(c_cl.pointAt(0, inECS=1).x(), 0.0, 1e-6, "D2.clone_copy.x")
     _assert_close(c_cl.pointAt(0, inECS=1).y(), 50.0, 1e-6, "D2.clone_copy.y")
 
-    # 8. D1 regression: CSG recipe DAG recording, HLR kernel switch & OCC interop unwrap
-    from plant3d_occ.core.geometry_backend import _wrap_occ_callable
+    # 8. Zero-OCC sole-Manifold contract verification
+    from plant3d_occ.core.geometry_backend import normalize_kernel_name
 
-    assert blind.shape.recipe == ("prim", "cylinder", (443.5, 40.0, 0.0, 0.0, 0.0)), (
-        f"D1: unexpected primitive recipe: {blind.shape.recipe!r}"
-    )
-    assert seed.shape.recipe is not None and seed.shape.recipe[0] == "op" and seed.shape.recipe[1] == "cut", (
-        f"D1: expected cut op recipe, got {seed.shape.recipe!r}"
-    )
-    assert finals[0].recipe is not None and finals[0].recipe[0] == "op", (
-        f"D1: expected transformed recipe on finalized shape, got {finals[0].recipe!r}"
-    )
-    # Verify _wrap_occ_callable transparently unwraps ManifoldShape args via to_occ_brep_shape()
-    _orig_to_occ = blind.shape._cached_occ
-    sentinel_occ = object()
-    blind.shape._cached_occ = sentinel_occ
-    try:
-        captured = []
-        wrapped_add = _wrap_occ_callable(lambda self_obj, shp: captured.append(shp), (1,))
-        wrapped_add(object(), blind.shape)
-        assert captured == [sentinel_occ], f"D1: interop hook failed to unwrap ManifoldShape: {captured!r}"
-    finally:
-        blind.shape._cached_occ = _orig_to_occ
-
-    hlr_res = rebuild_occ_shapes_for_hlr(lambda: "ok")
-    if native_occ_available():
-        assert hlr_res == "ok"
-        occ_brep = blind.shape.to_occ_brep_shape()
-        assert occ_brep is not None and not occ_brep.IsNull(), "D1: analytical OCC B-Rep replay returned null"
-    else:
-        assert hlr_res is None
+    assert native_occ_available() is False, "OCC must be completely removed"
+    assert rebuild_occ_shapes_for_hlr(lambda: "ok") is None
     assert get_active_kernel() == "manifold"
+    assert len(blind.shape.decompose()) == 1
+    try:
+        normalize_kernel_name("occ")
+        raise AssertionError("P3D_KERNEL=occ must raise ValueError after OCC removal")
+    except ValueError:
+        pass
 
     # 8b. Round-4 Group-B geometric ground-truth regression tests:
     # (a) 45-deg lateral saddle (CPNL family): subtracting main pipe cylinder cleanly

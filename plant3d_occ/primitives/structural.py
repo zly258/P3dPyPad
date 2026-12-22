@@ -1,53 +1,21 @@
 # -*- coding: utf-8 -*-
 """Plant 3D Structural Steel Profiles & Transitions (`varmain.divsub.cste_*`, `cadapt_*`, `CORNERBOX`).
 
-Uses direct 2D polygon extrusion (`BRepBuilderAPI_MakePolygon` -> `BRepBuilderAPI_MakeFace` ->
-`BRepPrimAPI_MakePrism`) when native C++ `pythonocc-core` is installed so structural sections
-are generated in <0.1 ms with ZERO boolean operations and ZERO internal coplanar split edges!
+Uses direct 2D polygon extrusion on the Manifold (`manifold3d`) solid kernel.
 """
-
-gp_Pnt = gp_Vec = None
 
 from .native import BOX, CYLINDER
 from .extended import ROUNDRECT, PYRAMID
 from .var_basic import defaultPipeLength, getInsideDiameter, CORNERBOX
 from ..core.body import OccBody
-from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
+from ..core.geometry_backend import get_geometry_backend
 
 
 def _extrude_profile_z(outer_pts_xy, length_z: float, inner_pts_xy=None):
     """Extrudes a closed 2D XY polygon along +Z [0, length_z] into a single seamless solid."""
-    if is_manifold_kernel():
-        return get_geometry_backend("manifold").extrude_polygon_z(
-            outer_pts_xy, length_z, inner_pts_xy=inner_pts_xy
-        )
-    try:
-        from OCC.Core.gp import gp_Pnt, gp_Vec
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace
-        from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakePrism
-
-        poly = BRepBuilderAPI_MakePolygon()
-        for x, y in outer_pts_xy:
-            poly.Add(gp_Pnt(float(x), float(y), 0.0))
-        poly.Close()
-        face_maker = BRepBuilderAPI_MakeFace(poly.Wire(), True)
-
-        if inner_pts_xy:
-            hole = BRepBuilderAPI_MakePolygon()
-            for x, y in inner_pts_xy:
-                hole.Add(gp_Pnt(float(x), float(y), 0.0))
-            hole.Close()
-            hole_wire = hole.Wire()
-            hole_wire.Reverse()
-            face_maker.Add(hole_wire)
-
-        if face_maker.IsDone():
-            prism = BRepPrimAPI_MakePrism(face_maker.Face(), gp_Vec(0.0, 0.0, float(length_z)))
-            if prism.IsDone():
-                return prism.Shape()
-    except ImportError:
-        pass
-    return None
+    return get_geometry_backend("manifold").extrude_polygon_z(
+        outer_pts_xy, length_z, inner_pts_xy=inner_pts_xy
+    )
 
 
 def _resolve_len(L, kw):

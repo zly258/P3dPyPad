@@ -1,26 +1,7 @@
 # -*- coding: utf-8 -*-
 import math
-from .geometry_backend import is_manifold_kernel
 from math import *
 import numpy as np
-
-_HAS_OCC_GP = False
-_OCC_GP_LOADED = False
-gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
-
-
-def _ensure_occ_gp():
-    global _HAS_OCC_GP, _OCC_GP_LOADED, gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
-    if _OCC_GP_LOADED:
-        return _HAS_OCC_GP
-    _OCC_GP_LOADED = True
-    try:
-        from OCC.Core.gp import gp_Pnt as _p, gp_Vec as _v, gp_Dir as _d, gp_Trsf as _t, gp_Ax1 as _a
-        gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1 = _p, _v, _d, _t, _a
-        _HAS_OCC_GP = True
-    except ImportError:
-        _HAS_OCC_GP = False
-    return _HAS_OCC_GP
 
 mcPi = math.pi
 
@@ -236,7 +217,7 @@ class mVector(object):
 
 
 class mTransform(object):
-    """模拟 aqa.math.mTransform 空间 4x4 刚体变换矩阵。
+    """模拟 aqa.math.mTransform 空间 4x4 刚体变换矩阵（纯 NumPy 实现）。
 
     复合顺序按**调用顺序**：先 `translate` 再 `rotateY` 再 `rotateX`，
     作用到点上是「先平移、再绕 Y、再绕 X」，即矩阵 Tn·…·T2·T1。
@@ -247,27 +228,12 @@ class mTransform(object):
     def __init__(self, trsf=None, mat=None):
         if mat is not None:
             self._mat = np.asarray(mat, dtype=np.float64).reshape(4, 4).copy()
+        elif trsf is not None and isinstance(trsf, mTransform):
+            self._mat = trsf._mat.copy()
+        elif trsf is not None:
+            self._mat = np.asarray(trsf, dtype=np.float64).reshape(4, 4).copy()
         else:
             self._mat = np.eye(4, dtype=np.float64)
-        if not is_manifold_kernel() and _ensure_occ_gp():
-            if trsf is not None:
-                self._trsf = trsf
-                self._mat = np.array([
-                    [trsf.Value(1, 1), trsf.Value(1, 2), trsf.Value(1, 3), trsf.Value(1, 4)],
-                    [trsf.Value(2, 1), trsf.Value(2, 2), trsf.Value(2, 3), trsf.Value(2, 4)],
-                    [trsf.Value(3, 1), trsf.Value(3, 2), trsf.Value(3, 3), trsf.Value(3, 4)],
-                    [0.0, 0.0, 0.0, 1.0],
-                ], dtype=np.float64)
-            else:
-                self._trsf = gp_Trsf()
-                if mat is not None:
-                    self._trsf.SetValues(
-                        float(self._mat[0, 0]), float(self._mat[0, 1]), float(self._mat[0, 2]), float(self._mat[0, 3]),
-                        float(self._mat[1, 0]), float(self._mat[1, 1]), float(self._mat[1, 2]), float(self._mat[1, 3]),
-                        float(self._mat[2, 0]), float(self._mat[2, 1]), float(self._mat[2, 2]), float(self._mat[2, 3]),
-                    )
-        else:
-            self._trsf = None
 
     def translate(self, offset, dy=None, dz=None):
         if dy is not None and dz is not None:
@@ -279,10 +245,6 @@ class mTransform(object):
         m4 = np.eye(4, dtype=np.float64)
         m4[0, 3], m4[1, 3], m4[2, 3] = dx, dy_f, dz_f
         self._mat = m4 @ self._mat
-        if _HAS_OCC_GP and self._trsf is not None:
-            t = gp_Trsf()
-            t.SetTranslation(gp_Vec(dx, dy_f, dz_f))
-            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateX(self, rad):
@@ -295,11 +257,6 @@ class mTransform(object):
             [0.0, 0.0, 0.0, 1.0],
         ], dtype=np.float64)
         self._mat = m4 @ self._mat
-        if _HAS_OCC_GP and self._trsf is not None:
-            axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
-            t = gp_Trsf()
-            t.SetRotation(axis, r)
-            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateY(self, rad):
@@ -312,11 +269,6 @@ class mTransform(object):
             [0.0, 0.0, 0.0, 1.0],
         ], dtype=np.float64)
         self._mat = m4 @ self._mat
-        if _HAS_OCC_GP and self._trsf is not None:
-            axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 1.0, 0.0))
-            t = gp_Trsf()
-            t.SetRotation(axis, r)
-            self._trsf = t.Multiplied(self._trsf)
         return self
 
     def rotateZ(self, rad):
@@ -329,15 +281,7 @@ class mTransform(object):
             [0.0, 0.0, 0.0, 1.0],
         ], dtype=np.float64)
         self._mat = m4 @ self._mat
-        if _HAS_OCC_GP and self._trsf is not None:
-            axis = gp_Ax1(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
-            t = gp_Trsf()
-            t.SetRotation(axis, r)
-            self._trsf = t.Multiplied(self._trsf)
         return self
-
-    def to_occ_trsf(self):
-        return self._trsf
 
     def to_matrix4x4(self):
         return self._mat.copy()
@@ -347,20 +291,6 @@ class mTransform(object):
 
     def __mul__(self, other):
         """矩阵乘点、向量或另一个变换矩阵。"""
-        if _HAS_OCC_GP and self._trsf is not None:
-            if isinstance(other, mPoint):
-                p = gp_Pnt(other.x(), other.y(), other.z()).Transformed(self._trsf)
-                return mPoint(p.X(), p.Y(), p.Z())
-            elif isinstance(other, mVector):
-                v = gp_Vec(other.x(), other.y(), other.z()).Transformed(self._trsf)
-                return mVector(v.X(), v.Y(), v.Z())
-            elif isinstance(other, mTransform):
-                return mTransform(self._trsf.Multiplied(other._trsf))
-            elif hasattr(other, "__len__") and len(other) == 3:
-                p = gp_Pnt(float(other[0]), float(other[1]), float(other[2])).Transformed(self._trsf)
-                return mPoint(p.X(), p.Y(), p.Z())
-            return self
-
         if isinstance(other, mPoint):
             v = self._mat @ np.array([other.x(), other.y(), other.z(), 1.0], dtype=np.float64)
             return mPoint(float(v[0]), float(v[1]), float(v[2]))
