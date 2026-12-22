@@ -474,21 +474,27 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
   const ax = new oc.gp_Ax2(new oc.gp_Pnt(cx, cy, 0.0), new oc.gp_Dir(0.0, 0.0, 1.0), vx);
   const shape = new oc.BRepPrimAPI_MakeTorus(ax, rMajor, r1, rad).Shape();
   const body = new LegacyOccBody(s, shape, { D: r1, D2: r2, R: rMajor, A: angleDeg });
-  const endAng = startAng + rad;
-  body.addPoint([cx + rMajor * Math.cos(startAng), cy + rMajor * Math.sin(startAng), 0.0], [Math.sin(startAng), -Math.cos(startAng), 0.0]);
-  body.addPoint([cx + rMajor * Math.cos(endAng), cy + rMajor * Math.sin(endAng), 0.0], [-Math.sin(endAng), Math.cos(endAng), 0.0]);
+  const mX = Math.abs(angleDeg - 180.0) < 1e-4 ? rMajor : rMajor * Math.tan(rad / 2.0);
+  body.addPoint([mX, 0.0, 0.0], [1.0, 0.0, 0.0]);
+  if (Math.abs(angleDeg - 180.0) < 1e-4) {
+    body.addPoint([rMajor, 2.0 * rMajor, 0.0], [1.0, 0.0, 0.0]);
+  } else {
+    body.addPoint([-mX * Math.cos(rad), mX * Math.sin(rad), 0.0], [-Math.cos(rad), Math.sin(rad), 0.0]);
+  }
   return body;
 }
 
-export function ARC3D(s, D = 25.0, R = 100.0, A = 90.0, kw = {}) {
-  if (activeKernel === 'manifold') return mf.ARC3D(s, D, R, A, kw);
+export function ARC3D(s, ...args) {
+  if (activeKernel === 'manifold') return mf.ARC3D(s, ...args);
+  const [D = 25.0, R = 100.0, A = 90.0, kw = {}] = args;
   if (typeof D === 'object' && D !== null) return ARC3D2(s, D.D, D.D, D.R, D.A);
   return ARC3D2(s, D, D, R, A, kw);
 }
 
-export function ARC3DS(s, D = 25.0, R = 100.0, A = 90.0, S = 3, kw = {}) {
-  if (activeKernel === 'manifold') return mf.ARC3DS(s, D, R, A, S, kw);
-  if (typeof D === 'object' && D !== null) return ARC3D2(s, D.D, D.D, D.R, D.A);
+export function ARC3DS(s, ...args) {
+  if (activeKernel === 'manifold') return mf.ARC3DS(s, ...args);
+  const [D = 25.0, R = 100.0, A = 90.0, _S = 3, kw = {}] = args;
+  if (typeof D === 'object' && D !== null) return ARC3D2(s, D.D, D.D2 ?? D.D, D.R, D.A);
   return ARC3D2(s, D, D, R, A, kw);
 }
 

@@ -1091,6 +1091,30 @@ export function TORUS(s, R1 = 100.0, R2 = 15.0, kw = {}) {
   return new OccBody(s, new ManifoldShape(mf, scope), { R1: r1Val, R2: r2Val });
 }
 
+function _arc3dPorts(rMajor, angleDeg, rad) {
+  if (Math.abs(angleDeg - 180.0) < 1e-4) {
+    return {
+      mX: rMajor,
+      cx: rMajor,
+      cy: rMajor,
+      p0: [rMajor, 0.0, 0.0],
+      d0: [1.0, 0.0, 0.0],
+      p1: [rMajor, 2.0 * rMajor, 0.0],
+      d1: [1.0, 0.0, 0.0]
+    };
+  }
+  const mX = rMajor * Math.tan(rad / 2.0);
+  return {
+    mX,
+    cx: mX,
+    cy: rMajor,
+    p0: [mX, 0.0, 0.0],
+    d0: [1.0, 0.0, 0.0],
+    p1: [-mX * Math.cos(rad), mX * Math.sin(rad), 0.0],
+    d1: [-Math.cos(rad), Math.sin(rad), 0.0]
+  };
+}
+
 export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
   if (typeof D === 'object' && D !== null) {
     kw = D; D = kw.D; D2 = kw.D2; R = kw.R; A = kw.A;
@@ -1101,25 +1125,18 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
   const angleDeg = Math.max(1.0, Math.min(180.0, Number(A ?? 90.0)));
   const rad = (angleDeg * Math.PI) / 180.0;
 
-  let mX = 0, cx = 0, cy = 0;
-  if (Math.abs(angleDeg - 180.0) < 1e-4) {
-    mX = rMajor; cx = rMajor; cy = rMajor;
-  } else {
-    mX = rMajor * Math.tan(rad / 2.0);
-    cx = mX; cy = rMajor;
-  }
-
+  const { cx, cy, p0, d0, p1, d1 } = _arc3dPorts(rMajor, angleDeg, rad);
   const startAng = (-90.0 - angleDeg) * (Math.PI / 180.0);
-  const endAng = startAng + rad;
   const scope = s ? s.scope : null;
   const segProfile = circleSegments(Math.max(r1, r2), 24, 48);
   const steps = Math.max(12, Math.round((angleDeg / 90.0) * 24));
 
+  // 对齐桌面 primitives/extended.py：startAng 对应端口 1（半径 r2），endAng=-90° 对应端口 0（半径 r1）
   const rings = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const ang = startAng + t * rad;
-    const ru = r1 + t * (r2 - r1);
+    const ru = r2 + t * (r1 - r2);
     const ca = Math.cos(ang), sa = Math.sin(ang);
     const px = cx + rMajor * ca;
     const py = cy + rMajor * sa;
@@ -1138,14 +1155,8 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
 
   const shape = loftRings(rings, scope);
   const body = new OccBody(s, shape, { D: r1, D2: r2, R: rMajor, A: angleDeg });
-  body.addPoint(
-    [cx + rMajor * Math.cos(startAng), cy + rMajor * Math.sin(startAng), 0.0],
-    [Math.sin(startAng), -Math.cos(startAng), 0.0]
-  );
-  body.addPoint(
-    [cx + rMajor * Math.cos(endAng), cy + rMajor * Math.sin(endAng), 0.0],
-    [-Math.sin(endAng), Math.cos(endAng), 0.0]
-  );
+  body.addPoint(p0, d0);
+  body.addPoint(p1, d1);
   return body;
 }
 
@@ -1156,26 +1167,45 @@ export function ARC3D(s, D = 25.0, R = 100.0, A = 90.0, kw = {}) {
   return ARC3D2(s, D, D, R, A, kw);
 }
 
-export function ARC3DS(s, D = 25.0, R = 100.0, A = 90.0, S = 3, kw = {}) {
-  if (typeof D === 'object' && D !== null) {
-    kw = D; D = kw.D; R = kw.R; A = kw.A; S = kw.S;
+export function ARC3DS(s, ...args) {
+  let D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, S = 3;
+  let kw = {};
+  if (args.length > 0 && typeof args[args.length - 1] === 'object' && args[args.length - 1] !== null && !Array.isArray(args[args.length - 1])) {
+    kw = args.pop();
   }
-  const rTube = Math.max(1e-3, Number(D ?? 25.0));
-  const rMajor = Math.max(rTube + 1e-3, Number(R ?? 100.0));
+  if (args.length >= 5) {
+    [D, D2, R, A, S] = args;
+  } else if (args.length === 4) {
+    [D, R, A, S] = args;
+  } else if (args.length === 3) {
+    [D, R, A] = args;
+  } else if (args.length === 2) {
+    [D, R] = args;
+  } else if (args.length === 1) {
+    [D] = args;
+  }
+  if (kw.D !== undefined) D = kw.D;
+  if (kw.D2 !== undefined) D2 = kw.D2;
+  if (kw.R !== undefined) R = kw.R;
+  if (kw.A !== undefined) A = kw.A;
+  if (kw.S !== undefined) S = kw.S;
+
+  const r1 = Math.max(1e-3, Number(D ?? 25.0));
+  const r2 = D2 && Number(D2) > 1e-4 ? Number(D2) : r1;
+  const rMajor = Math.max(Math.max(r1, r2) + 1e-3, Number(R ?? 100.0));
   const angleDeg = Math.max(1.0, Math.min(180.0, Number(A ?? 90.0)));
   const segCount = Math.max(1, Math.round(Number(S ?? 3)));
   const rad = (angleDeg * Math.PI) / 180.0;
-  const cx = Math.abs(angleDeg - 180.0) < 1e-4 ? rMajor : rMajor * Math.tan(rad / 2.0);
-  const cy = rMajor;
+  const { cx, cy, p0, d0, p1, d1 } = _arc3dPorts(rMajor, angleDeg, rad);
   const startAng = (-90.0 - angleDeg) * (Math.PI / 180.0);
-  const endAng = startAng + rad;
 
   const scope = s ? s.scope : null;
-  const segProfile = circleSegments(rTube, 24, 48);
+  const segProfile = circleSegments(Math.max(r1, r2), 24, 48);
   const rings = [];
   for (let i = 0; i <= segCount; i++) {
     const t = i / segCount;
     const ang = startAng + t * rad;
+    const ru = r2 + t * (r1 - r2);
     const ca = Math.cos(ang), sa = Math.sin(ang);
     const px = cx + rMajor * ca;
     const py = cy + rMajor * sa;
@@ -1183,19 +1213,13 @@ export function ARC3DS(s, D = 25.0, R = 100.0, A = 90.0, S = 3, kw = {}) {
     for (let j = 0; j < segProfile; j++) {
       const phi = (2 * Math.PI * j) / segProfile;
       const cp = Math.cos(phi), sp = Math.sin(phi);
-      ring.push([px + rTube * cp * ca, py + rTube * cp * sa, rTube * sp]);
+      ring.push([px + ru * cp * ca, py + ru * cp * sa, ru * sp]);
     }
     rings.push(ring);
   }
-  const body = new OccBody(s, loftRings(rings, scope), { D: rTube, R: rMajor, A: angleDeg, S: segCount });
-  body.addPoint(
-    [cx + rMajor * Math.cos(startAng), cy + rMajor * Math.sin(startAng), 0.0],
-    [Math.sin(startAng), -Math.cos(startAng), 0.0]
-  );
-  body.addPoint(
-    [cx + rMajor * Math.cos(endAng), cy + rMajor * Math.sin(endAng), 0.0],
-    [-Math.sin(endAng), Math.cos(endAng), 0.0]
-  );
+  const body = new OccBody(s, loftRings(rings, scope), { D: r1, D2: r2, R: rMajor, A: angleDeg, S: segCount });
+  body.addPoint(p0, d0);
+  body.addPoint(p1, d1);
   return body;
 }
 

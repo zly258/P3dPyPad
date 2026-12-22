@@ -337,6 +337,80 @@ def CPV3032000_MJMJMJ(s, D=200.0, L=320.0, B=160.0, ID="CPV3032000_MJMJMJ", **kw
       `  cpv3032000_mjmjmj PASS (vol=${st.volume}, genus=${st.genus}, Y-rayHits=${hits.length} [hollow!], X-boreHits=${boreHitsX.length} [open!])`
     );
   }
+
+  // 1.7 Round-10 Regression: ARC3D/ARC3D2/ARC3DS port order + reducing radii + 2 real pyscripts
+  console.log('=== [1.7] Testing Round-10 ARC3D2/ARC3DS ports & real pyscripts regression ===');
+  {
+    const s = new OccSession();
+    // Port order & directions (aligned with desktop primitives/extended.py)
+    const a90 = ARC3D2(s, { D: 57.15, D2: 44.45, R: 152.0, A: 90.0 });
+    const p0 = a90.pointAt(0), d0 = a90.directionAt(0);
+    const p1 = a90.pointAt(1), d1 = a90.directionAt(1);
+    approx(p0.x(), 152.0, 0.001, 1e-3, 'ARC3D2 90 p0.x');
+    approx(p0.y(), 0.0, 0.001, 1e-3, 'ARC3D2 90 p0.y');
+    approx(d0.x(), 1.0, 0.001, 1e-3, 'ARC3D2 90 d0.x');
+    approx(p1.x(), 0.0, 0.001, 1e-3, 'ARC3D2 90 p1.x');
+    approx(p1.y(), 152.0, 0.001, 1e-3, 'ARC3D2 90 p1.y');
+    approx(d1.y(), 1.0, 0.001, 1e-3, 'ARC3D2 90 d1.y');
+    // Port 0 has r1=57.15 (y_min=-57.15), port 1 has r2=44.45 (x_min=-44.45)
+    const bb90 = a90.shape.boundingBox();
+    approx(bb90.min[1], -57.15, 0.01, 0.5, 'ARC3D2 port0 radius r1');
+    approx(bb90.min[0], -44.45, 0.01, 0.5, 'ARC3D2 port1 radius r2');
+
+    // 180 deg return elbow ports
+    const a180 = ARC3D(s, { D: 70.65, R: 190.0, A: 180.0 });
+    approx(a180.pointAt(0).x(), 190.0, 0.001, 1e-3, 'ARC3D 180 p0.x');
+    approx(a180.pointAt(0).y(), 0.0, 0.001, 1e-3, 'ARC3D 180 p0.y');
+    approx(a180.pointAt(1).x(), 190.0, 0.001, 1e-3, 'ARC3D 180 p1.x');
+    approx(a180.pointAt(1).y(), 380.0, 0.001, 1e-3, 'ARC3D 180 p1.y');
+
+    // ARC3DS 4-segment miter elbow ports
+    const miter = ARC3DS(s, { D: 203.2, R: 609.6, A: 90.0, S: 4 });
+    approx(miter.pointAt(0).x(), 609.6, 0.001, 1e-3, 'ARC3DS 90 p0.x');
+    approx(miter.pointAt(1).y(), 609.6, 0.001, 1e-3, 'ARC3DS 90 p1.y');
+    s.dispose();
+
+    // Real pyscripts regression: read actual source files directly from pyscripts/
+    const repoRoot = path.resolve(__dirname, '../..');
+    const realCases = [
+      {
+        name: 'BEND_3D_5D_SHT3408',
+        rel: 'pyscripts/custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py',
+        params: { D: 168.3, R_BEND: 457.0, L_TAN: 150.0, WT: 7.11 },
+        desktop_vol: 3663284.8,
+        desktop_dims: [691.2, 691.1, 168.3],
+      },
+      {
+        name: 'FITTING_LINED_PTFE_ELBOW',
+        rel: 'pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py',
+        params: { D: 139.7, R_BEND: 190.0, D_FL: 250.0, C_FL: 22.0, D_RF: 188.0, T_LIN: 3.0, WT: 6.55 },
+        desktop_vol: 2778183.6,
+        desktop_dims: [319.0, 319.0, 250.0],
+      },
+    ];
+    for (const rc of realCases) {
+      const candidates = [
+        path.join(repoRoot, rc.rel),
+        path.join(repoRoot, 'web/public', rc.rel),
+      ];
+      const filePath = candidates.find((c) => fs.existsSync(c));
+      assert.ok(filePath, `Real regression script not found: ${rc.rel}`);
+      const code = fs.readFileSync(filePath, 'utf8');
+      const res = await runPlant3dScript(code, rc.params, kernel);
+      assert.ok(res.success && res.shape && !res.shape.IsNull(), `${rc.name} returned null shape`);
+      const st = getShapeStats(res.shape);
+      const sortedDims = [...st.bbox_dims].sort((a, b) => b - a);
+      const vr = Math.abs(st.volume - rc.desktop_vol) / rc.desktop_vol;
+      const dm = Math.max(...sortedDims.map((x, i) => Math.abs(x - rc.desktop_dims[i])));
+      assert.ok(vr <= 0.02, `${rc.name} vol_rel=${(vr * 100).toFixed(3)}% > 2% (web=${st.volume}, desktop=${rc.desktop_vol})`);
+      assert.ok(dm <= 2.0, `${rc.name} dim_dev=${dm.toFixed(2)}mm > 2mm (web=${JSON.stringify(sortedDims)}, desktop=${JSON.stringify(rc.desktop_dims)})`);
+      assert.equal(st.genus, 1, `${rc.name} must be hollow (genus=1), got ${st.genus}`);
+      res.session.dispose();
+      console.log(
+        `  ${rc.name} (real .py) PASS | vol=${st.volume} (rel=${(vr * 100).toFixed(3)}%) | dims=${JSON.stringify(sortedDims)} (dev=${dm.toFixed(2)}mm) | genus=${st.genus}`
+      );
+    }
+  }
 }
 
 // Moller-Trumbore ray-triangle intersection for exact hollow-cavity verification
