@@ -1059,26 +1059,50 @@ async function executeCurrentCode(customLoadingMsg) {
 
   try {
     const pyCode = els.codeEditor.value;
-    const res = await runPlant3dScript(pyCode, currentParams, kernel);
+    let res;
+    let meshData;
 
-    if (!res.success || !res.shape) {
-      throw new Error(isEn ? 'Script execution produced no valid 3D solid!' : '脚本执行后未产生有效的实体模型！');
+    if (kernel.getActiveKernel && kernel.getActiveKernel() === 'manifold' && typeof Worker !== 'undefined') {
+      try {
+        res = await kernel.runScriptInWorker(pyCode, currentParams, msg => {
+          if (els.loadingText) els.loadingText.textContent = msg;
+        }, 0.5);
+        meshData = res.meshData;
+        currentShape = null;
+        currentSession = res.session;
+        currentMetadata = res.meta;
+      } catch (workerErr) {
+        console.warn('Worker 建模回退主线程执行:', workerErr);
+        res = null;
+      }
     }
 
-    currentShape = res.shape;
-    currentSession = res.session;
-    currentMetadata = res.meta;
+    if (!res) {
+      res = await runPlant3dScript(pyCode, currentParams, kernel);
 
-    if (els.loadingText) {
-      els.loadingText.textContent = isEn ? 'Meshing 3D B-Rep solid...' : '正在离散剖分 B-Rep 实体与边界特征线...';
+      if (!res.success || !res.shape) {
+        if (res.session && typeof res.session.dispose === 'function') res.session.dispose();
+        throw new Error(isEn ? 'Script execution produced no valid 3D solid!' : '脚本执行后未产生有效的实体模型！');
+      }
+
+      currentShape = res.shape;
+      currentSession = res.session;
+      currentMetadata = res.meta;
+
+      if (els.loadingText) {
+        els.loadingText.textContent = isEn ? 'Meshing 3D solid...' : '正在提取三维网格与边界特征线...';
+      }
+      updateStatus(t('loading_meshing'), 'info');
+      await new Promise(r => setTimeout(r, 10));
+
+      meshData = kernel.meshShape(res.shape, 0.5);
+      if (res.session && typeof res.session.dispose === 'function') {
+        res.session.dispose();
+      }
     }
-    updateStatus(t('loading_meshing'), 'info');
-    await new Promise(r => setTimeout(r, 10));
-
-    const meshData = kernel.meshShape(res.shape, 0.5);
 
     if (!meshData) {
-      throw new Error(isEn ? 'B-Rep tessellation returned no valid triangles!' : '网格剖分未提取到有效三角面片！');
+      throw new Error(isEn ? 'Mesh tessellation returned no valid triangles!' : '网格剖分未提取到有效三角面片！');
     }
 
     renderGeometryToScene(meshData);
