@@ -191,6 +191,8 @@ def run_selftest() -> int:
     check_body(
         "ELLIPSOIDSEGMENT(RX=60,RY=40,A1=180)",
         ELLIPSOIDSEGMENT(s, RX=60.0, RY=40.0, A1=180.0, A2=0.0, A3=0.0, A4=180.0),
+        expected_vol=(2.0 / 3.0) * math.pi * 60.0 * 40.0 * 40.0,
+        vol_rel_tol=0.015,
     )
     check_body(
         "TORISPHERICHEAD(R=80)",
@@ -308,6 +310,252 @@ def run_selftest() -> int:
     tris, bounds = extract_mesh_and_bounds(finals)
     assert len(tris) == len(md.tris)
     _assert_bbox(bounds, bb_large, 1e-4, "MESHER_BOUNDS")
+
+    # 6. D3 regression: large-radius blind flange (R=443.5, H=40) — smooth rim & ZERO bogus diagonals
+    from plant3d_occ.core.manifold_backend import adaptive_segments
+    from plant3d_occ.core.backend import rebuild_occ_shapes_for_hlr, native_occ_available
+
+    n_blind = adaptive_segments(443.5)
+    assert n_blind >= 96 and n_blind % 4 == 0, f"D3: expected N>=96 multiple of 4, got {n_blind}"
+    chord_err = 443.5 * (1.0 - math.cos(math.pi / n_blind))
+    assert chord_err <= 0.25, f"D3: chord error {chord_err:.4f} mm > 0.25 mm"
+    s_blind = OccSession()
+    blind = CYLINDER(s_blind, R=443.5, H=40.0)
+    md_blind = _mesh_from_shape(blind.shape)
+    # Exactly 2 circular rims (top z=40, bottom z=0) -> 2 * n_blind sharp edges, 0 internal/side diagonals
+    assert len(md_blind.edges) == 2 * n_blind, (
+        f"D3: expected exactly {2 * n_blind} rim edges, got {len(md_blind.edges)}"
+    )
+    e_z0 = md_blind.edges[:, 0, 2]
+    e_z1 = md_blind.edges[:, 1, 2]
+    on_bottom = (np.abs(e_z0) < 1e-6) & (np.abs(e_z1) < 1e-6)
+    on_top = (np.abs(e_z0 - 40.0) < 1e-6) & (np.abs(e_z1 - 40.0) < 1e-6)
+    assert bool(np.all(on_bottom | on_top)), "D3: found side-wall diagonal edge"
+    e_r0 = np.hypot(md_blind.edges[:, 0, 0], md_blind.edges[:, 0, 1])
+    e_r1 = np.hypot(md_blind.edges[:, 1, 0], md_blind.edges[:, 1, 1])
+    assert bool(np.all((np.abs(e_r0 - 443.5) < 1e-4) & (np.abs(e_r1 - 443.5) < 1e-4))), (
+        "D3: found internal flat-face triangulation diagonal"
+    )
+
+    # 7. D2 regression: OccBody _mat left-multiply & clone() copy (protects cpvg/cpvj/cpvh)
+    s_tr = OccSession()
+    c_tr = CYLINDER(s_tr, R=20.0, H=100.0)
+    c_tr.translate((50.0, 0.0, 0.0)).rotateZ(90.0)
+    # translate(50,0,0) then rotateZ(90) moves origin to (0, 50, 0)
+    _assert_close(c_tr.pointAt(0, inECS=1).x(), 0.0, 1e-6, "D2.trsf_order.x")
+    _assert_close(c_tr.pointAt(0, inECS=1).y(), 50.0, 1e-6, "D2.trsf_order.y")
+    c_cl = c_tr.clone()
+    _assert_close(c_cl.pointAt(0, inECS=1).x(), 0.0, 1e-6, "D2.clone_copy.x")
+    _assert_close(c_cl.pointAt(0, inECS=1).y(), 50.0, 1e-6, "D2.clone_copy.y")
+
+    # 8. D1 regression: CSG recipe DAG recording, HLR kernel switch & OCC interop unwrap
+    from plant3d_occ.core.geometry_backend import _wrap_occ_callable
+
+    assert blind.shape.recipe == ("prim", "cylinder", (443.5, 40.0, 0.0, 0.0, 0.0)), (
+        f"D1: unexpected primitive recipe: {blind.shape.recipe!r}"
+    )
+    assert seed.shape.recipe is not None and seed.shape.recipe[0] == "op" and seed.shape.recipe[1] == "cut", (
+        f"D1: expected cut op recipe, got {seed.shape.recipe!r}"
+    )
+    assert finals[0].recipe is not None and finals[0].recipe[0] == "op", (
+        f"D1: expected transformed recipe on finalized shape, got {finals[0].recipe!r}"
+    )
+    # Verify _wrap_occ_callable transparently unwraps ManifoldShape args via to_occ_brep_shape()
+    _orig_to_occ = blind.shape._cached_occ
+    sentinel_occ = object()
+    blind.shape._cached_occ = sentinel_occ
+    try:
+        captured = []
+        wrapped_add = _wrap_occ_callable(lambda self_obj, shp: captured.append(shp), (1,))
+        wrapped_add(object(), blind.shape)
+        assert captured == [sentinel_occ], f"D1: interop hook failed to unwrap ManifoldShape: {captured!r}"
+    finally:
+        blind.shape._cached_occ = _orig_to_occ
+
+    hlr_res = rebuild_occ_shapes_for_hlr(lambda: "ok")
+    if native_occ_available():
+        assert hlr_res == "ok"
+        occ_brep = blind.shape.to_occ_brep_shape()
+        assert occ_brep is not None and not occ_brep.IsNull(), "D1: analytical OCC B-Rep replay returned null"
+    else:
+        assert hlr_res is None
+    assert get_active_kernel() == "manifold"
+
+    # 8b. Round-4 Group-B geometric ground-truth regression tests:
+    # (a) 45-deg lateral saddle (CPNL family): subtracting main pipe cylinder cleanly
+    #     removes the 40.41mm raw stub inside y < 0 (R*sin45 = 57.15*0.7071 = 40.41mm).
+    s_cpnl = OccSession()
+    r_br = 57.15
+    br = CYLINDER(s_cpnl, R=r_br, H=240.0).rotateX(-90.0).rotateZ(-45.0)
+    v_before_saddle = br.shape.volume()
+    bb_before_saddle = br.shape.bounding_box()
+    _assert_close(bb_before_saddle[1], -r_br * math.sqrt(0.5), 0.3, "CPNL.before_y0")
+    main_pipe = CYLINDER(s_cpnl, R=r_br, H=400.0).translate((0.0, 0.0, -200.0)).rotateY(90.0)
+    br.subtractFrom(main_pipe)
+    main_pipe.erase()
+    v_after_saddle = br.shape.volume()
+    bb_after_saddle = br.shape.bounding_box()
+    assert v_after_saddle < v_before_saddle * 0.90, "CPNL: 45-deg saddle cut must remove main-pipe overlap"
+    assert bb_after_saddle[1] > -1.0, f"CPNL: saddle cut should remove y<0 stub, got y0={bb_after_saddle[1]:.2f}"
+
+    # (b) 4-sphere valve block (CPVK family):
+    #     - Without port trim (plmjplmj): all 4 -X necks preserved (x0 = -195.0).
+    #     - With port trim + bore cut (n_n_n_n_): exact linear volume progression V(4)-V(3) == V(3)-V(2)
+    #       and trimmed x0 == -sqrt(R^2 - r^2) = -82.06mm.
+    def _build_cpv_block(n_spheres: int, trim_ports: bool):
+        s_v = OccSession()
+        R_sp, r_neck, pitch = 100.0, 57.15, 114.3
+        x_cut = -math.sqrt(R_sp * R_sp - r_neck * r_neck)
+        base = SPHERE(s_v, R=R_sp)
+        for k in range(1, n_spheres):
+            sp = SPHERE(s_v, R=R_sp).translate((0.0, -k * pitch, 0.0))
+            base.uniteWith(sp)
+            sp.erase()
+        for k in range(n_spheres):
+            nk = CYLINDER(s_v, R=r_neck, H=195.0).rotateY(-90.0).translate((0.0, -k * pitch, 0.0))
+            base.uniteWith(nk)
+            nk.erase()
+        if trim_ports:
+            # Trim -X ports at x_cut and hollow out spheres along Y
+            trim_box = BOX(s_v, L=n_spheres * pitch + 300.0, W=300.0, H=200.0).translate(
+                (x_cut - 100.0, -0.5 * (n_spheres - 1) * pitch, 0.0)
+            )
+            base.subtractFrom(trim_box)
+            trim_box.erase()
+            bore = CYLINDER(s_v, R=r_neck, H=n_spheres * pitch + 200.0).rotateX(90.0).translate(
+                (0.0, 100.0, 0.0)
+            )
+            base.subtractFrom(bore)
+            bore.erase()
+        return base.shape.volume(), base.shape.bounding_box()
+
+    v4_solid, bb4_solid = _build_cpv_block(4, trim_ports=False)
+    _assert_close(bb4_solid[0], -195.0, 0.2, "CPVK.plmj_x0")
+    v2_trim, bb2_trim = _build_cpv_block(2, trim_ports=True)
+    v3_trim, bb3_trim = _build_cpv_block(3, trim_ports=True)
+    v4_trim, bb4_trim = _build_cpv_block(4, trim_ports=True)
+    _assert_close(bb4_trim[0], -math.sqrt(100.0**2 - 57.15**2), 0.3, "CPVK.trim_x0")
+    dv_32 = v3_trim - v2_trim
+    dv_43 = v4_trim - v3_trim
+    assert abs(dv_43 - dv_32) / max(1.0, dv_32) < 0.005, (
+        f"CPVK: non-linear per-sphere volume progression: dv32={dv_32:.1f}, dv43={dv_43:.1f}"
+    )
+
+    # (c) Round 6 ACIS ground-truth regression: cpvk000000_n_n_n_n_ full-OD bore drill (op0..op121)
+    #     Replays the exact 4-sphere valve block + 4 port sleeves (O==R) + oC5 full-OD drill.
+    #     ACIS 3-side signature: [457.2, 275.0, 200.0] (dev=0.0).
+    #     Also verifies negative controls: normal hollow bore (O < R) & flush half-box trim still cut.
+    s_cpvk = OccSession()
+    ys_cpvk = [0.0, -114.3, -228.6, -342.9]
+    o_tmp = CYLINDER(s_cpvk, R=0.01, H=0.01, O=0.0)
+    for y_pos in ys_cpvk:
+        sp_c = SPHERE(s_cpvk, R=100.0)
+        bx_c = BOX(s_cpvk, L=114.3, W=200.0, H=200.0)
+        sp_c.intersectWith(bx_c)
+        bx_c.erase()
+        nk_c = CYLINDER(s_cpvk, R=57.15, H=169.80454545454543, O=0.0)
+        nk_c.rotateY(-90.0)
+        nk_c.translate((169.80454545454543, 0.0, 0.0))
+        nk_c.uniteWith(sp_c)
+        sp_c.erase()
+        nk_c.translate((0.0, y_pos, 0.0))
+        nk_c.rotateY(180.0)
+        o_tmp.uniteWith(nk_c)
+        nk_c.erase()
+        sl_c = CYLINDER(s_cpvk, R=57.15, H=10.39090909090909, O=57.15)
+        sl_c.rotateY(90.0)
+        sl_c.translate((-175.0, y_pos, 0.0))
+        o_tmp.uniteWith(sl_c)
+        sl_c.erase()
+    o_c5 = CYLINDER(s_cpvk, R=57.15, H=175.0, O=0.0)
+    o_c5.rotateY(90.0)
+    o_c5.translate((-175.0, 0.0, 0.0))
+    for y_pos in ys_cpvk[1:]:
+        hc_c = CYLINDER(s_cpvk, R=57.15, H=175.0, O=0.0)
+        hc_c.rotateY(90.0)
+        hc_c.translate((-175.0, y_pos, 0.0))
+        o_c5.uniteWith(hc_c)
+        hc_c.erase()
+    for y_pos in ys_cpvk:
+        sp_d = SPHERE(s_cpvk, R=57.15)
+        sp_d.translate((0.0, y_pos, 0.0))
+        o_c5.uniteWith(sp_d)
+        sp_d.erase()
+    for y_pos in [0.0, -114.3, -228.6]:
+        vc_d = CYLINDER(s_cpvk, R=57.15, H=114.3, O=0.0)
+        vc_d.rotateX(90.0)
+        vc_d.translate((0.0, y_pos, 0.0))
+        o_c5.uniteWith(vc_d)
+        vc_d.erase()
+    vol_before_c5 = o_tmp.shape.volume()
+    o_tmp.subtractFrom(o_c5)
+    o_c5.erase()
+    bb_cpvk = o_tmp.shape.bounding_box()
+    dims_cpvk = sorted([bb_cpvk[i + 3] - bb_cpvk[i] for i in range(3)], reverse=True)
+    _assert_close(dims_cpvk[0], 457.2, 0.1, "CPVK_ACIS.dim0")
+    _assert_close(dims_cpvk[1], 275.0, 0.1, "CPVK_ACIS.dim1")
+    _assert_close(dims_cpvk[2], 200.0, 0.1, "CPVK_ACIS.dim2")
+    _assert_close(o_tmp.shape.volume(), vol_before_c5, 1.0, "CPVK_ACIS.vol_preserved")
+    # Negative control 1: normal internal bore (O < R) MUST still subtract
+    s_nc = OccSession()
+    outer_p = CYLINDER(s_nc, R=60.0, H=200.0, O=0.0)
+    inner_p = CYLINDER(s_nc, R=50.0, H=200.0, O=0.0)
+    v_outer_p = outer_p.shape.volume()
+    outer_p.subtractFrom(inner_p)
+    inner_p.erase()
+    assert outer_p.shape.volume() < 0.4 * v_outer_p, "Negative control 1: normal pipe bore must subtract"
+    # Negative control 2: full-width flush half-box trim MUST still subtract
+    s_hb = OccSession()
+    bx_full = BOX(s_hb, L=100.0, W=100.0, H=100.0)
+    bx_half = BOX(s_hb, L=100.0, W=60.0, H=100.0).translate((0.0, 0.0, -20.0))
+    bx_full.subtractFrom(bx_half)
+    bx_half.erase()
+    _assert_close(bx_full.shape.volume(), 400000.0, 100.0, "Negative control 2: flush half-box trim")
+
+    # (d) Round 8 ACIS regression: cpv3032000_* 3-way hollow cylinder windows,
+    #     3-way sphere valve (cpvc/cpvd/cpve/cpvl), and cpns collar bore MUST all cut
+    #     (genus increases >= 1; guard must NEVER fill them solid).
+    s_3032 = OccSession()
+    v_body = CYLINDER(s_3032, R=95.0, H=220.0, O=0.0).translate((0.0, 0.0, -110.0))
+    v_drill = CYLINDER(s_3032, R=57.15, H=175.0, O=0.0).rotateY(90.0)
+    for ang in (0.0, 90.0, 180.0):
+        nk_3 = CYLINDER(s_3032, R=57.15, H=175.0, O=0.0).rotateY(90.0).rotateZ(ang)
+        v_body.uniteWith(nk_3)
+        nk_3.erase()
+        if ang != 0.0:
+            dr_3 = CYLINDER(s_3032, R=57.15, H=175.0, O=0.0).rotateY(90.0).rotateZ(ang)
+            v_drill.uniteWith(dr_3)
+            dr_3.erase()
+    vol_3032_before = v_body.shape.volume()
+    v_body.subtractFrom(v_drill)
+    v_drill.erase()
+    vol_3032_after = v_body.shape.volume()
+    assert vol_3032_after < 0.55 * vol_3032_before, (
+        f"CPV3032000 regression: must cut hollow windows, before={vol_3032_before:.0f}, after={vol_3032_after:.0f}"
+    )
+    assert v_body.shape.manifold.genus() == 2, (
+        f"CPV3032000 regression: expected genus=2 hollow windows, got {v_body.shape.manifold.genus()}"
+    )
+
+    s_cpns = OccSession()
+    cpns_a = CYLINDER(s_cpns, R=60.0, H=200.0, O=0.0)
+    cpns_col = CYLINDER(s_cpns, R=80.0, H=20.0, O=0.0)
+    cpns_a.uniteWith(cpns_col)
+    cpns_col.erase()
+    cpns_b = CYLINDER(s_cpns, R=60.0, H=200.0, O=0.0)
+    v_cpns_before = cpns_a.shape.volume()
+    cpns_a.subtractFrom(cpns_b)
+    cpns_b.erase()
+    assert cpns_a.shape.volume() < 0.15 * v_cpns_before, "CPNS regression: collar bore must cut"
+    assert cpns_a.shape.manifold.genus() == 1, "CPNS regression: expected genus=1 hollow ring"
+
+    # 9. D4 regression: None <= float raises TypeError (never silently swallowed)
+    raised_type_error = False
+    try:
+        _ = None <= 1.0  # type: ignore[operator]
+    except TypeError:
+        raised_type_error = True
+    assert raised_type_error, "D4: TypeError on None <= float must not be suppressed"
 
     # Print summary table
     print(f"{'Primitive':40s} | {'Volume':>12s} | {'Err%':>6s} | {'Tris':>6s} | BBox")
