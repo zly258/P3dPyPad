@@ -1,0 +1,295 @@
+{
+ "BEND_3D_5D_SHT3408": {
+  "rel": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
+  "params": {
+   "D": 168.3,
+   "R_BEND": 457.0,
+   "L_TAN": 150.0,
+   "WT": 7.11
+  },
+  "desktop_vol": 3663284.8,
+  "desktop_dims": [
+   691.2,
+   691.1,
+   168.3
+  ]
+ },
+ "ELBOW_180_GBT12459": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py",
+  "params": {
+   "D": 141.3,
+   "R_BEND": 190.0,
+   "WT": 9.53
+  },
+  "desktop_vol": 2350162.1,
+  "desktop_dims": [
+   521.3,
+   260.6,
+   141.3
+  ]
+ },
+ "ELBOW_180_SR_B169": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_180_SR_B169.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_180_SR_B169.py",
+  "params": {
+   "D": 88.9,
+   "O_DIST": 152.0,
+   "WT": 5.49
+  },
+  "desktop_vol": 343025.8,
+  "desktop_dims": [
+   240.9,
+   120.5,
+   88.9
+  ]
+ },
+ "ELBOW_45_LR_GBT12459": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_45_LR_GBT12459.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_45_LR_GBT12459.py",
+  "params": {
+   "D": 141.3,
+   "R_BEND": 190.0,
+   "WT": 9.53
+  },
+  "desktop_vol": 587855.3,
+  "desktop_dims": [
+   184.3,
+   176.3,
+   141.3
+  ]
+ },
+ "ELBOW_90_LR_GBT12459": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_LR_GBT12459.py",
+  "params": {
+   "D": 141.3,
+   "R_BEND": 190.0,
+   "WT": 9.53
+  },
+  "desktop_vol": 1175081.1,
+  "desktop_dims": [
+   260.6,
+   260.6,
+   141.3
+  ]
+ },
+ "ELBOW_90_SR_GBT12459": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_90_SR_GBT12459.py",
+  "params": {
+   "D": 168.3,
+   "R_BEND": 152.0,
+   "WT": 10.97
+  },
+  "desktop_vol": 1292147.4,
+  "desktop_dims": [
+   236.2,
+   236.1,
+   168.3
+  ]
+ },
+ "ELBOW_MITER_SEG": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_MITER_SEG.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_MITER_SEG.py",
+  "params": {
+   "D": 406.4,
+   "R_BEND": 609.6,
+   "WT": 9.5,
+   "N_SEG": 4.0
+  },
+  "desktop_vol": 11045594.1,
+  "desktop_dims": [
+   812.8,
+   812.8,
+   406.4
+  ]
+ },
+ "ELBOW_REDUCING_GBT12459": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_REDUCING_GBT12459.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_REDUCING_GBT12459.py",
+  "params": {
+   "D1": 114.3,
+   "D2": 88.9,
+   "R": 152.0,
+   "A": 90.0,
+   "OF": -1.0
+  },
+  "desktop_vol": 410531.3,
+  "desktop_dims": [
+   209.1,
+   196.6,
+   114.3
+  ]
+ },
+ "ELBOW_RED_90_BW": {
+  "rel": "custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/ELBOW_RED_90_BW.py",
+  "params": {
+   "D1": 168.3,
+   "D2": 114.3,
+   "R_BEND": 229.0,
+   "WT1": 7.1,
+   "WT2": 6.0
+  },
+  "desktop_vol": 1001866.3,
+  "desktop_dims": [
+   313.1,
+   286.7,
+   168.3
+  ]
+ },
+ "FITTING_JACKET_ELBOW_TEE": {
+  "rel": "custom_scripts/02_pipe_fittings/FITTING_JACKET_ELBOW_TEE.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/FITTING_JACKET_ELBOW_TEE.py",
+  "params": {
+   "D_IN": 114.3,
+   "D_JKT": 168.3,
+   "R_BEND": 152.4,
+   "L_EXT": 90.0
+  },
+  "desktop_vol": 8455938.7,
+  "desktop_dims": [
+   326.6,
+   326.6,
+   208.3
+  ]
+ },
+ "FITTING_LINED_PTFE_ELBOW": {
+  "rel": "custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py",
+  "params": {
+   "D": 139.7,
+   "R_BEND": 190.0,
+   "D_FL": 250.0,
+   "C_FL": 22.0,
+   "D_RF": 188.0,
+   "T_LIN": 3.0,
+   "WT": 6.55
+  },
+  "desktop_vol": 2778183.6,
+  "desktop_dims": [
+   319.0,
+   319.0,
+   250.0
+  ]
+ },
+ "YOULI_ELBOW_45_SW_GB": {
+  "rel": "custom_scripts/02_pipe_fittings/YOULI_ELBOW_45_SW_GB.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/YOULI_ELBOW_45_SW_GB.py",
+  "params": {
+   "D": 104.5,
+   "DN_OD": 90.0,
+   "L": 75.5,
+   "LS": 51.0
+  },
+  "desktop_vol": 294877.2,
+  "desktop_dims": [
+   192.9,
+   167.9,
+   104.5
+  ]
+ },
+ "YOULI_ELBOW_90_SW_GB": {
+  "rel": "custom_scripts/02_pipe_fittings/YOULI_ELBOW_90_SW_GB.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/custom_scripts/02_pipe_fittings/YOULI_ELBOW_90_SW_GB.py",
+  "params": {
+   "D": 104.5,
+   "DN_OD": 90.0,
+   "L": 101.0,
+   "LS": 51.0
+  },
+  "desktop_vol": 263811.2,
+  "desktop_dims": [
+   158.5,
+   158.5,
+   107.6
+  ]
+ },
+ "ZD_213": {
+  "rel": "supports/cd_zd2010/vol2_integral_pipes/ZD_213.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/supports/cd_zd2010/vol2_integral_pipes/ZD_213.py",
+  "params": {
+   "D": 508.0,
+   "R_bend": 711.2,
+   "SH": 685.8,
+   "SW": 762.0,
+   "ID": 213130508.0
+  },
+  "desktop_vol": 45681296.3,
+  "desktop_dims": [
+   1397.0,
+   1075.9,
+   762.0
+  ]
+ },
+ "HG_F18": {
+  "rel": "supports/hgt_21629/f_trunnions/HG_F18.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/supports/hgt_21629/f_trunnions/HG_F18.py",
+  "params": {
+   "D": 406.4,
+   "SH": 467.4,
+   "LEG_D": 223.5,
+   "ST": 10.0,
+   "ID": "F18"
+  },
+  "desktop_vol": 15865483.1,
+  "desktop_dims": [
+   898.4,
+   812.8,
+   406.4
+  ]
+ },
+ "HG_F2": {
+  "rel": "supports/hgt_21629/f_trunnions/HG_F2.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/supports/hgt_21629/f_trunnions/HG_F2.py",
+  "params": {
+   "D": 168.3,
+   "SH": 204.2,
+   "LEG_D": 92.6,
+   "ST": 8.0,
+   "ID": "F2"
+  },
+  "desktop_vol": 2245580.8,
+  "desktop_dims": [
+   382.7,
+   336.6,
+   185.2
+  ]
+ },
+ "HG_F4": {
+  "rel": "supports/hgt_21629/f_trunnions/HG_F4.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/supports/hgt_21629/f_trunnions/HG_F4.py",
+  "params": {
+   "D": 33.7,
+   "SH": 136.8,
+   "LEG_D": 26.9,
+   "ST": 6.0,
+   "ID": "HG_F5_F5-DN25"
+  },
+  "desktop_vol": 127648.9,
+  "desktop_dims": [
+   176.7,
+   67.4,
+   48.5
+  ]
+ },
+ "HG_MF1": {
+  "rel": "supports/hgt_21629/m_nonmetal/HG_MF1.py",
+  "abs_path": "D:/workspace/my-wk2020/vs2019-dev/P3dPyPad/pyscripts/supports/hgt_21629/m_nonmetal/HG_MF1.py",
+  "params": {
+   "D": 114.3,
+   "SH": 177.2,
+   "LEG_D": 62.9,
+   "ST": 8.0,
+   "ID": "HG_MF3_MF3-DN100"
+  },
+  "desktop_vol": 1387281.8,
+  "desktop_dims": [
+   314.4,
+   253.4,
+   144.7
+  ]
+ }
+}
