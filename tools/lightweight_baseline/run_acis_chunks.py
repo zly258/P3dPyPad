@@ -72,13 +72,6 @@ def main():
            "results": all_results}
     with open(os.path.join(MERGE, "batch_report.json"), "w", encoding="utf-8") as fp:
         json.dump(out, fp, ensure_ascii=False)
-    # 合并 iso 图
-    for ci in range(len(chunks)):
-        odir = os.path.join(WORK, "out%02d" % ci)
-        if os.path.isdir(odir):
-            for f in os.listdir(odir):
-                if f.endswith("_iso.png"):
-                    shutil.copy(os.path.join(odir, f), os.path.join(MERGE, f))
     print("MERGED ok=%d fail=%d -> %s" % (out["success"], out["failed"], MERGE), flush=True)
 
 

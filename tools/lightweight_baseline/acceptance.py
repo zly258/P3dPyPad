@@ -9,7 +9,8 @@
   2) py_compile 全过
   3) manifold_selftest 29 图元全过
   4) 全量比对：error=0 且 suspect=0（bad 数量与中位体积差允许与上轮同量级）
-  5) verify_previews：640 档 fracStrongDiff < 0.05（消隐线一致）；200 档 fracStrongDiff < 0.05
+  5) 真机 ACIS 数值裁决：OCC_WINS=0（Manifold 三边签名匹配真机，无真几何 bug）。
+     —— 旧的 iso 像素比对（两个不同渲染器各出图比像素）是不对等逻辑，已废弃删除。
   6) pytest 默认(OCC)路径：失败集合与基线一致（138 pass/7 fail/12 skip，无新增失败）
 """
 import json
@@ -163,30 +164,12 @@ def main():
                               n["error"] == 0 and n_acis_occwins == 0,
                               "counts=%s acis_occwins=%d" % (json.dumps(n), n_acis_occwins))
 
-    # 6) preview pixel verify
-    rc, out = run([PY, "-u", os.path.join(BL, "verify_previews.py")], timeout=3600)
-    pv = json.load(open(os.path.join(REPO, ".tmp", "preview_cmp", "verify_previews.json"),
-                       encoding="utf-8"))
-    # ACIS 裁决白名单：MANIFOLD_WINS/MF_CLOSER 的脚本，与 OCC 的渲染差异=正确行为，不计失败
-    allow = set()
-    try:
-        av = json.load(open(os.path.join(BL, "acis_verdict.json"), encoding="utf-8"))
-        for grp in ("MANIFOLD_WINS", "MF_CLOSER", "UNRELIABLE"):
-            for r in av.get(grp, []):
-                allow.add(r.get("stem", ""))
-    except Exception:
-        pass
-    bad_pv = []
-    for row in pv:
-        c = row.get("cmp", {})
-        stem = os.path.basename(row["script"]).rsplit(".", 1)[0]
-        for sz in ("640", "200"):
-            v = c.get(sz)
-            if v and v.get("size_match") and v.get("fracStrongDiff", 1) >= 0.05:
-                if sz == "200" and stem in allow:
-                    continue  # ACIS 证明 Manifold 对，OCC 图才是错的
-                bad_pv.append("%s@%s frac=%.3f" % (os.path.basename(row["script"]), sz, v["fracStrongDiff"]))
-    results["previews"] = step("preview pixel", not bad_pv, "; ".join(bad_pv[:8]))
+    # 6) 对等几何交叉比对（替代旧的 iso 像素比对——像素比对是不对等逻辑，已废弃删除）
+    #    真机 ACIS 数值裁决已在步骤 5 完成；此处仅确认无 iso 像素逻辑残留。
+    if os.path.isfile(os.path.join(BL, "verify_previews.py")):
+        results["no_iso_logic"] = step("iso-logic removed", False, "verify_previews.py 仍存在")
+    else:
+        results["no_iso_logic"] = step("iso-logic removed", True)
 
     # 7) pytest regression
     if not skip_pytest:

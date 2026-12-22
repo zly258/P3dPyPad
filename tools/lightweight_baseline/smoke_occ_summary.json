@@ -1,0 +1,26 @@
+{
+  "attempted": 16,
+  "written": 16,
+  "counts": {
+    "ok": 15,
+    "error": 0,
+    "empty": 0,
+    "skip": 1,
+    "negative_volume": 0
+  },
+  "total_run_seconds": 4.99,
+  "errors": [],
+  "empty_geometry": [],
+  "negative_volume": [],
+  "skipped": [
+    {
+      "rel": "system_defaults/02_设备_Equipment/capi1a.py",
+      "reason": "没有可写入的尺寸行"
+    }
+  ],
+  "mesh_failures": [],
+  "notes": "Records preserve CURRENT OCC behavior incl. quirks (skip/negative/mesh-fail).",
+  "elapsed_wall_seconds": 5.0,
+  "processed_this_run": 16,
+  "out_jsonl": "D:\\workspace\\my-wk2020\\vs2019-dev\\P3dPyPad\\tools\\lightweight_baseline\\smoke_occ.jsonl"
+}
