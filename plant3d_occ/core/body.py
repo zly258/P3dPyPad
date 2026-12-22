@@ -12,19 +12,37 @@ from .geometry_backend import (
 
 install_backend()
 
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
-    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform, BRepBuilderAPI_Copy
-    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
-    _HAS_OCC = True
-except ImportError:
-    gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
-    BRepBuilderAPI_Transform = BRepBuilderAPI_Copy = None
-    BRepAlgoAPI_Fuse = BRepAlgoAPI_Cut = BRepAlgoAPI_Common = None
-    TopExp_Explorer = TopAbs_FACE = TopAbs_EDGE = None
-    _HAS_OCC = False
+_HAS_OCC = False
+_OCC_LOADED = False
+gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
+BRepBuilderAPI_Transform = BRepBuilderAPI_Copy = None
+BRepAlgoAPI_Fuse = BRepAlgoAPI_Cut = BRepAlgoAPI_Common = None
+TopExp_Explorer = TopAbs_FACE = TopAbs_EDGE = None
+
+
+def _ensure_occ():
+    global _HAS_OCC, _OCC_LOADED
+    global gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
+    global BRepBuilderAPI_Transform, BRepBuilderAPI_Copy
+    global BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common
+    global TopExp_Explorer, TopAbs_FACE, TopAbs_EDGE
+    if _OCC_LOADED:
+        return _HAS_OCC
+    _OCC_LOADED = True
+    try:
+        from OCC.Core.gp import gp_Pnt as _gp_Pnt, gp_Vec as _gp_Vec, gp_Dir as _gp_Dir, gp_Trsf as _gp_Trsf, gp_Ax1 as _gp_Ax1
+        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform as _Tr, BRepBuilderAPI_Copy as _Cp
+        from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse as _Fu, BRepAlgoAPI_Cut as _Cu, BRepAlgoAPI_Common as _Co
+        from OCC.Core.TopExp import TopExp_Explorer as _Exp
+        from OCC.Core.TopAbs import TopAbs_FACE as _Fa, TopAbs_EDGE as _Ed
+        gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1 = _gp_Pnt, _gp_Vec, _gp_Dir, _gp_Trsf, _gp_Ax1
+        BRepBuilderAPI_Transform, BRepBuilderAPI_Copy = _Tr, _Cp
+        BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common = _Fu, _Cu, _Co
+        TopExp_Explorer, TopAbs_FACE, TopAbs_EDGE = _Exp, _Fa, _Ed
+        _HAS_OCC = True
+    except ImportError:
+        _HAS_OCC = False
+    return _HAS_OCC
 
 from .math3d import mPoint, mVector
 from .session import OccSession
@@ -87,7 +105,7 @@ class OccBody(object):
         self._local_points = []
         self._comp_points = []
         self._points = []
-        self._trsf = gp_Trsf() if (_HAS_OCC and not is_manifold_shape(shape)) else None
+        self._trsf = gp_Trsf() if (not is_manifold_shape(shape) and _ensure_occ()) else None
         self._mat = np.eye(4, dtype=np.float64)
         if self.session is not None:
             self.session.register_body(self)

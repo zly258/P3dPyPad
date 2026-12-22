@@ -23,21 +23,21 @@ _LOGGER = logging.getLogger(__name__)
 
 import numpy as np
 
-_ACTIVE_KERNEL: str = "occ"
+_ACTIVE_KERNEL: str = "manifold"
 _MANIFOLD_BACKEND_INSTANCE: Optional["GeometryBackend"] = None
 _OCC_BACKEND_INSTANCE: Optional["GeometryBackend"] = None
 
 
 def normalize_kernel_name(kernel: Optional[str] = None) -> str:
-    """Resolve kernel name from explicit argument or ``P3D_KERNEL`` env var."""
-    raw = kernel if kernel is not None else os.environ.get("P3D_KERNEL", "occ")
-    name = str(raw or "occ").strip().lower()
-    if name in ("", "occ", "occt", "opencascade", "pythonocc"):
-        return "occ"
-    if name in ("manifold", "manifold3d", "mesh"):
+    """Resolve kernel name from explicit argument or ``P3D_KERNEL`` env var (default: ``'manifold'``)."""
+    raw = kernel if kernel is not None else os.environ.get("P3D_KERNEL", "manifold")
+    name = str(raw or "manifold").strip().lower()
+    if name in ("", "manifold", "manifold3d", "mesh"):
         return "manifold"
+    if name in ("occ", "occt", "opencascade", "pythonocc"):
+        return "occ"
     raise ValueError(
-        f"不支持的建模内核 P3D_KERNEL={raw!r}，可选值: 'occ'（默认）或 'manifold'"
+        f"不支持的建模内核 P3D_KERNEL={raw!r}，可选值: 'manifold'（默认）或 'occ'"
     )
 
 
@@ -668,7 +668,7 @@ def _replay_recipe_node(recipe: Any) -> Any:
             if child_occ is None:
                 return None
             try:
-                return OccSession._finalize_shape(child_occ)
+                return OccSession._unify_if_valid(OccSession._merge_solids(child_occ))
             except Exception:
                 return child_occ
 

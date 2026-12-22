@@ -1,17 +1,31 @@
 # -*- coding: utf-8 -*-
-try:
-    from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopAbs import TopAbs_FACE
-    from OCC.Core.BRep import BRep_Tool
-    from OCC.Core.TopLoc import TopLoc_Location
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
-    _HAS_OCC_MESHER = True
-except ImportError:
-    BRepMesh_IncrementalMesh = TopExp_Explorer = TopAbs_FACE = None
-    BRep_Tool = TopLoc_Location = Bnd_Box = brepbndlib = None
-    _HAS_OCC_MESHER = False
+_HAS_OCC_MESHER = False
+_OCC_MESHER_LOADED = False
+BRepMesh_IncrementalMesh = TopExp_Explorer = TopAbs_FACE = None
+BRep_Tool = TopLoc_Location = Bnd_Box = brepbndlib = None
+
+
+def _ensure_occ_mesher():
+    global _HAS_OCC_MESHER, _OCC_MESHER_LOADED
+    global BRepMesh_IncrementalMesh, TopExp_Explorer, TopAbs_FACE
+    global BRep_Tool, TopLoc_Location, Bnd_Box, brepbndlib
+    if _OCC_MESHER_LOADED:
+        return _HAS_OCC_MESHER
+    _OCC_MESHER_LOADED = True
+    try:
+        from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh as _BM
+        from OCC.Core.TopExp import TopExp_Explorer as _TE
+        from OCC.Core.TopAbs import TopAbs_FACE as _TF
+        from OCC.Core.BRep import BRep_Tool as _BT
+        from OCC.Core.TopLoc import TopLoc_Location as _TL
+        from OCC.Core.Bnd import Bnd_Box as _BB
+        from OCC.Core.BRepBndLib import brepbndlib as _BBL
+        BRepMesh_IncrementalMesh, TopExp_Explorer, TopAbs_FACE = _BM, _TE, _TF
+        BRep_Tool, TopLoc_Location, Bnd_Box, brepbndlib = _BT, _TL, _BB, _BBL
+        _HAS_OCC_MESHER = True
+    except ImportError:
+        _HAS_OCC_MESHER = False
+    return _HAS_OCC_MESHER
 
 from ..core.geometry_backend import is_manifold_shape
 
@@ -22,7 +36,7 @@ def extract_mesh_and_bounds(shapes, deflection=0.8):
     返回: (triangles, (xmin, ymin, zmin, xmax, ymax, zmax))
     """
     all_triangles = []
-    total_box = Bnd_Box() if _HAS_OCC_MESHER else None
+    total_box = Bnd_Box() if (any(not is_manifold_shape(s) for s in shapes) and _ensure_occ_mesher()) else None
     mf_bounds = None
 
     for s in shapes:

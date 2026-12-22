@@ -1588,8 +1588,8 @@ def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.
 # pure-Python modelling kernel has been removed, so the answer is always False.
 USING_PYTHON_BACKEND = False
 USING_NATIVE_OCC = False
-USING_MANIFOLD_BACKEND = False
-ACTIVE_KERNEL = "occ"
+USING_MANIFOLD_BACKEND = True
+ACTIVE_KERNEL = "manifold"
 
 
 def native_occ_available() -> bool:

@@ -6,20 +6,29 @@ B-Rep solid produced by OpenCASCADE - no mesh approximation anywhere.
 """
 
 import math
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
-    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus
-except ImportError:
-    gp_Pnt = gp_Ax2 = gp_Dir = None
-    BRepPrimAPI_MakeSphere = BRepPrimAPI_MakeTorus = None
+_OCC_LOADED = False
+gp_Pnt = gp_Ax2 = gp_Dir = None
+BRepPrimAPI_MakeSphere = BRepPrimAPI_MakeTorus = None
+
+
+def _ensure_occ():
+    global _OCC_LOADED, gp_Pnt, gp_Ax2, gp_Dir, BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus
+    if _OCC_LOADED:
+        return
+    _OCC_LOADED = True
+    from OCC.Core.gp import gp_Pnt as _p, gp_Ax2 as _a, gp_Dir as _d
+    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere as _ms, BRepPrimAPI_MakeTorus as _mt
+    gp_Pnt, gp_Ax2, gp_Dir = _p, _a, _d
+    BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus = _ms, _mt
 
 from ..core.body import OccBody
 from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
 from .native import HALFSPHERE, CONE
 
 
-def _make_b_rep_sphere_segment(center: gp_Pnt, r: float, theta_min: float, theta_max: float, phi_sweep: float = 2.0 * math.pi):
+def _make_b_rep_sphere_segment(center, r: float, theta_min: float, theta_max: float, phi_sweep: float = 2.0 * math.pi):
     """Builds a true analytical B-Rep sphere segment (`BRepPrimAPI_MakeSphere`)."""
+    _ensure_occ()
     ax = gp_Ax2(center, gp_Dir(0.0, 0.0, 1.0))
     if phi_sweep >= 2.0 * math.pi - 1e-4:
         return BRepPrimAPI_MakeSphere(ax, float(r), float(theta_min), float(theta_max)).Shape()
@@ -241,6 +250,7 @@ def ARC3D2(s, D=25.0, D2=0.0, R=100.0, A=90.0, **kw):
             cx, cy, R, r2, r1, start_ang, rad, n_seg=0
         )
     else:
+        _ensure_occ()
         vx = gp_Dir(math.cos(start_ang), math.sin(start_ang), 0.0)
         ax = gp_Ax2(gp_Pnt(cx, cy, 0.0), gp_Dir(0.0, 0.0, 1.0), vx)
         shape = _make_b_rep_elbow(ax, R, r2, r1, rad, n_seg=0)
@@ -270,6 +280,7 @@ def ARC3DS(s, D=25.0, D2=0.0, R=100.0, A=90.0, S=3, **kw):
             cx, cy, R, r2, r1, start_ang, rad, n_seg=n_seg
         )
     else:
+        _ensure_occ()
         ax = gp_Ax2(gp_Pnt(cx, cy, 0.0), gp_Dir(0.0, 0.0, 1.0), gp_Dir(math.cos(start_ang), math.sin(start_ang), 0.0))
         shape = _make_b_rep_elbow(ax, R, r2, r1, rad, n_seg=n_seg)
     body = OccBody(s, shape, params={"D": r1, "D2": r2, "R": R, "A": A, "S": n_seg})
@@ -298,6 +309,7 @@ def PYRAMID(s, L=100.0, W=100.0, H=100.0, HT=0.0, **kw):
     hx0, hy0 = 0.5 * L, 0.5 * W
     hx1, hy1 = max(0.05, hx0 * ratio), max(0.05, hy0 * ratio)
 
+    _ensure_occ()
     from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon
     from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 
@@ -340,6 +352,7 @@ def ROUNDRECT(s, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
     hx, hy = 0.5 * L, 0.5 * W
 
     from OCC.Core.gp import gp_Circ
+    _ensure_occ()
     from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
     from OCC.Core.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 

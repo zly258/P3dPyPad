@@ -14,11 +14,12 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from OCC.Core.Bnd import Bnd_Box  # noqa: E402
-from OCC.Core.BRepBndLib import brepbndlib  # noqa: E402
-
-
 def _bbox(shape):
+    from plant3d_occ.core.geometry_backend import is_manifold_shape
+    if is_manifold_shape(shape):
+        return [round(float(v), 4) for v in shape.bounding_box()]
+    from OCC.Core.Bnd import Bnd_Box
+    from OCC.Core.BRepBndLib import brepbndlib
     box = Bnd_Box()
     box.SetGap(0.0)
     brepbndlib.Add(shape, box)

@@ -6,21 +6,33 @@ and `backend` (when running in headless environments without pythonocc-core).
 """
 
 import math
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
+_OCC_LOADED = False
+gp_Pnt = gp_Ax2 = gp_Dir = None
+BRepPrimAPI_MakeBox = BRepPrimAPI_MakeCylinder = None
+BRepPrimAPI_MakeCone = BRepPrimAPI_MakeTorus = BRepPrimAPI_MakeSphere = None
+BRepAlgoAPI_Cut = None
+
+
+def _ensure_occ():
+    global _OCC_LOADED, gp_Pnt, gp_Ax2, gp_Dir
+    global BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+    global BRepPrimAPI_MakeCone, BRepPrimAPI_MakeTorus, BRepPrimAPI_MakeSphere, BRepAlgoAPI_Cut
+    if _OCC_LOADED:
+        return
+    _OCC_LOADED = True
+    from OCC.Core.gp import gp_Pnt as _p, gp_Ax2 as _a, gp_Dir as _d
     from OCC.Core.BRepPrimAPI import (
-        BRepPrimAPI_MakeBox,
-        BRepPrimAPI_MakeCylinder,
-        BRepPrimAPI_MakeCone,
-        BRepPrimAPI_MakeTorus,
-        BRepPrimAPI_MakeSphere,
+        BRepPrimAPI_MakeBox as _mb,
+        BRepPrimAPI_MakeCylinder as _mc,
+        BRepPrimAPI_MakeCone as _mco,
+        BRepPrimAPI_MakeTorus as _mt,
+        BRepPrimAPI_MakeSphere as _ms,
     )
-    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Cut
-except ImportError:
-    gp_Pnt = gp_Ax2 = gp_Dir = None
-    BRepPrimAPI_MakeBox = BRepPrimAPI_MakeCylinder = None
-    BRepPrimAPI_MakeCone = BRepPrimAPI_MakeTorus = BRepPrimAPI_MakeSphere = None
-    BRepAlgoAPI_Cut = None
+    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Cut as _cut
+    gp_Pnt, gp_Ax2, gp_Dir = _p, _a, _d
+    BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder = _mb, _mc
+    BRepPrimAPI_MakeCone, BRepPrimAPI_MakeTorus, BRepPrimAPI_MakeSphere = _mco, _mt, _ms
+    BRepAlgoAPI_Cut = _cut
 
 from ..core.body import OccBody
 from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
@@ -124,9 +136,11 @@ def CYLINDER(s, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
             face = BRepBuilderAPI_MakeFace(wire).Face()
             outer = BRepPrimAPI_MakePrism(face, gp_Vec(0.0, 0.0, H)).Shape()
         except Exception:
+            _ensure_occ()
             ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
             outer = BRepPrimAPI_MakeCylinder(ax, R, H).Shape()
     else:
+        _ensure_occ()
         ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
         outer = BRepPrimAPI_MakeCylinder(ax, R, H).Shape()
 
@@ -166,6 +180,7 @@ def CONE(s, R1=50.0, R2=25.0, H=100.0, E=0.0, **kw):
         body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
         return body
 
+    _ensure_occ()
     ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
     if abs(E) > 1e-4:
         shape = _make_native_eccentric_cone(R1, R2, H, E)
@@ -191,6 +206,7 @@ def TORUS(s, R1=100.0, R2=15.0, **kw):
     if is_manifold_kernel():
         shape = get_geometry_backend("manifold").make_torus(R1, R2)
         return OccBody(s, shape, params={"R1": R1, "R2": R2})
+    _ensure_occ()
     ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
     shape = BRepPrimAPI_MakeTorus(ax, R1, R2).Shape()
     return OccBody(s, shape, params={"R1": R1, "R2": R2})

@@ -6,10 +6,7 @@ Uses direct 2D polygon extrusion (`BRepBuilderAPI_MakePolygon` -> `BRepBuilderAP
 are generated in <0.1 ms with ZERO boolean operations and ZERO internal coplanar split edges!
 """
 
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Vec
-except ImportError:
-    gp_Pnt = gp_Vec = None
+gp_Pnt = gp_Vec = None
 
 from .native import BOX, CYLINDER
 from .extended import ROUNDRECT, PYRAMID
@@ -25,6 +22,7 @@ def _extrude_profile_z(outer_pts_xy, length_z: float, inner_pts_xy=None):
             outer_pts_xy, length_z, inner_pts_xy=inner_pts_xy
         )
     try:
+        from OCC.Core.gp import gp_Pnt, gp_Vec
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace
         from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakePrism
 

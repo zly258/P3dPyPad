@@ -1,14 +1,26 @@
 # -*- coding: utf-8 -*-
 import math
+from .geometry_backend import is_manifold_kernel
 from math import *
 import numpy as np
 
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
-    _HAS_OCC_GP = True
-except ImportError:
-    gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
-    _HAS_OCC_GP = False
+_HAS_OCC_GP = False
+_OCC_GP_LOADED = False
+gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
+
+
+def _ensure_occ_gp():
+    global _HAS_OCC_GP, _OCC_GP_LOADED, gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
+    if _OCC_GP_LOADED:
+        return _HAS_OCC_GP
+    _OCC_GP_LOADED = True
+    try:
+        from OCC.Core.gp import gp_Pnt as _p, gp_Vec as _v, gp_Dir as _d, gp_Trsf as _t, gp_Ax1 as _a
+        gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1 = _p, _v, _d, _t, _a
+        _HAS_OCC_GP = True
+    except ImportError:
+        _HAS_OCC_GP = False
+    return _HAS_OCC_GP
 
 mcPi = math.pi
 
@@ -237,7 +249,7 @@ class mTransform(object):
             self._mat = np.asarray(mat, dtype=np.float64).reshape(4, 4).copy()
         else:
             self._mat = np.eye(4, dtype=np.float64)
-        if _HAS_OCC_GP:
+        if not is_manifold_kernel() and _ensure_occ_gp():
             if trsf is not None:
                 self._trsf = trsf
                 self._mat = np.array([

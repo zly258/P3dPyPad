@@ -7,13 +7,22 @@ spherical boolean intersection X-diagonals or multi-boolean slowdowns.
 """
 
 import math
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Ax1, gp_Ax2, gp_Dir, gp_Vec
-    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder
-    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut
-except ImportError:
-    gp_Pnt = gp_Ax1 = gp_Ax2 = gp_Dir = gp_Vec = None
-    BRepPrimAPI_MakeCylinder = BRepAlgoAPI_Fuse = BRepAlgoAPI_Cut = None
+_OCC_LOADED = False
+gp_Pnt = gp_Ax1 = gp_Ax2 = gp_Dir = gp_Vec = None
+BRepPrimAPI_MakeCylinder = BRepAlgoAPI_Fuse = BRepAlgoAPI_Cut = None
+
+
+def _ensure_occ():
+    global _OCC_LOADED, gp_Pnt, gp_Ax1, gp_Ax2, gp_Dir, gp_Vec
+    global BRepPrimAPI_MakeCylinder, BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut
+    if _OCC_LOADED:
+        return
+    _OCC_LOADED = True
+    from OCC.Core.gp import gp_Pnt as _p, gp_Ax1 as _a1, gp_Ax2 as _a2, gp_Dir as _d, gp_Vec as _v
+    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder as _mc
+    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse as _f, BRepAlgoAPI_Cut as _c
+    gp_Pnt, gp_Ax1, gp_Ax2, gp_Dir, gp_Vec = _p, _a1, _a2, _d, _v
+    BRepPrimAPI_MakeCylinder, BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut = _mc, _f, _c
 
 from ..core.body import OccBody
 from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
@@ -47,6 +56,7 @@ def _make_hex_prism_x(across_flats: float, length_x: float, bore_r: float = 0.0)
     circum_r = W / math.sqrt(3.0)
     angles = [math.radians(60.0 * k) for k in range(6)]
 
+    _ensure_occ()
     from OCC.Core.BRepBuilderAPI import (
         BRepBuilderAPI_MakePolygon,
         BRepBuilderAPI_MakeFace,
