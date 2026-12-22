@@ -75,6 +75,19 @@ def main():
             if ln.startswith("+++ b/"):
                 touched.add(ln[6:].strip())
     print("patch touches %d files" % len(touched))
+    # 防"零改动重复交付"：sha256 与历史轮次相同直接判 FAIL
+    import hashlib
+    sha = hashlib.sha256(open(patch, "rb").read()).hexdigest()[:16]
+    hist = os.path.join(BL, "patch_hashes.txt")
+    seen = set()
+    if os.path.isfile(hist):
+        seen = set(x.strip() for x in open(hist, encoding="utf-8") if x.strip())
+    if sha in seen:
+        step("patch-novelty", False, "sha256=%s 与历史轮次逐字节相同（零代码改动）" % sha)
+        return 1
+    with open(hist, "a", encoding="utf-8") as fp:
+        fp.write(sha + "\n")
+    print("patch sha256=%s (novel)" % sha)
     for rel in sorted(touched):
         # 已跟踪文件回退到 base；未跟踪(补丁里是新增)则删除磁盘副本，让 patch 重新创建
         rc, _ = run(["git", "checkout", "6b43cf4af6e9900a2004c5457234b6af529ef61e", "--", rel])
