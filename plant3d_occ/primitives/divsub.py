@@ -7,16 +7,10 @@ spherical boolean intersection X-diagonals or multi-boolean slowdowns.
 """
 
 import math
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Ax1, gp_Ax2, gp_Dir, gp_Vec
-    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder
-    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut
-except ImportError:
-    gp_Pnt = gp_Ax1 = gp_Ax2 = gp_Dir = gp_Vec = None
-    BRepPrimAPI_MakeCylinder = BRepAlgoAPI_Fuse = BRepAlgoAPI_Cut = None
-
+from OCC.Core.gp import gp_Pnt, gp_Ax1, gp_Ax2, gp_Dir, gp_Vec
+from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut
 from ..core.body import OccBody
-from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
 from .structural import (
     CORNERBOX,
     CSTE_H,
@@ -42,8 +36,6 @@ def _make_hex_prism_x(across_flats: float, length_x: float, bore_r: float = 0.0)
     """
     W = max(1e-3, float(across_flats))
     H = max(1e-3, float(length_x))
-    if is_manifold_kernel():
-        return get_geometry_backend("manifold").make_hex_prism_x(W, H, bore_r=bore_r)
     circum_r = W / math.sqrt(3.0)
     angles = [math.radians(60.0 * k) for k in range(6)]
 
@@ -107,21 +99,16 @@ def CBOLT6_001(s, D=8.0, L=30.0, W=0.0, H=0.0, P=0, **kw):
     overlap = min(H * 0.5, 0.05 * L)
     shank_start = max(H - overlap, 0.0)
     shank_len = max(L - shank_start, 0.5)
-    if is_manifold_kernel():
-        backend = get_geometry_backend("manifold")
-        shank_shape = backend.make_cylinder_x(shank_start, 0.5 * D, shank_len)
-        shape = backend.fuse(head_shape, shank_shape)
-    else:
-        shank_shape = BRepPrimAPI_MakeCylinder(
-            gp_Ax2(gp_Pnt(shank_start, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0)),
-            0.5 * D,
-            shank_len,
-        ).Shape()
+    shank_shape = BRepPrimAPI_MakeCylinder(
+        gp_Ax2(gp_Pnt(shank_start, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0)),
+        0.5 * D,
+        shank_len,
+    ).Shape()
 
-        fuse = BRepAlgoAPI_Fuse(head_shape, shank_shape)
-        if hasattr(fuse, "Build"):
-            fuse.Build()
-        shape = fuse.Shape() if (not hasattr(fuse, "IsDone") or fuse.IsDone()) else head_shape
+    fuse = BRepAlgoAPI_Fuse(head_shape, shank_shape)
+    if hasattr(fuse, "Build"):
+        fuse.Build()
+    shape = fuse.Shape() if (not hasattr(fuse, "IsDone") or fuse.IsDone()) else head_shape
 
     body = OccBody(s, shape, params={"D": D, "L": L, "W": W, "H": H})
     body.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
@@ -133,11 +120,8 @@ def CBOLT_001(s, D=8.0, L=30.0, **kw):
     """Threaded rod / stud bolt along +X [0, L]."""
     D = max(1.0, float(D or 8.0))
     L = max(2.0, float(L or 30.0))
-    if is_manifold_kernel():
-        rod = get_geometry_backend("manifold").make_cylinder_x(0.0, 0.5 * D, L)
-    else:
-        ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
-        rod = BRepPrimAPI_MakeCylinder(ax, 0.5 * D, L).Shape()
+    ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
+    rod = BRepPrimAPI_MakeCylinder(ax, 0.5 * D, L).Shape()
     body = OccBody(s, rod, params={"D": D, "L": L})
     body.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     body.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

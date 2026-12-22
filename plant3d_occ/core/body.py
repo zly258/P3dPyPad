@@ -2,30 +2,15 @@
 """3D Solid Body Wrapper (OccBody) compatible with both native C++ pythonocc-core and backend."""
 
 import math
-import numpy as np
 from .backend import install_backend
-from .geometry_backend import (
-    get_geometry_backend,
-    is_manifold_kernel,
-    is_manifold_shape,
-)
 
 install_backend()
 
-try:
-    from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
-    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform, BRepBuilderAPI_Copy
-    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
-    _HAS_OCC = True
-except ImportError:
-    gp_Pnt = gp_Vec = gp_Dir = gp_Trsf = gp_Ax1 = None
-    BRepBuilderAPI_Transform = BRepBuilderAPI_Copy = None
-    BRepAlgoAPI_Fuse = BRepAlgoAPI_Cut = BRepAlgoAPI_Common = None
-    TopExp_Explorer = TopAbs_FACE = TopAbs_EDGE = None
-    _HAS_OCC = False
-
+from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Trsf, gp_Ax1
+from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform, BRepBuilderAPI_Copy
+from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common
+from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
 from .math3d import mPoint, mVector
 from .session import OccSession
 
@@ -87,8 +72,7 @@ class OccBody(object):
         self._local_points = []
         self._comp_points = []
         self._points = []
-        self._trsf = gp_Trsf() if (_HAS_OCC and not is_manifold_shape(shape)) else None
-        self._mat = np.eye(4, dtype=np.float64)
+        self._trsf = gp_Trsf()
         if self.session is not None:
             self.session.register_body(self)
 
@@ -127,42 +111,8 @@ class OccBody(object):
         self._comp_points = updated
         return self
 
-    def _use_manifold(self) -> bool:
-        return is_manifold_shape(self._shape) or (self._shape is None and is_manifold_kernel())
-
-    def _apply_mat4(self, mat4: np.ndarray):
-        """Manifold 后端下的刚体/仿射变换：更新几何、累计矩阵与构件端口（局部端口保持不动）。"""
-        m4 = np.asarray(mat4, dtype=np.float64).reshape(4, 4)
-        cur = self.shape
-        if cur is not None and is_manifold_shape(cur):
-            backend = get_geometry_backend("manifold")
-            self.shape = backend.transform_matrix(cur, m4[:3, :])
-        self._mat = m4 @ self._mat
-        rot = m4[:3, :3]
-        updated = []
-        for pt, d in self._comp_points:
-            p_out = m4 @ np.array([float(pt[0]), float(pt[1]), float(pt[2]), 1.0], dtype=np.float64)
-            d_out = rot @ np.array([float(d[0]), float(d[1]), float(d[2])], dtype=np.float64)
-            dn = float(np.linalg.norm(d_out))
-            if dn > 1e-12:
-                d_out = d_out / dn
-            updated.append(((float(p_out[0]), float(p_out[1]), float(p_out[2])), (float(d_out[0]), float(d_out[1]), float(d_out[2]))))
-        self._comp_points = updated
-        return self
-
     def _local_points_in_ecs(self):
         """图元端口的 ECS（世界）坐标：局部坐标经累计变换。"""
-        if self._use_manifold() or self._trsf is None:
-            world = []
-            rot = self._mat[:3, :3]
-            for pt, d in self._local_points:
-                p_out = self._mat @ np.array([float(pt[0]), float(pt[1]), float(pt[2]), 1.0], dtype=np.float64)
-                d_out = rot @ np.array([float(d[0]), float(d[1]), float(d[2])], dtype=np.float64)
-                dn = float(np.linalg.norm(d_out))
-                if dn > 1e-12:
-                    d_out = d_out / dn
-                world.append(((float(p_out[0]), float(p_out[1]), float(p_out[2])), (float(d_out[0]), float(d_out[1]), float(d_out[2]))))
-            return world
         world = []
         for pt, d in self._local_points:
             gp_p = gp_Pnt(float(pt[0]), float(pt[1]), float(pt[2])).Transformed(self._trsf)
@@ -182,10 +132,6 @@ class OccBody(object):
             dx, dy_f, dz_f = float(vec[0]), float(vec[1]), float(vec[2])
         if abs(dx) < 1e-9 and abs(dy_f) < 1e-9 and abs(dz_f) < 1e-9:
             return self
-        if self._use_manifold():
-            m4 = np.eye(4, dtype=np.float64)
-            m4[0, 3], m4[1, 3], m4[2, 3] = dx, dy_f, dz_f
-            return self._apply_mat4(m4)
         trsf = gp_Trsf()
         trsf.SetTranslation(gp_Vec(dx, dy_f, dz_f))
         return self._apply_trsf(trsf)
@@ -194,14 +140,6 @@ class OccBody(object):
         angle_rad = math.radians(float(angle_deg))
         if abs(angle_rad) < 1e-9:
             return self
-        if self._use_manifold():
-            c, s = math.cos(angle_rad), math.sin(angle_rad)
-            return self._apply_mat4(np.array([
-                [1.0, 0.0, 0.0, 0.0],
-                [0.0, c, -s, 0.0],
-                [0.0, s, c, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ], dtype=np.float64))
         trsf = gp_Trsf()
         trsf.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)), angle_rad)
         return self._apply_trsf(trsf)
@@ -210,14 +148,6 @@ class OccBody(object):
         angle_rad = math.radians(float(angle_deg))
         if abs(angle_rad) < 1e-9:
             return self
-        if self._use_manifold():
-            c, s = math.cos(angle_rad), math.sin(angle_rad)
-            return self._apply_mat4(np.array([
-                [c, 0.0, s, 0.0],
-                [0.0, 1.0, 0.0, 0.0],
-                [-s, 0.0, c, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ], dtype=np.float64))
         trsf = gp_Trsf()
         trsf.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 1, 0)), angle_rad)
         return self._apply_trsf(trsf)
@@ -226,14 +156,6 @@ class OccBody(object):
         angle_rad = math.radians(float(angle_deg))
         if abs(angle_rad) < 1e-9:
             return self
-        if self._use_manifold():
-            c, s = math.cos(angle_rad), math.sin(angle_rad)
-            return self._apply_mat4(np.array([
-                [c, -s, 0.0, 0.0],
-                [s, c, 0.0, 0.0],
-                [0.0, 0.0, 1.0, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ], dtype=np.float64))
         trsf = gp_Trsf()
         trsf.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), angle_rad)
         return self._apply_trsf(trsf)
@@ -244,8 +166,6 @@ class OccBody(object):
         f = float(factor[0]) if hasattr(factor, "__getitem__") else float(factor)
         if abs(f - 1.0) < 1e-9 or f <= 0:
             return self
-        if self._use_manifold():
-            return self._apply_mat4(np.diag([f, f, f, 1.0]))
         trsf = gp_Trsf()
         trsf.SetScale(gp_Pnt(0, 0, 0), f)
         return self._apply_trsf(trsf)
@@ -257,17 +177,6 @@ class OccBody(object):
             return self
         if abs(sx - sy) < 1e-7 and abs(sy - sz) < 1e-7:
             return self.scale(sx)
-
-        if self._use_manifold():
-            cur = self.shape
-            if cur is not None and is_manifold_shape(cur):
-                self.shape = get_geometry_backend("manifold").scale_xyz(cur, sx, sy, sz)
-            self._mat = np.diag([sx, sy, sz, 1.0]) @ self._mat
-            updated_pts = []
-            for pt, d in self._comp_points:
-                updated_pts.append(((pt[0] * sx, pt[1] * sy, pt[2] * sz), d))
-            self._comp_points = updated_pts
-            return self
 
         # Native C++ pythonocc-core requires gp_GTrsf + BRepBuilderAPI_GTransform for non-uniform scaling
         try:
@@ -293,15 +202,10 @@ class OccBody(object):
             return self._apply_trsf(trsf)
 
     def clone(self):
-        cur = self.shape
-        if is_manifold_shape(cur):
-            copied_shape = get_geometry_backend("manifold").copy(cur)
-        else:
-            copied_shape = BRepBuilderAPI_Copy(cur).Shape() if cur is not None else None
+        copied_shape = BRepBuilderAPI_Copy(self.shape).Shape() if self.shape is not None else None
         b = OccBody(None, copied_shape, self._params)
         b._local_points = list(self._local_points)
         b._comp_points = list(self._comp_points)
-        b._mat = self._mat.copy()
         return b
 
     @staticmethod
@@ -316,8 +220,6 @@ class OccBody(object):
         """
         if shape is None:
             return False
-        if is_manifold_shape(shape):
-            return not shape.IsNull() and shape.num_tri() > 0
         try:
             if hasattr(shape, "IsNull") and shape.IsNull():
                 return False
@@ -331,8 +233,6 @@ class OccBody(object):
     @staticmethod
     def _bbox_of(shape):
         """Returns (xmin, ymin, zmin, xmax, ymax, zmax) or None."""
-        if is_manifold_shape(shape):
-            return shape.bounding_box()
         try:
             from OCC.Core.Bnd import Bnd_Box
             from OCC.Core.BRepBndLib import brepbndlib
@@ -363,8 +263,6 @@ class OccBody(object):
     @staticmethod
     def _shell_count(shape):
         """Counts the shells (lumps) of a shape."""
-        if is_manifold_shape(shape):
-            return shape.shell_count()
         try:
             from OCC.Core.TopExp import TopExp_Explorer
             from OCC.Core.TopAbs import TopAbs_SHELL
@@ -380,8 +278,6 @@ class OccBody(object):
     @staticmethod
     def _volume_of(shape):
         """实体体积；失败返回 None。用于并集的「只增不减」校验。"""
-        if is_manifold_shape(shape):
-            return shape.volume()
         try:
             from OCC.Core.GProp import GProp_GProps
             from OCC.Core.BRepGProp import brepgprop
@@ -394,8 +290,6 @@ class OccBody(object):
     @staticmethod
     def _is_strictly_valid(shape):
         """整体 + 每个 solid 都通过 BRepCheck（复合体会漏判内部的坏壳）。"""
-        if is_manifold_shape(shape):
-            return shape.is_valid()
         try:
             from OCC.Core.BRepCheck import BRepCheck_Analyzer
             from OCC.Core.TopExp import TopExp_Explorer
@@ -555,10 +449,6 @@ class OccBody(object):
                 self._shape = base
                 return
             tool_shapes = [t for t, _ in tools]
-            if is_manifold_shape(base) or any(is_manifold_shape(t) for t in tool_shapes):
-                base, tool_shapes = self._adopt_real_base(base, tool_shapes)
-                self._shape = get_geometry_backend("manifold").fuse_many(base, tool_shapes)
-                return
             # 原厂脚本常用一个 0.01 mm 的「占位圆柱」做并集载体（先建占位体，
             # 再把真正的零件并进去）。占位体没有实际材料，把它当布尔基底只会
             # 让 OCCT 在「极小体 ∪ 大实体」上失败并吞掉实体；这里直接让位给
@@ -698,15 +588,8 @@ class OccBody(object):
             return self
         if self._shape is None and not self._pending_unions:
             # 自身还没实体时，直接接管对方
-            if is_manifold_shape(other_shape):
-                self._shape = get_geometry_backend("manifold").copy(other_shape)
-            else:
-                self._shape = BRepBuilderAPI_Copy(other_shape).Shape()
+            self._shape = BRepBuilderAPI_Copy(other_shape).Shape()
             self._shape_box = None
-            return self
-        if is_manifold_shape(self._shape) or is_manifold_shape(other_shape):
-            other_box = self._bbox_of(other_shape)
-            self._pending_unions.append((other_shape, other_box))
             return self
         other_box = self._bbox_of(other_shape)
         # 包围盒完全不相交 => 两件几何互不影响，没必要跑布尔（更快也更稳）。
@@ -722,12 +605,6 @@ class OccBody(object):
 
     def subtractFrom(self, other):
         """Boolean difference (self = self - other)."""
-        if (other is not None and not getattr(other, "erased", False)
-                and is_manifold_shape(self.shape) and is_manifold_shape(other.shape)):
-            res = get_geometry_backend("manifold").cut(self.shape, other.shape)
-            if self._is_valid_shape(res):
-                self.shape = res
-            return self
         res = self._run_boolean(
             other, lambda a, b: BRepAlgoAPI_Cut(a, b))
         if res is not None:
@@ -736,12 +613,6 @@ class OccBody(object):
 
     def intersectWith(self, other):
         """Boolean intersection (self = self & other)."""
-        if (other is not None and not getattr(other, "erased", False)
-                and is_manifold_shape(self.shape) and is_manifold_shape(other.shape)):
-            res = get_geometry_backend("manifold").common(self.shape, other.shape)
-            if self._is_valid_shape(res):
-                self.shape = res
-            return self
         res = self._run_boolean(
             other, lambda a, b: BRepAlgoAPI_Common(a, b))
         if res is not None:
@@ -751,8 +622,6 @@ class OccBody(object):
     def unify_same_domain(self):
         """Unifies coplanar faces and collinear edges to eliminate redundant internal seam lines."""
         if self.shape is None or (hasattr(self.shape, "IsNull") and self.shape.IsNull()):
-            return self
-        if is_manifold_shape(self.shape):
             return self
         try:
             from OCC.Core.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
@@ -848,13 +717,6 @@ class OccBody(object):
         return self.pointAt(1) if self.numberOfPoints() > 1 else self.pointAt(0)
 
     def transformationMatrix(self):
-        if self._use_manifold() or self._trsf is None:
-            return [
-                [float(self._mat[0, 0]), float(self._mat[0, 1]), float(self._mat[0, 2]), float(self._mat[0, 3])],
-                [float(self._mat[1, 0]), float(self._mat[1, 1]), float(self._mat[1, 2]), float(self._mat[1, 3])],
-                [float(self._mat[2, 0]), float(self._mat[2, 1]), float(self._mat[2, 2]), float(self._mat[2, 3])],
-                [0.0, 0.0, 0.0, 1.0],
-            ]
         return [
             [self._trsf.Value(1, 1), self._trsf.Value(1, 2), self._trsf.Value(1, 3), self._trsf.Value(1, 4)],
             [self._trsf.Value(2, 1), self._trsf.Value(2, 2), self._trsf.Value(2, 3), self._trsf.Value(2, 4)],
@@ -864,25 +726,6 @@ class OccBody(object):
 
     def setTransformationMatrix(self, mat):
         if mat is None:
-            return self
-        if self._use_manifold():
-            try:
-                if hasattr(mat, "to_matrix4x4") and callable(mat.to_matrix4x4):
-                    return self._apply_mat4(mat.to_matrix4x4())
-                if isinstance(mat, (list, tuple)) and len(mat) >= 3 and isinstance(mat[0], (list, tuple)):
-                    m4 = np.eye(4, dtype=np.float64)
-                    for r in range(3):
-                        for c in range(4):
-                            m4[r, c] = float(mat[r][c])
-                    return self._apply_mat4(m4)
-                if isinstance(mat, (list, tuple)) and len(mat) in (12, 16):
-                    m4 = np.eye(4, dtype=np.float64)
-                    for r in range(3):
-                        for c in range(4):
-                            m4[r, c] = float(mat[r * 4 + c])
-                    return self._apply_mat4(m4)
-            except Exception:
-                pass
             return self
         try:
             if hasattr(mat, "to_occ_trsf") and callable(mat.to_occ_trsf):

@@ -57,13 +57,8 @@ def main():
     results = {}
 
     # 1) apply patch. Gemini 的 patch 基于原始 base 6b43cf4 全量重做，
-    #    而分支已含 Round-1 提交(7b1ede6)——先把内核目录回退到 base 态再应用，避免冲突。
-    run(["git", "checkout", "6b43cf4af6e9900a2004c5457234b6af529ef61e", "--", "plant3d_occ"])
-    for extra in ("plant3d_occ/core/geometry_backend.py", "plant3d_occ/core/manifold_backend.py"):
-        p = os.path.join(REPO, extra)
-        if os.path.isfile(p):
-            os.remove(p)
-    run(["git", "clean", "-fd", "--", "plant3d_occ"])
+    #    而分支已含 Round-1 提交(7b1ede6)——先把补丁涉及的文件全部回退到 base 态再应用，避免冲突。
+    #    先读 zip 里 changes.patch 的 diff header，精确回退它触及的文件。
     tmpd = os.path.join(REPO, ".tmp", "round_patch")
     os.makedirs(tmpd, exist_ok=True)
     with zipfile.ZipFile(zpath) as z:
@@ -74,6 +69,20 @@ def main():
             patch = os.path.join(tmpd, "changes.patch")
         else:
             patch = os.path.join(tmpd, names[0])
+    touched = set()
+    with open(patch, "r", encoding="utf-8", errors="replace") as fp:
+        for ln in fp:
+            if ln.startswith("+++ b/"):
+                touched.add(ln[6:].strip())
+    print("patch touches %d files" % len(touched))
+    for rel in sorted(touched):
+        # 已跟踪文件回退到 base；未跟踪(补丁里是新增)则删除磁盘副本，让 patch 重新创建
+        rc, _ = run(["git", "checkout", "6b43cf4af6e9900a2004c5457234b6af529ef61e", "--", rel])
+        if rc != 0:
+            p = os.path.join(REPO, rel.replace("/", os.sep))
+            if os.path.isfile(p):
+                os.remove(p)
+                print("removed untracked base-absent file:", rel)
     rc, out = run(["git", "apply", "--check", patch])
     if not step("git apply --check", rc == 0, out):
         return 1
