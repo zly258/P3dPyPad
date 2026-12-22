@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """发布前校验：脚本必须真的能建出一个"对"的模型。
 
-离线 OCC 沙箱跑一遍脚本，按下面几条判定（任何一条不过就不该发布）：
+离线 Manifold 沙箱跑一遍脚本，按下面几条判定（任何一条不过就不该发布）：
 
 1. **能跑**：不抛异常，产出至少一个实体；
 2. **实体数量只提示不判定**：多实体（含完全分离的悬空件）在真实工程构件里很常见——
@@ -37,23 +37,22 @@ PORT_TOLERANCE = 1.0
 FLOATING_GAP = 2.0
 
 def _iter_solids(shape):
+    if shape is None:
+        return 0
     components = getattr(shape, "solids", None)
     if components is not None:
         return len(components)
-
-    from OCC.Core.TopAbs import TopAbs_SOLID
-    from OCC.Core.TopExp import TopExp_Explorer
-
-    count = 0
-    explorer = TopExp_Explorer(shape, TopAbs_SOLID)
-    while explorer.More():
-        count += 1
-        explorer.Next()
-    return count
+    if hasattr(shape, "IsNull") and shape.IsNull():
+        return 0
+    if hasattr(shape, "decompose"):
+        return len(shape.decompose())
+    return 0
 
 
 def _solid_boxes(shape):
-    """每个 SOLID 各自的包围盒，用来区分"相切焊合"和"真的浮在空中"。"""
+    """每个连通实体的包围盒，用来区分"相切焊合"和"真的浮在空中"。"""
+    if shape is None:
+        return []
     components = getattr(shape, "solids", None)
     if components is not None:
         boxes = []
@@ -67,22 +66,18 @@ def _solid_boxes(shape):
                 boxes.append(tuple(values))
         return boxes
 
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
-    from OCC.Core.TopAbs import TopAbs_SOLID
-    from OCC.Core.TopExp import TopExp_Explorer
-
+    if hasattr(shape, "IsNull") and shape.IsNull():
+        return []
+    if not hasattr(shape, "decompose"):
+        return []
     boxes = []
-    explorer = TopExp_Explorer(shape, TopAbs_SOLID)
-    while explorer.More():
-        box = Bnd_Box()
-        try:
-            brepbndlib.AddOptimal(explorer.Current(), box, False, False)
-        except (AttributeError, TypeError):
-            brepbndlib.Add(explorer.Current(), box)
-        if not box.IsVoid():
-            boxes.append(box.Get())
-        explorer.Next()
+    for part in shape.decompose():
+        bb = part.bounding_box()
+        if bb is None:
+            continue
+        values = [float(v) for v in bb]
+        if all(math.isfinite(v) for v in values):
+            boxes.append(tuple(values))
     return boxes
 
 
@@ -95,23 +90,27 @@ def _box_gap(a, b):
 
 
 def _bbox(shapes):
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
-
-    box = Bnd_Box()
-    box.SetGap(0.0)
+    bounds = None
     for body in shapes:
         shape = body.shape if hasattr(body, "shape") else body
-        if shape is None or shape.IsNull():
+        if shape is None or (hasattr(shape, "IsNull") and shape.IsNull()):
             continue
-        try:
-            # 必须用 AddOptimal：brepbndlib.Add 对回转体（圆环/球面）会按多边形包络放大约 1/cos(pi/8)
-            brepbndlib.AddOptimal(shape, box, False, False)
-        except (AttributeError, TypeError):
-            brepbndlib.Add(shape, box)
-    if box.IsVoid():
-        return None
-    return box.Get()
+        bb = shape.bounding_box() if hasattr(shape, "bounding_box") else None
+        if bb is None:
+            continue
+        values = [float(v) for v in bb]
+        if not all(math.isfinite(v) for v in values):
+            continue
+        if bounds is None:
+            bounds = values
+        else:
+            bounds[0] = min(bounds[0], values[0])
+            bounds[1] = min(bounds[1], values[1])
+            bounds[2] = min(bounds[2], values[2])
+            bounds[3] = max(bounds[3], values[3])
+            bounds[4] = max(bounds[4], values[4])
+            bounds[5] = max(bounds[5], values[5])
+    return tuple(bounds) if bounds is not None else None
 
 
 def _floating_gap(shapes):
@@ -225,7 +224,7 @@ def validate_script(path, params=None, lib=None):
                 % (floating, floating_gap))
         else:
             result["warnings"].append(
-                u"由 %d 个相切焊合实体组成（螺母/衬板端面贴合），OCC 相切处无法融成单实体，外形正确"
+                u"由 %d 个相切焊合实体组成（螺母/衬板端面贴合），相切处无法融成单实体，外形正确"
                 % solids)
 
     ports = list(getattr(session, "ports", []) or [])
