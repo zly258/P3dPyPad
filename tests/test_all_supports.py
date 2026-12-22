@@ -14,10 +14,9 @@ _tests_dir = os.path.dirname(os.path.abspath(__file__))
 if _tests_dir not in sys.path:
     sys.path.insert(0, _tests_dir)
 
+import math
 import script_fixtures
 from plant3d_occ.runner.sandbox import run_script_in_sandbox
-from OCC.Core.TopAbs import TopAbs_SOLID
-from OCC.Core.TopExp import TopExp_Explorer
 
 class TestSupportsAutomated(unittest.TestCase):
 
@@ -39,33 +38,26 @@ class TestSupportsAutomated(unittest.TestCase):
         cnt = 0
         for b in shapes:
             shape = b.shape if hasattr(b, 'shape') else b
-            exp = TopExp_Explorer(shape, TopAbs_SOLID)
-            while exp.More():
-                cnt += 1
-                exp.Next()
+            if shape is None or (hasattr(shape, 'IsNull') and shape.IsNull()):
+                continue
+            cnt += len(shape.decompose())
         return cnt
 
     def _connected_groups(self, shape):
-        """把一个构件里的「壳」按间距聚类，返回 (连通组数, 最大间距)。
+        """把一个构件里的连通分量按包围盒间距聚类，返回 (连通组数, 最大间距)。
 
-        精确 B-Rep（pythonocc-core）下，一个构件常由若干壳（compsolid 里的分离块、
-        复合体里的独立 solid）组成；「面贴面」的零件不会真正并成一个 solid，
-        但它们属于同一个构件。只有当某个壳与其它所有壳的距离都超过装配公差时，
-        才是真正的浮空/分裂缺陷。
+        Manifold 下通过 ``shape.decompose()`` 拆分独立闭合体；若多个子体面贴面
+        或间距不超过 ``CONNECT_TOL_MM``，视为同一连通构件；只有明显分离的浮空块
+        才会形成多个连通组。
         """
-        from OCC.Core.BRepExtrema import BRepExtrema_DistShapeShape
-        from OCC.Core.TopAbs import TopAbs_SHELL
-        from OCC.Core.TopExp import TopExp_Explorer
-
-        shells = []
-        exp = TopExp_Explorer(shape, TopAbs_SHELL)
-        while exp.More():
-            shells.append(exp.Current())
-            exp.Next()
-        if len(shells) <= 1:
+        if shape is None or (hasattr(shape, 'IsNull') and shape.IsNull()):
+            return 0, 0.0
+        parts = shape.decompose()
+        if len(parts) <= 1:
             return 1, 0.0
 
-        parent = list(range(len(shells)))
+        boxes = [p.bounding_box() for p in parts]
+        parent = list(range(len(parts)))
 
         def find(i):
             while parent[i] != i:
@@ -74,17 +66,20 @@ class TestSupportsAutomated(unittest.TestCase):
             return i
 
         worst = 0.0
-        for i in range(len(shells)):
-            for j in range(i + 1, len(shells)):
-                dist = BRepExtrema_DistShapeShape(shells[i], shells[j])
-                dist.Perform()
-                gap = float(dist.Value())
+        for i in range(len(boxes)):
+            a = boxes[i]
+            for j in range(i + 1, len(boxes)):
+                b = boxes[j]
+                dx = max(0.0, a[0] - b[3], b[0] - a[3])
+                dy = max(0.0, a[1] - b[4], b[1] - a[4])
+                dz = max(0.0, a[2] - b[5], b[2] - a[5])
+                gap = math.sqrt(dx * dx + dy * dy + dz * dz)
                 worst = max(worst, gap)
                 if gap <= self.CONNECT_TOL_MM:
-                    a, b = find(i), find(j)
-                    if a != b:
-                        parent[a] = b
-        groups = len({find(i) for i in range(len(shells))})
+                    ra, rb = find(i), find(j)
+                    if ra != rb:
+                        parent[ra] = rb
+        groups = len({find(i) for i in range(len(parts))})
         return groups, worst
 
     def test_01_custom_batch_supports(self):

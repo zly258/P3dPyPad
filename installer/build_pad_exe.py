@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Build the standalone OCC-backed Plant 3D desktop workbench."""
+"""Build the standalone Manifold-backed Plant 3D desktop workbench."""
 
 import os
 import shutil
@@ -19,46 +19,6 @@ def get_repo_root():
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-_PRUNE_OCC_TK_SOURCE = '''
-def _prune_occ_tk(binaries):
-    """只保留被实际打进包的 OCC .pyd 依赖到的 TK*.dll（去掉 STEP/IGES/Draw 等）。"""
-    import os
-    try:
-        import pefile
-    except Exception:
-        return binaries
-    info = {}
-    for dest, src, _typ in binaries:
-        norm = dest.replace('\\\\', '/').lower()
-        if '/occ/' not in norm and not norm.startswith('occ/'):
-            continue
-        name = os.path.basename(dest).lower()
-        if not (name.endswith('.pyd') or name.endswith('.dll')):
-            continue
-        try:
-            pe = pefile.PE(src, fast_load=True)
-            pe.parse_data_directories(
-                directories=[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT']])
-            info[name] = [entry.dll.decode('ascii', 'ignore').lower()
-                          for entry in getattr(pe, 'DIRECTORY_ENTRY_IMPORT', [])]
-        except Exception:
-            info[name] = []
-    needed = set()
-    stack = [name for name in info if name.endswith('.pyd')]
-    while stack:
-        name = stack.pop()
-        for dep in info.get(name, []):
-            if dep not in needed:
-                needed.add(dep)
-                if dep in info:
-                    stack.append(dep)
-    drop = {name for name in info
-            if name.startswith('tk') and name.endswith('.dll')
-            and name not in needed and name != 'tkopengl.dll'}
-    return [item for item in binaries if os.path.basename(item[0]).lower() not in drop]
-'''
-
-
 def generate_spec_file(repo_root, spec_path, icon_path):
     entry_script = os.path.join(repo_root, "plant3d_occ", "main.py")
     package_dir = os.path.join(repo_root, "plant3d_occ")
@@ -74,7 +34,10 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "plant3d_occ",
         "plant3d_occ.core.backend",
         "plant3d_occ.gui.app_window",
-        "plant3d_occ.gui.fallback_viewer",
+        "plant3d_occ.core.manifold_backend",
+        "plant3d_occ.core.qt_fallback_viewer",
+        "plant3d_occ.gui.occ_viewer",
+        "manifold3d",
         "PySide6.QtCore",
         "PySide6.QtGui",
         "PySide6.QtWidgets",
@@ -87,43 +50,6 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "numpy",
         "sqlite3",
         "csv",
-        # pythonocc-core：几何内核（建模只用它，没有自定义兜底）
-        "OCC",
-        "OCC.Core",
-        "OCC.Core.gp",
-        "OCC.Core.BRep",
-        "OCC.Core.BRepAlgoAPI",
-        "OCC.Core.BRepAdaptor",
-        "OCC.Core.BRepBndLib",
-        "OCC.Core.BRepBuilderAPI",
-        "OCC.Core.BRepCheck",
-        "OCC.Core.BRepExtrema",
-        "OCC.Core.BRepGProp",
-        "OCC.Core.BRepMesh",
-        "OCC.Core.BRepOffsetAPI",
-        "OCC.Core.BRepPrimAPI",
-        "OCC.Core.Bnd",
-        "OCC.Core.GProp",
-        "OCC.Core.ShapeUpgrade",
-        "OCC.Core.TopAbs",
-        "OCC.Core.TopExp",
-        "OCC.Core.TopLoc",
-        "OCC.Core.TopoDS",
-        "OCC.Core.TopTools",
-        "OCC.Core.Quantity",
-        "OCC.Core.Aspect",
-        "OCC.Core.Graphic3d",
-        "OCC.Core.V3d",
-        "OCC.Core.AIS",
-        "OCC.Core.Prs3d",
-        "OCC.Core.HLRAlgo",
-        "OCC.Core.HLRBRep",
-        "OCC.Display",
-        "OCC.Display.backend",
-        "OCC.Display.OCCViewer",
-        "OCC.Display.qtDisplay",
-        "PySide6.QtOpenGL",
-        "PySide6.QtOpenGLWidgets",
     ]
     excludes = [
         "cv2", "opencv", "tkinter", "matplotlib", "scipy", "pandas",
@@ -133,39 +59,12 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtQuickWidgets",
         "PySide6.QtPdf", "PySide6.QtPdfWidgets",
         "PySide6.QtNetwork", "PySide6.QtSvg",
+        "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets",
         "PySide6.QtVirtualKeyboard", "PySide6.QtWebEngineCore",
     ]
     icon_str = repr(icon_path) if os.path.isfile(icon_path) else "None"
-    # pythonocc-core 的原生 TK*.dll 与 OCC 包内的 .pyd 放在同一个目录，
-    # 这样即便构建机（conda）的 Library\bin 不在 PATH 上也能加载。
-    import OCC
-    import importlib.util
-    _occ_file = getattr(OCC, "__file__", None)
-    if _occ_file:
-        occ_dir = os.path.dirname(os.path.abspath(_occ_file))
-    else:
-        _spec = importlib.util.find_spec("OCC")
-        _locs = list(getattr(_spec, "submodule_search_locations", None) or [])
-        if not _locs:
-            raise RuntimeError("Cannot locate OCC package directory (namespace without search locations)")
-        occ_dir = os.path.abspath(_locs[0])
-    occ_core = os.path.join(occ_dir, "Core")
-    occ_dll_dirs = [occ_core]
-    # conda 版 pythonocc-core 把 TK*.dll 放在 <env>\Library\bin，构建时一并收集。
     _conda_bin = os.path.join(sys.prefix, "Library", "bin")
-    if os.path.isdir(_conda_bin):
-        occ_dll_dirs.append(_conda_bin)
-    occ_binaries = []
-    for _dir in occ_dll_dirs:
-        for _name in sorted(os.listdir(_dir)):
-            _low = _name.lower()
-            if _low.endswith(".dll") and (
-                _low.startswith("tk") or _low.startswith(("tbb", "freetype", "freeimage"))
-            ):
-                occ_binaries.append((os.path.join(_dir, _name), "OCC/Core"))
-    _icons_dir = os.path.join(occ_dir, "Display", "icons")
-    if os.path.isdir(_icons_dir):
-        datas.append((_icons_dir, "OCC/Display/icons"))
+    extra_binaries = []
     # Qt6*.dll 必须整套来自「当前这个 PySide6」对应的目录：
     # 先查 PySide6 包目录（wheel 自带成套匹配的 Qt6 DLL），只有该目录没有成套
     # Qt6Core/Gui/Widgets 时才回退 conda 的 <env>\Library\bin，禁止让旧版 conda Qt 覆盖 wheel DLL。
@@ -203,7 +102,7 @@ def generate_spec_file(repo_root, spec_path, icon_path):
             _cands.extend(os.path.join(_conda_bin, _n) for _n in _names)
         for _cand in _cands:
             if os.path.isfile(_cand):
-                occ_binaries.append((_cand, _dest))
+                extra_binaries.append((_cand, _dest))
                 break
         else:
             print("[build] WARN: 未找到 " + " / ".join(_names))
@@ -212,7 +111,7 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     for _n in ("zlib-ng2.dll", "libwebpdemux.dll"):
         _cand = os.path.join(_conda_bin, _n)
         if os.path.isfile(_cand):
-            occ_binaries.append((_cand, "PIL"))
+            extra_binaries.append((_cand, "PIL"))
     if not _qt_dir:
         print("[build] WARN: 没有找到成套的 Qt6Core/Gui/Widgets，便携包会无法启动")
     _qt_map = {}
@@ -222,7 +121,7 @@ def generate_spec_file(repo_root, spec_path, icon_path):
                 _qt_map[_qn.lower()] = os.path.join(_qt_dir, _qn)
         print("[build] Qt DLLs from " + _qt_dir + " (" + str(len(_qt_map)) + ")")
 
-    spec = _PRUNE_OCC_TK_SOURCE + f'''# -*- mode: python ; coding: utf-8 -*-
+    spec = f'''# -*- mode: python ; coding: utf-8 -*-
 import os
 
 block_cipher = None
@@ -230,7 +129,7 @@ block_cipher = None
 a = Analysis(
     [{entry_script!r}],
     pathex=[{repo_root!r}],
-    binaries={occ_binaries!r},
+    binaries={extra_binaries!r},
     datas={datas!r},
     hiddenimports={hidden_imports!r},
     hookspath=[],
@@ -249,8 +148,7 @@ _QT = 'qt6'
 UNUSED_BINARY_PREFIXES = (
     'opengl32sw',
     _QT + 'quick', _QT + 'qml', _QT + 'pdf', _QT + 'virtualkeyboard',
-    # 右侧视口用 OCC.Display.qtViewer3d（QOpenGLWidget）渲染，
-    # 必须保留 Qt6OpenGL.dll / Qt6OpenGLWidgets.dll，不能再按未使用模块裁掉。
+    _QT + 'opengl',
     _QT + 'network', _QT + 'svg', _QT + 'quickshapes',
     'mkl_scalapack', 'mkl_blacs', 'mkl_cdft', 'mkl_pgi', 'impi',
     'mkl_avx512', 'mkl_avx10',
@@ -274,7 +172,6 @@ def _bin_unused(dest):
 
 
 a.binaries = [x for x in a.binaries if not _bin_unused(x[0])]
-a.binaries = _prune_occ_tk(a.binaries)
 
 # 把已经收进来的 Qt6*.dll 全部换成同一目录里的那一套，丢掉其它版本。
 # 只补启动必需的几份，不把 QtQuick/Qml 整套塞回来。
@@ -282,7 +179,6 @@ _QT_DIR = {_qt_dir!r}
 _QT_MAP = {_qt_map!r}
 _QT_REQUIRED = (
     "qt6core.dll", "qt6gui.dll", "qt6widgets.dll",
-    "qt6opengl.dll", "qt6openglwidgets.dll",
 )
 if _QT_MAP:
     _qt_fixed = []

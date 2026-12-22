@@ -13,28 +13,23 @@ from .occ_viewer import SafeQtViewer3d
 
 
 def _solid_color(rgb):
-    """构造原生 OCC 颜色；没有原生内核时退回内置颜色对象。"""
-    try:
-        from OCC.Core.Quantity import Quantity_Color as NativeColor, Quantity_TOC_RGB
-        return NativeColor(float(rgb[0]), float(rgb[1]), float(rgb[2]), Quantity_TOC_RGB)
-    except Exception:
-        return Quantity_Color(rgb)
+    """构造内置软件渲染器颜色对象。"""
+    return Quantity_Color(rgb)
 
 
 def _set_view_background(display, top, bottom):
-    """兼容原生 OCCViewer 与内置软件渲染器的背景设置。"""
+    """设置内置软件渲染器视口的渐变背景。"""
     if display is None:
         return
     try:
         if hasattr(display, "set_bg_gradient_color"):
             display.set_bg_gradient_color(top, bottom)
             return
-        from OCC.Core.Quantity import Quantity_Color as NativeColor, Quantity_TOC_RGB
-
-        def _c(rgb):
-            return NativeColor(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0, Quantity_TOC_RGB)
-
-        display.View.SetBgGradientColors(_c(top), _c(bottom), 2, True)
+        view = getattr(display, "View", None)
+        if view is not None and hasattr(view, "SetBgGradientColors"):
+            c_top = Quantity_Color((top[0] / 255.0, top[1] / 255.0, top[2] / 255.0))
+            c_bot = Quantity_Color((bottom[0] / 255.0, bottom[1] / 255.0, bottom[2] / 255.0))
+            view.SetBgGradientColors(c_top, c_bot, 2, True)
     except Exception:
         pass
 
@@ -872,8 +867,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         if not self.display:
             return
         try:
-            from OCC.Core.Quantity import Quantity_Color as _QC, Quantity_TOC_RGB as _RGB
-
             ctx = getattr(self.display, "Context", None)
             if ctx is not None and hasattr(ctx, "DefaultDrawer"):
                 drawer = ctx.DefaultDrawer()
@@ -882,7 +875,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 if show_edges and hasattr(drawer, "FaceBoundaryAspect"):
                     aspect = drawer.FaceBoundaryAspect()
                     # 深蓝灰 1.4px 实线，配合浅冷灰渐变底获得清晰的 CAD 轮廓层次
-                    aspect.SetColor(_QC(0.10, 0.14, 0.20, _RGB))
+                    aspect.SetColor(Quantity_Color((0.10, 0.14, 0.20)))
                     aspect.SetWidth(1.4)
                     aspect.SetTypeOfLine(Aspect_TOL_SOLID)
                 # 关闭曲面 UV 等参线，面上只保留真实棱线，消除“脏纹”
@@ -916,24 +909,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             pass
 
     def _configure_camera_and_helpers(self):
-        """强制正交投影，并在左下角显示坐标轴（Triedron）；不显示 ViewCube。"""
-        try:
-            view = getattr(self.display, "View", None)
-            if view is not None and hasattr(view, "Camera"):
-                from OCC.Core.Graphic3d import Graphic3d_Camera
-                cam = view.Camera()
-                if cam is not None and hasattr(cam, "SetProjectionType"):
-                    cam.SetProjectionType(Graphic3d_Camera.Projection_Orthographic)
-        except Exception:
-            pass
-        try:
-            view = getattr(self.display, "View", None)
-            if view is not None and hasattr(view, "TriedronDisplay"):
-                from OCC.Core.Aspect import Aspect_TOTP_LEFT_LOWER
-                from OCC.Core.Quantity import Quantity_Color as _QC, Quantity_TOC_RGB as _RGB
-                view.TriedronDisplay(Aspect_TOTP_LEFT_LOWER, _QC(0.18, 0.24, 0.34, _RGB), 0.09)
-        except Exception:
-            pass
+        """内置软件光栅视口默认正交投影并自带坐标轴指示，无需原生 OCC 相机配置。"""
+        return
 
     def _ensure_display(self):
         if self.display is not None and getattr(self.viewer_widget, "_inited", False):
@@ -964,25 +941,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             return False
 
     def _configure_lights(self):
-        """原生 OCC 视口光路：默认头灯过平，补一盏左上前方主光形成灰面明暗。"""
-        try:
-            from OCC.Core.Graphic3d import (
-                Graphic3d_CLight,
-                Graphic3d_TypeOfLightSource_Directional,
-            )
-            from OCC.Core.gp import gp_Dir
-            from OCC.Core.Quantity import Quantity_Color as _QC, Quantity_TOC_RGB as _RGB
-
-            viewer = self.display.Viewer
-            viewer.SetDefaultLights()
-            light = Graphic3d_CLight(Graphic3d_TypeOfLightSource_Directional)
-            light.SetDirection(gp_Dir(-1.0, -1.0, -1.6))
-            light.SetIntensity(1.0)
-            viewer.AddLight(light)
-            viewer.SetLightOn()
-            viewer.SetAmbientLightColor(_QC(0.28, 0.28, 0.30, _RGB))
-        except Exception:
-            pass
+        """内置软件光栅视口已固定双方向主辅光路，无需原生 OCC 灯光配置。"""
+        return
 
     def showEvent(self, event):
         super(Plant3dPadAppWindow, self).showEvent(event)
@@ -1932,16 +1892,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 pass
             self._ais_objects = []
             steel_gray = _solid_color(VIEWPORT_FACE_RGB)
-            try:
-                from OCC.Core.Graphic3d import Graphic3d_NOM_PLASTIC as _MAT
-            except Exception:
-                _MAT = None
 
             for sp in shapes:
                 shape = sp.shape if hasattr(sp, 'shape') else sp
                 if shape and not shape.IsNull():
                     ais_list = self.display.DisplayShape(
-                        shape, material=_MAT, update=False,
+                        shape, update=False,
                         color=steel_gray, transparency=0.0,
                     )
                     if ais_list is None:

@@ -1,23 +1,14 @@
-# AutoCAD Plant 3D 离线仿真与 3D 渲染引擎依赖清单
+# P3dPyPad 桌面端依赖
 #
-# 几何内核：**只用 pythonocc-core（OpenCASCADE C++ 绑定）**。
-# 没有自定义建模兜底内核，缺 pythonocc-core 时导入即报错。
-#   conda install -c conda-forge pythonocc-core
-#   pip install pythonocc-core
+# 核心几何内核已全面切换为轻量级纯 Manifold (manifold3d)，不再依赖 pythonocc-core / OpenCASCADE。
+# 可直接使用 pip 安装：
+#   pip install -r requirements.txt
 
-pythonocc-core>=7.7.0
-
-# 几何计算与纯 Python 软件光栅渲染
-numpy>=1.24.0
-
-# 可选：视口软件光栅器 JIT 加速（约 20~60 倍）。未安装时自动回退到 NumPy 路径。
-numba>=0.59
-
-# 现代化桌面 GUI 框架
+manifold3d>=3.0
 PySide6>=6.5.0
-
-# 2D/3D 多视图离屏绘图与标注
+numpy>=1.24.0
+Pillow>=10.0.0
 matplotlib>=3.7.0
-
-# 图像合成与工程四视图拼接
-Pillow>=9.5.0
+scipy>=1.10.0
+numba>=0.58.0
+pytest>=7.4.0

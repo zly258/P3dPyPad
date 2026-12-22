@@ -121,8 +121,6 @@ class TestSandboxCompatibility(unittest.TestCase):
 
     def test_divsub_primitives_build_valid_solids(self):
         """紧固件子库本身要能产出有效实体，而不是空壳。"""
-        from OCC.Core.TopExp import TopExp_Explorer
-        from OCC.Core.TopAbs import TopAbs_SOLID
         from plant3d_occ.primitives.divsub import (
             NUT_BOLT_HEAD_6_001, CNUT6_001, CBOLT6_001, CBOLT_001)
         from plant3d_occ.renderer.mesher import extract_mesh_and_bounds
@@ -135,12 +133,8 @@ class TestSandboxCompatibility(unittest.TestCase):
         ]
         for factory, kwargs in cases:
             body = factory(None, **kwargs)
-            count = 0
-            explorer = TopExp_Explorer(body.shape, TopAbs_SOLID)
-            while explorer.More():
-                count += 1
-                explorer.Next()
-            self.assertEqual(count, 1, "%s 应产出单一实体" % factory.__name__)
+            self.assertTrue(body.shape.is_valid(), "%s 应产出有效实体" % factory.__name__)
+            self.assertEqual(len(body.shape.decompose()), 1, "%s 应产出单一实体" % factory.__name__)
 
             triangles, bounds = extract_mesh_and_bounds([body])
             self.assertGreaterEqual(len(triangles), 20, "%s 面片过少" % factory.__name__)

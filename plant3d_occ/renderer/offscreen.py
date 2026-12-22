@@ -5,16 +5,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def _make_steel_color():
-    from OCC.Core.Quantity import Quantity_Color, Quantity_TOC_RGB
     from ..core.backend import MODEL_FACE_RGB
 
-    try:
-        return Quantity_Color(
-            MODEL_FACE_RGB[0], MODEL_FACE_RGB[1], MODEL_FACE_RGB[2],
-            Quantity_TOC_RGB,
-        )
-    except Exception:
-        return Quantity_Color(MODEL_FACE_RGB)
+    return (float(MODEL_FACE_RGB[0]), float(MODEL_FACE_RGB[1]), float(MODEL_FACE_RGB[2]))
 
 
 def _disable_face_boundaries(display):
@@ -34,7 +27,7 @@ def _disable_face_boundaries(display):
 
 
 def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant 3D 3D Viewer", render_mode="shaded"):
-    """优先使用原生 OCCT OpenGL 离屏视口渲染四视图高清 PNG，无 GL 环境时回退软件光栅器。"""
+    """使用内置纯 Python/Numba 软件光栅器离屏渲染四视图高清 PNG。"""
     valid_shapes = []
     for s in shapes:
         shape = s.shape if hasattr(s, "shape") else s
@@ -45,59 +38,24 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         print("[Render] 警告: 未找到任何有效 3D 实体！")
         return False
 
-    display = None
+    from ..core.backend import Viewer3d, wait_for_rasterizer
+
     is_native = False
     try:
-        from OCC.Display.OCCViewer import Viewer3d as NativeViewer3d
-        from OCC.Core.Graphic3d import (
-            Graphic3d_CLight, Graphic3d_TypeOfLightSource_Directional, Graphic3d_NOM_PLASTIC,
-        )
-        from OCC.Core.gp import gp_Dir
-
-        display = NativeViewer3d()
-        display.Create()
-        display.SetSize(1280, 960)
-        display.SetModeShaded()
-        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
-        try:
-            rp = display.View.ChangeRenderingParams()
-            rp.NbMsaaSamples = 8
-            rp.IsAntialiasingEnabled = True
-        except Exception:
-            pass
-        viewer = display.Viewer
-        viewer.SetDefaultLights()
-        light = Graphic3d_CLight(Graphic3d_TypeOfLightSource_Directional)
-        light.SetDirection(gp_Dir(-1.0, -1.0, -1.6))
-        light.SetIntensity(1.0)
-        viewer.AddLight(light)
-        viewer.SetLightOn()
-        steel_color = _make_steel_color()
-        # 必须在 DisplayShape 之前设置 Drawer，否则 AIS 已按默认精度网格化，后续偏差系数不生效。
-        _disable_face_boundaries(display)
-        for shape in valid_shapes:
-            display.DisplayShape(shape, material=Graphic3d_NOM_PLASTIC, color=steel_color, transparency=0.0, update=False)
-        is_native = True
+        wait_for_rasterizer(5.0)
     except Exception:
-        display = None
+        pass
 
-    if display is None:
-        from ..core.backend import Viewer3d, wait_for_rasterizer
+    display = Viewer3d()
+    display.Create()
+    display.SetSize(1200, 900)
+    display.SetModeShaded()
+    display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+    _disable_face_boundaries(display)
 
-        try:
-            wait_for_rasterizer(5.0)
-        except Exception:
-            pass
-
-        display = Viewer3d()
-        display.Create()
-        display.SetSize(1200, 900)
-        display.SetModeShaded()
-        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
-
-        steel_gray = (0.55, 0.58, 0.62)
-        for shape in valid_shapes:
-            display.DisplayShape(shape, color=steel_gray, transparency=0.0)
+    steel_gray = _make_steel_color()
+    for shape in valid_shapes:
+        display.DisplayShape(shape, color=steel_gray, transparency=0.0, update=False)
 
     display.View_Iso()
     display.FitAll()

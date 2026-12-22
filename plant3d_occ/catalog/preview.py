@@ -70,94 +70,21 @@ def _load_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
         return ImageFont.load_default()
 
 
-def _make_occ_color(r: float, g: float, b: float):
-    from OCC.Core.Quantity import Quantity_Color
-    try:
-        from OCC.Core.Quantity import Quantity_TOC_RGB
-        return Quantity_Color(float(r), float(g), float(b), Quantity_TOC_RGB)
-    except (ImportError, TypeError):
-        return Quantity_Color((float(r), float(g), float(b)))
+def _make_color(r: float, g: float, b: float):
+    from ..core.backend import Quantity_Color
 
-
-def _configure_native_occt_display(display, size: int = PREVIEW_RENDER_SIZE) -> None:
-    """配置原生 OCCT OpenGL 离屏视口：纯白背景、8x MSAA、主方向光与高精度面边界线。"""
-    display.SetSize(int(size), int(size))
-    display.SetModeShaded()
-    try:
-        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
-    except Exception:
-        pass
-    try:
-        rp = display.View.ChangeRenderingParams()
-        rp.NbMsaaSamples = 8
-        rp.IsAntialiasingEnabled = True
-    except Exception:
-        pass
-    try:
-        from OCC.Core.Graphic3d import Graphic3d_TypeOfShadingModel_Phong
-        display.View.SetShadingModel(Graphic3d_TypeOfShadingModel_Phong)
-    except Exception:
-        pass
-    try:
-        from OCC.Core.Graphic3d import Graphic3d_CLight, Graphic3d_TypeOfLightSource_Directional
-        from OCC.Core.gp import gp_Dir
-
-        viewer = display.Viewer
-        viewer.SetDefaultLights()
-        light = Graphic3d_CLight(Graphic3d_TypeOfLightSource_Directional)
-        light.SetDirection(gp_Dir(-1.0, -1.0, -1.6))
-        light.SetIntensity(1.0)
-        viewer.AddLight(light)
-        viewer.SetLightOn()
-    except Exception:
-        pass
-    try:
-        ctx = getattr(display, "Context", None)
-        if ctx is not None and hasattr(ctx, "DefaultDrawer"):
-            drawer = ctx.DefaultDrawer()
-            if hasattr(drawer, "SetDeviationCoefficient"):
-                drawer.SetDeviationCoefficient(0.0008)
-            if hasattr(drawer, "SetDeviationAngle"):
-                drawer.SetDeviationAngle(0.12)
-            if hasattr(drawer, "SetFaceBoundaryDraw"):
-                drawer.SetFaceBoundaryDraw(True)
-            if hasattr(drawer, "FaceBoundaryAspect"):
-                from OCC.Core.Aspect import Aspect_TOL_SOLID
-                aspect = drawer.FaceBoundaryAspect()
-                aspect.SetColor(_make_occ_color(
-                    PREVIEW_NATIVE_EDGE_RGB[0] / 255.0,
-                    PREVIEW_NATIVE_EDGE_RGB[1] / 255.0,
-                    PREVIEW_NATIVE_EDGE_RGB[2] / 255.0,
-                ))
-                aspect.SetWidth(PREVIEW_NATIVE_EDGE_WIDTH)
-                aspect.SetTypeOfLine(Aspect_TOL_SOLID)
-    except Exception:
-        pass
+    return Quantity_Color((float(r), float(g), float(b)))
 
 
 def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = False):
-    """创建高清离屏 3D 视口：默认使用纯 CPU 软件光栅器，彻底避免无窗口子进程批量发布时 OpenGL FBO 白屏/黑边。"""
-    use_native = bool(prefer_native) or os.environ.get("P3DPYPAD_NATIVE_OFFSCREEN", "").strip() == "1"
-    if use_native:
-        try:
-            from OCC.Display.OCCViewer import Viewer3d as NativeViewer3d
-
-            display = NativeViewer3d()
-            display.Create()
-            _configure_native_occt_display(display, size=PREVIEW_RENDER_SIZE)
-            display._is_native_occt = True
-            return display
-        except Exception:
-            pass
-
-    from ..core.backend import Viewer3d, wait_for_rasterizer
+    """创建高清离屏 3D 视口：使用内置纯 CPU 软件光栅器（Manifold + Numba/NumPy）。"""
+    from ..core.backend import Aspect_TOL_SOLID, Viewer3d, wait_for_rasterizer
 
     display = Viewer3d()
     display.Create()
     display.SetSize(PREVIEW_RENDER_SIZE, PREVIEW_RENDER_SIZE)
     display.SetModeShaded()
     display._is_native_occt = False
-    # 发布/预览通常渲染一两帧就退出：等后台 JIT 预热完成，比整帧走 NumPy 回退快得多。
     try:
         wait_for_rasterizer(5.0)
     except Exception:
@@ -167,11 +94,6 @@ def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = Fa
     except Exception:
         pass
     try:
-        from OCC.Core.Graphic3d import Graphic3d_TypeOfShadingModel_Phong
-        display.View.SetShadingModel(Graphic3d_TypeOfShadingModel_Phong)
-    except Exception:
-        pass
-    try:
         ctx = getattr(display, "Context", None)
         if ctx is not None and hasattr(ctx, "DefaultDrawer"):
             drawer = ctx.DefaultDrawer()
@@ -182,9 +104,8 @@ def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = Fa
             if hasattr(drawer, "SetFaceBoundaryDraw"):
                 drawer.SetFaceBoundaryDraw(True)
             if hasattr(drawer, "FaceBoundaryAspect"):
-                from OCC.Core.Aspect import Aspect_TOL_SOLID
                 aspect = drawer.FaceBoundaryAspect()
-                aspect.SetColor(_make_occ_color(
+                aspect.SetColor(_make_color(
                     PREVIEW_EDGE_RGB[0] / 255.0,
                     PREVIEW_EDGE_RGB[1] / 255.0,
                     PREVIEW_EDGE_RGB[2] / 255.0,
@@ -248,58 +169,114 @@ def _square_around_part(image: Image.Image, pad: int = 26) -> Image.Image:
 
 
 def _shapes_bounds(shapes) -> Tuple[np.ndarray, np.ndarray]:
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
-
-    box = Bnd_Box()
+    mins = []
+    maxs = []
     for item in shapes:
         sh = item.shape if hasattr(item, "shape") else item
-        if sh is not None and not sh.IsNull():
-            brepbndlib.Add(sh, box)
-    if box.IsVoid():
-        return np.zeros(3), np.ones(3)
-    xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
-    return np.array([xmin, ymin, zmin], dtype=np.float64), np.array([xmax, ymax, zmax], dtype=np.float64)
+        if sh is None or (hasattr(sh, "IsNull") and sh.IsNull()):
+            continue
+        if hasattr(sh, "bounding_box"):
+            bb = sh.bounding_box()
+            if bb is not None and len(bb) == 6:
+                mins.append([float(bb[0]), float(bb[1]), float(bb[2])])
+                maxs.append([float(bb[3]), float(bb[4]), float(bb[5])])
+                continue
+        verts = None
+        if hasattr(sh, "verts") and len(sh.verts) > 0:
+            verts = np.asarray(sh.verts, dtype=np.float64)
+        elif hasattr(sh, "to_mesh"):
+            try:
+                v, _ = sh.to_mesh()
+                if len(v) > 0:
+                    verts = np.asarray(v, dtype=np.float64)
+            except Exception:
+                verts = None
+        if verts is not None and len(verts) > 0:
+            mins.append(np.min(verts, axis=0).tolist())
+            maxs.append(np.max(verts, axis=0).tolist())
+    if not mins:
+        return np.zeros(3, dtype=np.float64), np.ones(3, dtype=np.float64)
+    return (
+        np.min(np.asarray(mins, dtype=np.float64), axis=0),
+        np.max(np.asarray(maxs, dtype=np.float64), axis=0),
+    )
 
 
 def _all_shape_verts(shapes) -> np.ndarray:
     v_list = []
     for item in shapes:
         sh = item.shape if hasattr(item, "shape") else item
-        if sh is None or sh.IsNull():
+        if sh is None or (hasattr(sh, "IsNull") and sh.IsNull()):
             continue
         if hasattr(sh, "verts") and len(sh.verts) > 0:
-            v_list.append(sh.verts)
-        else:
-            # Native C++ pythonocc-core TopoDS_Shape vertex extraction
+            v_list.append(np.asarray(sh.verts, dtype=np.float64))
+        elif hasattr(sh, "to_mesh_arrays"):
             try:
-                from OCC.Core.TopExp import TopExp_Explorer
-                from OCC.Core.TopAbs import TopAbs_VERTEX
-                from OCC.Core.BRep import BRep_Tool
-                exp = TopExp_Explorer(sh, TopAbs_VERTEX)
-                pts = []
-                while exp.More():
-                    vtx = exp.Current()
-                    pnt = BRep_Tool.Pnt(vtx)
-                    pts.append([pnt.X(), pnt.Y(), pnt.Z()])
-                    exp.Next()
-                if pts:
-                    v_list.append(np.array(pts, dtype=np.float64))
+                v, _ = sh.to_mesh_arrays()
+                if len(v) > 0:
+                    v_list.append(np.asarray(v, dtype=np.float64))
             except Exception:
                 pass
-    bmin, bmax = _shapes_bounds(shapes)
-    corners = np.array([
-        [bmin[0], bmin[1], bmin[2]],
-        [bmax[0], bmin[1], bmin[2]],
-        [bmin[0], bmax[1], bmin[2]],
-        [bmax[0], bmax[1], bmin[2]],
-        [bmin[0], bmin[1], bmax[2]],
-        [bmax[0], bmin[1], bmax[2]],
-        [bmin[0], bmax[1], bmax[2]],
-        [bmax[0], bmax[1], bmax[2]],
-    ], dtype=np.float64)
-    v_list.append(corners)
+        elif hasattr(sh, "to_mesh"):
+            try:
+                v, _ = sh.to_mesh()
+                if len(v) > 0:
+                    v_list.append(np.asarray(v, dtype=np.float64))
+            except Exception:
+                pass
+    if not v_list:
+        return np.zeros((0, 3), dtype=np.float64)
     return np.vstack(v_list)
+
+
+def _render_mesh_hlr_canvas(
+    valid_shapes,
+    size_px: int,
+    framing_pts: Optional[np.ndarray] = None,
+    margin: float = 0.11,
+):
+    """使用纯 Manifold 网格 + Viewer3d.SetModeHLR() 渲染纯白底深黑线消隐线图，
+    返回 ``(canvas_rgb, hlr_display)``，供后续精确 3D->2D 标注投影复用。
+    """
+    from ..core.backend import Viewer3d, wait_for_rasterizer
+
+    try:
+        wait_for_rasterizer(5.0)
+    except Exception:
+        pass
+
+    hlr_display = Viewer3d()
+    hlr_display.Create()
+    hlr_display.SetSize(int(size_px), int(size_px))
+    hlr_display.SetModeHLR()
+    hlr_display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+
+    for sh in valid_shapes:
+        hlr_display.DisplayShape(sh, update=False)
+
+    if framing_pts is not None and len(framing_pts) > 0:
+        hlr_display.SetExtraFramingPoints(np.asarray(framing_pts, dtype=np.float64), margin=margin)
+    else:
+        hlr_display.SetExtraFramingPoints(None, margin=margin)
+
+    hlr_display.View_Iso()
+    hlr_display.FitAll()
+    canvas = hlr_display._render_image((255, 255, 255), (255, 255, 255)).convert("RGB")
+    # 软件光栅器在 HLR 模式下输出 1px 细线；超采样 2x 缩放后会变淡，
+    # 这里将可见边像素加粗到约 3px（在 1280 画布下缩放到 640 约为 1.5px 工程实线）
+    # 并统一压黑为纯黑 CAD 墨色，确保 640 线稿清晰锐利。
+    from PIL import ImageFilter
+    arr = np.asarray(canvas, dtype=np.uint8)
+    edge_mask = np.any(arr < 240, axis=2)
+    if np.any(edge_mask):
+        bold_arr = np.full_like(arr, 255)
+        bold_arr[edge_mask] = (0, 0, 0)
+        bold_img = Image.fromarray(bold_arr, mode="RGB")
+        # 1280 超采样画布用 5x5 MinFilter（缩放到 640 为 ~2.5px 清晰工程实线），
+        # 640 画布用 3x3 MinFilter，确保缩放与缩略检查时线条仍饱满锐利。
+        ksize = 5 if int(size_px) >= 1000 else 3
+        canvas = bold_img.filter(ImageFilter.MinFilter(size=ksize))
+    return canvas, hlr_display
 
 
 def _project_3d_points(
@@ -310,7 +287,7 @@ def _project_3d_points(
     margin: float = 0.12,
 ) -> np.ndarray:
     """Projects an `(N, 3)` array of 3D world points into `(N, 2)` 2D viewport pixel coordinates.
-    Works seamlessly on both `backend.Viewer3d` and native C++ `OCC.Display.OCCViewer.Viewer3d`.
+    Uses `backend.Viewer3d.project_points` for exact software viewport alignment.
     """
     if hasattr(display, "project_points"):
         proj_2d, _ = display.project_points(pts_arr, width=width, height=height, margin=margin)
@@ -985,12 +962,10 @@ def render_exact_hlr_family_pngs(
     render_size: int = 1200,
     clean_path: Optional[str] = None,
 ) -> bool:
-    """使用 OpenCASCADE 高阶精确分析模式 HLRBRep_Algo 生成大图超清消隐线工程图：
-    - 精确模式：提取全部可见边 (棱线、相切边界) 与外轮廓素线 (OutLineVCompound)（需要所有的线）
-    - 严格消除隐藏不可见线段（看不到的不要）
-    - 纯白 CAD 背景 + 高对比度深色专业工程线条
-    - 正轴测标注真实尺寸，空心尖锐三角箭头与粗体带保护晕轮标注文字
-    - 1200x1200 大分辨率输出，呈现极致清晰度
+    """使用纯 Manifold 网格消隐线模式（Viewer3d.SetModeHLR）生成高清消隐线工程图：
+    - 保留全部可见特征棱线与曲面轮廓线，Z-buffer 严格消隐背面不可见线段；
+    - 纯白 CAD 背景 + 高对比度深色工程线条；
+    - 正轴测标注尺寸，建筑短斜线刻度与粗体带保护晕轮标注文字。
     """
     valid_shapes = []
     for s in shapes:
@@ -1001,58 +976,7 @@ def render_exact_hlr_family_pngs(
         return False
 
     try:
-        from OCC.Core.HLRAlgo import HLRAlgo_Projector
-        from OCC.Core.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
-        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Pnt2d
-        from OCC.Core.TopExp import TopExp_Explorer
-        from OCC.Core.TopAbs import TopAbs_EDGE
-        from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
-    except Exception:
-        return False
-
-    try:
-        # 标准东南等轴测视角：视线沿 (1, -1, 1) 射向原点
-        view_dir = gp_Dir(1.0, -1.0, 1.0)
-        x_dir = gp_Dir(1.0, 1.0, 0.0)
-        ax2 = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), view_dir, x_dir)
-        proj = HLRAlgo_Projector(ax2)
-
-        hlr = HLRBRep_Algo()
-        for sh in valid_shapes:
-            hlr.Add(sh)
-        hlr.Projector(proj)
-        hlr.Update()
-        hlr.Hide()
-
-        to_shape = HLRBRep_HLRToShape(hlr)
-        visible_compounds = [
-            to_shape.VCompound(),
-            to_shape.OutLineVCompound(),
-            to_shape.Rg1LineVCompound()
-        ]
-
-        model_curves = []
-        for comp in visible_compounds:
-            if comp and not comp.IsNull():
-                exp = TopExp_Explorer(comp, TopAbs_EDGE)
-                while exp.More():
-                    e = exp.Current()
-                    adaptor = BRepAdaptor_Curve(e)
-                    t0, t1 = adaptor.FirstParameter(), adaptor.LastParameter()
-                    steps = 32
-                    pts = []
-                    for i in range(steps + 1):
-                        t = t0 + (t1 - t0) * (i / float(steps))
-                        p = adaptor.Value(t)
-                        pts.append((p.X(), p.Y()))
-                    if len(pts) >= 2:
-                        model_curves.append(pts)
-                    exp.Next()
-
-        if not model_curves:
-            return False
-
-        # 提取 3D 尺寸标注并投影到二维平面
+        render_size = int(render_size)
         raw_dims = build_3d_dimension_specs(
             valid_shapes,
             session=session,
@@ -1060,101 +984,45 @@ def render_exact_hlr_family_pngs(
             call_values=call_values,
             max_dims=40,
         )
-        resolved_dims, _ = resolve_3d_dimension_geometry(valid_shapes, raw_dims)
+        resolved_dims, framing_pts = resolve_3d_dimension_geometry(valid_shapes, raw_dims)
 
-        proj_dims = []
-        for d in resolved_dims:
-            p2d1, p2d2, d2d1, d2d2 = gp_Pnt2d(), gp_Pnt2d(), gp_Pnt2d(), gp_Pnt2d()
-            proj.Project(gp_Pnt(float(d['p1'][0]), float(d['p1'][1]), float(d['p1'][2])), p2d1)
-            proj.Project(gp_Pnt(float(d['p2'][0]), float(d['p2'][1]), float(d['p2'][2])), p2d2)
-            proj.Project(gp_Pnt(float(d['d1'][0]), float(d['d1'][1]), float(d['d1'][2])), d2d1)
-            proj.Project(gp_Pnt(float(d['d2'][0]), float(d['d2'][1]), float(d['d2'][2])), d2d2)
-            proj_dims.append({
-                'label': str(d['label']),
-                'p1': (p2d1.X(), p2d1.Y()),
-                'p2': (p2d2.X(), p2d2.Y()),
-                'd1': (d2d1.X(), d2d1.Y()),
-                'd2': (d2d2.X(), d2d2.Y()),
-                'style': d.get('style', 'linear'),
-            })
+        # 1. 高清 3D 外形纯消隐线图（无标注）
+        clean_img, _ = _render_mesh_hlr_canvas(valid_shapes, render_size, framing_pts=None, margin=0.09)
 
-        # 计算纯外形图模型包络
-        m_xs = [p[0] for l in model_curves for p in l]
-        m_ys = [p[1] for l in model_curves for p in l]
-        m_min_x, m_max_x = min(m_xs), max(m_xs)
-        m_min_y, m_max_y = min(m_ys), max(m_ys)
-
-        pad_clean = 90
-        m_dx = max(1e-4, m_max_x - m_min_x)
-        m_dy = max(1e-4, m_max_y - m_min_y)
-        scale_clean = min((render_size - pad_clean * 2) / m_dx, (render_size - pad_clean * 2) / m_dy)
-        cx_clean = (m_min_x + m_max_x) * 0.5
-        cy_clean = (m_min_y + m_max_y) * 0.5
-
-        def to_px_clean(x, y):
-            return (render_size * 0.5 + (x - cx_clean) * scale_clean, render_size * 0.5 - (y - cy_clean) * scale_clean)
-
-        # 1. 绘制高清 3D 外形精确 HLR 消隐线图 (无标注)
-        clean_img = Image.new("RGB", (render_size, render_size), (255, 255, 255))
-        draw_clean = ImageDraw.Draw(clean_img)
-        for l in model_curves:
-            px_pts = [to_px_clean(x, y) for x, y in l]
-            for i in range(len(px_pts) - 1):
-                draw_clean.line([px_pts[i], px_pts[i+1]], fill=(15, 23, 42), width=3)
-
-        # 计算带标注图总包络
-        all_xs = list(m_xs)
-        all_ys = list(m_ys)
-        for pd in proj_dims:
-            for pt in [pd['p1'], pd['p2'], pd['d1'], pd['d2']]:
-                all_xs.append(pt[0])
-                all_ys.append(pt[1])
-
-        a_min_x, a_max_x = min(all_xs), max(all_xs)
-        a_min_y, a_max_y = min(all_ys), max(all_ys)
-        pad_annot = 110
-        a_dx = max(1e-4, a_max_x - a_min_x)
-        a_dy = max(1e-4, a_max_y - a_min_y)
-        scale_annot = min((render_size - pad_annot * 2) / a_dx, (render_size - pad_annot * 2) / a_dy)
-        cx_annot = (a_min_x + a_max_x) * 0.5
-        cy_annot = (a_min_y + a_max_y) * 0.5
-
-        def to_px_annot(x, y):
-            return (render_size * 0.5 + (x - cx_annot) * scale_annot, render_size * 0.5 - (y - cy_annot) * scale_annot)
-
-        # 2. 绘制高清外形 + 轴测尺寸标注图
-        annotated_img = Image.new("RGB", (render_size, render_size), (255, 255, 255))
+        # 2. 高清外形 + 轴测尺寸标注图
+        margin_annot = 0.11
+        annotated_img, hlr_disp = _render_mesh_hlr_canvas(
+            valid_shapes, render_size, framing_pts=framing_pts, margin=margin_annot
+        )
         draw_annot = ImageDraw.Draw(annotated_img)
 
-        # 绘制实体全部可见线条
-        for l in model_curves:
-            px_pts = [to_px_annot(x, y) for x, y in l]
-            for i in range(len(px_pts) - 1):
-                draw_annot.line([px_pts[i], px_pts[i+1]], fill=(15, 23, 42), width=3)
+        def _proj_one(pt3):
+            arr = np.asarray([[float(pt3[0]), float(pt3[1]), float(pt3[2])]], dtype=np.float64)
+            xy, _ = hlr_disp.project_points(arr, width=render_size, height=render_size, margin=margin_annot)
+            return (float(xy[0, 0]), float(xy[0, 1]))
 
         # 绘制原点标记 □
-        p2d_orig = gp_Pnt2d()
         orig_3d = (0.0, 0.0, 0.0)
         if session is not None and getattr(session, "ports", None):
             orig_3d = tuple(session.ports[0]["point"])
-        proj.Project(gp_Pnt(float(orig_3d[0]), float(orig_3d[1]), float(orig_3d[2])), p2d_orig)
-        ox, oy = to_px_annot(p2d_orig.X(), p2d_orig.Y())
+        ox, oy = _proj_one(orig_3d)
         sq = 7.0
         if 0 <= ox < render_size and 0 <= oy < render_size:
-            draw_annot.rectangle([ox - sq, oy - sq, ox + sq, oy + sq], fill=(255, 255, 255), outline=(15, 23, 42), width=2)
+            draw_annot.rectangle(
+                [ox - sq, oy - sq, ox + sq, oy + sq],
+                fill=(255, 255, 255), outline=(15, 23, 42), width=2,
+            )
 
-        # 绘制标注引线、尺寸线、箭头与文字
+        # 绘制标注引线、尺寸线、刻度与文字
         line_w = 2
-        arrow_len = 22.0
-        arrow_hw = 6.0
         gap_px = 6.0
         overshoot_px = 16.0
 
-        for pd in proj_dims:
-            p1 = to_px_annot(*pd['p1'])
-            p2 = to_px_annot(*pd['p2'])
-            d1 = to_px_annot(*pd['d1'])
-            d2 = to_px_annot(*pd['d2'])
+        for d in resolved_dims:
+            p1 = _proj_one(d["p1"])
+            p2 = _proj_one(d["p2"])
+            d1 = _proj_one(d["d1"])
+            d2 = _proj_one(d["d2"])
 
             v_dim = np.array(d2) - np.array(d1)
             seg_len = float(np.linalg.norm(v_dim))
@@ -1163,7 +1031,6 @@ def render_exact_hlr_family_pngs(
             u_dir = v_dim / seg_len
             dim_angle = math.degrees(math.atan2(float(u_dir[1]), float(u_dir[0])))
 
-            # 延伸引线 (带起点空隙与端部伸出)
             for p_src, d_dst in [(p1, d1), (p2, d2)]:
                 v_ext = np.array(d_dst) - np.array(p_src)
                 e_len = float(np.linalg.norm(v_ext))
@@ -1177,7 +1044,7 @@ def render_exact_hlr_family_pngs(
             _draw_architectural_tick(draw_annot, d1, tick_len=18.0, line_width=line_w)
             _draw_architectural_tick(draw_annot, d2, tick_len=18.0, line_width=line_w)
 
-            label = str(pd['label'])
+            label = str(d["label"])
             mid_pt = tuple((np.array(d1) + np.array(d2)) * 0.5)
             font_size = 32 if len(label) <= 3 else (26 if len(label) <= 6 else 22)
             _draw_rotated_cad_text(annotated_img, label, mid_pt, dim_angle, font_size=font_size)
@@ -1189,11 +1056,9 @@ def render_exact_hlr_family_pngs(
                 os.makedirs(folder, exist_ok=True)
             sz = int(size)
             if sz >= 600:
-                # 标注大图直接保存 1200x1200 极致清晰度
                 annotated_img.save(path, "PNG")
             elif sz >= 200:
                 annotated_img.resize((sz, sz), resample).save(path, "PNG")
-            # 32/64 由 grab_family_pngs 用视口着色带边渲染图填充，这里跳过
         if clean_path:
             folder = os.path.dirname(clean_path)
             if folder and not os.path.isdir(folder):
@@ -1201,7 +1066,7 @@ def render_exact_hlr_family_pngs(
             clean_img.save(clean_path, "PNG")
         return True
     except Exception as exc:
-        print("[HLR] 精确消隐线生成异常，回退至视口渲染:", exc)
+        print("[HLR] 网格消隐线生成异常，回退至视口渲染:", exc)
         return False
 
 
@@ -1402,12 +1267,12 @@ def render_plant3d_hlr_image(
     call_values: Optional[dict] = None,
     output_size: int = 640,
 ) -> Optional[Image.Image]:
-    """生成完全遵循 AutoCAD Plant 3D 原厂风格的 640×640 轴测 HLR 消隐线 + 参数名标注图。
+    """生成遵循 AutoCAD Plant 3D 原厂风格的 640×640 轴测网格 HLR 消隐线 + 参数名标注图。
 
     规范对齐 Plant 3D Spec Editor 原厂 640 预览图：
     - 纯白正方形画布（无标题栏、无底部参数表），适配 Spec Editor 弹窗直接展示；
-    - OpenCASCADE `HLRBRep_Algo` 精确消隐线：仅保留可见棱线、相切边与外轮廓，2x 超采样抗锯齿；
-    - 尺寸标注仅显示纯参数名（如 `D`、`L`、`W`、`H_CYL`，不带具体数值，适用于同族全部规格）；
+    - 纯 Manifold 网格 + ``Viewer3d.SetModeHLR()`` Z-buffer 消隐线：保留可见特征棱线与外轮廓，2x 超采样抗锯齿；
+    - 尺寸标注仅显示纯参数名（如 ``D``、``L``、``W``、``H_CYL``，不带具体数值，适用于同族全部规格）；
     - 标准 CAD 实心尖锐三角箭头 + 外推至模型轮廓之外的延伸界线 + 自动防重叠文字排布。
     """
     valid_shapes = []
@@ -1417,120 +1282,36 @@ def render_plant3d_hlr_image(
             valid_shapes.append(sh)
     if not valid_shapes:
         return None
-    try:
-        from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
-        from OCC.Core.GeomAbs import GeomAbs_Line
-        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Pnt2d
-        from OCC.Core.HLRAlgo import HLRAlgo_Projector
-        from OCC.Core.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
-        from OCC.Core.TopAbs import TopAbs_EDGE
-        from OCC.Core.TopExp import TopExp_Explorer
-    except Exception:
-        return None
 
     try:
-        proj = HLRAlgo_Projector(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, -1.0, 1.0), gp_Dir(1.0, 1.0, 0.0)))
-        hlr = HLRBRep_Algo()
-        for sh in valid_shapes:
-            hlr.Add(sh)
-        hlr.Projector(proj)
-        hlr.Update()
-        hlr.Hide()
-        to_shape = HLRBRep_HLRToShape(hlr)
-
-        curves: List[List[Tuple[float, float]]] = []
-        # HLRBRep_HLRToShape 仅提取可见线（不混入 HCompound 背面隐藏线，确保真正消隐）：
-        #   VCompound        可见锐边（平面/柱面的交线）
-        #   OutLineVCompound 可见外轮廓线（球面/椭球/锥面等纯曲面轮廓）
-        #   Rg1LineVCompound 可见光顺边（G1 连续相切过渡）
-        visible_comps = (
-            to_shape.VCompound(),
-            to_shape.OutLineVCompound(),
-            to_shape.Rg1LineVCompound(),
-        )
-        for comp in visible_comps:
-            if comp is None or comp.IsNull():
-                continue
-            exp = TopExp_Explorer(comp, TopAbs_EDGE)
-            while exp.More():
-                adaptor = BRepAdaptor_Curve(exp.Current())
-                t0, t1 = adaptor.FirstParameter(), adaptor.LastParameter()
-                steps = 1 if adaptor.GetType() == GeomAbs_Line else 48
-                pts = []
-                for i in range(steps + 1):
-                    p = adaptor.Value(t0 + (t1 - t0) * (i / float(steps)))
-                    pts.append((p.X(), p.Y()))
-                curves.append(pts)
-                exp.Next()
-        if not curves:
-            # 极端退化几何无可见线时，才兜底提取 HCompound 防止空白
-            h_comp = to_shape.HCompound()
-            if h_comp is not None and not h_comp.IsNull():
-                exp = TopExp_Explorer(h_comp, TopAbs_EDGE)
-                while exp.More():
-                    adaptor = BRepAdaptor_Curve(exp.Current())
-                    t0, t1 = adaptor.FirstParameter(), adaptor.LastParameter()
-                    steps = 1 if adaptor.GetType() == GeomAbs_Line else 48
-                    pts = []
-                    for i in range(steps + 1):
-                        p = adaptor.Value(t0 + (t1 - t0) * (i / float(steps)))
-                        pts.append((p.X(), p.Y()))
-                    curves.append(pts)
-                    exp.Next()
-        if not curves:
-            return None
-
-        # 提取脚本已注册线性尺寸 + 与包围盒吻合的参数，仅保留纯参数名（不拼数值）
         rows = _collect_param_rows(params_meta, call_values)
         dims = build_3d_dimension_specs(
-            valid_shapes, session=session, params_meta=params_meta, call_values=call_values, max_dims=40)
-        dims = list(dims) + _auto_param_dimensions(valid_shapes, rows, dims)
+            valid_shapes, session=session, params_meta=params_meta, call_values=call_values, max_dims=12,
+        )
+        dims.extend(_auto_param_dimensions(valid_shapes, rows, dims, max_extra=8))
         for d in dims:
             d["label"] = _clean_dimension_label(d.get("label")) or str(d.get("label") or "")
         dims = [d for d in dims if d.get("label")]
-        resolved, _ = resolve_3d_dimension_geometry(valid_shapes, dims)
-
-        def _p2d(pt3):
-            out = gp_Pnt2d()
-            proj.Project(gp_Pnt(float(pt3[0]), float(pt3[1]), float(pt3[2])), out)
-            return (out.X(), out.Y())
-
-        proj_dims = [{
-            "label": str(d["label"]),
-            "p1": _p2d(d["p1"]), "p2": _p2d(d["p2"]),
-            "d1": _p2d(d["d1"]), "d2": _p2d(d["d2"]),
-        } for d in resolved]
+        resolved, framing_pts = resolve_3d_dimension_geometry(valid_shapes, dims)
 
         # 2x 超采样渲染（1280×1280 -> LANCZOS 缩放到 640×640，线条与字体锐利无锯齿）
         SS = 2
         S = int(output_size) * SS
-        xs = [p[0] for c in curves for p in c]
-        ys = [p[1] for c in curves for p in c]
-        for pd in proj_dims:
-            for k in ("p1", "p2", "d1", "d2"):
-                xs.append(pd[k][0])
-                ys.append(pd[k][1])
-        min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
-        pad = int(S * 0.095)
-        avail = S - 2 * pad
-        scale = min(avail / max(1e-4, max_x - min_x), avail / max(1e-4, max_y - min_y))
-        cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
+        margin = 0.11
 
-        def px(x, y):
-            return (S * 0.5 + (x - cx) * scale, S * 0.5 - (y - cy) * scale)
-
-        canvas = Image.new("RGB", (S, S), (255, 255, 255))
+        canvas, hlr_disp = _render_mesh_hlr_canvas(
+            valid_shapes, S, framing_pts=framing_pts, margin=margin,
+        )
         draw = ImageDraw.Draw(canvas)
         ink = (0, 0, 0)
         dim_ink = (25, 25, 25)
 
-        # 1. 绘制模型精确消隐线
-        model_w = max(2, int(round(S / 560.0)))
-        for pts in curves:
-            xy = [px(x, y) for x, y in pts]
-            draw.line(xy, fill=ink, width=model_w, joint="curve")
+        def _px3(pt3):
+            arr = np.asarray([[float(pt3[0]), float(pt3[1]), float(pt3[2])]], dtype=np.float64)
+            xy, _ = hlr_disp.project_points(arr, width=S, height=S, margin=margin)
+            return (float(xy[0, 0]), float(xy[0, 1]))
 
-        # 2. 绘制尺寸延伸线、尺寸线与实心尖锐三角箭头，同时收集标签做防重叠排布
+        # 绘制尺寸延伸线、尺寸线与实心尖锐三角箭头，同时收集标签做防重叠排布
         dim_w = max(1, int(round(S / 960.0)))
         arrow_len = S * 0.017
         arrow_hw = S * 0.0042
@@ -1538,9 +1319,9 @@ def render_plant3d_hlr_image(
         overshoot_px = S * 0.012
 
         label_items = []
-        for pd in proj_dims:
-            p1, p2 = px(*pd["p1"]), px(*pd["p2"])
-            d1, d2 = px(*pd["d1"]), px(*pd["d2"])
+        for d in resolved:
+            p1, p2 = _px3(d["p1"]), _px3(d["p2"])
+            d1, d2 = _px3(d["d1"]), _px3(d["d2"])
             vec = np.array(d2, dtype=np.float64) - np.array(d1, dtype=np.float64)
             seg = float(np.linalg.norm(vec))
             if seg < S * 0.008:
@@ -1548,13 +1329,13 @@ def render_plant3d_hlr_image(
             u = vec / seg
 
             # 延伸界线（带起点空隙与端部伸出）
-            for src, dst in ((p1, d1), (p2, d2)):
-                ext = np.array(dst, dtype=np.float64) - np.array(src, dtype=np.float64)
+            for src_pt, dst_pt in ((p1, d1), (p2, d2)):
+                ext = np.array(dst_pt, dtype=np.float64) - np.array(src_pt, dtype=np.float64)
                 e_len = float(np.linalg.norm(ext))
                 if e_len > gap_px + 2.0:
                     ue = ext / e_len
                     draw.line(
-                        [tuple(np.array(src) + ue * gap_px), tuple(np.array(dst) + ue * overshoot_px)],
+                        [tuple(np.array(src_pt) + ue * gap_px), tuple(np.array(dst_pt) + ue * overshoot_px)],
                         fill=dim_ink, width=dim_w,
                     )
 
@@ -1564,7 +1345,7 @@ def render_plant3d_hlr_image(
             while angle > 90.0:
                 angle -= 180.0
 
-            label = pd["label"]
+            label = str(d["label"])
             base_font = int(round(S * (0.036 if len(label) <= 3 else (0.030 if len(label) <= 7 else 0.024))))
             tw, th = _rotated_text_extent(label, base_font, 0.0)
             mid = (np.array(d1) + np.array(d2)) * 0.5
@@ -1573,7 +1354,6 @@ def render_plant3d_hlr_image(
                 normal = -normal
 
             if seg > tw + arrow_len * 2.6:
-                # 足够宽：尺寸线在文字处断开，箭头朝外指（Plant 3D 标准样式）
                 half = tw * 0.5 + S * 0.004
                 draw.line([d1, tuple(mid - u * half)], fill=dim_ink, width=dim_w)
                 draw.line([tuple(mid + u * half), d2], fill=dim_ink, width=dim_w)
@@ -1581,13 +1361,11 @@ def render_plant3d_hlr_image(
                 _draw_cad_arrowhead(draw, d2, -u, length=arrow_len, half_width=arrow_hw, color=ink)
                 base_center = mid
             elif seg > arrow_len * 2.4:
-                # 中等宽度：连贯尺寸线 + 内侧箭头，文字放在尺寸线上方外侧
                 draw.line([d1, d2], fill=dim_ink, width=dim_w)
                 _draw_cad_arrowhead(draw, d1, u, length=arrow_len, half_width=arrow_hw, color=ink)
                 _draw_cad_arrowhead(draw, d2, -u, length=arrow_len, half_width=arrow_hw, color=ink)
                 base_center = mid + normal * (th * 0.55 + S * 0.006)
             else:
-                # 极窄尺寸（如薄板厚度 W / T）：外侧箭头指向界线，文字放外侧
                 ext_tail = arrow_len * 1.6
                 draw.line([tuple(np.array(d1) - u * ext_tail), tuple(np.array(d2) + u * ext_tail)], fill=dim_ink, width=dim_w)
                 _draw_cad_arrowhead(draw, d1, -u, length=arrow_len, half_width=arrow_hw, color=ink)
@@ -1712,15 +1490,6 @@ def grab_family_pngs(
         raise RuntimeError("着色+边线预览需要离屏视口 display")
 
     shaded_img = _render_shaded_edges_viewport(display, shapes, draw_edges=draw_edges)
-    # 若原生 OpenGL 离屏视口在无窗口子进程下抓出纯白图，自动回退纯 CPU 软件光栅器重绘
-    if _is_blank_preview_image(shaded_img) and bool(getattr(display, "_is_native_occt", False)):
-        try:
-            sw_display = _open_software_offscreen_display()
-            sw_img = _render_shaded_edges_viewport(sw_display, shapes, draw_edges=draw_edges)
-            if not _is_blank_preview_image(sw_img):
-                shaded_img = sw_img
-        except Exception:
-            pass
     if shaded_img is None:
         raise RuntimeError("预览渲染失败")
 
@@ -1760,63 +1529,40 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
     """高清视口渲染着色带边图：白底 + 灰色着色面 + 精准面边界线，返回方形高清 PIL Image。"""
     if display is None:
         return None
-    is_native = bool(getattr(display, "_is_native_occt", False))
     try:
-        ctx = getattr(display, "Context", None)
-        if is_native and ctx is not None:
-            ctx.RemoveAll(False)
-        else:
-            display.EraseAll()
-    except Exception:
         display.EraseAll()
+    except Exception:
+        pass
 
-    display.SetModeShaded()
     _set_face_boundaries(display, draw_edges)
     try:
         display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
     except Exception:
         pass
-    try:
-        from OCC.Core.Graphic3d import Graphic3d_TypeOfShadingModel_Phong
-        display.View.SetShadingModel(Graphic3d_TypeOfShadingModel_Phong)
-    except Exception:
-        pass
 
-    mat = None
     try:
-        from OCC.Core.Aspect import Aspect_TOL_SOLID
-        from ..core.backend import MODEL_FACE_RGB, VIEWPORT_FACE_RGB
-        face_rgb = VIEWPORT_FACE_RGB if is_native else MODEL_FACE_RGB
-        edge_rgb = PREVIEW_NATIVE_EDGE_RGB if is_native else PREVIEW_EDGE_RGB
-        edge_w = PREVIEW_NATIVE_EDGE_WIDTH if is_native else PREVIEW_EDGE_WIDTH
-        color = _make_occ_color(*face_rgb)
-        edge_color = _make_occ_color(
+        from ..core.backend import Aspect_TOL_SOLID, MODEL_FACE_RGB
+        face_rgb = MODEL_FACE_RGB
+        edge_rgb = PREVIEW_EDGE_RGB
+        edge_w = PREVIEW_EDGE_WIDTH
+        color = _make_color(*face_rgb)
+        edge_color = _make_color(
             edge_rgb[0] / 255.0,
             edge_rgb[1] / 255.0,
             edge_rgb[2] / 255.0,
         )
-        if is_native:
-            try:
-                from OCC.Core.Graphic3d import Graphic3d_NOM_PLASTIC
-                mat = Graphic3d_NOM_PLASTIC
-            except Exception:
-                mat = None
     except Exception:
-        color = _make_occ_color(0.64, 0.67, 0.71)
+        color = _make_color(0.64, 0.67, 0.71)
         edge_color = None
         edge_w = PREVIEW_EDGE_WIDTH
         Aspect_TOL_SOLID = None
 
-    ctx = getattr(display, "Context", None)
     drawn = 0
     for item in shapes:
         shape = item.shape if hasattr(item, "shape") else item
         if shape is None or shape.IsNull():
             continue
-        if mat is not None:
-            ais_list = display.DisplayShape(shape, material=mat, update=False, color=color, transparency=0.0)
-        else:
-            ais_list = display.DisplayShape(shape, update=False, color=color, transparency=0.0)
+        ais_list = display.DisplayShape(shape, update=False, color=color, transparency=0.0)
         if draw_edges and ais_list and edge_color is not None:
             for ais in ais_list:
                 try:
@@ -1828,8 +1574,6 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
                     if Aspect_TOL_SOLID is not None:
                         asp.SetTypeOfLine(Aspect_TOL_SOLID)
                     ais.SetAttributes(drw)
-                    if is_native and ctx is not None:
-                        ctx.Redisplay(ais, False)
                 except Exception:
                     pass
         drawn += 1

@@ -1,10 +1,9 @@
-# 绿色版构建环境（pip 版 numpy 走 OpenBLAS，不带 conda 的整套 MKL）
-numpy==2.5.4
-numba==0.68.0
-llvmlite==0.50.0
-PySide6==6.11.2
-Pillow==13.0.0
-pyinstaller==6.22.3
-# 几何内核 pythonocc-core 不在 PyPI，需从 conda 环境复制：
-#   conda install -c conda-forge pythonocc-core
-# Setup-BuildEnv.ps1 会自动从 $env:CONDA_PREFIX（或 -OccSource）把它们拷进 .venv-slim。
+# P3dPyPad 桌面端打包构建依赖（纯 Manifold 内核，无 pythonocc-core / OCCT 依赖）
+manifold3d>=3.0
+PySide6>=6.5.0
+numpy>=1.24.0
+Pillow>=10.0.0
+matplotlib>=3.7.0
+scipy>=1.10.0
+numba>=0.58.0
+pyinstaller>=6.3.0

@@ -189,16 +189,19 @@ class TestCsvDimensionInversionAndGate(unittest.TestCase):
 
 
 class TestButterflyValveBboxRegression(unittest.TestCase):
-    """验证 plant3d_occ.catalog.validate._bbox 使用 AddOptimal 精确解算，消除旋转 TORUS 的 1/cos(pi/8) 放大误差。"""
+    """验证 plant3d_occ.catalog.validate 的包围盒解算精确（Manifold 网格 bbox，
+    弦高公差 ≤0.25mm），回转体无 1/cos(pi/8) 多边形包络放大误差。
 
-    def test_validate_and_occ_suite_use_add_optimal(self):
-        for rel in (
-            os.path.join("plant3d_occ", "catalog", "validate.py"),
-            os.path.join("tools", "auto_validate", "occ_suite.py"),
-        ):
-            with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fp:
-                src = fp.read()
-            self.assertIn("AddOptimal", src, f"{rel} must use brepbndlib.AddOptimal for exact torus bbox")
+    历史：OCC 时代用 brepbndlib.AddOptimal 消除放大；几何内核彻底切换 Manifold 后，
+    该契约改为"validate.py 不再依赖 OCC + 下方 200mm 手轮实测包围盒回归"共同保证。
+    """
+
+    def test_validate_module_is_occ_free(self):
+        rel = os.path.join("plant3d_occ", "catalog", "validate.py")
+        with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fp:
+            src = fp.read()
+        for token in ("from OCC", "import OCC", "OCC.Core", "OCC.Display", "AddOptimal"):
+            self.assertNotIn(token, src, f"{rel} 必须彻底去 OCC（发现残留: {token}）")
 
     def test_butterfly_lug_api609_handwheel_bbox_exact_200mm(self):
         try:

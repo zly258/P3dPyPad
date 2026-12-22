@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""P3dPyPad Python OCC 后端与目录工具包。
+"""P3dPyPad 纯 Manifold 几何后端与目录工具包。
 
-2026-12 解耦改造（A8）：
 - 导入纯 Python 子模块（如 ``plant3d_occ.catalog.model``、``pyc_version``、
-  ``destinations``）时不再顶层强制加载 OpenCASCADE（OCC.Core）；
+  ``destinations``）时保持轻量惰性加载；
 - 首次访问几何符号（``OccSession``、``OccBody``、``run_script_in_sandbox`` 等）时
-  按需惰性初始化后端；若环境未安装 ``pythonocc-core``，抛出明确错误提示。
+  按需惰性初始化 Manifold 几何后端；若环境未安装 ``manifold3d``，抛出明确错误提示。
 """
 
 __version__ = "1.7.0"
@@ -24,7 +23,7 @@ _BACKEND_READY = False
 
 
 def ensure_backend():
-    """按需惰性安装 OCC 几何后端；无 pythonocc-core 时抛出明确 ImportError。"""
+    """按需惰性安装 Manifold 几何后端；无 manifold3d 时抛出明确 ImportError。"""
     global _BACKEND_READY
     if _BACKEND_READY:
         return True
@@ -32,8 +31,8 @@ def ensure_backend():
         from .core.backend import install_backend as _install
     except ImportError as exc:
         raise ImportError(
-            "plant3d_occ 几何能力依赖 pythonocc-core (OCC.Core)，当前环境未安装。"
-            "请先安装 pythonocc-core（例如: conda install -c conda-forge pythonocc-core）。"
+            "plant3d_occ 几何能力依赖 manifold3d，当前环境未安装。"
+            "请先安装 manifold3d（例如: pip install manifold3d）。"
         ) from exc
     _install()
     _BACKEND_READY = True
