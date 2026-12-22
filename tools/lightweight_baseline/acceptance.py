@@ -116,9 +116,18 @@ def main():
     print(out[-1500:])
     rep = json.load(open(os.path.join(BL, "compare_report.json"), encoding="utf-8"))
     n = rep["counts"]
-    # 达标口径：error=0 且 suspect<=5（bad 带=1~5% 网格离散属正常；与 Round-3 反馈目标一致）
-    results["compare"] = step("full compare", n["error"] == 0 and n["suspect"] <= 5,
-                              json.dumps(n))
+    # 达标口径（Round-4 裁决基准）：error=0 且 B组(Manifold真bug)=0。
+    # A组(OCC静默丢件,Manifold为真值)与C组已裁决接受，作为 known_limits 存档，不计入失败。
+    tri = {}
+    try:
+        rc2, out2 = run([PY, "-u", os.path.join(BL, "triage_suspects.py")], timeout=300)
+        tri = json.load(open(os.path.join(BL, "suspect_groups.json"), encoding="utf-8"))
+        nB = len(tri.get("B", []))
+    except Exception as e:
+        nB = -1
+        print("triage failed:", e)
+    results["compare"] = step("full compare (B=0)", n["error"] == 0 and nB == 0,
+                              "counts=%s groupB=%d" % (json.dumps(n), nB))
 
     # 6) preview pixel verify
     rc, out = run([PY, "-u", os.path.join(BL, "verify_previews.py")], timeout=3600)
