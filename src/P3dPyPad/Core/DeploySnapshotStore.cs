@@ -199,7 +199,7 @@ namespace P3dPyPad
 
         private static readonly string[] OwnedCategoryFolders = new[]{
             "p3d_flanges", "p3d_fittings", "p3d_valves", "p3d_instruments", "p3d_supports",
-            "p3d_equipment", "p3d_specials", "p3d_shxi_lok", "p3d_others",
+            "p3d_equipment", "p3d_specials", "p3d_shxi_lok", "p3d_cable_tray", "p3d_others",
             "法兰", "管件", "阀门", "仪表", "支吊架", "设备", "特殊件", "卡套", "其他"
         };
 

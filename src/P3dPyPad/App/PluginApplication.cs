@@ -1345,6 +1345,151 @@ namespace P3dPyPad
                 res.FailedCount > 0 ? System.Windows.MessageBoxImage.Warning : System.Windows.MessageBoxImage.Information);
         }
 
+        [CommandMethod("PYCLEANCACHE", CommandFlags.Session)]
+        public void CleanPlant3DCache()
+        {
+            if (!EnsurePlant3D()) return;
+
+            var zh = LocalizationManager.IsChinese;
+            var title = zh ? "P3dPyPad 保守清理缓存 (PYCLEANCACHE)" : "P3dPyPad Safe Cache Cleanup (PYCLEANCACHE)";
+
+            // 仅白名单扫描两类 100% 可再生缓存：
+            // 1. %LOCALAPPDATA%\Autodesk\Autodesk AutoCAD Plant 3D *\R*\*\ExternalDataCache
+            // 2. 当前版本 CPak Common\CustomScripts 下早于对应 .py 的陈旧 .pyc
+            var externalCacheFiles = new List<string>();
+            var stalePycFiles = new List<string>();
+
+            try
+            {
+                var localAutodesk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Autodesk");
+                if (Directory.Exists(localAutodesk))
+                {
+                    foreach (var p3dDir in Directory.EnumerateDirectories(localAutodesk, "Autodesk AutoCAD Plant 3D *"))
+                    {
+                        foreach (var relDir in Directory.EnumerateDirectories(p3dDir, "R*"))
+                        {
+                            foreach (var langDir in Directory.EnumerateDirectories(relDir))
+                            {
+                                var edc = Path.Combine(langDir, "ExternalDataCache");
+                                if (!Directory.Exists(edc)) continue;
+                                try
+                                {
+                                    externalCacheFiles.AddRange(Directory.EnumerateFiles(edc, "*", SearchOption.AllDirectories));
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            var customScriptsDir = OneClickDeployService.GetTargetCustomScriptsDir();
+            if (!string.IsNullOrEmpty(customScriptsDir) && Directory.Exists(customScriptsDir))
+            {
+                try
+                {
+                    foreach (var pcDir in Directory.EnumerateDirectories(customScriptsDir, "__pycache__", SearchOption.AllDirectories))
+                    {
+                        var parent = Path.GetDirectoryName(pcDir);
+                        if (string.IsNullOrEmpty(parent)) continue;
+                        foreach (var pyc in Directory.EnumerateFiles(pcDir, "*.pyc"))
+                        {
+                            var name = Path.GetFileName(pyc);
+                            var dot = name.IndexOf('.');
+                            if (dot <= 0) continue;
+                            var pyPath = Path.Combine(parent, name.Substring(0, dot) + ".py");
+                            if (!File.Exists(pyPath)) continue;
+                            try
+                            {
+                                if (File.GetLastWriteTimeUtc(pyc) < File.GetLastWriteTimeUtc(pyPath))
+                                {
+                                    stalePycFiles.Add(pyc);
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (externalCacheFiles.Count == 0 && stalePycFiles.Count == 0)
+            {
+                System.Windows.MessageBox.Show(
+                    zh
+                        ? "未发现可清理的 ExternalDataCache 或陈旧 .pyc 缓存。\n等级库下拉框若仍有重复，请完全退出 Plant 3D 后重开刷新。"
+                        : "No regenerable ExternalDataCache or stale .pyc files found.",
+                    title,
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+                return;
+            }
+
+            long totalBytes = 0;
+            foreach (var f in externalCacheFiles.Concat(stalePycFiles))
+            {
+                try { totalBytes += new FileInfo(f).Length; } catch { }
+            }
+            var sizeMb = totalBytes / (1024.0 * 1024.0);
+
+            var preview = zh
+                ? string.Format(
+                    "检测到以下 100% 可再生缓存：\n" +
+                    "• ExternalDataCache 文件：{0} 个\n" +
+                    "• 陈旧 __pycache__/*.pyc：{1} 个\n" +
+                    "• 预计释放：{2:F2} MB\n\n" +
+                    "严格保护、绝不触碰：等级库(.pspc/.pspx)、元件库(.pcat/.acat)、图纸(.dwg)、自定义脚本(.py/.csv/.xml/.png) 与工具选项板配置。\n\n" +
+                    "是否安全移入备份目录（%LOCALAPPDATA%\\P3dPyPad\\cache_backup）？",
+                    externalCacheFiles.Count, stalePycFiles.Count, sizeMb)
+                : string.Format(
+                    "Found regenerable cache files:\n" +
+                    "• ExternalDataCache files: {0}\n" +
+                    "• Stale __pycache__/*.pyc: {1}\n" +
+                    "• Total size: {2:F2} MB\n\n" +
+                    "Never touched: specs, catalogs, drawings, custom scripts, or tool palette configs.\n\n" +
+                    "Move them safely to %LOCALAPPDATA%\\P3dPyPad\\cache_backup?",
+                    externalCacheFiles.Count, stalePycFiles.Count, sizeMb);
+
+            if (System.Windows.MessageBox.Show(preview, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question)
+                != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            var backupRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "P3dPyPad", "cache_backup", DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            Directory.CreateDirectory(backupRoot);
+
+            int moved = 0, skipped = 0;
+            foreach (var f in externalCacheFiles.Concat(stalePycFiles))
+            {
+                try
+                {
+                    var safeName = f.Replace(":", "").Replace("\\", "_").Replace("/", "_");
+                    var dst = Path.Combine(backupRoot, safeName);
+                    File.Move(f, dst);
+                    moved++;
+                }
+                catch
+                {
+                    skipped++; // 运行中正被 Plant 3D 占用的文件保守跳过
+                }
+            }
+
+            var doneMsg = zh
+                ? string.Format(
+                    "清理完成：已安全移出 {0} 个缓存文件，跳过 {1} 个（可能正被 Plant 3D 占用）。\n" +
+                    "备份位置：{2}\n\n请完全退出并重新打开 AutoCAD Plant 3D（和 Spec Editor）以重建干净缓存。",
+                    moved, skipped, backupRoot)
+                : string.Format(
+                    "Done: moved {0} cache file(s), skipped {1} (likely in use).\nBackup: {2}\n\nPlease fully exit and reopen AutoCAD Plant 3D.",
+                    moved, skipped, backupRoot);
+
+            System.Windows.MessageBox.Show(doneMsg, title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        }
+
         [CommandMethod("PYCHECK", CommandFlags.Modal)]
         public void CheckCustomScriptRegistry()
         {

@@ -1,0 +1,23 @@
+﻿脚本名,分类目录,Group,Ports,中文名称,说明,同名CSV
+CT_REDUCER_BL,p3d_cable_tray,Reducer,2,槽式异径接头_左下(C-06A),左下对齐，宽与高同时变径,CT_REDUCER_BL.csv
+CT_REDUCER_BR,p3d_cable_tray,Reducer,2,槽式异径接头_右下(C-06B),右下对齐，宽与高同时变径,CT_REDUCER_BR.csv
+CT_REDUCER_TL,p3d_cable_tray,Reducer,2,槽式异径接头_左上(C-06C),左上对齐，宽与高同时变径,CT_REDUCER_TL.csv
+CT_REDUCER_TR,p3d_cable_tray,Reducer,2,槽式异径接头_右上(C-06D),右上对齐，宽与高同时变径,CT_REDUCER_TR.csv
+CT_STRAIGHT,p3d_cable_tray,Pipe,2,槽式电缆桥架直通(C-01),15档标准规格 50x25~1000x200，L=2000mm,CT_STRAIGHT.csv
+CT_ELBOW_H90,p3d_cable_tray,Elbow,2,槽式水平等径弯通(C-02A),90度水平转角，45度斜切内角,CT_ELBOW_H90.csv
+CT_ELBOW_V_UP,p3d_cable_tray,Elbow,2,槽式垂直等径上弯通(C-02B),水平进向上90度折弯,CT_ELBOW_V_UP.csv
+CT_ELBOW_V_DOWN,p3d_cable_tray,Elbow,2,槽式垂直等径下弯通(C-02C),水平进向下90度折弯(修正参考脚本Ports=3笔误),CT_ELBOW_V_DOWN.csv
+CT_ELBOW_VL_DOWN,p3d_cable_tray,Elbow,2,槽式垂直等径左下弯通(C-02D),水平进左侧偏置向上90度折弯,CT_ELBOW_VL_DOWN.csv
+CT_ELBOW_VR_DOWN,p3d_cable_tray,Elbow,2,槽式垂直等径右下弯通(C-02E),水平进右侧偏置向上90度折弯,CT_ELBOW_VR_DOWN.csv
+CT_ELBOW_VL_UP,p3d_cable_tray,Elbow,2,槽式垂直等径左上弯通(C-02F),水平进左侧偏置向下90度折弯(修复切刀未释放),CT_ELBOW_VL_UP.csv
+CT_ELBOW_VR_UP,p3d_cable_tray,Elbow,2,槽式垂直等径右上弯通(C-02G),水平进右侧偏置向下90度折弯(修复切刀未释放),CT_ELBOW_VR_UP.csv
+CT_TEE_H,p3d_cable_tray,Tee,3,槽式水平等径三通(C-03A),水平主管+90度水平分支，双45度内角,CT_TEE_H.csv
+CT_TEE_V_UP,p3d_cable_tray,Tee,3,槽式上垂直等径三通(C-03B),水平主管向下分出垂直支管,CT_TEE_V_UP.csv
+CT_TEE_V_DOWN,p3d_cable_tray,Tee,3,槽式下垂直等径三通(C-03C),水平主管向上分出垂直支管,CT_TEE_V_DOWN.csv
+CT_TEE_VS_UP,p3d_cable_tray,Tee,3,槽式上边垂直等径三通(C-03D),侧边对齐向下分出垂直支管,CT_TEE_VS_UP.csv
+CT_TEE_VS_DOWN,p3d_cable_tray,Tee,3,槽式下边垂直等径三通(C-03E),侧边对齐向上分出垂直支管(修正端口法向朝外),CT_TEE_VS_DOWN.csv
+CT_TEE_VC_UP,p3d_cable_tray,Tee,3,槽式上角垂直等径三通(C-03F),水平90度转角带向下垂直分支,CT_TEE_VC_UP.csv
+CT_TEE_VC_DOWN,p3d_cable_tray,Tee,3,槽式下角垂直等径三通(C-03G),水平90度转角带向上垂直分支,CT_TEE_VC_DOWN.csv
+CT_CROSS_H,p3d_cable_tray,Cross,4,槽式水平等径四通(C-04A),四向水平十字交叉，四角45度内角,CT_CROSS_H.csv
+CT_CROSS_V_UP,p3d_cable_tray,Cross,4,槽式上垂直等径四通(C-04B),水平三通叠加向下垂直分支,CT_CROSS_V_UP.csv
+CT_STRAIGHT_LONGSPAN,p3d_cable_tray,Pipe,2,槽式大跨距电缆桥架(A/B型直通),L=6000mm，含顶部加强翻边与可选盖板,CT_STRAIGHT_LONGSPAN.csv

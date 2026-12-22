@@ -484,6 +484,7 @@ _SCRIPT_CATEGORY_PREFIXES = (
     ("custom_scripts/06_equipment/", "p3d_equipment"),
     ("custom_scripts/07_specialty/", "p3d_specials"),
     ("custom_scripts/08_shxi_lok/", "p3d_shxi_lok"),
+    ("custom_scripts/09_cable_tray/", "p3d_cable_tray"),
     ("supports/", "p3d_supports"),
     ("custom_scripts/", "p3d_others"),
 )

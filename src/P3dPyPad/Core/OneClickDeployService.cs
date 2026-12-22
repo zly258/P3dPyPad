@@ -808,6 +808,7 @@ namespace P3dPyPad
             if (norm.StartsWith(@"custom_scripts\06_equipment\", StringComparison.OrdinalIgnoreCase)) return "p3d_equipment";
             if (norm.StartsWith(@"custom_scripts\07_specialty\", StringComparison.OrdinalIgnoreCase)) return "p3d_specials";
             if (norm.StartsWith(@"custom_scripts\08_shxi_lok\", StringComparison.OrdinalIgnoreCase)) return "p3d_shxi_lok";
+            if (norm.StartsWith(@"custom_scripts\09_cable_tray\", StringComparison.OrdinalIgnoreCase)) return "p3d_cable_tray";
             if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "p3d_supports";
             if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "p3d_others";
             return null;

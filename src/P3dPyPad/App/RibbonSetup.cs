@@ -216,6 +216,13 @@ namespace P3dPyPad
                 UniformBlueAccent,
                 "Icon.Geo.Info",
                 "PYCHECK"));
+            panelDeploy.Items.Add(CreateLargeButton(
+                "P3DPYPAD_CMD_CLEANCACHE",
+                LocalizationManager.T("RibbonBtnCleanCache"),
+                LocalizationManager.T("RibbonBtnCleanCacheTip"),
+                UniformBlueAccent,
+                "Icon.Geo.Refresh",
+                "PYCLEANCACHE"));
 
             // 面板四：设置（用户手册 / 语言切换 / 关于）
             var panelSettings = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelSettings") };
