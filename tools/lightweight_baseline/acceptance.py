@@ -1,0 +1,142 @@
+# -*- coding: utf-8 -*-
+"""Round-N 验收流水线：把补丁应用到分支 → 重采 manifold 全量 → 比对 → 预览复验 → pytest 零回归。
+
+用法（cwd=仓库根，occ env）：
+  python tools/lightweight_baseline/acceptance.py <changes.zip路径> [--skip-pytest]
+
+判定（全部满足才算 PASS）：
+  1) git apply --check 通过并干净应用
+  2) py_compile 全过
+  3) manifold_selftest 29 图元全过
+  4) 全量比对：error=0 且 suspect=0（bad 数量与中位体积差允许与上轮同量级）
+  5) verify_previews：640 档 fracStrongDiff < 0.05（消隐线一致）；200 档 fracStrongDiff < 0.05
+  6) pytest 默认(OCC)路径：失败集合与基线一致（138 pass/7 fail/12 skip，无新增失败）
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PY = sys.executable
+BL = os.path.join(REPO, "tools", "lightweight_baseline")
+BASELINE_FAILS = [
+    "tests/test_all_supports.py::TestSupportsAutomated::test_04_ui_cleanliness_and_widgets",
+    "tests/test_catalog_validate.py::TestValidation::test_disconnected_bodies_are_allowed_with_warning",
+    "tests/test_phase2_quality_gate.py::TestCatalogIndexConsistency::test_catalog_index_222_rows_and_group_match",
+    "tests/test_phase2_quality_gate.py::TestCatalogIndexConsistency::test_verify_catalog_strict_defaults_zero_errors_and_warnings",
+    "tests/test_preview_update.py::TestPreviewUpdate::test_multi_script_reuses_single_display_and_continues_on_failure",
+    "tests/test_preview_update.py::TestPreviewUpdate::test_shxi_u_one_representative_spec_x_4_sizes_and_preview_only_isolation",
+    "tests/test_valve_actuator_and_registry.py::TestCategoryPlacementAndCustomXml::test_category_folder_and_copy_script_cleans_root_duplicate",
+]
+
+
+def run(args, env=None, timeout=1800, cwd=REPO):
+    e = dict(os.environ)
+    e["PYTHONIOENCODING"] = "utf-8"
+    if env:
+        e.update(env)
+    r = subprocess.run(args, cwd=cwd, env=e, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=timeout)
+    return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+def step(name, ok, detail=""):
+    print("[%s] %s %s" % ("PASS" if ok else "FAIL", name, detail[:400]), flush=True)
+    return ok
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    zpath = sys.argv[1]
+    skip_pytest = "--skip-pytest" in sys.argv
+    results = {}
+
+    # 1) apply patch. Gemini 的 patch 基于原始 base 6b43cf4 全量重做，
+    #    而分支已含 Round-1 提交(7b1ede6)——先把内核目录回退到 base 态再应用，避免冲突。
+    run(["git", "checkout", "6b43cf4af6e9900a2004c5457234b6af529ef61e", "--", "plant3d_occ"])
+    for extra in ("plant3d_occ/core/geometry_backend.py", "plant3d_occ/core/manifold_backend.py"):
+        p = os.path.join(REPO, extra)
+        if os.path.isfile(p):
+            os.remove(p)
+    run(["git", "clean", "-fd", "--", "plant3d_occ"])
+    tmpd = os.path.join(REPO, ".tmp", "round_patch")
+    os.makedirs(tmpd, exist_ok=True)
+    with zipfile.ZipFile(zpath) as z:
+        names = z.namelist()
+        print("zip entries:", names)
+        if "changes.patch" in names:
+            z.extract("changes.patch", tmpd)
+            patch = os.path.join(tmpd, "changes.patch")
+        else:
+            patch = os.path.join(tmpd, names[0])
+    rc, out = run(["git", "apply", "--check", patch])
+    if not step("git apply --check", rc == 0, out):
+        return 1
+    rc, out = run(["git", "apply", patch])
+    if not step("git apply", rc == 0, out):
+        return 1
+    results["apply"] = True
+
+    # 2) compile
+    pyfiles = []
+    for root, _d, files in os.walk(os.path.join(REPO, "plant3d_occ")):
+        if "__pycache__" in root:
+            continue
+        pyfiles += [os.path.join(root, f) for f in files if f.endswith(".py")]
+    rc, out = run([PY, "-m", "py_compile"] + pyfiles)
+    results["compile"] = step("py_compile", rc == 0, out)
+
+    # 3) selftest
+    rc, out = run([PY, "-u", os.path.join(BL, "manifold_selftest.py")], timeout=900)
+    results["selftest"] = step("manifold_selftest", rc == 0, out[-200:])
+
+    # 4) manifold full capture (incremental: delete old jsonl to re-measure with new backend)
+    mf_jsonl = os.path.join(BL, "manifold_occ.jsonl")
+    if os.path.isfile(mf_jsonl):
+        shutil.move(mf_jsonl, mf_jsonl + ".prev")
+    rc, out = run([PY, "-u", os.path.join(BL, "capture_manifold.py")], timeout=3600)
+    results["capture"] = step("manifold capture", rc == 0 and "err=0" in out, out[-300:])
+
+    # 5) compare
+    rc, out = run([PY, "-u", os.path.join(BL, "compare.py")], timeout=600)
+    print(out[-1500:])
+    rep = json.load(open(os.path.join(BL, "compare_report.json"), encoding="utf-8"))
+    n = rep["counts"]
+    results["compare"] = step("full compare", n["error"] == 0 and n["suspect"] == 0,
+                              json.dumps(n))
+
+    # 6) preview pixel verify
+    rc, out = run([PY, "-u", os.path.join(BL, "verify_previews.py")], timeout=3600)
+    pv = json.load(open(os.path.join(REPO, ".tmp", "preview_cmp", "verify_previews.json"),
+                       encoding="utf-8"))
+    bad_pv = []
+    for row in pv:
+        c = row.get("cmp", {})
+        for sz in ("640", "200"):
+            v = c.get(sz)
+            if v and v.get("size_match") and v.get("fracStrongDiff", 1) >= 0.05:
+                bad_pv.append("%s@%s frac=%.3f" % (os.path.basename(row["script"]), sz, v["fracStrongDiff"]))
+    results["previews"] = step("preview pixel", not bad_pv, "; ".join(bad_pv[:8]))
+
+    # 7) pytest regression
+    if not skip_pytest:
+        env = {"P3D_KERNEL": ""}
+        rc, out = run([PY, "-u", "-m", "pytest", "tests/", "-q", "-p", "no:cacheprovider"],
+                      env=env, timeout=2400)
+        fails = [ln.split(" ")[1] for ln in out.splitlines() if ln.startswith("FAILED ")]
+        new_fails = [f for f in fails if f not in BASELINE_FAILS]
+        fixed = [f for f in BASELINE_FAILS if f not in fails]
+        results["pytest"] = step("pytest no-new-fail", not new_fails,
+                                 "fails=%d new=%s fixed=%s" % (len(fails), new_fails, fixed))
+    ok = all(results.values())
+    print("\n=== ACCEPTANCE:", "PASS" if ok else "FAIL", json.dumps(results), "===")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
