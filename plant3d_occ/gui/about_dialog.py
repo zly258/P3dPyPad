@@ -65,9 +65,9 @@ class AboutDialog(QtWidgets.QDialog):
 
         desc = QtWidgets.QLabel(
             "面向 AutoCAD Plant 3D 2019–2026 的参数化构件设计、热更新调试、"
-            "OpenCASCADE 离线建模与 WebAssembly 三维工作台。"
+            "Manifold-3D 离线建模与 WebAssembly 三维工作台。"
             if current_language() == "zh"
-            else "Parametric component authoring, hot-reload debugging, OpenCASCADE "
+            else "Parametric component authoring, hot-reload debugging, Manifold-3D "
                  "offline modelling and a WebAssembly 3D workbench for AutoCAD Plant 3D 2019–2026.")
         desc.setWordWrap(True)
         root.addWidget(desc)

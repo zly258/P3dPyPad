@@ -1,14 +1,13 @@
-"""Native OCCT (pythonocc-core) backed CAD kernel & software renderer.
+"""Manifold-3D CAD kernel + software renderer (single, OCC-free backend).
 
-Modelling is executed by OpenCASCADE **only**: every primitive, boolean and
-rigid transform is a real B-Rep operation performed by `pythonocc-core`.
-There is no custom modelling fallback any more - when pythonocc-core is
-missing the import fails loudly instead of silently degrading geometry.
+Modelling is executed by lightweight `manifold3d` (guaranteed 2-manifold
+solids) only — the former OpenCASCADE (pythonocc-core) dependency has been
+completely removed. When manifold3d is missing the import fails loudly.
 
-What remains implemented here is the rendering side: a high-resolution
-supersampled Z-buffer software renderer (numba accelerated, with a NumPy
-reference path) used by the desktop viewport, plus a thin adapter that turns
-native OCCT shapes into triangles and feature edges for it.
+The rendering side is a high-resolution supersampled Z-buffer software
+renderer (numba accelerated, with a NumPy reference path) used by the desktop
+viewport, plus a thin adapter that turns Manifold meshes into triangles and
+feature edges (incl. mesh hidden-line for the 640 engineering drawing).
 """
 
 from __future__ import annotations

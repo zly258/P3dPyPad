@@ -24,7 +24,7 @@ def _run_cli(argv):
     parser.add_argument("--check-gui", action="store_true",
                         help="验证冻结环境能否正常导入 PySide6 QtCore/QtGui/QtWidgets")
     parser.add_argument("--render-preview", metavar="SCRIPT",
-                        help="使用 OpenCASCADE 渲染指定脚本的轴测着色预览图")
+                        help="使用 Manifold-3D 渲染指定脚本的轴测着色预览图")
     parser.add_argument("--vendor-component", metavar="STEM",
                         help="从原厂构件 zip（vendor_py311.zip）按需取用并渲染该构件")
     parser.add_argument("--output-dir", metavar="DIR", default="", help="预览图输出目录")

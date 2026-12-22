@@ -76,7 +76,7 @@ def _make_color(r: float, g: float, b: float):
     return Quantity_Color((float(r), float(g), float(b)))
 
 
-def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = False):
+def open_offscreen_display(style: str = "manifold_shaded", prefer_native: bool = False):
     """创建高清离屏 3D 视口：使用内置纯 CPU 软件光栅器（Manifold + Numba/NumPy）。"""
     from ..core.backend import Aspect_TOL_SOLID, Viewer3d, wait_for_rasterizer
 
@@ -1478,7 +1478,7 @@ def grab_family_pngs(
     params_meta: Optional[Sequence[dict]] = None,
     call_values: Optional[dict] = None,
     annotate: bool = True,
-    style: str = "pyocc_shaded",
+    style: str = "manifold_shaded",
     clean_path: Optional[str] = None,
     draw_edges: bool = True,
 ) -> None:
@@ -1710,7 +1710,7 @@ def render_custom_script_previews(
     session=None,
     params_meta: Optional[Sequence[dict]] = None,
     call_values: Optional[dict] = None,
-    style: str = "pyocc_shaded",
+    style: str = "manifold_shaded",
     clean_path: Optional[str] = None,
     annotate: bool = True,
     draw_edges: bool = True,
