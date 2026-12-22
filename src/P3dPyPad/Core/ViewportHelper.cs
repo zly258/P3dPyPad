@@ -245,70 +245,8 @@ namespace P3dPyPad
             return ObjectId.Null;
         }
 
-        public static bool CaptureIsometricOnly(Document doc, Extents3d? bounds, string outputPngPath, string title)
-        {
-            double screenAspect = 1.3333;
-            try
-            {
-                using (var curV = doc.Editor.GetCurrentView())
-                {
-                    if (curV.Height > 1e-4)
-                    {
-                        screenAspect = curV.Width / curV.Height;
-                    }
-                }
-            }
-            catch { }
-
-            const int width = 1024;
-            const int headerH = 40;
-            var bodyH = (int)Math.Round(width / Math.Max(0.5, Math.Min(3.0, screenAspect)));
-            var height = bodyH + headerH;
-
-            try
-            {
-                ConfigureViewport(doc, CadViewDirection.IsoSE, bounds, "Shaded with edges", screenAspect);
-                doc.Editor.UpdateScreen();
-                System.Windows.Forms.Application.DoEvents();
-
-                // AutoCAD 2019 的 CapturePreviewImage 走窗口 GDI 抓屏，宿主窗口在后台或被
-                // 最小化时拿到的是纯白位图（2026 的离屏实现不受影响）。抓图前把主窗口抬到
-                // 前台并恢复，仍然空白时再做一次 Regen 重试，保证 2019 也拿到真实画面。
-                var preview = CapturePreviewWithRetry(doc, (uint)width, (uint)bodyH);
-
-                using (var canvas = new Bitmap(width, height))
-                using (var g = Graphics.FromImage(canvas))
-                {
-                    g.Clear(Color.FromArgb(245, 247, 250));
-
-                    // 顶部标题条
-                    using (var headBrush = new SolidBrush(Color.FromArgb(38, 50, 56)))
-                    {
-                        g.FillRectangle(headBrush, 0, 0, width, headerH);
-                    }
-                    using (var titleFont = new System.Drawing.Font("Microsoft YaHei", 12, System.Drawing.FontStyle.Bold))
-                    using (var textBrush = new SolidBrush(Color.White))
-                    {
-                        g.DrawString((title ?? "P3D_COMPONENT") + " [AutoCAD Plant 3D 东南等轴测图]", titleFont, textBrush, 14, 10);
-                    }
-
-                    if (preview != null)
-                    {
-                        g.DrawImage(preview, 0, headerH, width, bodyH);
-                        preview.Dispose();
-                    }
-
-                    var outDir = Path.GetDirectoryName(outputPngPath);
-                    if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
-                    canvas.Save(outputPngPath, ImageFormat.Png);
-                    return true;
-                }
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-        }
+        // 旧的 _iso.png 轴测截图逻辑（CaptureIsometricOnly）已废弃删除：
+        // 跨内核几何对等性改由数值包围盒(bbox)比对判定，不再产出/比对 iso 位图。
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);

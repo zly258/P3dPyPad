@@ -129,11 +129,7 @@ namespace P3dPyPad
                   .Append("图元 ").Append(PadLeft(item.EntityCount.ToString(), 4))
                   .Append("  ").Append(PadLeft(item.DurationMs.ToString(), 6)).Append(" ms");
 
-                if (item.HasImage)
-                {
-                    sb.Append("  ").Append(item.ImageFileName);
-                }
-                else if (!item.Success && !string.IsNullOrEmpty(item.ShortErrorMessage))
+                if (!item.Success && !string.IsNullOrEmpty(item.ShortErrorMessage))
                 {
                     sb.Append("  ").Append(item.ShortErrorMessage);
                 }
@@ -218,7 +214,6 @@ namespace P3dPyPad
                 {
                     sb.Append("      \"bbox\": null,\n");
                 }
-                sb.AppendFormat("      \"image_path\": \"{0}\",\n", EscapeJson(it.ImagePath ?? string.Empty));
                 sb.AppendFormat("      \"error\": \"{0}\"\n", EscapeJson(it.ErrorMessage ?? string.Empty));
                 sb.Append(i < items.Count - 1 ? "    },\n" : "    }\n");
             }

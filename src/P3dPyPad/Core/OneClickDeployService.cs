@@ -1335,7 +1335,6 @@ namespace P3dPyPad
             {
                 candidates.Add(Path.Combine(targetCustomScripts, stem + "_200.png"));
             }
-            candidates.Add(Path.Combine(eqSrcDir, stem + "_iso.png"));
             candidates.Add(Path.Combine(eqSrcDir, stem + ".png"));
 
             foreach (var p in candidates)

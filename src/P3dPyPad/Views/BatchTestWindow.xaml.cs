@@ -299,18 +299,7 @@ namespace P3dPyPad
             var item = ResultGrid.SelectedItem as BatchItemResult;
             if (item == null) return;
 
-            if (item.HasImage && File.Exists(item.ImagePath))
-            {
-                try
-                {
-                    Process.Start(item.ImagePath);
-                }
-                catch (Exception ex)
-                {
-                    System.Windows.MessageBox.Show("打开截图失败: " + ex.Message, "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
-            }
-            else if (!item.Success && !string.IsNullOrEmpty(item.ErrorMessage))
+            if (!item.Success && !string.IsNullOrEmpty(item.ErrorMessage))
             {
                 try
                 {
@@ -323,35 +312,6 @@ namespace P3dPyPad
                     "测试失败详情 - " + item.ScriptName,
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
-            }
-        }
-
-        private void MenuOpenImage_Click(object sender, RoutedEventArgs e)
-        {
-            var item = ResultGrid.SelectedItem as BatchItemResult;
-            if (item != null && item.HasImage && File.Exists(item.ImagePath))
-            {
-                try
-                {
-                    Process.Start(item.ImagePath);
-                }
-                catch (Exception ex)
-                {
-                    System.Windows.MessageBox.Show("打开截图失败: " + ex.Message, "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
-            }
-        }
-
-        private void MenuLocateImage_Click(object sender, RoutedEventArgs e)
-        {
-            var item = ResultGrid.SelectedItem as BatchItemResult;
-            if (item != null && !string.IsNullOrEmpty(item.ImagePath) && File.Exists(item.ImagePath))
-            {
-                try
-                {
-                    Process.Start("explorer.exe", $"/select,\"{item.ImagePath}\"");
-                }
-                catch { }
             }
             else
             {
@@ -367,19 +327,6 @@ namespace P3dPyPad
                 try
                 {
                     System.Windows.Clipboard.SetText(item.ScriptPath);
-                }
-                catch { }
-            }
-        }
-
-        private void MenuCopyImagePath_Click(object sender, RoutedEventArgs e)
-        {
-            var item = ResultGrid.SelectedItem as BatchItemResult;
-            if (item != null && !string.IsNullOrEmpty(item.ImagePath))
-            {
-                try
-                {
-                    System.Windows.Clipboard.SetText(item.ImagePath);
                 }
                 catch { }
             }

@@ -330,9 +330,6 @@ namespace P3dPyPad
                                         ext.MinPoint.X, ext.MinPoint.Y, ext.MinPoint.Z,
                                         ext.MaxPoint.X, ext.MaxPoint.Y, ext.MaxPoint.Z
                                     };
-                                    var isoPath = Path.Combine(outDir, template.Name + "_iso.png");
-                                    ViewportHelper.CaptureIsometricOnly(doc, ext, isoPath, template.Name);
-                                    item.ImagePath = isoPath;
                                 }
                                 catch (Exception exEnt)
                                 {
@@ -392,7 +389,6 @@ namespace P3dPyPad
             public string PartSubType { get; set; }
             public bool Success { get; set; }
             public double[] Bounds { get; set; }
-            public string ImagePath { get; set; }
             public string Error { get; set; }
             public long DurationMs { get; set; }
         }
@@ -822,7 +818,6 @@ namespace P3dPyPad
                     sb.Append("      \"bbox\": null,\n");
                 }
                 sb.AppendFormat("      \"duration_ms\": {0},\n", it.DurationMs);
-                sb.AppendFormat("      \"image_path\": \"{0}\",\n", EscapeJson(it.ImagePath));
                 sb.AppendFormat("      \"error\": \"{0}\"\n", EscapeJson(it.Error));
                 sb.Append(i < results.Count - 1 ? "    },\n" : "    }\n");
             }

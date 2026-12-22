@@ -15,7 +15,6 @@ namespace P3dPyPad
         public string EntryName { get; set; }
         public bool Success { get; set; }
         public int EntityCount { get; set; }
-        public string ImagePath { get; set; }
         public string ErrorMessage { get; set; }
         public long DurationMs { get; set; }
 
@@ -23,8 +22,6 @@ namespace P3dPyPad
         public double[] Bounds { get; set; }
 
         public string StatusDisplay => Success ? "成功" : "失败";
-        public string ImageFileName => !string.IsNullOrEmpty(ImagePath) ? Path.GetFileName(ImagePath) : string.Empty;
-        public bool HasImage => Success && !string.IsNullOrEmpty(ImagePath);
         public bool HasError => !Success && !string.IsNullOrEmpty(ErrorMessage);
 
         public string ShortErrorMessage
@@ -214,20 +211,10 @@ namespace P3dPyPad
 
                         if (item.Success)
                         {
-                            // 4. 每个构件只生成一张轴测着色截图
+                            // 建模结果以数值包围盒(item.Bounds)为对等判据；不再产出 iso 截图（旧的非对等像素比对逻辑已废弃）。
                             using (doc.LockDocument())
                             {
-                                var stem = Path.GetFileNameWithoutExtension(pyPath);
-                                var isoPath = Path.Combine(outputDir, stem + "_iso.png");
-                                ViewportHelper.CaptureIsometricOnly(
-                                    doc,
-                                    runRes.Extents,
-                                    isoPath,
-                                    item.EntryName
-                                );
-                                item.ImagePath = isoPath;
-
-                                // 5. 立即擦除图元，准备下一个测试（P3D_BATCH_KEEP_MODEL=1 时保留，便于人工核查）
+                                // 立即擦除图元，准备下一个测试（P3D_BATCH_KEEP_MODEL=1 时保留，便于人工核查）
                                 if (!string.Equals(Environment.GetEnvironmentVariable("P3D_BATCH_KEEP_MODEL"), "1", StringComparison.Ordinal))
                                 {
                                     ScriptRunner.ClearModelSpace(db);
