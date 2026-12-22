@@ -1,11 +1,20 @@
 # -*- coding: utf-8 -*-
-from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopAbs import TopAbs_FACE
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.TopLoc import TopLoc_Location
-from OCC.Core.Bnd import Bnd_Box
-from OCC.Core.BRepBndLib import brepbndlib
+try:
+    from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
+    from OCC.Core.TopExp import TopExp_Explorer
+    from OCC.Core.TopAbs import TopAbs_FACE
+    from OCC.Core.BRep import BRep_Tool
+    from OCC.Core.TopLoc import TopLoc_Location
+    from OCC.Core.Bnd import Bnd_Box
+    from OCC.Core.BRepBndLib import brepbndlib
+    _HAS_OCC_MESHER = True
+except ImportError:
+    BRepMesh_IncrementalMesh = TopExp_Explorer = TopAbs_FACE = None
+    BRep_Tool = TopLoc_Location = Bnd_Box = brepbndlib = None
+    _HAS_OCC_MESHER = False
+
+from ..core.geometry_backend import is_manifold_shape
+
 
 def extract_mesh_and_bounds(shapes, deflection=0.8):
     """对实体 Shape 列表进行网格化并提取面片与三维包围盒。
@@ -13,11 +22,32 @@ def extract_mesh_and_bounds(shapes, deflection=0.8):
     返回: (triangles, (xmin, ymin, zmin, xmax, ymax, zmax))
     """
     all_triangles = []
-    total_box = Bnd_Box()
+    total_box = Bnd_Box() if _HAS_OCC_MESHER else None
+    mf_bounds = None
 
     for s in shapes:
         shape = s.shape if hasattr(s, 'shape') else s
         if shape is None or shape.IsNull():
+            continue
+
+        if is_manifold_shape(shape):
+            bb = shape.bounding_box()
+            if bb is not None:
+                if mf_bounds is None:
+                    mf_bounds = list(bb)
+                else:
+                    mf_bounds[0] = min(mf_bounds[0], bb[0])
+                    mf_bounds[1] = min(mf_bounds[1], bb[1])
+                    mf_bounds[2] = min(mf_bounds[2], bb[2])
+                    mf_bounds[3] = max(mf_bounds[3], bb[3])
+                    mf_bounds[4] = max(mf_bounds[4], bb[4])
+                    mf_bounds[5] = max(mf_bounds[5], bb[5])
+            verts, tris = shape.to_mesh_arrays()
+            for i0, i1, i2 in tris:
+                p1 = (float(verts[i0, 0]), float(verts[i0, 1]), float(verts[i0, 2]))
+                p2 = (float(verts[i1, 0]), float(verts[i1, 1]), float(verts[i1, 2]))
+                p3 = (float(verts[i2, 0]), float(verts[i2, 1]), float(verts[i2, 2]))
+                all_triangles.append([p1, p2, p3])
             continue
 
         # 1. 计算三维包围盒
@@ -44,9 +74,18 @@ def extract_mesh_and_bounds(shapes, deflection=0.8):
                     all_triangles.append([p1, p2, p3])
             exp.Next()
 
-    if total_box.IsVoid():
-        bounds = (-50.0, -50.0, -50.0, 50.0, 50.0, 50.0)
-    else:
+    occ_has_box = total_box is not None and not total_box.IsVoid()
+    if occ_has_box and mf_bounds is not None:
+        ob = total_box.Get()
+        bounds = (
+            min(ob[0], mf_bounds[0]), min(ob[1], mf_bounds[1]), min(ob[2], mf_bounds[2]),
+            max(ob[3], mf_bounds[3]), max(ob[4], mf_bounds[4]), max(ob[5], mf_bounds[5]),
+        )
+    elif occ_has_box:
         bounds = total_box.Get()
+    elif mf_bounds is not None:
+        bounds = tuple(mf_bounds)
+    else:
+        bounds = (-50.0, -50.0, -50.0, 50.0, 50.0, 50.0)
 
     return all_triangles, bounds

@@ -6,16 +6,24 @@ and `backend` (when running in headless environments without pythonocc-core).
 """
 
 import math
-from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
-from OCC.Core.BRepPrimAPI import (
-    BRepPrimAPI_MakeBox,
-    BRepPrimAPI_MakeCylinder,
-    BRepPrimAPI_MakeCone,
-    BRepPrimAPI_MakeTorus,
-    BRepPrimAPI_MakeSphere,
-)
-from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Cut
+try:
+    from OCC.Core.gp import gp_Pnt, gp_Ax2, gp_Dir
+    from OCC.Core.BRepPrimAPI import (
+        BRepPrimAPI_MakeBox,
+        BRepPrimAPI_MakeCylinder,
+        BRepPrimAPI_MakeCone,
+        BRepPrimAPI_MakeTorus,
+        BRepPrimAPI_MakeSphere,
+    )
+    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Cut
+except ImportError:
+    gp_Pnt = gp_Ax2 = gp_Dir = None
+    BRepPrimAPI_MakeBox = BRepPrimAPI_MakeCylinder = None
+    BRepPrimAPI_MakeCone = BRepPrimAPI_MakeTorus = BRepPrimAPI_MakeSphere = None
+    BRepAlgoAPI_Cut = None
+
 from ..core.body import OccBody
+from ..core.geometry_backend import get_geometry_backend, is_manifold_kernel
 
 
 def _make_native_eccentric_cone(r1: float, r2: float, h: float, ecc_x: float):
@@ -52,6 +60,9 @@ def BOX(s, L=100.0, W=100.0, H=100.0, **kw):
     L = max(1e-3, float(L or 0.0))
     W = max(1e-3, float(W or 0.0))
     H = max(1e-3, float(H or 0.0))
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_box(L, W, H)
+        return OccBody(s, shape, params={"L": L, "W": W, "H": H})
     p1 = gp_Pnt(-H / 2.0, -L / 2.0, -W / 2.0)
     p2 = gp_Pnt(H / 2.0, L / 2.0, W / 2.0)
     shape = BRepPrimAPI_MakeBox(p1, p2).Shape()
@@ -79,6 +90,15 @@ def CYLINDER(s, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
     if R1 > 0.0 and R <= 0.0:
         R = R1
     R = max(1e-3, R)
+
+    if is_manifold_kernel():
+        outer = get_geometry_backend("manifold").make_cylinder(
+            R=R, H=H, O=O, R1=R1 if is_elliptical else 0.0, R2=R2 if is_elliptical else 0.0
+        )
+        body = OccBody(s, outer, params={"R": R, "R1": R1 or R, "R2": R2 or R, "H": H, "O": O})
+        body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        body.addPoint((0.0, 0.0, H), (0.0, 0.0, 1.0))
+        return body
 
     if is_elliptical:
         try:
@@ -139,6 +159,13 @@ def CONE(s, R1=50.0, R2=25.0, H=100.0, E=0.0, **kw):
     if R1 < 1e-4 and R2 < 1e-4:
         R1 = 1e-3
 
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_cone(R1, R2, H, E=E)
+        body = OccBody(s, shape, params={"R1": R1, "R2": R2, "H": H, "E": E})
+        body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
+        return body
+
     ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
     if abs(E) > 1e-4:
         shape = _make_native_eccentric_cone(R1, R2, H, E)
@@ -161,6 +188,9 @@ def TORUS(s, R1=100.0, R2=15.0, **kw):
     R2 = max(1e-3, float(R2 or 0.0))
     if R1 <= R2:
         R1 = R2 + 1e-3
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_torus(R1, R2)
+        return OccBody(s, shape, params={"R1": R1, "R2": R2})
     ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
     shape = BRepPrimAPI_MakeTorus(ax, R1, R2).Shape()
     return OccBody(s, shape, params={"R1": R1, "R2": R2})
@@ -171,5 +201,8 @@ def HALFSPHERE(s, R=50.0, **kw):
     Base center at (0, 0, 0), dome extending [0, R] along +Z.
     """
     R = max(1e-3, float(R or 0.0))
+    if is_manifold_kernel():
+        shape = get_geometry_backend("manifold").make_halfsphere(R)
+        return OccBody(s, shape, params={"R": R, "H": R})
     shape = BRepPrimAPI_MakeSphere(gp_Pnt(0.0, 0.0, 0.0), R, 0.0, math.pi / 2.0).Shape()
     return OccBody(s, shape, params={"R": R, "H": R})
