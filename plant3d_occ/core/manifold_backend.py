@@ -293,7 +293,7 @@ class ManifoldShapeBackend(GeometryBackend):
         W = max(1e-3, float(W))
         H = max(1e-3, float(H))
         mf = m.Manifold.cube(np.array([H, L, W], dtype=np.float64), center=True)
-        return ManifoldShape(mf)
+        return ManifoldShape(mf, recipe=("prim", "box", (L, W, H)))
 
     def make_cylinder(
         self, R: float, H: float, O: float = 0.0, R1: float = 0.0, R2: float = 0.0
@@ -316,7 +316,7 @@ class ManifoldShapeBackend(GeometryBackend):
                 cs = m.CrossSection.even_odd([outer_2d, inner_2d])
             else:
                 cs = m.CrossSection([outer_2d])
-            return ManifoldShape(cs.extrude(H))
+            return ManifoldShape(cs.extrude(H), recipe=("prim", "cylinder", (float(R), H, O, float(R1), float(R2))))
 
         rad = max(1e-3, float(R if R > 0.0 else (R1 or 1e-3)))
         n_seg = adaptive_segments(rad)
@@ -327,10 +327,10 @@ class ManifoldShapeBackend(GeometryBackend):
             angles_in = np.linspace(0.0, 2.0 * math.pi, n_in, endpoint=False)
             inner_2d = np.column_stack([O * np.cos(angles_in), O * np.sin(angles_in)])
             cs = m.CrossSection.even_odd([outer_2d, inner_2d])
-            return ManifoldShape(cs.extrude(H))
+            return ManifoldShape(cs.extrude(H), recipe=("prim", "cylinder", (rad, H, O, 0.0, 0.0)))
 
         mf = m.Manifold.cylinder(H, rad, rad, n_seg, False)
-        return ManifoldShape(mf)
+        return ManifoldShape(mf, recipe=("prim", "cylinder", (rad, H, O, 0.0, 0.0)))
 
     def make_cone(self, R1: float, R2: float, H: float, E: float = 0.0) -> ManifoldShape:
         """Plant 3D CONE: base (0,0,0) radius R1, top (E,0,H) radius R2."""
@@ -344,7 +344,7 @@ class ManifoldShapeBackend(GeometryBackend):
 
         if abs(e) <= 1e-4:
             mf = m.Manifold.cylinder(h, r1, r2, n_seg, False)
-            return ManifoldShape(mf)
+            return ManifoldShape(mf, recipe=("prim", "cone", (r1, r2, h, e)))
 
         # Eccentric cone/frustum via 2-section loft (matching OCC _make_native_eccentric_cone)
         rb = max(0.05, r1)
@@ -354,7 +354,7 @@ class ManifoldShapeBackend(GeometryBackend):
         bot = np.column_stack([rb * cos_a, rb * sin_a, np.zeros(n_seg)])
         top = np.column_stack([e + rt * cos_a, rt * sin_a, np.full(n_seg, h)])
         mf = loft_sections([bot, top], close_caps=True, align_phase=False)
-        return ManifoldShape(mf)
+        return ManifoldShape(mf, recipe=("prim", "cone", (r1, r2, h, e)))
 
     def make_torus(self, R1: float, R2: float) -> ManifoldShape:
         """Plant 3D TORUS centered at (0,0,0) in XY plane, Z axis of revolution."""
@@ -388,17 +388,24 @@ class ManifoldShapeBackend(GeometryBackend):
                 tris.append((row0 + j, row1 + j, row1 + jnext))
                 tris.append((row0 + j, row1 + jnext, row0 + jnext))
 
-        return ManifoldShape(_manifold_from_mesh64(verts, np.asarray(tris, dtype=np.uint32)))
+        return ManifoldShape(
+            _manifold_from_mesh64(verts, np.asarray(tris, dtype=np.uint32)),
+            recipe=("prim", "torus", (r_maj, r_min)),
+        )
 
     def make_sphere(self, R: float) -> ManifoldShape:
-        return self.make_sphere_segment(
-            (0.0, 0.0, 0.0), float(R), -0.5 * math.pi, 0.5 * math.pi, 2.0 * math.pi
+        rad = max(1e-3, float(R))
+        sh = self.make_sphere_segment(
+            (0.0, 0.0, 0.0), rad, -0.5 * math.pi, 0.5 * math.pi, 2.0 * math.pi
         )
+        return sh.set_recipe(("prim", "sphere", (rad,)))
 
     def make_halfsphere(self, R: float) -> ManifoldShape:
-        return self.make_sphere_segment(
-            (0.0, 0.0, 0.0), float(R), 0.0, 0.5 * math.pi, 2.0 * math.pi
+        rad = max(1e-3, float(R))
+        sh = self.make_sphere_segment(
+            (0.0, 0.0, 0.0), rad, 0.0, 0.5 * math.pi, 2.0 * math.pi
         )
+        return sh.set_recipe(("prim", "halfsphere", (rad,)))
 
     def make_sphere_segment(
         self,
@@ -472,7 +479,10 @@ class ManifoldShapeBackend(GeometryBackend):
                 tris.append((idx_north, last_base + i, last_base + j))
 
             verts = np.vstack(verts_list)
-            return ManifoldShape(_manifold_from_mesh64(verts, np.asarray(tris, dtype=np.uint32)))
+            return ManifoldShape(
+                _manifold_from_mesh64(verts, np.asarray(tris, dtype=np.uint32)),
+                recipe=("prim", "sphere_segment", ((cx, cy, cz), r, tmin, tmax, sweep)),
+            )
 
         # Partial phi_sweep wedge: build by revolving a 2D meridian polygon in RZ via CrossSection.revolve
         # CrossSection.revolve revolves an XY polygon (X>=0, Y=Z) around Y-axis -> maps to Z-axis!
@@ -492,7 +502,10 @@ class ManifoldShapeBackend(GeometryBackend):
         mf = cs.revolve(n_phi, math.degrees(sweep))
         if abs(cx) > 1e-12 or abs(cy) > 1e-12:
             mf = mf.translate([cx, cy, 0.0])
-        return ManifoldShape(mf)
+        return ManifoldShape(
+            mf,
+            recipe=("prim", "sphere_segment", ((cx, cy, cz), r, tmin, tmax, sweep)),
+        )
 
     def make_ellipsoid_head(self, R: float, H: float) -> ManifoldShape:
         """Analytical quarter-ellipse revolved 360 deg: base Z=0 radius R, apex Z=H."""
@@ -530,7 +543,10 @@ class ManifoldShapeBackend(GeometryBackend):
             tris.append((idx_top, (n_rings - 1) * n_phi + i, (n_rings - 1) * n_phi + j))
 
         verts = np.vstack(verts_list)
-        return ManifoldShape(_manifold_from_mesh64(verts, np.asarray(tris, dtype=np.uint32)))
+        return ManifoldShape(
+            _manifold_from_mesh64(verts, np.asarray(tris, dtype=np.uint32)),
+            recipe=("prim", "ellipsoid_head", (r, h)),
+        )
 
     def make_elbow(
         self,
@@ -578,7 +594,10 @@ class ManifoldShapeBackend(GeometryBackend):
             rings.append(np.column_stack([xs, ys, zs]))
 
         mf = loft_sections(rings, close_caps=True, align_phase=False)
-        return ManifoldShape(mf)
+        return ManifoldShape(
+            mf,
+            recipe=("prim", "elbow", (float(cx), float(cy), float(r_major), float(r_start), float(r_end), float(start_ang), float(angle_sweep_rad), int(n_seg))),
+        )
 
     def make_pyramid(self, L: float, W: float, H: float, HT: float = 0.0) -> ManifoldShape:
         """Exact 6-face rectangular frustum/pyramid along +Z [0, H]."""
@@ -600,7 +619,7 @@ class ManifoldShapeBackend(GeometryBackend):
             dtype=np.float64,
         )
         mf = loft_sections([bot, top], close_caps=True, align_phase=False)
-        return ManifoldShape(mf)
+        return ManifoldShape(mf, recipe=("prim", "pyramid", (float(L), float(W), float(H), float(HT))))
 
     def make_roundrect(
         self, L: float, W: float, H: float, R2: float, E: float = 0.0
@@ -620,7 +639,7 @@ class ManifoldShapeBackend(GeometryBackend):
             [E + R2 * np.cos(angles), R2 * np.sin(angles), np.full(n_actual, H)]
         )
         mf = loft_sections([bot, top], close_caps=True, align_phase=True)
-        return ManifoldShape(mf)
+        return ManifoldShape(mf, recipe=("prim", "roundrect", (float(L), float(W), float(H), float(R2), float(E))))
 
     def extrude_polygon_z(
         self,
@@ -636,7 +655,9 @@ class ManifoldShapeBackend(GeometryBackend):
             cs = m.CrossSection.even_odd([outer, inner])
         else:
             cs = m.CrossSection([outer])
-        return ManifoldShape(cs.extrude(h))
+        outer_t = tuple((float(pt[0]), float(pt[1])) for pt in outer_pts_xy)
+        inner_t = tuple((float(pt[0]), float(pt[1])) for pt in inner_pts_xy) if inner_pts_xy else None
+        return ManifoldShape(cs.extrude(h), recipe=("prim", "extrude_polygon_z", (outer_t, h, inner_t)))
 
     def make_hex_prism_x(
         self, across_flats: float, length_x: float, bore_r: float = 0.0
@@ -668,7 +689,7 @@ class ManifoldShapeBackend(GeometryBackend):
             ],
             dtype=np.float64,
         )
-        return ManifoldShape(mf_z.transform(perm))
+        return ManifoldShape(mf_z.transform(perm), recipe=("prim", "hex_prism_x", (W, H, float(bore_r))))
 
     def make_cylinder_x(self, start_x: float, radius: float, length_x: float) -> ManifoldShape:
         """Circular cylinder along +X [start_x, start_x + length_x]."""
@@ -684,56 +705,67 @@ class ManifoldShapeBackend(GeometryBackend):
             ],
             dtype=np.float64,
         )
-        return ManifoldShape(mf_z.transform(perm))
+        return ManifoldShape(mf_z.transform(perm), recipe=("prim", "cylinder_x", (float(start_x), rad, length)))
 
     def fuse(self, a: ManifoldShape, b: ManifoldShape) -> ManifoldShape:
         if a is None or a.IsNull():
             return b
         if b is None or b.IsNull():
             return a
-        return ManifoldShape(a.manifold + b.manifold)
+        rec = ("op", "fuse", (a.recipe, b.recipe)) if (a.recipe is not None and b.recipe is not None) else None
+        return ManifoldShape(a.manifold + b.manifold, recipe=rec)
 
     def fuse_many(self, base: ManifoldShape, tools: Sequence[ManifoldShape]) -> ManifoldShape:
         items = []
+        valid_shapes = []
         if base is not None and not base.IsNull():
             items.append(base.manifold)
+            valid_shapes.append(base)
         for t in tools:
             if t is not None and not t.IsNull():
                 items.append(t.manifold)
+                valid_shapes.append(t)
         if not items:
             return ManifoldShape(m.Manifold())
         if len(items) == 1:
-            return ManifoldShape(items[0])
-        return ManifoldShape(m.Manifold.batch_boolean(items, m.OpType.Add))
+            return ManifoldShape(items[0], recipe=valid_shapes[0].recipe)
+        rec = None
+        if all(sh.recipe is not None for sh in valid_shapes):
+            rec = ("op", "fuse_many", (valid_shapes[0].recipe, tuple(sh.recipe for sh in valid_shapes[1:])))
+        return ManifoldShape(m.Manifold.batch_boolean(items, m.OpType.Add), recipe=rec)
 
     def cut(self, a: ManifoldShape, b: ManifoldShape) -> ManifoldShape:
         if a is None or a.IsNull():
             return ManifoldShape(m.Manifold())
         if b is None or b.IsNull():
             return a
-        return ManifoldShape(a.manifold - b.manifold)
+        rec = ("op", "cut", (a.recipe, b.recipe)) if (a.recipe is not None and b.recipe is not None) else None
+        return ManifoldShape(a.manifold - b.manifold, recipe=rec)
 
     def common(self, a: ManifoldShape, b: ManifoldShape) -> ManifoldShape:
         if a is None or a.IsNull() or b is None or b.IsNull():
             return ManifoldShape(m.Manifold())
-        return ManifoldShape(a.manifold ^ b.manifold)
+        rec = ("op", "common", (a.recipe, b.recipe)) if (a.recipe is not None and b.recipe is not None) else None
+        return ManifoldShape(a.manifold ^ b.manifold, recipe=rec)
 
     def transform_matrix(self, shape: ManifoldShape, mat3x4: np.ndarray) -> ManifoldShape:
         if shape is None or shape.IsNull():
             return shape
         mat = np.ascontiguousarray(np.asarray(mat3x4, dtype=np.float64).reshape(3, 4))
-        return ManifoldShape(shape.manifold.transform(mat))
+        rec = ("op", "mat4", (shape.recipe, tuple(float(x) for x in mat.ravel()))) if shape.recipe is not None else None
+        return ManifoldShape(shape.manifold.transform(mat), recipe=rec)
 
     def scale_xyz(self, shape: ManifoldShape, sx: float, sy: float, sz: float) -> ManifoldShape:
         if shape is None or shape.IsNull():
             return shape
-        return ManifoldShape(shape.manifold.scale([float(sx), float(sy), float(sz)]))
+        rec = ("op", "scaleXYZ", (shape.recipe, (float(sx), float(sy), float(sz)))) if shape.recipe is not None else None
+        return ManifoldShape(shape.manifold.scale([float(sx), float(sy), float(sz)]), recipe=rec)
 
     def copy(self, shape: ManifoldShape) -> ManifoldShape:
         if shape is None:
             return ManifoldShape(m.Manifold())
         # Manifold objects are immutable value handles in manifold3d
-        return ManifoldShape(shape.manifold)
+        return ManifoldShape(shape.manifold, recipe=shape.recipe)
 
     def finalize_shape(self, shape: ManifoldShape) -> ManifoldShape:
         """Mirror ``OccSession._merge_solids`` semantics for Manifold delivery.
@@ -761,8 +793,9 @@ class ManifoldShapeBackend(GeometryBackend):
                 kept.append(p)
             if not kept:
                 return shape
+            rec = ("op", "finalize", (shape.recipe,)) if shape.recipe is not None else None
             if len(kept) == 1:
-                return ManifoldShape(kept[0])
-            return ManifoldShape(m.Manifold.batch_boolean(kept, m.OpType.Add))
+                return ManifoldShape(kept[0], recipe=rec)
+            return ManifoldShape(m.Manifold.batch_boolean(kept, m.OpType.Add), recipe=rec)
         except Exception:
             return shape

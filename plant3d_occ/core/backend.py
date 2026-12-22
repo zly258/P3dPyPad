@@ -1642,7 +1642,11 @@ def install_backend(kernel=None) -> bool:
     ``pythonocc-core`` raises ``ImportError`` immediately with no silent fallback.
     """
     global USING_NATIVE_OCC, USING_MANIFOLD_BACKEND, ACTIVE_KERNEL
-    from .geometry_backend import normalize_kernel_name, set_active_kernel
+    from .geometry_backend import (
+        install_manifold_occ_interop_hooks,
+        normalize_kernel_name,
+        set_active_kernel,
+    )
 
     target = normalize_kernel_name(kernel)
     if target == "manifold":
@@ -1654,6 +1658,8 @@ def install_backend(kernel=None) -> bool:
         USING_MANIFOLD_BACKEND = True
         USING_NATIVE_OCC = False
         ACTIVE_KERNEL = set_active_kernel("manifold")
+        if native_occ_available():
+            install_manifold_occ_interop_hooks()
         return True
 
     if not native_occ_available():

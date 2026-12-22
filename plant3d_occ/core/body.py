@@ -137,8 +137,7 @@ class OccBody(object):
         if cur is not None and is_manifold_shape(cur):
             backend = get_geometry_backend("manifold")
             self.shape = backend.transform_matrix(cur, m4[:3, :])
-        # 与 OCC 路径 `self._trsf = self._trsf.Multiplied(trsf)` 保持严格一致的复合序
-        self._mat = self._mat @ m4
+        self._mat = m4 @ self._mat
         rot = m4[:3, :3]
         updated = []
         for pt, d in self._comp_points:
@@ -263,7 +262,7 @@ class OccBody(object):
             cur = self.shape
             if cur is not None and is_manifold_shape(cur):
                 self.shape = get_geometry_backend("manifold").scale_xyz(cur, sx, sy, sz)
-            # 与 OCC 路径 BRepBuilderAPI_GTransform 一致：非等比缩放不改写累计刚体矩阵 _mat
+            self._mat = np.diag([sx, sy, sz, 1.0]) @ self._mat
             updated_pts = []
             for pt, d in self._comp_points:
                 updated_pts.append(((pt[0] * sx, pt[1] * sy, pt[2] * sz), d))
@@ -302,7 +301,7 @@ class OccBody(object):
         b = OccBody(None, copied_shape, self._params)
         b._local_points = list(self._local_points)
         b._comp_points = list(self._comp_points)
-        # 与 OCC 路径一致：clone() 复制已变换后的几何，新体累计矩阵重置为单位阵
+        b._mat = self._mat.copy()
         return b
 
     @staticmethod

@@ -76,16 +76,43 @@ class ManifoldShape:
     ``pythonocc-core`` is installed.
     """
 
-    __slots__ = ("_manifold", "_cached_bbox", "_cached_occ")
+    __slots__ = ("_manifold", "_cached_bbox", "_cached_occ", "_recipe")
 
-    def __init__(self, manifold_obj: Any):
+    def __init__(self, manifold_obj: Any, recipe: Any = None):
         self._manifold = manifold_obj
         self._cached_bbox: Optional[Tuple[float, float, float, float, float, float]] = None
         self._cached_occ: Any = None
+        self._recipe: Any = recipe
 
     @property
     def manifold(self) -> Any:
         return self._manifold
+
+    @property
+    def recipe(self) -> Any:
+        return self._recipe
+
+    def set_recipe(self, recipe: Any) -> "ManifoldShape":
+        self._recipe = recipe
+        self._cached_occ = None
+        return self
+
+    def to_occ_brep_shape(self) -> Any:
+        """Return an analytical OCCT ``TopoDS_Shape`` by lazily replaying ``_recipe``.
+
+        Unlike ``to_occ_shape()`` (which sews triangles and degrades ``HLRBRep_Algo``
+        into a faceted mesh), replaying the recorded primitive/boolean/transform
+        recipe inside ``use_kernel('occ')`` produces the exact analytical B-Rep
+        solid expected by ``catalog/preview.py`` 640 HLR engineering drawings.
+        """
+        if self._cached_occ is not None:
+            return self._cached_occ
+        if self._recipe is not None:
+            occ_shape = _replay_recipe_to_occ(self._recipe)
+            if occ_shape is not None:
+                self._cached_occ = occ_shape
+                return self._cached_occ
+        return self.to_occ_shape()
 
     def IsNull(self) -> bool:
         if self._manifold is None:
@@ -423,3 +450,354 @@ def rebuild_occ_shapes_for_hlr(
         return None
     with use_kernel("occ"):
         return build_fn(*args, **kwargs)
+
+
+# ============================================================================
+# Lazy analytical OCCT B-Rep recipe replay & HLR interop hooks (D1)
+# ============================================================================
+
+_OCC_INTEROP_HOOKS_INSTALLED: bool = False
+
+
+def _replay_recipe_node(recipe: Any) -> Any:
+    """Replay one CSG recipe node under the active ``occ`` kernel."""
+    if not isinstance(recipe, tuple) or len(recipe) < 3:
+        return None
+    kind = recipe[0]
+    name = recipe[1]
+    args = recipe[2]
+
+    if kind == "prim":
+        if name == "box":
+            from ..primitives.native import BOX
+
+            L, W, H = args
+            return BOX(None, L=L, W=W, H=H).shape
+        if name == "cylinder":
+            from ..primitives.native import CYLINDER
+
+            R, H, O, R1, R2 = args
+            return CYLINDER(None, R=R, H=H, O=O, R1=R1, R2=R2).shape
+        if name == "cone":
+            from ..primitives.native import CONE
+
+            R1, R2, H, E = args
+            return CONE(None, R1=R1, R2=R2, H=H, E=E).shape
+        if name == "torus":
+            from ..primitives.native import TORUS
+
+            R1, R2 = args
+            return TORUS(None, R1=R1, R2=R2).shape
+        if name == "halfsphere":
+            from ..primitives.native import HALFSPHERE
+
+            (R,) = args
+            return HALFSPHERE(None, R=R).shape
+        if name == "sphere":
+            from ..primitives.extended import SPHERE
+
+            (R,) = args
+            return SPHERE(None, R=R).shape
+        if name == "sphere_segment":
+            from OCC.Core.gp import gp_Pnt
+            from ..primitives.extended import _make_b_rep_sphere_segment
+
+            center, R, theta_min, theta_max, phi_sweep = args
+            return _make_b_rep_sphere_segment(
+                gp_Pnt(float(center[0]), float(center[1]), float(center[2])),
+                float(R),
+                float(theta_min),
+                float(theta_max),
+                phi_sweep=float(phi_sweep),
+            )
+        if name == "ellipsoid_head":
+            from ..primitives.extended import ELLIPSOIDHEAD
+
+            R, H = args
+            return ELLIPSOIDHEAD(None, R=R, H=H).shape
+        if name == "elbow":
+            import math
+            from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
+            from ..primitives.extended import _make_b_rep_elbow
+
+            cx, cy, r_major, r_start, r_end, start_ang, angle_sweep_rad, n_seg = args
+            ax = gp_Ax2(
+                gp_Pnt(float(cx), float(cy), 0.0),
+                gp_Dir(0.0, 0.0, 1.0),
+                gp_Dir(math.cos(float(start_ang)), math.sin(float(start_ang)), 0.0),
+            )
+            return _make_b_rep_elbow(
+                ax,
+                float(r_major),
+                float(r_start),
+                float(r_end),
+                float(angle_sweep_rad),
+                n_seg=int(n_seg),
+            )
+        if name == "pyramid":
+            from ..primitives.extended import PYRAMID
+
+            L, W, H, HT = args
+            return PYRAMID(None, L=L, W=W, H=H, HT=HT).shape
+        if name == "roundrect":
+            from ..primitives.extended import ROUNDRECT
+
+            L, W, H, R2, E = args
+            return ROUNDRECT(None, L=L, W=W, H=H, R2=R2, E=E).shape
+        if name == "extrude_polygon_z":
+            from ..primitives.structural import _extrude_profile_z
+
+            outer_pts_xy, length_z, inner_pts_xy = args
+            return _extrude_profile_z(
+                outer_pts_xy, float(length_z), inner_pts_xy=inner_pts_xy
+            )
+        if name == "hex_prism_x":
+            from ..primitives.divsub import _make_hex_prism_x
+
+            across_flats, length_x, bore_r = args
+            return _make_hex_prism_x(
+                float(across_flats), float(length_x), bore_r=float(bore_r)
+            )
+        if name == "cylinder_x":
+            from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+            from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
+
+            start_x, radius, length_x = args
+            ax = gp_Ax2(gp_Pnt(float(start_x), 0.0, 0.0), gp_Dir(1.0, 0.0, 0.0))
+            return BRepPrimAPI_MakeCylinder(ax, float(radius), float(length_x)).Shape()
+        return None
+
+    if kind == "op":
+        if name == "mat4":
+            from OCC.Core.BRepBuilderAPI import (
+                BRepBuilderAPI_GTransform,
+                BRepBuilderAPI_Transform,
+            )
+            from OCC.Core.gp import gp_GTrsf, gp_Trsf
+
+            child_r, m12 = args
+            child_occ = _replay_recipe_node(child_r)
+            if child_occ is None:
+                return None
+            try:
+                trsf = gp_Trsf()
+                trsf.SetValues(
+                    float(m12[0]), float(m12[1]), float(m12[2]), float(m12[3]),
+                    float(m12[4]), float(m12[5]), float(m12[6]), float(m12[7]),
+                    float(m12[8]), float(m12[9]), float(m12[10]), float(m12[11]),
+                )
+                return BRepBuilderAPI_Transform(child_occ, trsf, True).Shape()
+            except Exception:
+                gtrsf = gp_GTrsf()
+                for row in range(3):
+                    for col in range(4):
+                        gtrsf.SetValue(row + 1, col + 1, float(m12[row * 4 + col]))
+                return BRepBuilderAPI_GTransform(child_occ, gtrsf, True).Shape()
+
+        if name == "scaleXYZ":
+            from .body import OccBody
+
+            child_r, (sx, sy, sz) = args
+            child_occ = _replay_recipe_node(child_r)
+            if child_occ is None:
+                return None
+            return OccBody(None, child_occ).scaleXYZ(sx, sy, sz).shape
+
+        if name == "fuse":
+            from .body import OccBody
+
+            a_r, b_r = args
+            a_occ = _replay_recipe_node(a_r)
+            b_occ = _replay_recipe_node(b_r)
+            if a_occ is None:
+                return b_occ
+            if b_occ is None:
+                return a_occ
+            body = OccBody(None, a_occ)
+            body.uniteWith(OccBody(None, b_occ))
+            return body.shape
+
+        if name == "fuse_many":
+            from .body import OccBody
+
+            base_r, tool_rs = args
+            base_occ = _replay_recipe_node(base_r)
+            tool_occs = [
+                occ for occ in (_replay_recipe_node(tr) for tr in tool_rs) if occ is not None
+            ]
+            if base_occ is None:
+                if not tool_occs:
+                    return None
+                base_occ = tool_occs.pop(0)
+            body = OccBody(None, base_occ)
+            for t_occ in tool_occs:
+                body.uniteWith(OccBody(None, t_occ))
+            return body.shape
+
+        if name == "cut":
+            from .body import OccBody
+
+            a_r, b_r = args
+            a_occ = _replay_recipe_node(a_r)
+            b_occ = _replay_recipe_node(b_r)
+            if a_occ is None:
+                return None
+            if b_occ is None:
+                return a_occ
+            body = OccBody(None, a_occ)
+            body.subtractFrom(OccBody(None, b_occ))
+            return body.shape
+
+        if name == "common":
+            from .body import OccBody
+
+            a_r, b_r = args
+            a_occ = _replay_recipe_node(a_r)
+            b_occ = _replay_recipe_node(b_r)
+            if a_occ is None or b_occ is None:
+                return None
+            body = OccBody(None, a_occ)
+            body.intersectWith(OccBody(None, b_occ))
+            return body.shape
+
+        if name == "finalize":
+            from .session import OccSession
+
+            (child_r,) = args
+            child_occ = _replay_recipe_node(child_r)
+            if child_occ is None:
+                return None
+            try:
+                return OccSession._finalize_shape(child_occ)
+            except Exception:
+                return child_occ
+
+    return None
+
+
+def _replay_recipe_to_occ(recipe: Any) -> Any:
+    """Replay *recipe* into a native analytical OCCT ``TopoDS_Shape``."""
+    from . import backend as _backend
+
+    if not _backend.native_occ_available():
+        return None
+    try:
+        with use_kernel("occ"):
+            return _replay_recipe_node(recipe)
+    except Exception as exc:
+        _LOGGER.warning("[HLR] OCC B-Rep 配方回放失败，回退至网格转换: %s", exc)
+        return None
+
+
+def _unwrap_manifold_arg(obj: Any) -> Any:
+    if isinstance(obj, ManifoldShape):
+        return obj.to_occ_brep_shape()
+    return obj
+
+
+def _wrap_occ_callable(fn: Callable[..., Any], arg_indices: Tuple[int, ...]) -> Callable[..., Any]:
+    if getattr(fn, "_p3d_manifold_hooked", False):
+        return fn
+
+    def _wrapped(*args: Any, **kwargs: Any) -> Any:
+        converted = None
+        for idx in arg_indices:
+            if idx < len(args) and isinstance(args[idx], ManifoldShape):
+                if converted is None:
+                    converted = list(args)
+                converted[idx] = args[idx].to_occ_brep_shape()
+        if converted is not None:
+            return fn(*converted, **kwargs)
+        return fn(*args, **kwargs)
+
+    _wrapped._p3d_manifold_hooked = True  # type: ignore[attr-defined]
+    return _wrapped
+
+
+def install_manifold_occ_interop_hooks() -> bool:
+    """Install lightweight OCCT interop hooks so ``ManifoldShape`` works seamlessly
+    with native OCC HLR / bounding-box / compound builders (e.g. ``catalog/preview.py``
+    640 engineering drawings) without modifying callers.
+
+    Only invoked when ``P3D_KERNEL=manifold`` AND ``pythonocc-core`` is installed.
+    Default ``P3D_KERNEL=occ`` never calls this function and incurs zero overhead.
+    """
+    global _OCC_INTEROP_HOOKS_INSTALLED
+    if _OCC_INTEROP_HOOKS_INSTALLED:
+        return True
+
+    hooked_any = False
+
+    # 1. HLRBRep_Algo.Add(self, S, ...)
+    try:
+        from OCC.Core.HLRBRep import HLRBRep_Algo
+
+        HLRBRep_Algo.Add = _wrap_occ_callable(HLRBRep_Algo.Add, (1,))
+        hooked_any = True
+    except Exception:
+        pass
+
+    # 2. BRep_Builder.Add(self, S, C)
+    try:
+        from OCC.Core.BRep import BRep_Builder
+
+        BRep_Builder.Add = _wrap_occ_callable(BRep_Builder.Add, (1, 2))
+        hooked_any = True
+    except Exception:
+        pass
+
+    # 3. BRepBndLib (both class staticmethods and module-level aliases)
+    try:
+        from OCC.Core import BRepBndLib as _BRepBndLib
+
+        bnd_cls = getattr(_BRepBndLib, "brepbndlib", None)
+        if bnd_cls is not None:
+            for mname in ("Add", "AddOptimal", "AddClose"):
+                orig = getattr(bnd_cls, mname, None)
+                if callable(orig) and not getattr(orig, "_p3d_manifold_hooked", False):
+                    setattr(bnd_cls, mname, staticmethod(_wrap_occ_callable(orig, (0,))))
+                    hooked_any = True
+        for fname in ("brepbndlib_Add", "brepbndlib_AddOptimal", "brepbndlib_AddClose"):
+            orig = getattr(_BRepBndLib, fname, None)
+            if callable(orig) and not getattr(orig, "_p3d_manifold_hooked", False):
+                setattr(_BRepBndLib, fname, _wrap_occ_callable(orig, (0,)))
+                hooked_any = True
+    except Exception:
+        pass
+
+    # 4. BRepBuilderAPI_Transform / GTransform / Copy
+    try:
+        from OCC.Core.BRepBuilderAPI import (
+            BRepBuilderAPI_Copy,
+            BRepBuilderAPI_GTransform,
+            BRepBuilderAPI_Transform,
+        )
+
+        for cls in (BRepBuilderAPI_Transform, BRepBuilderAPI_GTransform, BRepBuilderAPI_Copy):
+            cls.__init__ = _wrap_occ_callable(cls.__init__, (1,))
+            hooked_any = True
+    except Exception:
+        pass
+
+    # 5. TopExp_Explorer.__init__ / Init
+    try:
+        from OCC.Core.TopExp import TopExp_Explorer
+
+        TopExp_Explorer.__init__ = _wrap_occ_callable(TopExp_Explorer.__init__, (1,))
+        TopExp_Explorer.Init = _wrap_occ_callable(TopExp_Explorer.Init, (1,))
+        hooked_any = True
+    except Exception:
+        pass
+
+    # 6. BRepCheck_Analyzer.__init__
+    try:
+        from OCC.Core.BRepCheck import BRepCheck_Analyzer
+
+        BRepCheck_Analyzer.__init__ = _wrap_occ_callable(BRepCheck_Analyzer.__init__, (1,))
+        hooked_any = True
+    except Exception:
+        pass
+
+    if hooked_any:
+        _OCC_INTEROP_HOOKS_INSTALLED = True
+    return hooked_any
