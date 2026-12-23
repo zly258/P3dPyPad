@@ -77,3 +77,18 @@ _raw/
 # pyscripts/system_defaults 只是供 GUI 目录树浏览的可再生缓存，随用随建，
 # 不纳入版本库；删掉后启动 GUI 会自动从 zip 重建。
 pyscripts/system_defaults/
+
+# ---- 元件库/等级库二进制集中目录 ----
+# pyscripts/_libs 统一存放各构件库的 .pcat/.pspc/.pspx（sqlite 二进制）
+# 与各库验收报告 manifest.json。这些是**构建产物**：由脚本+CSV 生成，
+# 供本地 Plant 3D 部署使用，不纳入版本库（历史上仓库也从未入库过库文件）。
+# 目录以下划线开头 → 不会被构件树与 iter_scripts 收录。
+pyscripts/_libs/
+
+# ---- Web 端 pyscripts 镜像 ----
+# web/public/pyscripts/ 是 pyscripts/ 的运行时镜像，由 web/sync_pyscripts.js 生成
+# （server.js 启动时自动同步，Pages 工作流部署前也会同步），不纳入版本库，
+# 避免同一批脚本在仓库里存两份。
+web/public/pyscripts/
+# 资产清单同理由 sync 生成（扫描 pyscripts/ 现算），不入库。
+web/public/pyscripts_manifest.json

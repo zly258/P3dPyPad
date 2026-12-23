@@ -1,4 +1,0 @@
-PartNumber,L_TOWER,W_TOWER,H_TOWER,D_PIPE,EndType,Standard,ShortDesc,DataSource
-EQ_CT_IND_500T,6000.0,5200.0,6800.0,323.9,FL,GB/T 7190,逆流工业冷却塔 (500 m3/h),工程参考标准表:GB/T 7190(500m3/h)
-EQ_CT_IND_200T,4200.0,3800.0,5200.0,219.1,FL,GB/T 7190,逆流工业冷却塔 (200 m3/h),工程参考标准表:GB/T 7190(200m3/h)
-EQ_CT_IND_1000T,8500.0,7500.0,8800.0,457.0,FL,GB/T 7190,逆流工业冷却塔 (1000 m3/h),工程参考标准表:GB/T 7190(1000m3/h)

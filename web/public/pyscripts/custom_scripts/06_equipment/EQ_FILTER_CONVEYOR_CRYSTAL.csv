@@ -1,5 +1,0 @@
-PartNumber,L_UNIT,W_UNIT,H_UNIT,D_NOZ,EndType,Standard,ShortDesc,DataSource
-EQ_BELT_FILTER_4500,4500.0,1400.0,1650.0,168.3,FL,JB/T 10410,带式真空过滤机 (4.5m),工程参考标准表:带式真空过滤机
-EQ_SCREW_CONV_3500,3500.0,550.0,1100.0,219.1,FL,JB/T 7679,管式螺旋输送机 (3.5m),工程参考标准表:JB/T 7679(3.5m)
-EQ_OSLO_CRYSTAL_5000,2600.0,2600.0,5800.0,273.0,FL,化工设备设计全书,OSLO/DTB 结晶器 (DN2600),工程参考标准表:OSLO结晶器
-EQ_ROTARY_AIRLOCK_300,680.0,620.0,950.0,323.9,FL,JB/T 7679,星型卸料阀/关风器 (DN300),工程参考标准表:星型卸料阀(DN300)

@@ -31,14 +31,21 @@ function copyRecursive(src, dst) {
   if (!fs.existsSync(src)) return;
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
+    const base = path.basename(src);
     // 原厂构件缓存目录不入 Web 资产：它由 vendor_py311.zip 物化而来，
     // 数量大（2930 个）且 manifest 本来就排除 system_defaults。
-    if (path.basename(src) === 'system_defaults') return;
+    if (base === 'system_defaults') return;
+    // 下划线开头的目录是内部目录（_libs 集中存放元件库/等级库二进制、_benchmarks 测试夹具），
+    // 既不进构件树也不进 Web 资产（元件库是本地 Plant 3D 部署产物，Web 端只用 .py 脚本）。
+    if (base.startsWith('_')) return;
     if (!fs.existsSync(dst)) fs.mkdirSync(dst, { recursive: true });
     for (const child of fs.readdirSync(src)) {
       copyRecursive(path.join(src, child), path.join(dst, child));
     }
   } else {
+    // 元件库/等级库二进制不入 Web 资产（Web 端只消费 .py 脚本）。
+    const ext = path.extname(src).toLowerCase();
+    if (ext === '.pcat' || ext === '.acat' || ext === '.pspc' || ext === '.pspx' || ext === '.peqx') return;
     fs.copyFileSync(src, dst);
   }
 }

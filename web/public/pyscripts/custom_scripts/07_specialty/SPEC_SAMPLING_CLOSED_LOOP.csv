@@ -1,4 +1,0 @@
-PartNumber,DN,W_BOX,D_BOX,H_BOX,D_NOZ,L_SPAN,EndType,Standard,SKEY,ShortDesc,DataSource
-SAMPLING_BOX_DN15_STD,15,500.0,320.0,700.0,21.3,640.0,SW,SH/T 3005 / 化工设计手册,SAMP,密闭取样箱 (DN15),工程参考标准表:在线密闭取样器(500x320x700)
-SAMPLING_BOX_DN15_COMPACT,15,400.0,250.0,550.0,21.3,520.0,SW,SH/T 3005 / 化工设计手册,SAMP,紧凑型密闭取样箱 (DN15),工程参考标准表:在线密闭取样器(400x250x550)
-SAMPLING_BOX_DN20_DUAL,20,650.0,380.0,850.0,26.7,800.0,SW,SH/T 3005 / 化工设计手册,SAMP,双钢瓶密闭取样箱 (DN20),工程参考标准表:在线密闭取样器(650x380x850)

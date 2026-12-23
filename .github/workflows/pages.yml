@@ -31,6 +31,12 @@ jobs:
       - name: 配置 GitHub Pages 环境
         uses: actions/configure-pages@v5
 
+      - name: 生成 web 端 pyscripts 镜像
+        # web/public/pyscripts/ 是 pyscripts/ 的运行时镜像，不纳入版本库
+        # （同一批脚本不在仓库里存两份）。部署前按需生成：
+        # 只同步 .py/.csv/预览图，跳过 _libs 元件库二进制与 _ 开头内部目录。
+        run: node web/sync_pyscripts.js
+
       - name: 上传 web 目录为静态站点产物
         uses: actions/upload-pages-artifact@v3
         with:
