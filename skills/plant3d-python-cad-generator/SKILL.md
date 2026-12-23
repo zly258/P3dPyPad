@@ -356,6 +356,19 @@ render_manifold_viewer(shapes, output_png_path="cad_renders/ELBOW_90_views.png",
 
 ## 五、无人值守真机验收
 
+> **真机版本策略（强制）**：真机 ACIS 是几何对等判定的唯一权威基准。检测到多个
+> AutoCAD Plant 3D 版本时，**优先使用最高版本**（内核最新、对原厂脚本兼容性最好）；
+> `unattended_runner.find_autocad_plant3d_exe()` 已按年份降序探测（2026 → 2019），
+> `CAD_EXE_PATH` 环境变量可强制指定。报告 JSON 会记录 `plant3d_version` 字段，
+> 对拍基线必须同版本才可比——跨版本差异先怀疑 ACIS 内核版本，再怀疑脚本。
+
+> **本地 agent 校验优先级（强制）**：改动几何/内核相关代码后，本地 agent 验收时
+> **优先跑 Autodesk Plant 3D 真机**（`PYBATCH_RUN` 无人值守流水线，取 bbox/体积
+> 数值裁决，OCC_WINS=0 为红线）；本机**没有 Plant 3D** 时才退而使用 **Python 视觉
+> 校验**——用 `plant3d_manifold` 离屏软件光栅器渲染多视角 PNG（`Viewer3d` +
+> `View.Dump`，全质量 `SetFastMode(False)`），对照真机基线图或 ACIS 参考图人工/
+> 程序化比对轮廓与特征；纯像素 diff 不是对等判据，只能作为辅助信号。
+
 检测到 `acad.exe` 时，用 `scripts/unattended_runner.py`（或项目内 `tools/autocad_runner/unattended_runner.py`）拉起真机流水线：
 
 ```bash

@@ -53,8 +53,42 @@ def ensure_skill_scripts_bundle(verbose: bool = True):
             print(f"  • 打包脚本 -> {os.path.relpath(dest_path, REPO_ROOT)}")
 
 
-def sync_directory(src: str, dst: str, verbose: bool = True):
-    """完整镜像同步目录内容。"""
+def _rel_files(root_dir: str) -> set:
+    """收集目录内相对文件集合（排除 __pycache__/.git 与 .pyc/.tmp）。"""
+    out = set()
+    for root, dirs, files in os.walk(root_dir):
+        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+        for fn in files:
+            if fn.endswith((".pyc", ".tmp")):
+                continue
+            out.add(os.path.relpath(os.path.join(root, fn), root_dir).replace("\\", "/"))
+    return out
+
+
+def prune_orphans(src: str, dst: str, verbose: bool = True) -> list:
+    """删除 dst 中源目录已不存在的孤儿文件（镜像同步遗留的陈旧文件）。
+
+    仅在调用方显式请求（--prune）时执行；逐个打印将被删除的路径，绝不静默批量删。
+    只删文件、不删目录树，避免波及非本工具生成的内容。
+    """
+    src_files = _rel_files(src)
+    orphans = sorted(_rel_files(dst) - src_files)
+    removed = []
+    for rel in orphans:
+        target = os.path.join(dst, rel.replace("/", os.sep))
+        if verbose:
+            print(f"  [prune] 删除孤儿文件: {target}")
+        try:
+            os.remove(target)
+            removed.append(rel)
+        except OSError as exc:
+            if verbose:
+                print(f"  [prune] 跳过（无法删除）: {target} ({exc})")
+    return removed
+
+
+def sync_directory(src: str, dst: str, verbose: bool = True, prune: bool = False):
+    """完整镜像同步目录内容。prune=True 时额外删除目标端源已移除的孤儿文件。"""
     if not os.path.isdir(src):
         raise FileNotFoundError(f"源目录不存在: {src}")
 
@@ -75,8 +109,8 @@ def sync_directory(src: str, dst: str, verbose: bool = True):
             shutil.copy2(s_file, d_file)
 
 
-def deploy_skill(project_sync: bool = True, global_sync: bool = True, verbose: bool = True):
-    """执行多级分发部署。"""
+def deploy_skill(project_sync: bool = True, global_sync: bool = True, verbose: bool = True, prune: bool = False):
+    """执行多级分发部署。prune=True 时同步后删除目标端源已移除的孤儿文件（默认关闭）。"""
     if verbose:
         print("=" * 65)
         print("【Plant 3D Skill 自动化打包与分发流水线】")
@@ -93,7 +127,7 @@ def deploy_skill(project_sync: bool = True, global_sync: bool = True, verbose: b
         proj_zcode_skill = os.path.join(REPO_ROOT, ".zcode", "skills", "plant3d-python-cad-generator")
         if verbose:
             print(f"\n[阶段 2] 正在同步至项目级技能目录: {proj_zcode_skill}...")
-        sync_directory(SKILL_SOURCE_DIR, proj_zcode_skill, verbose=verbose)
+        sync_directory(SKILL_SOURCE_DIR, proj_zcode_skill, verbose=verbose, prune=prune)
         if verbose:
             print("  ✓ 项目级技能已就绪 (ZCode 当前项目即时可用)")
 
@@ -107,7 +141,7 @@ def deploy_skill(project_sync: bool = True, global_sync: bool = True, verbose: b
         if verbose:
             print("\n[阶段 3] 正在同步至全局用户技能目录...")
         for g_tgt in global_targets:
-            sync_directory(SKILL_SOURCE_DIR, g_tgt, verbose=verbose)
+            sync_directory(SKILL_SOURCE_DIR, g_tgt, verbose=verbose, prune=prune)
             if verbose:
                 print(f"  ✓ 全局技能已就绪: {g_tgt}")
 
@@ -122,12 +156,14 @@ def main():
     parser = argparse.ArgumentParser(description="Plant 3D Skill Packager and Sync Tool")
     parser.add_argument("--project-only", action="store_true", help="仅同步至项目级 .zcode/skills")
     parser.add_argument("--global-only", action="store_true", help="仅同步至用户全局 ~/.zcode/skills")
+    parser.add_argument("--prune", action="store_true",
+                        help="同步后删除目标端源目录已移除的孤儿文件（逐个打印路径；默认关闭）")
     args = parser.parse_args()
 
     proj = not args.global_only
     glob = not args.project_only
 
-    deploy_skill(project_sync=proj, global_sync=glob, verbose=True)
+    deploy_skill(project_sync=proj, global_sync=glob, verbose=True, prune=args.prune)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -50,22 +51,26 @@ except ImportError:
         from tools.autocad_runner.modal_watchdog import ModalWatchdog
 
 
+def _plant3d_version_from_path(path: str) -> int:
+    """从 acad.exe 路径中提取 AutoCAD 年份（如 'AutoCAD 2026' -> 2026），失败返回 0。"""
+    import re
+    m = re.search(r"AutoCAD\s+(20\d{2})", path)
+    return int(m.group(1)) if m else 0
+
+
 def find_autocad_plant3d_exe() -> Optional[str]:
-    """探测本机安装的 AutoCAD Plant 3D 主程序路径 (acad.exe)。"""
+    """探测本机安装的 AutoCAD Plant 3D 主程序路径 (acad.exe)。
+
+    真机验收优先使用**最高版本**的 Plant 3D（内核最新、对原厂脚本兼容性最好），
+    故候选按年份**降序**排列；CAD_EXE_PATH 环境变量仍可强制指定。
+    """
     env_acad = os.environ.get("CAD_EXE_PATH")
     if env_acad and os.path.isfile(env_acad):
         return env_acad
 
-    candidates = [
-        r"C:\Program Files\Autodesk\AutoCAD 2019\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2024\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2023\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2022\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2021\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2020\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2025\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2026\acad.exe",
-    ]
+    candidates = []
+    for year in range(2026, 2018, -1):  # 高版本优先：2026 → 2019
+        candidates.append(rf"C:\Program Files\Autodesk\AutoCAD {year}\acad.exe")
     for c in candidates:
         if os.path.isfile(c):
             return c
@@ -138,6 +143,7 @@ def run_unattended_test(
     timeout_seconds: int = 600,
     show_cad_window: bool = True,
     verbose: bool = True,
+    force_new_instance: bool = False,
 ) -> Dict[str, Any]:
     """执行完整的无人值守 Plant 3D 批量测试流水线。
 
@@ -245,14 +251,27 @@ def run_unattended_test(
     launched_proc = None
 
     try:
-        # 3. 尝试通过 COM 获取已运行的 AutoCAD；若未运行则通过 /b 脚本无头拉起
+        # 3. 尝试通过 COM 获取已运行的 AutoCAD；若未运行则通过 /b 脚本无头拉起。
+        #    force_new_instance=True 时跳过 COM 附着：本机可能开着**其它版本**的用户实例
+        #    （如 2019），附着会把批次跑进错误版本并危及用户会话；真机验收应自启目标版本。
         import win32com.client
-        try:
-            acad_app = win32com.client.GetActiveObject("AutoCAD.Application")
-            if verbose:
-                print(f"[调度器] 成功连接至现有的 AutoCAD 进程 (版本: {acad_app.Version})")
-        except Exception:
-            acad_app = None
+        if not force_new_instance:
+            try:
+                acad_app = win32com.client.GetActiveObject("AutoCAD.Application")
+                # 附着前校验版本：运行中的实例若与目标 acad_exe 年份不符
+                # （如用户开着 2019 而策略要求高版本），不附着，改自启目标版本。
+                _ver = str(getattr(acad_app, "Version", "") or "")
+                _m = re.search(r"(\d{2})\.0", _ver)
+                _running_year = 2000 + int(_m.group(1)) if _m else 0
+                _target_year = _plant3d_version_from_path(acad_exe or "")
+                if _target_year and _running_year and _running_year != _target_year:
+                    if verbose:
+                        print(f"[调度器] 运行中实例为 {_running_year} 版，与目标 {_target_year} 版不符，跳过附着、自启目标版本")
+                    acad_app = None
+                elif verbose:
+                    print(f"[调度器] 成功连接至现有的 AutoCAD 进程 (版本: {acad_app.Version})")
+            except Exception:
+                acad_app = None
 
         if acad_app is not None:
             try:
@@ -347,6 +366,8 @@ def run_unattended_test(
             "success_count": success_cnt,
             "fail_count": fail_cnt,
             "duration_seconds": duration_s,
+            "plant3d_exe": acad_exe,
+            "plant3d_version": _plant3d_version_from_path(acad_exe or ""),
             "report_json": json_path,
             "failures": failures,
             "results": report_data.get("results", []),
@@ -359,22 +380,18 @@ def run_unattended_test(
         if close_after:
             if verbose:
                 print("[调度器] 正在安全退出 AutoCAD Plant 3D 进程...")
-            try:
-                import win32com.client
-                app = acad_app
-                if not app:
+            # 只退出「本次附着或本次启动」的实例：若批次是自启的（launched_proc），
+            # 绝不通过 GetActiveObject 回退退出——那会命中用户手开的另一版本实例
+            # （如 2019），把用户的 CAD 会话误关。自启实例走下方进程终止路径。
+            if acad_app is not None and launched_proc is None:
+                try:
                     try:
-                        app = win32com.client.GetActiveObject("AutoCAD.Application")
+                        acad_app.ActiveDocument.Saved = True
                     except Exception:
                         pass
-                if app:
-                    try:
-                        app.ActiveDocument.Saved = True
-                    except Exception:
-                        pass
-                    app.Quit()
-            except Exception:
-                pass
+                    acad_app.Quit()
+                except Exception:
+                    pass
 
             if launched_proc and launched_proc.poll() is None:
                 try:
@@ -395,6 +412,8 @@ def main():
     parser.add_argument("--output-dir", "-o", default="", help="批量测试截图与测试报告输出目录")
     parser.add_argument("--close-after", action="store_true", help="测试完成后自动关闭 AutoCAD")
     parser.add_argument("--timeout", type=int, default=600, help="总体超时时间 (秒)")
+    parser.add_argument("--force-new-instance", action="store_true",
+                        help="跳过附着运行中的 AutoCAD（避免批次跑进用户开着的其它版本实例），强制自启探测到的最高版本")
     args = parser.parse_args()
 
     try:
@@ -403,6 +422,7 @@ def main():
             output_dir=args.output_dir,
             close_after=args.close_after,
             timeout_seconds=args.timeout,
+            force_new_instance=args.force_new_instance,
         )
         sys.exit(0 if res.get("ok") else 1)
     except Exception as exc:

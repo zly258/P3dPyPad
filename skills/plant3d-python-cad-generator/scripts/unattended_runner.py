@@ -50,22 +50,26 @@ except ImportError:
         from tools.autocad_runner.modal_watchdog import ModalWatchdog
 
 
+def _plant3d_version_from_path(path: str) -> int:
+    """从 acad.exe 路径中提取 AutoCAD 年份（如 'AutoCAD 2026' -> 2026），失败返回 0。"""
+    import re
+    m = re.search(r"AutoCAD\s+(20\d{2})", path)
+    return int(m.group(1)) if m else 0
+
+
 def find_autocad_plant3d_exe() -> Optional[str]:
-    """探测本机安装的 AutoCAD Plant 3D 主程序路径 (acad.exe)。"""
+    """探测本机安装的 AutoCAD Plant 3D 主程序路径 (acad.exe)。
+
+    真机验收优先使用**最高版本**的 Plant 3D（内核最新、对原厂脚本兼容性最好），
+    故候选按年份**降序**排列；CAD_EXE_PATH 环境变量仍可强制指定。
+    """
     env_acad = os.environ.get("CAD_EXE_PATH")
     if env_acad and os.path.isfile(env_acad):
         return env_acad
 
-    candidates = [
-        r"C:\Program Files\Autodesk\AutoCAD 2019\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2024\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2023\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2022\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2021\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2020\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2025\acad.exe",
-        r"C:\Program Files\Autodesk\AutoCAD 2026\acad.exe",
-    ]
+    candidates = []
+    for year in range(2026, 2018, -1):  # 高版本优先：2026 → 2019
+        candidates.append(rf"C:\Program Files\Autodesk\AutoCAD {year}\acad.exe")
     for c in candidates:
         if os.path.isfile(c):
             return c
@@ -347,6 +351,8 @@ def run_unattended_test(
             "success_count": success_cnt,
             "fail_count": fail_cnt,
             "duration_seconds": duration_s,
+            "plant3d_exe": acad_exe,
+            "plant3d_version": _plant3d_version_from_path(acad_exe or ""),
             "report_json": json_path,
             "failures": failures,
             "results": report_data.get("results", []),
