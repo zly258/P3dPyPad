@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """把原厂可摆放构件（A 级）物化到 pyscripts/system_defaults。
 
-- 源：``plant3d_occ/vendor_libs/vendor_py311.zip``（唯一真源，仿 Plant 3D 的
+- 源：``plant3d_manifold/vendor_libs/vendor_py311.zip``（唯一真源，仿 Plant 3D 的
   variants.zip），或提取目录 ``scripts/<分类>/*.py``
 - 目标：pyscripts/system_defaults\\<分类>\\*.py
 - 先清理目标目录里的旧脚本（分类目录整体重建），避免新旧混杂。
@@ -32,7 +32,7 @@ def main() -> int:
         categories = [d for d in sorted(os.listdir(args.source))
                       if os.path.isdir(os.path.join(args.source, d))]
     else:
-        from plant3d_occ.catalog.vendor_store import ensure_materialized
+        from plant3d_manifold.catalog.vendor_store import ensure_materialized
         path = ensure_materialized()
         if not path:
             raise SystemExit("原厂构件 zip 不可用，无法物化")

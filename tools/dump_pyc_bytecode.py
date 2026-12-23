@@ -1,7 +1,7 @@
 import argparse,sys,os,zipfile
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout.reconfigure(encoding='utf-8')
-from plant3d_occ.decompiler_py311 import _iter_instrs, _load_code311
+from plant3d_manifold.decompiler_py311 import _iter_instrs, _load_code311
 ZIP_DEFAULT=r'C:\Program Files\Autodesk\AutoCAD 2026\PLNT3D\ContentScripts\variants.zip'
 ZIP=ZIP_DEFAULT
 def dump(mod, func=None, lo=0, hi=10**9):

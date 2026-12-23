@@ -26,9 +26,9 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="PNG 输出目录")
     args = ap.parse_args(argv)
 
-    from plant3d_occ.catalog.model import inspect_script
-    from plant3d_occ.catalog.preview import open_offscreen_display, render_custom_script_previews
-    from plant3d_occ.runner.sandbox import run_script_in_sandbox
+    from plant3d_manifold.catalog.model import inspect_script
+    from plant3d_manifold.catalog.preview import open_offscreen_display, render_custom_script_previews
+    from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
     os.makedirs(args.out, exist_ok=True)
     display = open_offscreen_display()

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""操作级 A/B 追踪：monkey-patch OccBody 的建模方法，记录每个脚本在指定内核下
+"""操作级 A/B 追踪：monkey-patch ManifoldBody 的建模方法，记录每个脚本在指定内核下
 每次图元构造/变换/布尔后的体积与 bbox，用于定位 OCC↔Manifold 的第一分叉操作。
 
 用法: python tools/lightweight_baseline/trace_bodies.py <kernel> <script.py> > trace_<kernel>.json
@@ -13,12 +13,12 @@ script = sys.argv[2]
 os.environ["P3D_KERNEL"] = kernel
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from plant3d_occ.core.backend import install_backend
+from plant3d_manifold.core.backend import install_backend
 install_backend(kernel=kernel)
 
-from plant3d_occ.core import body as body_mod
-from plant3d_occ.catalog.model import inspect_script
-from plant3d_occ.runner.sandbox import run_script_in_sandbox
+from plant3d_manifold.core import body as body_mod
+from plant3d_manifold.catalog.model import inspect_script
+from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
 LOG = []
 
@@ -43,12 +43,12 @@ def _meas(b):
         return "ERR:" + str(e)[:60], None
 
 
-OccBody = body_mod.OccBody
+ManifoldBody = body_mod.ManifoldBody
 _orig = {}
 
 
 def wrap(name):
-    orig = getattr(OccBody, name)
+    orig = getattr(ManifoldBody, name)
     _orig[name] = orig
 
     def wrapper(self, *a, **kw):
@@ -61,11 +61,11 @@ def wrap(name):
 
 for m in ("uniteWith", "subtractFrom", "intersectWith", "translate", "rotateX", "rotateY",
           "rotateZ", "scale", "scaleXYZ", "erase", "clone"):
-    if hasattr(OccBody, m):
-        setattr(OccBody, m, wrap(m))
+    if hasattr(ManifoldBody, m):
+        setattr(ManifoldBody, m, wrap(m))
 
 # 图元构造层：包 primitives 模块函数
-from plant3d_occ.primitives import native as native_mod
+from plant3d_manifold.primitives import native as native_mod
 for fn in ("BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE"):
     if hasattr(native_mod, fn):
         def mk(f=fn):

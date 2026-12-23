@@ -37,7 +37,7 @@ def _shape_metrics(shapes):
     volume = 0.0
     area = 0.0
     for body in shapes:
-        # 沙箱返回的是裸 TopoDS 形状；OccBody 包装则取 .shape
+        # 沙箱返回的是裸 TopoDS 形状；ManifoldBody 包装则取 .shape
         shape = getattr(body, "shape", body)
         if shape is None:
             continue
@@ -71,7 +71,7 @@ def _audit_one(job):
               "dx": 0.0, "dy": 0.0, "dz": 0.0, "volume": 0.0, "area": 0.0,
               "flags": [], "error": ""}
     try:
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
         session, entry, shapes = run_script_in_sandbox(script)
         dx, dy, dz, volume, area = _shape_metrics(shapes)

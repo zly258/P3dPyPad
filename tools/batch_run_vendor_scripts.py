@@ -11,7 +11,7 @@ def collect():
             if f.endswith('.py'): items.append((cat,f,os.path.join(d,f)))
     return items
 def worker(paths):
-    from plant3d_occ.runner.sandbox import run_script_in_sandbox
+    from plant3d_manifold.runner.sandbox import run_script_in_sandbox
     out=[]
     for cat,f,p in paths:
         t=time.time()
@@ -22,7 +22,7 @@ def worker(paths):
             out.append((cat,f,'FAIL',0,0,int((time.time()-t)*1000),'%s: %s'%(type(e).__name__,e)))
     return out
 if __name__=='__main__':
-    ap=argparse.ArgumentParser(description='Batch-run extracted vendor scripts in the plant3d_occ sandbox')
+    ap=argparse.ArgumentParser(description='Batch-run extracted vendor scripts in the plant3d_manifold sandbox')
     ap.add_argument('--root',required=True,help='extracted scripts root (category folders)')
     ap.add_argument('--out',default=os.path.join(os.path.dirname(os.path.abspath(__file__)),'_vendor_batch_results.json'))
     args=ap.parse_args()

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""比对设备创建包围盒（equipment_report）与脚本建模包围盒（occ_report）。"""
+"""比对设备创建包围盒（equipment_report）与脚本建模包围盒（manifold_report）。"""
 import json
 import sys
 

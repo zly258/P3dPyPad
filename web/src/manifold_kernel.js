@@ -1,7 +1,7 @@
 // -*- coding: utf-8 -*-
 /**
  * AutoCAD Plant 3D 轻量化 Manifold-3D WASM 几何造型内核 (Web / Worker / Node 通用)
- * 对齐桌面端 plant3d_occ/core/body.py 与 manifold_backend.py 语义：
+ * 对齐桌面端 plant3d_manifold/core/body.py 与 manifold_backend.py 语义：
  * - 双端口坐标分离 (_local_points 图元局部 vs _comp_points 构件 ECS) + 累计 4x4 矩阵
  * - 等弧长重采样 + 环相位对齐放样 (loftCrossSections / 偏心锥 / 变径弯头 / 方圆节)
  * - 零壁厚全径同轴钻孔保护 (Round-8 拓扑亏格 + 多连通分量不变量，保留 cpvk 兼顾 cpv3032000 空腔开窗)
@@ -632,7 +632,7 @@ function makePointVec(arr) {
   return v;
 }
 
-export class OccSession {
+export class ManifoldSession {
   constructor() {
     this.bodies = [];
     this.ports = [];
@@ -689,7 +689,7 @@ export class OccSession {
   }
 }
 
-export class OccBody {
+export class ManifoldBody {
   constructor(session, shape, params = {}) {
     this.session = session;
     this._shape = shape;
@@ -904,7 +904,7 @@ export class OccBody {
     const copied = cur && !cur.IsNull()
       ? new ManifoldShape(cur.manifold.translate([0, 0, 0]), this._scope())
       : null;
-    const b = new OccBody(null, copied, this.params);
+    const b = new ManifoldBody(null, copied, this.params);
     b._local_points = this._local_points.map(([p, d]) => [[...p], [...d]]);
     b._comp_points = this._comp_points.map(([p, d]) => [[...p], [...d]]);
     b._mat = [...this._mat];
@@ -913,7 +913,7 @@ export class OccBody {
 
   uniteWith(other) {
     if (this.erased || !this._shape) return this;
-    const otherShape = other instanceof OccBody ? other.shape : other;
+    const otherShape = other instanceof ManifoldBody ? other.shape : other;
     if (!otherShape || otherShape.IsNull()) return this;
     this._pendingUnions.push(otherShape);
     return this;
@@ -923,7 +923,7 @@ export class OccBody {
     if (this.erased) return this;
     const cur = this.shape;
     if (!cur || cur.IsNull()) return this;
-    const toolShape = other instanceof OccBody ? other.shape : other;
+    const toolShape = other instanceof ManifoldBody ? other.shape : other;
     if (!toolShape || toolShape.IsNull()) return this;
     this._shape = cutShapes(cur, toolShape, this._scope());
     return this;
@@ -933,7 +933,7 @@ export class OccBody {
     if (this.erased) return this;
     const cur = this.shape;
     if (!cur || cur.IsNull()) return this;
-    const otherShape = other instanceof OccBody ? other.shape : other;
+    const otherShape = other instanceof ManifoldBody ? other.shape : other;
     if (!otherShape || otherShape.IsNull()) return this;
     this._shape = commonShapes(cur, otherShape, this._scope());
     return this;
@@ -965,7 +965,7 @@ export function BOX(s, L = 100.0, W = 100.0, H = 100.0, kw = {}) {
   const scope = s ? s.scope : null;
   // Plant 3D BOX 坐标约定：X=H, Y=L, Z=W，居中于原点
   const mf = Manifold.cube([hVal, lVal, wVal], true);
-  return new OccBody(s, new ManifoldShape(mf, scope), { L: lVal, W: wVal, H: hVal });
+  return new ManifoldBody(s, new ManifoldShape(mf, scope), { L: lVal, W: wVal, H: hVal });
 }
 
 export function CORNERBOX(s, ...args) {
@@ -986,7 +986,7 @@ export function CORNERBOX(s, ...args) {
   const { Manifold } = getManifoldWasm();
   const scope = s ? s.scope : null;
   const mf = Manifold.cube([lVal, wVal, hVal], false);
-  return new OccBody(s, new ManifoldShape(mf, scope), { L: lVal, W: wVal, H: hVal });
+  return new ManifoldBody(s, new ManifoldShape(mf, scope), { L: lVal, W: wVal, H: hVal });
 }
 
 export function CYLINDER(s, ...args) {
@@ -1033,7 +1033,7 @@ export function CYLINDER(s, ...args) {
     shape = cutShapes(shape, boreShape, scope);
   }
 
-  return new OccBody(s, shape, { R, H, O });
+  return new ManifoldBody(s, shape, { R, H, O });
 }
 
 export function CONE(s, R1 = 50.0, R2 = 25.0, H = 100.0, E = 0.0, kw = {}) {
@@ -1068,7 +1068,7 @@ export function CONE(s, R1 = 50.0, R2 = 25.0, H = 100.0, E = 0.0, kw = {}) {
     shape = new ManifoldShape(mf, scope);
   }
 
-  return new OccBody(s, shape, { R1: r1Val, R2: r2Val, H: hVal, E: eVal });
+  return new ManifoldBody(s, shape, { R1: r1Val, R2: r2Val, H: hVal, E: eVal });
 }
 
 export function TORUS(s, R1 = 100.0, R2 = 15.0, kw = {}) {
@@ -1088,7 +1088,7 @@ export function TORUS(s, R1 = 100.0, R2 = 15.0, kw = {}) {
   c0.delete();
   const mf = c1.revolve(segMajor, 360);
   c1.delete();
-  return new OccBody(s, new ManifoldShape(mf, scope), { R1: r1Val, R2: r2Val });
+  return new ManifoldBody(s, new ManifoldShape(mf, scope), { R1: r1Val, R2: r2Val });
 }
 
 function _arc3dPorts(rMajor, angleDeg, rad) {
@@ -1154,7 +1154,7 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
   }
 
   const shape = loftRings(rings, scope);
-  const body = new OccBody(s, shape, { D: r1, D2: r2, R: rMajor, A: angleDeg });
+  const body = new ManifoldBody(s, shape, { D: r1, D2: r2, R: rMajor, A: angleDeg });
   body.addPoint(p0, d0);
   body.addPoint(p1, d1);
   return body;
@@ -1217,7 +1217,7 @@ export function ARC3DS(s, ...args) {
     }
     rings.push(ring);
   }
-  const body = new OccBody(s, loftRings(rings, scope), { D: r1, D2: r2, R: rMajor, A: angleDeg, S: segCount });
+  const body = new ManifoldBody(s, loftRings(rings, scope), { D: r1, D2: r2, R: rMajor, A: angleDeg, S: segCount });
   body.addPoint(p0, d0);
   body.addPoint(p1, d1);
   return body;
@@ -1252,7 +1252,7 @@ export function PYRAMID(s, L = 100.0, W = 100.0, H = 100.0, HT = 0.0, kw = {}) {
     [-lx / 2, wy / 2, z]
   ];
   const scope = s ? s.scope : null;
-  return new OccBody(s, loftRings([rectRing(lVal, wVal, 0.0), rectRing(lt, wt, hVal)], scope), { L: lVal, W: wVal, H: hVal });
+  return new ManifoldBody(s, loftRings([rectRing(lVal, wVal, 0.0), rectRing(lt, wt, hVal)], scope), { L: lVal, W: wVal, H: hVal });
 }
 
 export function ROUNDRECT(s, L = 200.0, W = 160.0, H = 150.0, R2 = 50.0, E = 0.0, kw = {}) {
@@ -1276,7 +1276,7 @@ export function ROUNDRECT(s, L = 200.0, W = 160.0, H = 150.0, R2 = 50.0, E = 0.0
     topRing.push([eVal + r2Val * Math.cos(a), r2Val * Math.sin(a), hVal]);
   }
   const scope = s ? s.scope : null;
-  return new OccBody(s, loftRings([botRing, topRing], scope), { L: lVal, W: wVal, H: hVal, R2: r2Val, E: eVal });
+  return new ManifoldBody(s, loftRings([botRing, topRing], scope), { L: lVal, W: wVal, H: hVal, R2: r2Val, E: eVal });
 }
 
 export function CSTE_L(s, W = 50.0, H = 50.0, T = 5.0, L = 300.0, kw = {}) {
@@ -1312,7 +1312,7 @@ export function SPHERE(s, R = 50.0, kw = {}) {
   const scope = s ? s.scope : null;
   const seg = circleSegments(rVal, 32, 64);
   const mf = Manifold.sphere(rVal, seg);
-  return new OccBody(s, new ManifoldShape(mf, scope), { R: rVal, H: 2.0 * rVal });
+  return new ManifoldBody(s, new ManifoldShape(mf, scope), { R: rVal, H: 2.0 * rVal });
 }
 
 export function HALFSPHERE(s, R = 50.0, kw = {}) {
@@ -1325,7 +1325,7 @@ export function HALFSPHERE(s, R = 50.0, kw = {}) {
   // trimByPlane([0, 0, 1], 0) 保留 z >= 0 半球
   const half = sp.trimByPlane([0, 0, 1], 0);
   sp.delete();
-  return new OccBody(s, new ManifoldShape(half, scope), { R: rVal, H: rVal });
+  return new ManifoldBody(s, new ManifoldShape(half, scope), { R: rVal, H: rVal });
 }
 
 export function ELLIPSOIDHEAD(s, R = 50.0, H = null, kw = {}) {
@@ -1343,7 +1343,7 @@ export function ELLIPSOIDHEAD(s, R = 50.0, H = null, kw = {}) {
 
 export function loftCrossSections(s, rings) {
   const scope = s ? s.scope : null;
-  return new OccBody(s, loftRings(rings, scope), { sections: rings ? rings.length : 0 });
+  return new ManifoldBody(s, loftRings(rings, scope), { sections: rings ? rings.length : 0 });
 }
 
 // ============================================================================

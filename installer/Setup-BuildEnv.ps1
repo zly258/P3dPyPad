@@ -1,8 +1,7 @@
 ﻿#Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [switch]$Force,
-    [string]$OccSource = $env:CONDA_PREFIX
+    [switch]$Force
 )
 
 Set-StrictMode -Version Latest
@@ -37,30 +36,10 @@ if ($LASTEXITCODE -ne 0) {
     throw "安装依赖失败 (exit $LASTEXITCODE)。"
 }
 
-Write-Host '[3/3] 引入 pythonocc-core 几何内核...' -ForegroundColor Cyan
-$sitePackages = Join-Path $venvDir 'Lib\site-packages'
-$occDst = Join-Path $sitePackages 'OCC'
-if (-not $OccSource) {
-    throw '未找到 pythonocc-core 来源环境。请先激活装了 pythonocc-core 的 conda 环境，或用 -OccSource 指定。'
-}
-$occSrc = Join-Path $OccSource 'Lib\site-packages\OCC'
-if (-not (Test-Path -LiteralPath $occSrc)) {
-    throw "来源环境没有 OCC 包: $occSrc"
-}
-if (Test-Path -LiteralPath $occDst) {
-    Remove-Item -LiteralPath $occDst -Recurse -Force
-}
-Copy-Item -Recurse -LiteralPath $occSrc -Destination $occDst
-$occCore = Join-Path $occDst 'Core'
-$condaBin = Join-Path $OccSource 'Library\bin'
-Get-ChildItem -LiteralPath $condaBin -File | Where-Object {
-    $_.Name -match '^(TK[^\\]+|tbb[^\\]*|freetype[^\\]*|freeimage[^\\]*|zlib[^\\]*|libpng[^\\]*|libjpeg[^\\]*|libtiff[^\\]*|libwebp[^\\]*)\.dll$'
-} | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination $occCore -Force
-}
-& $venvPython -c "from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeBox; print('OCC ok', BRepPrimAPI_MakeBox(1.0,1.0,1.0).Shape().IsNull())"
+Write-Host '[3/3] 校验 Manifold-3D 几何内核...' -ForegroundColor Cyan
+& $venvPython -c "import manifold3d; m=manifold3d.Manifold.cube([1.0,1.0,1.0]); print('manifold3d ok, cube volume =', m.volume())"
 if ($LASTEXITCODE -ne 0) {
-    throw 'pythonocc-core 引入后自检失败。'
+    throw 'manifold3d 自检失败（requirements-build.txt 应已安装 manifold3d）。'
 }
 
 Write-Host "[完成] 构建环境: $venvDir" -ForegroundColor Green

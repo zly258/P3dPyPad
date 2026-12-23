@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把原厂脚本（varmain.* / aqa.*）打包成 zip，供 plant3d_occ 按需加载。
+"""把原厂脚本（varmain.* / aqa.*）打包成 zip，供 plant3d_manifold 按需加载。
 
 模拟 AutoCAD Plant 3D 自身的做法：原厂把构件脚本放在 ContentScripts 的
 variants.zip 里，运行时按 import 需求取用。这里把已反编译、语法校验过的
@@ -28,7 +28,7 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 DEFAULT_SRC = r"D:\植物3D原厂提取"
-DEFAULT_OUT = os.path.join(REPO_ROOT, "plant3d_occ", "vendor_libs", "vendor_py311.zip")
+DEFAULT_OUT = os.path.join(REPO_ROOT, "plant3d_manifold", "vendor_libs", "vendor_py311.zip")
 MANIFEST = "vendor_libs_manifest.json"
 STUB_MARKER = "py311 fallback stub"
 VARIANTS_ZIP = r"C:\Program Files\Autodesk\AutoCAD 2026\PLNT3D\ContentScripts\variants.zip"
@@ -44,7 +44,7 @@ def _better_source(entry):
     """
     import zipfile
 
-    from plant3d_occ.decompiler import decompile_pyc_bytes
+    from plant3d_manifold.decompiler import decompile_pyc_bytes
 
     pyc_name = entry[:-3] + ".pyc" if entry.endswith(".py") else entry
     for zip_path in (VARIANTS_ZIP, FALLBACK_ZIP):

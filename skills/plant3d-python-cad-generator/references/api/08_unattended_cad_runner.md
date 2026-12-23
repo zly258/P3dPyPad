@@ -14,7 +14,7 @@ python tools/autocad_runner/unattended_runner.py ...
 python tools/unattended_plant3d_runner.py ...
 ```
 
-`find_repo_root()` 会自底向上寻找包含 `plant3d_occ/` 或 `pyscripts/` 的目录，因此从任意子目录启动都能定位工程根。
+`find_repo_root()` 会自底向上寻找包含 `plant3d_manifold/` 或 `pyscripts/` 的目录，因此从任意子目录启动都能定位工程根。
 
 ## 二、自动化机制
 

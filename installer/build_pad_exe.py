@@ -20,23 +20,23 @@ def get_repo_root():
 
 
 def generate_spec_file(repo_root, spec_path, icon_path):
-    entry_script = os.path.join(repo_root, "plant3d_occ", "main.py")
-    package_dir = os.path.join(repo_root, "plant3d_occ")
+    entry_script = os.path.join(repo_root, "plant3d_manifold", "main.py")
+    package_dir = os.path.join(repo_root, "plant3d_manifold")
     pyscripts_dir = os.path.join(repo_root, "pyscripts")
     datas = [
         (pyscripts_dir, "pyscripts"),
-        (package_dir, "plant3d_occ"),
+        (package_dir, "plant3d_manifold"),
     ]
     if os.path.isfile(icon_path):
         datas.append((icon_path, "."))
 
     hidden_imports = [
-        "plant3d_occ",
-        "plant3d_occ.core.backend",
-        "plant3d_occ.gui.app_window",
-        "plant3d_occ.core.manifold_backend",
-        "plant3d_occ.core.qt_fallback_viewer",
-        "plant3d_occ.gui.occ_viewer",
+        "plant3d_manifold",
+        "plant3d_manifold.core.backend",
+        "plant3d_manifold.gui.app_window",
+        "plant3d_manifold.core.manifold_backend",
+        "plant3d_manifold.core.qt_fallback_viewer",
+        "plant3d_manifold.gui.viewport",
         "manifold3d",
         "PySide6.QtCore",
         "PySide6.QtGui",

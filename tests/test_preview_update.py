@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from plant3d_occ.catalog.model import inspect_script
-from plant3d_occ.catalog.preview_update import (
+from plant3d_manifold.catalog.model import inspect_script
+from plant3d_manifold.catalog.preview_update import (
     PREVIEW_SIZES,
     custom_script_preview_paths,
     update_script_previews,
@@ -177,7 +177,7 @@ class TestPreviewUpdate(unittest.TestCase):
         try:
             os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
             from PySide6 import QtWidgets
-            from plant3d_occ.gui.component_publish_page import ComponentPublishPage
+            from plant3d_manifold.gui.component_publish_page import ComponentPublishPage
         except Exception as exc:
             self.skipTest("PySide6 offscreen unavailable: %s" % exc)
 
@@ -214,8 +214,8 @@ class TestPreviewUpdate(unittest.TestCase):
                 def wait(self, msec=1000):
                     return True
 
-            with mock.patch("plant3d_occ.gui.component_publish_page.PreviewUpdateProcess", _FakeWorker):
-                with mock.patch("plant3d_occ.gui.component_publish_page.save_catalog_config"):
+            with mock.patch("plant3d_manifold.gui.component_publish_page.PreviewUpdateProcess", _FakeWorker):
+                with mock.patch("plant3d_manifold.gui.component_publish_page.save_catalog_config"):
                     page._update_previews_only()
 
             self.assertEqual(len(started_args), 1)

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """共享工具：脚本枚举、参数装配、报告写出、AutoCAD 版本探测。
 
-被 occ_suite.py / plant3d_suite.py / run_all.py 复用，保证三端（OCC、Plant 3D 2019、
+被 manifold_suite.py / plant3d_suite.py / run_all.py 复用，保证三端（Manifold、Plant 3D 2019、
 Plant 3D 2026）对「同一批脚本、同一套预设参数」做可比对的验证。
 """
 
@@ -84,7 +84,7 @@ def first_preset_params(script_path: str) -> dict:
 
 def coerce_params(script_path: str, params: dict) -> dict:
     """把 CSV 里的字符串转换为沙箱/宿主可接受的数值（能转数字就转）。"""
-    from plant3d_occ.catalog.model import inspect_script
+    from plant3d_manifold.catalog.model import inspect_script
 
     meta = {}
     try:

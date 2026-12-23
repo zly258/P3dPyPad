@@ -110,7 +110,7 @@ def _generate_specs(src: Path, spec_out: Path):
 
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
-    from plant3d_occ.catalog.manager import add_catalog_item_to_spec, create_project_spec
+    from plant3d_manifold.catalog.manager import add_catalog_item_to_spec, create_project_spec
 
     spec_out.mkdir(parents=True, exist_ok=True)
     # 兼容旧源元件库名称（P3dPyPadCustom.pcat 或 ChemicalPlant170.pcat）
@@ -137,7 +137,7 @@ def _generate_specs(src: Path, spec_out: Path):
         cols_c = {r[1] for r in cat_fix.execute("PRAGMA table_info(EngineeringItems)")}
         if "ComponentDesignation" in cols_c:
             cat_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
-        from plant3d_occ.catalog.store import backfill_valve_actuator_fields
+        from plant3d_manifold.catalog.store import backfill_valve_actuator_fields
         v_fixed = backfill_valve_actuator_fields(cat_fix)
         if v_fixed:
             print(f"  Backfilled {v_fixed} Valve rows in {pipe_cat.name} (ActuatorHeight/ActuatorWidth/Length)")
@@ -182,7 +182,7 @@ def _generate_specs(src: Path, spec_out: Path):
     bolt_added = _copy_boltsets_to_spec(str(pipe_cat), str(dst), base_name)
 
     # 清理 ComponentDesignation='Custom'（Spec Editor 会过滤隐藏带 Custom 标记的行）、统一 CatalogId，并补齐全部 *_PNP 视图
-    from plant3d_occ.catalog.store import _ensure_pnp_view, backfill_valve_actuator_fields
+    from plant3d_manifold.catalog.store import _ensure_pnp_view, backfill_valve_actuator_fields
     sp_fix = sqlite3.connect(str(dst))
     try:
         cols_s = {r[1] for r in sp_fix.execute("PRAGMA table_info(EngineeringItems)")}
@@ -325,7 +325,7 @@ def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> in
                 dst.execute(f"INSERT INTO [{t}] ({qcols}) VALUES ({marks})", [data[c] for c in cols])
             added += 1
 
-        from plant3d_occ.catalog.store import _set_counter
+        from plant3d_manifold.catalog.store import _set_counter
         _set_counter(dst, "PnPSys_PnPBase_PnPID", next_id)
         dst.commit()
     finally:
@@ -345,7 +345,7 @@ def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_
 
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
-    from plant3d_occ.catalog.store import _ensure_pnp_view, _pnpid_tables
+    from plant3d_manifold.catalog.store import _ensure_pnp_view, _pnpid_tables
 
     out_cat.mkdir(parents=True, exist_ok=True)
 
@@ -617,7 +617,7 @@ def main():
         import sys
         if str(REPO) not in sys.path:
             sys.path.insert(0, str(REPO))
-        from plant3d_occ.catalog.store import backfill_valve_actuator_fields
+        from plant3d_manifold.catalog.store import backfill_valve_actuator_fields
         for db_path in args.fix_valves:
             if not db_path.is_file():
                 print(f"  [SKIP] Not found: {db_path}")

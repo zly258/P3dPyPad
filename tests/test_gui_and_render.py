@@ -57,7 +57,7 @@ class TestAppWindow(unittest.TestCase):
         cls.app = _app()
 
     def _window(self, default_path=None):
-        from plant3d_occ.gui.app_window import Plant3dPadAppWindow
+        from plant3d_manifold.gui.app_window import Plant3dPadAppWindow
         win = Plant3dPadAppWindow(default_path=default_path)
         self.addCleanup(self._dispose, win)
         return win
@@ -89,7 +89,7 @@ class TestAppWindow(unittest.TestCase):
 
     def test_interactive_render_size_keeps_widget_aspect(self):
         """拖拽快帧/全质量帧都只能等比缩放，否则旋转时模型会被拉伸变形。"""
-        from plant3d_occ.gui.fallback_viewer import FallbackQtViewer3d
+        from plant3d_manifold.gui.fallback_viewer import FallbackQtViewer3d
 
         cases = [
             (1100, 800, 900, 700, 1.0),
@@ -278,7 +278,7 @@ class TestDisplayStyleAndViews(unittest.TestCase):
         cls.app = _app()
 
     def setUp(self):
-        from plant3d_occ.gui.app_window import Plant3dPadAppWindow
+        from plant3d_manifold.gui.app_window import Plant3dPadAppWindow
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
         self.win = Plant3dPadAppWindow(default_path=SAMPLE_SCRIPT)
@@ -308,7 +308,7 @@ class TestDisplayStyleAndViews(unittest.TestCase):
 
     def test_every_display_style_renders_differently(self):
         import tempfile
-        from plant3d_occ.gui.app_window import DISPLAY_STYLES
+        from plant3d_manifold.gui.app_window import DISPLAY_STYLES
 
         self.tmpdir = tempfile.mkdtemp(prefix="p3d_style_")
         self.addCleanup(__import__("shutil").rmtree, self.tmpdir, ignore_errors=True)
@@ -326,7 +326,7 @@ class TestDisplayStyleAndViews(unittest.TestCase):
     def test_every_standard_view_renders_differently(self):
         import shutil
         import tempfile
-        from plant3d_occ.gui.app_window import VIEW_MODES
+        from plant3d_manifold.gui.app_window import VIEW_MODES
 
         self.tmpdir = tempfile.mkdtemp(prefix="p3d_view_")
         self.addCleanup(shutil.rmtree, self.tmpdir, ignore_errors=True)
@@ -416,7 +416,7 @@ class TestEditorExecution(unittest.TestCase):
         cls.app = _app()
 
     def setUp(self):
-        from plant3d_occ.gui.app_window import Plant3dPadAppWindow
+        from plant3d_manifold.gui.app_window import Plant3dPadAppWindow
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
         self.win = Plant3dPadAppWindow(default_path=SAMPLE_SCRIPT)
@@ -463,8 +463,8 @@ class TestEditorExecution(unittest.TestCase):
 class TestRenderPipeline(unittest.TestCase):
 
     def test_mesh_and_bounds(self):
-        from plant3d_occ.renderer.mesher import extract_mesh_and_bounds
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d_manifold.renderer.mesher import extract_mesh_and_bounds
+        from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
@@ -484,20 +484,20 @@ class TestRenderPipeline(unittest.TestCase):
                 self.assertEqual(len(vertex), 3, "每个顶点应有 3 个坐标")
 
     def test_offscreen_render_writes_png(self):
-        from plant3d_occ.renderer.offscreen import render_occt_viewer
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d_manifold.renderer.offscreen import render_manifold_viewer
+        from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
         _session, _entry, shapes = run_script_in_sandbox(SAMPLE_SCRIPT)
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "shot.png")
-            render_occt_viewer(shapes, out, show_gui=False)
+            render_manifold_viewer(shapes, out, show_gui=False)
             self.assertTrue(os.path.isfile(out), "应生成 PNG")
             self.assertGreater(os.path.getsize(out), 1000, "渲染图不应为空")
 
     def test_visual_check_entry_point(self):
-        from plant3d_occ.runner.visual_check import visual_check
+        from plant3d_manifold.runner.visual_check import visual_check
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
@@ -514,8 +514,8 @@ class TestRenderPipeline(unittest.TestCase):
 
         import numpy as np
 
-        from plant3d_occ.core import backend as backend
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d_manifold.core import backend as backend
+        from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
         if not SAMPLE_SCRIPT:
             self.skipTest("没有可用脚本")
@@ -553,7 +553,7 @@ class TestMergedPublishCatalogPage(unittest.TestCase):
 
     def test_merged_tabs_and_publish_page_controls(self):
         from PySide6 import QtWidgets
-        from plant3d_occ.gui.app_window import Plant3dPadAppWindow
+        from plant3d_manifold.gui.app_window import Plant3dPadAppWindow
 
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         win = Plant3dPadAppWindow()

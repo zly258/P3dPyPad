@@ -23,15 +23,15 @@ class TestEllipticalCylinder(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from plant3d_occ.runner.sandbox import build_mock_environment
+        from plant3d_manifold.runner.sandbox import build_mock_environment
 
         build_mock_environment()
 
     def _build(self, **kwargs):
-        from plant3d_occ.core.session import OccSession
-        from plant3d_occ.primitives.native import CYLINDER
+        from plant3d_manifold.core.session import ManifoldSession
+        from plant3d_manifold.primitives.native import CYLINDER
 
-        session = OccSession()
+        session = ManifoldSession()
         body = CYLINDER(session, **kwargs)
         return body.shape
 

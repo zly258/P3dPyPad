@@ -4,7 +4,7 @@
 import os
 import unittest
 
-from plant3d_occ.catalog.manager import (
+from plant3d_manifold.catalog.manager import (
     detect_default_content_dir,
     list_catalog_databases,
     query_published_items,
@@ -17,7 +17,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _vendor_store():
     """原厂构件的唯一真源：vendor_py311.zip（仿 Plant 3D 的 variants.zip）。"""
-    from plant3d_occ.catalog.vendor_store import get_vendor_store
+    from plant3d_manifold.catalog.vendor_store import get_vendor_store
     return get_vendor_store()
 
 
@@ -49,7 +49,7 @@ class TestDecompilerAndSystemDefaults(unittest.TestCase):
         import shutil
         import tempfile
 
-        from plant3d_occ.catalog.vendor_store import materialize
+        from plant3d_manifold.catalog.vendor_store import materialize
 
         tmp = tempfile.mkdtemp(prefix="p3d_vendor_cache_")
         try:

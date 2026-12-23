@@ -41,7 +41,7 @@ def main():
         env = dict(os.environ)
         env["P3D_KERNEL"] = "manifold"
         env["PYTHONIOENCODING"] = "utf-8"
-        r = subprocess.run([PY, "-u", os.path.join("plant3d_occ", "main.py"),
+        r = subprocess.run([PY, "-u", os.path.join("plant3d_manifold", "main.py"),
                             "--render-preview", sp, "--output-dir", out_dir],
                            cwd=REPO, env=env, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=600)

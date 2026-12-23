@@ -2,7 +2,7 @@
 """只测 A 级：验证「原厂构件 zip 按需调用」与「磁盘散文件」结果一致。
 
 对 A 级 2930 个构件各跑两遍：
-  1. 从 `plant3d_occ/vendor_libs/vendor_py311.zip` 按需取源码执行；
+  1. 从 `plant3d_manifold/vendor_libs/vendor_py311.zip` 按需取源码执行；
     2. 从提取目录 ``scripts/<分类>/*.py`` 直接执行。
 
 比对实体数 / 端口数 / 成功失败，比对不一致的样本单独列出。
@@ -30,8 +30,8 @@ DEFAULT_SRC = r"D:\植物3D原厂提取"
 
 
 def _worker(payload):
-    from plant3d_occ.catalog.vendor_store import get_vendor_store
-    from plant3d_occ.runner.sandbox import run_script_in_sandbox
+    from plant3d_manifold.catalog.vendor_store import get_vendor_store
+    from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
     store = get_vendor_store()
     items, src_root = payload
@@ -77,7 +77,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(REPO_ROOT, "tools", "_vendor_zip_verify.json"))
     args = ap.parse_args()
 
-    from plant3d_occ.catalog.vendor_store import get_vendor_store
+    from plant3d_manifold.catalog.vendor_store import get_vendor_store
 
     store = get_vendor_store()
     if not store.available:

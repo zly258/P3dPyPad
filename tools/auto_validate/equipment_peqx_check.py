@@ -48,7 +48,7 @@ def _is_ascii(text):
 
 
 def check_one(script_path):
-    from plant3d_occ.catalog.equipment import build_peqx, parse_script
+    from plant3d_manifold.catalog.equipment import build_peqx, parse_script
 
     result = {
         "script": script_path,

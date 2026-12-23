@@ -2,7 +2,7 @@
 """Plant 3D 原语契约校验。
 
 基准来自 skills/plant3d-python-cad-generator/references/api/01_primitives_and_transforms.md
-（即 PD1746 / PD4214-L 与 variants.zip 反编译结论），逐项比对 plant3d_occ 的实现。
+（即 PD1746 / PD4214-L 与 variants.zip 反编译结论），逐项比对 plant3d_manifold 的实现。
 
 校验项：
   * 基准点与各轴向包络（包围盒）
@@ -21,11 +21,11 @@ import sys
 import numpy as np
 
 # 本文件既在 tools/shape_verify/ 下运行，也会被同步到 skills 的 scripts/ 目录，
-# 相对层级不同 —— 向上找到含 plant3d_occ 的目录再插 sys.path。
+# 相对层级不同 —— 向上找到含 plant3d_manifold 的目录再插 sys.path。
 _here = os.path.abspath(__file__)
 for _ in range(6):
     _here = os.path.dirname(_here)
-    if os.path.isdir(os.path.join(_here, "plant3d_occ")):
+    if os.path.isdir(os.path.join(_here, "plant3d_manifold")):
         sys.path.insert(0, _here)
         break
 
@@ -33,15 +33,12 @@ for _stream in (sys.stdout, sys.stderr):
     if _stream is not None and hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
-from plant3d_occ.core.backend import install_backend  # noqa: E402
+from plant3d_manifold.core.backend import install_backend  # noqa: E402
 
 install_backend()
 
-from OCC.Core.Bnd import Bnd_Box                      # noqa: E402
-from OCC.Core.BRepBndLib import brepbndlib           # noqa: E402
-
-from plant3d_occ.core.session import OccSession       # noqa: E402
-from plant3d_occ import primitives as P               # noqa: E402
+from plant3d_manifold.core.session import ManifoldSession       # noqa: E402
+from plant3d_manifold import primitives as P               # noqa: E402
 
 TOL = 0.35  # 包围盒容差（mm），B-Rep 离散化与浮点误差
 
@@ -49,23 +46,14 @@ results = []
 
 
 def bbox(shape):
-    box = Bnd_Box()
-    # 必须用 AddOptimal：brepbndlib.Add 对回转体（圆环/球面）会把包围盒按
-    # 曲面容差放大——MakeTorus(50,10) 会被算成 ±64.94，而精确值就是 ±60。
-    brepbndlib.AddOptimal(shape, box, False, False)
-    if box.IsVoid():
-        return None
-    return box.Get()
+    # ManifoldShape.bounding_box() 直接给出精确 (xmin,ymin,zmin,xmax,ymax,zmax)。
+    bb = shape.bounding_box()
+    return tuple(bb) if bb else None
 
 
 def volume(shape):
-    """精确 B-Rep 体积（pythonocc-core 的 TopoDS_Shape 没有网格 verts/tris）。"""
-    from OCC.Core.GProp import GProp_GProps
-    from OCC.Core.BRepGProp import brepgprop
-
-    props = GProp_GProps()
-    brepgprop.VolumeProperties(shape, props)
-    return abs(float(props.Mass()))
+    """实体体积（ManifoldShape 原生，网格级精度）。"""
+    return abs(float(shape.volume()))
 
 
 def check(name, shape, expect):
@@ -92,7 +80,7 @@ def check(name, shape, expect):
 
 
 def new_s():
-    return OccSession()
+    return ManifoldSession()
 
 
 def main():

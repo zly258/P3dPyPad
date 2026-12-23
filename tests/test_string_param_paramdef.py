@@ -12,7 +12,7 @@ import os
 import tempfile
 import unittest
 
-from plant3d_occ.catalog.model import inspect_script
+from plant3d_manifold.catalog.model import inspect_script
 
 _SCRIPT = '''# -*- coding: utf-8 -*-
 from varmain.primitiv import *

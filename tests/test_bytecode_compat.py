@@ -18,14 +18,14 @@ pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if pkg_root not in sys.path:
     sys.path.insert(0, pkg_root)
 
-from plant3d_occ.pyc_version import (
+from plant3d_manifold.pyc_version import (
     detect_pyc_version,
     pyc_header_size,
     is_supported_pyc_version,
     detect_zip_pyc_version,
     describe_variants_zip,
 )
-from plant3d_occ.decompiler import decompile_pyc_bytes
+from plant3d_manifold.decompiler import decompile_pyc_bytes
 
 ZIP_2019 = r"C:\AutoCAD Plant 3D 2019 Content\CPak Common\variants.zip"
 ZIP_2026 = r"C:\Program Files\Autodesk\AutoCAD 2026\PLNT3D\ContentScripts\variants.zip"
@@ -198,7 +198,7 @@ class TestVariantsZipInfo(unittest.TestCase):
     """P2 – get_variants_zip_info returns structured, non-empty info."""
 
     def test_returns_triple(self):
-        from plant3d_occ.runner.sandbox import get_variants_zip_info
+        from plant3d_manifold.runner.sandbox import get_variants_zip_info
         result = get_variants_zip_info()
         self.assertIsInstance(result, tuple)
         self.assertEqual(len(result), 3)
@@ -208,7 +208,7 @@ class TestVariantsZipInfo(unittest.TestCase):
                         f"Unexpected label: {label}")
 
     def test_version_is_supported(self):
-        from plant3d_occ.runner.sandbox import get_variants_zip_info
+        from plant3d_manifold.runner.sandbox import get_variants_zip_info
         _zpath, version, _label = get_variants_zip_info()
         # Will only fail if no zip at all exists
         if _zpath:
@@ -217,7 +217,7 @@ class TestVariantsZipInfo(unittest.TestCase):
 
     def test_find_variants_zip_prefers_supported(self):
         """_find_variants_zip must return a path with a supported bytecode version."""
-        from plant3d_occ.runner.sandbox import _find_variants_zip
+        from plant3d_manifold.runner.sandbox import _find_variants_zip
         zpath = _find_variants_zip()
         if zpath is None:
             self.skipTest("No variants.zip found on this machine")

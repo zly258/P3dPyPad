@@ -9,7 +9,7 @@
  *
  * 本文件是 manifold_kernel.js 的统一门面：保留既有导出名
  * (initOpenCascade / getActiveKernel / meshShape / runScriptInWorker / 各原语 /
- *  OccSession / OccBody / 布尔) 以兼容 app.js、transpiler.js 与既有测试。
+ *  ManifoldSession / ManifoldBody / 布尔) 以兼容 app.js、transpiler.js 与既有测试。
  */
 
 import * as mf from './manifold_kernel.js';
@@ -112,8 +112,8 @@ export function getOC() {
 // 统一导出类与原语（全部委托 Manifold-3D）
 // ============================================================================
 
-export const OccSession = mf.OccSession;
-export const OccBody = mf.OccBody;
+export const ManifoldSession = mf.ManifoldSession;
+export const ManifoldBody = mf.ManifoldBody;
 
 export {
   SessionScope,

@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     P3dPyPad 全量一键发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
@@ -40,7 +40,7 @@
     跳过插件安装包构建。
 
 .PARAMETER SkipPadExe
-    跳过 OCC 独立工作台构建。
+    跳过 Manifold 独立工作台构建。
 
 .PARAMETER SkipAllInOne
     跳过双端二合一安装包构建。
@@ -54,7 +54,7 @@
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Publish-AllRelease.ps1 -Version 1.5.0 -SkipPadExe
-    跳过 OCC 重新编译，构建其余发布包。
+    跳过 Manifold 工作台重新编译，构建其余发布包。
 #>
 [CmdletBinding()]
 param(
@@ -145,7 +145,7 @@ $pyExe = Resolve-Tool -Explicit $PythonExe -Candidates @(
     $condaPy
 ) -CmdName 'python.exe'
 if ([string]::IsNullOrWhiteSpace($pyExe)) {
-    throw '未找到可用的 Python 环境（需安装 PySide6、pythonocc-core、PyInstaller）。请先激活 Conda 环境、运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定。'
+    throw '未找到可用的 Python 环境（需安装 PySide6、manifold3d、PyInstaller）。请先激活 Conda 环境、运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定。'
 }
 
 $iscc = Resolve-Tool -Explicit $IsccPath -Candidates @(
@@ -184,11 +184,11 @@ try {
     if (-not $SkipPadExe) {
         if ($IncludeExtras) {
             & $buildScript -PackageType 'pad' -OutDir $OutDir -IsccPath $iscc -PythonExe $pyExe -SignTool $SignTool -Version $Version
-            if ($LASTEXITCODE -ne 0) { throw 'OCC 独立工作台构建失败。' }
+            if ($LASTEXITCODE -ne 0) { throw 'Manifold 独立工作台构建失败。' }
         } else {
             Write-Host "`n[步骤] 构建独立 PyGUI 工作台目录 (PyInstaller)..." -ForegroundColor Cyan
             & $pyExe ([System.IO.Path]::Combine($scriptDir, 'build_pad_exe.py'))
-            if ($LASTEXITCODE -ne 0) { throw 'OCC 独立工作台 (PyInstaller) 构建失败。' }
+            if ($LASTEXITCODE -ne 0) { throw 'Manifold 独立工作台 (PyInstaller) 构建失败。' }
         }
     }
 

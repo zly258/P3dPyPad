@@ -29,7 +29,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from plant3d_occ.decompiler_py311 import _load_code311  # noqa: E402
+from plant3d_manifold.decompiler_py311 import _load_code311  # noqa: E402
 
 # Plant 3D 构件家族前缀 → 中文
 FAMILY_CN = {
@@ -222,7 +222,7 @@ def load_metadata_index(metadata_root: str) -> dict:
 
 def scan_zip(variants_zip: str):
     """扫描全部 .pyc，返回构件列表与辅助模块列表。"""
-    from plant3d_occ.decompiler_py311 import _iter_instrs
+    from plant3d_manifold.decompiler_py311 import _iter_instrs
 
     components = []
     helpers = []

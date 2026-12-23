@@ -49,8 +49,8 @@ def run_batch(paths, use_zip):
     """在一批脚本上跑沙箱，返回 {脚本: 结果}。"""
     os.environ["PLANT3D_OCC_VENDOR_LIB"] = "" if not use_zip else (
         os.environ.get("VENDOR_ZIP") or
-        os.path.join(REPO_ROOT, "plant3d_occ", "vendor_libs", "vendor_py311.zip"))
-    from plant3d_occ.runner import sandbox as sb
+        os.path.join(REPO_ROOT, "plant3d_manifold", "vendor_libs", "vendor_py311.zip"))
+    from plant3d_manifold.runner import sandbox as sb
 
     sb._VENDOR_SOURCE_IMPORTER = None
     if not use_zip:

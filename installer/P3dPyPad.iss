@@ -2,7 +2,7 @@
 ; 支持两种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad 切换):
 ; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.7.2.exe
 ;            （一次装齐 Plant 3D 2019-2026 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
-; 2. pad:    OCC 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.7.2.exe
+; 2. pad:    Manifold 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.7.2.exe
 ;
 ; 可选代码签名宏（默认关闭）：
 ;   ISCC /DENABLE_SIGNING=1 /Ssigntool="signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $f" P3dPyPad.iss
@@ -28,7 +28,7 @@
   #define MyOutputBaseFilename "P3dPyPad-Plugin-Setup-v" + MyAppVersion
   #define MyDefaultDirName CanonicalBundleDir
 #elif PACKAGE_TYPE == "pad"
-  #define MyAppName "AutoCAD Plant 3D OCC 独立构件设计工作台 (P3dPyPad)"
+  #define MyAppName "AutoCAD Plant 3D 独立构件设计工作台 (P3dPyPad)"
   #define MyAppId "{{C7F3B2D5-9E1E-5D4B-AF32-8B6E5D3C21F9}"
   #define MyOutputBaseFilename "P3dPyPad-Setup-v" + MyAppVersion
   #define MyDefaultDirName "{autopf}\P3dPyPad"

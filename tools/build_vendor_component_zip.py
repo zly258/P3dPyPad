@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把原厂构件脚本按**原厂模块路径**打包成一个 zip，供 plant3d_occ 按需调用。
+"""把原厂构件脚本按**原厂模块路径**打包成一个 zip，供 plant3d_manifold 按需调用。
 
 模仿 AutoCAD Plant 3D 自身的做法：原厂把 `varmain.*` / `aqa.*` 全部放进
 `ContentScripts\variants.zip`，运行时按 import 需求取用。这里做同样的事：
@@ -17,7 +17,7 @@
 用法:
     python tools/build_vendor_component_zip.py \
         --src "D:\植物3D原厂提取" \
-        --out plant3d_occ/vendor_libs/vendor_py311.zip
+        --out plant3d_manifold/vendor_libs/vendor_py311.zip
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ if REPO_ROOT not in sys.path:
 from build_vendor_lib_zip import build_closure, _module_imports  # noqa: E402
 
 DEFAULT_SRC = r"D:\植物3D原厂提取"
-DEFAULT_OUT = os.path.join(REPO_ROOT, "plant3d_occ", "vendor_libs", "vendor_py311.zip")
+DEFAULT_OUT = os.path.join(REPO_ROOT, "plant3d_manifold", "vendor_libs", "vendor_py311.zip")
 MANIFEST = "components_manifest.json"
 STUB_MARKER = "py311 fallback stub"
 
@@ -120,7 +120,7 @@ def _closure_items(items, components):
     """在"全量索引"基础上收敛到 A 级构件本体 + 其运行时依赖闭包。
 
     原厂 variants.zip 有 4 万多个模块；我们只需要
-      * 2930 个 A 级构件本体（供 plant3d_occ 按需取用）；
+      * 2930 个 A 级构件本体（供 plant3d_manifold 按需取用）；
       * 它们 import 到的公共库（primitiv / var_basic / custom / *_util ...）。
     这样既保证运行时不缺模块，又把 zip 体积控制在几 MB。
     """

@@ -3,7 +3,7 @@
 
 This is a BASELINE / golden-reference harness for proving that a future
 Manifold-kernel port produces the SAME geometry.  It reads (never modifies)
-plant3d_occ/ and pyscripts/, and writes ONLY under tools/lightweight_baseline/.
+plant3d_manifold/ and pyscripts/, and writes ONLY under tools/lightweight_baseline/.
 
 Run with the occ conda env:
     D:/tools/miniconda3/envs/occ/python.exe -u tools/lightweight_baseline/fingerprint.py --smoke
@@ -11,15 +11,15 @@ Run with the occ conda env:
 
 Design notes
 ------------
-* Enumeration reuses ``plant3d_occ.catalog.model.iter_scripts`` -- the SAME
+* Enumeration reuses ``plant3d_manifold.catalog.model.iter_scripts`` -- the SAME
   routine the app uses for --publish / --render-preview / catalog validation.
   ``_benchmarks`` is excluded automatically (its directory starts with ``_``).
 * Representative variant matches the app's own pick: ``sizes[len(sizes)//2].call``
   when a CSV/auto-size table exists, else ``defaults``
-  (see plant3d_occ/main.py:159 and catalog/preview_update.py::_pick_representative_size).
+  (see plant3d_manifold/main.py:159 and catalog/preview_update.py::_pick_representative_size).
 * Geometry is run through ``run_script_in_sandbox`` which returns
   ``(session, entry_name, shapes)`` where ``shapes`` is a list of raw OCC
-  ``TopoDS_Shape`` objects (compound or solid) -- NOT OccBody wrappers.
+  ``TopoDS_Shape`` objects (compound or solid) -- NOT ManifoldBody wrappers.
 * The fingerprint is built from topology + GProp measures, NOT mesh triangulation,
   so it is independent of OCCT tessellation ordering.  Floats are rounded to a
   fixed precision so the same geometry compares equal across runs.
@@ -218,7 +218,7 @@ def geometric_fingerprint(shapes):
 def mesh_fingerprint(shapes, deflection=0.8):
     """Optional mesh-level fingerprint via the repo's own mesher. Never raises."""
     try:
-        from plant3d_occ.renderer.mesher import extract_mesh_and_bounds
+        from plant3d_manifold.renderer.mesher import extract_mesh_and_bounds
     except Exception as exc:
         return {"mesh_ok": False, "mesh_error": "import failed: %s" % exc}
     try:
@@ -239,12 +239,12 @@ def mesh_fingerprint(shapes, deflection=0.8):
 def iter_component_scripts(roots, repo_root=_REPO_ROOT):
     """Yield (relpath, abspath) for every published component script.
 
-    Uses plant3d_occ.catalog.model.iter_scripts -- identical to what the app
+    Uses plant3d_manifold.catalog.model.iter_scripts -- identical to what the app
     walks for --publish / --render-preview. ``_benchmarks`` is excluded by
     iter_scripts (dirs starting with '_' are skipped), plus any file starting
     with '_'.
     """
-    from plant3d_occ.catalog.model import iter_scripts
+    from plant3d_manifold.catalog.model import iter_scripts
     seen = set()
     for sub in roots:
         base = os.path.join(repo_root, "pyscripts", sub)
@@ -306,7 +306,7 @@ def fingerprint_one(rel, abspath, do_mesh=True):
         "abs_path": abspath,
         "status": "ok",
     }
-    from plant3d_occ.catalog.model import inspect_script
+    from plant3d_manifold.catalog.model import inspect_script
     t0 = time.time()
     try:
         job = inspect_script(abspath, auto_generate_sizes=True)
@@ -333,7 +333,7 @@ def fingerprint_one(rel, abspath, do_mesh=True):
         rec["run_seconds"] = round(time.time() - t0, 3)
         return rec
 
-    from plant3d_occ.runner.sandbox import run_script_in_sandbox
+    from plant3d_manifold.runner.sandbox import run_script_in_sandbox
     try:
         session, entry, shapes = run_script_in_sandbox(abspath, call)
     except Exception as exc:

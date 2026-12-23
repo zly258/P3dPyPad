@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """生成原厂构件预览 HTML 报告。
 
-读取提取目录的清单与 plant3d_occ 渲染出来的预览图，输出：
+读取提取目录的清单与 plant3d_manifold 渲染出来的预览图，输出：
   * <out>.html      单页报告（内联 CSS/JS，可离线打开）
   * <out>_data.json 卡片数据（便于二次加工）
 
@@ -107,7 +107,7 @@ def main() -> int:
     rate = 100.0 * ok_count / max(1, len(cards))
     parts.append(
         '<header><h1>AutoCAD Plant 3D 2026 原厂构件预览报告</h1>'
-        '<div class="sub">预览全部由 plant3d_occ 离屏渲染（OCCT 着色轴测）；'
+        '<div class="sub">预览全部由 plant3d_manifold 离屏渲染（OCCT 着色轴测）；'
         "脚本为从安装包 variants.zip 字节码反编译得到的原厂脚本</div>"
         '<div class="stats">'
         '<div class="stat"><b>%d</b><span>构件总数</span></div>'

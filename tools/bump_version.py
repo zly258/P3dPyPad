@@ -32,10 +32,10 @@ def build_targets(old, new):
         ("package.json", [
             ('"version": "%s"' % old, '"version": "%s"' % new),
         ]),
-        ("plant3d_occ/__init__.py", [
+        ("plant3d_manifold/__init__.py", [
             ('__version__ = "%s"' % old, '__version__ = "%s"' % new),
         ]),
-        ("plant3d_occ/gui/about_dialog.py", [
+        ("plant3d_manifold/gui/about_dialog.py", [
             ('return "%s"' % old, 'return "%s"' % new),
         ]),
         ("src/P3dPyPad/P3dPyPad.csproj", [

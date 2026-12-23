@@ -28,7 +28,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 
-    from plant3d_occ.catalog.equipment import build_peqx
+    from plant3d_manifold.catalog.equipment import build_peqx
 
     content = os.path.abspath(args.content)
     equipment_dir = os.path.join(content, "Equipment")

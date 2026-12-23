@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""用 plant3d_occ 跑通原厂构件脚本并渲染预览图。
+"""用 plant3d_manifold 跑通原厂构件脚本并渲染预览图。
 
 每个工作进程共享一个离屏 display（避免每个脚本都付一次 OCCT 初始化开销），
 只渲染 640 档着色图，输出到 <out>/<分类>/<构件名>_640.png。
@@ -27,7 +27,7 @@ _DISPLAY = None
 def _get_display():
     global _DISPLAY
     if _DISPLAY is None:
-        from plant3d_occ.catalog.preview import open_offscreen_display
+        from plant3d_manifold.catalog.preview import open_offscreen_display
 
         _DISPLAY = open_offscreen_display()
     return _DISPLAY
@@ -39,8 +39,8 @@ def _run_one(job):
     result = {"script": script, "out": out_path, "ok": False,
               "entities": 0, "ports": 0, "error": "", "elapsed_ms": 0}
     try:
-        from plant3d_occ.catalog.preview import grab_family_pngs
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d_manifold.catalog.preview import grab_family_pngs
+        from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
         session, entry, shapes = run_script_in_sandbox(script)
         if not shapes:
@@ -66,7 +66,7 @@ def _run_one(job):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Render vendor script previews with plant3d_occ")
+    ap = argparse.ArgumentParser(description="Render vendor script previews with plant3d_manifold")
     ap.add_argument("--root", required=True, help="extraction root directory")
     ap.add_argument("--out", required=True, help="preview output directory")
     ap.add_argument("--manifest", default=os.path.join("reports", "原厂构件清单.csv"))

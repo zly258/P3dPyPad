@@ -4,17 +4,17 @@
 
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">Parametric component design, hot-reload debugging, OpenCASCADE offline modeling, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2026.</p>
+<p align="center">Parametric component design, hot-reload debugging, Manifold-3D offline modeling, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2026.</p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OpenCASCADE-3776AB?style=flat-square" alt="Python 3.10+ OpenCASCADE"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Manifold--3D-3776AB?style=flat-square" alt="Python 3.10+ Manifold-3D"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
 </p>
 
-P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone OpenCASCADE desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 594 parametric component scripts.
+P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone Manifold-3D desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 594 parametric component scripts.
 
 ## Highlights
 
@@ -22,8 +22,8 @@ P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python compon
 |---|---|
 | Zero-restart hot reload in Plant 3D (`PYPAD`) | Uses an in-memory proxy (`DEV_PROXY.py`) and `PnP3dACPAdapter.arx` so pressing `F5` regenerates 3D solids in the active viewport without restarting AutoCAD. |
 | Automated batch testing (`PYBATCH` / `PYBATCH_RUN`) | Recursively validates directories of `.py` scripts, captures isometric previews, and surfaces Python stack traces for unattended CI and regression checks. |
-| Standalone OCC offline workbench (`plant3d_occ/`) | Aligns Plant 3D geometric primitives on Python 3 + the OpenCASCADE kernel (pythonocc-core) and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
-| WebAssembly 3D studio (`web/`) | Runs OpenCASCADE WASM (`occt.js`) and Three.js in any modern browser with zero Node.js runtime dependencies, orthographic CAD controls, bilingual UI, and dual-mode isometric PNG export. |
+| Standalone Manifold offline workbench (`plant3d_manifold/`) | Aligns Plant 3D geometric primitives on Python 3 + the Manifold-3D kernel and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
+| WebAssembly 3D studio (`web/`) | Runs Manifold-3D WASM and Three.js in any modern browser with zero Node.js runtime dependencies, orthographic CAD controls, bilingual UI, and dual-mode isometric PNG export. |
 | 594 parametric component scripts (`pyscripts/`) | Covers custom fittings, flanges, valves, instruments, equipment, system defaults, and pipe supports (CD/ZD 2010 and HG/T 21629) with co-located `.csv` specification discovery. |
 | Dual-target .NET plugin support | Multi-targets `net472` (AutoCAD Plant 3D 2019-2024) and `net8.0-windows` (AutoCAD Plant 3D 2025-2026) in a single `P3dPyPad.bundle` autoloader package. |
 
@@ -45,25 +45,25 @@ P3dPyPad separates shared parametric script assets from three execution frontend
         │                               │                               │
         ▼                               ▼                               ▼
 ┌───────────────────────────┐  ┌────────────────────────────┐  ┌──────────────────────────┐
-│ AutoCAD Plant 3D Plugin   │  │ OCC Desktop Workbench            │  │ WebAssembly 3D Studio    │
-│ src/P3dPyPad/ (C# / WPF)  │  │ plant3d_occ/ (Python/Qt)   │  │ web/ (Node.js / WASM)    │
+│AutoCAD Plant 3D Plugin    │  │Manifold Desktop Workbench  │  │WebAssembly 3D Studio     │
+│src/P3dPyPad/ (C# / WPF)   │  │plant3d_manifold (Py/Qt)    │  │web/ (Node.js / WASM)     │
 ├───────────────────────────┤  ├────────────────────────────┤  ├──────────────────────────┤
-│ Ribbon: PYPAD, PYBATCH,   │  │ 3-Column PySide6 Studio    │  │ Zero-dep server.js &     │
-│ PYLANG, PYABOUT           │  │ (Tree + Props + 3D View)   │  │ sync_pyscripts.js mirror │
-│             │             │  │             │              │  │            │             │
-│             ▼             │  │             ▼              │  │            ▼             │
-│ DEV_PROXY.py ──▶          │  │ 1:1 Primitives & CSG       │  │ transpiler.js ──▶        │
-│ PnP3dACPAdapter.arx       │  │ (OpenCASCADE solid kernel)     │  │ occt.js (WASM) + Three.js│
-│             │             │  │             │              │  │            │             │
-│             ▼             │  │             ▼              │  │            ▼             │
-│ Single Pad & Batch Runner │  │ Offscreen Render & Catalog │  │ Clean & Annotated PNG    │
-│ (AvalonEdit + CSV)        │  │ (.acat/.pcat/.peqx/SQLite) │  │ Export + GitHub Pages    │
+│Ribbon: PYPAD, PYBATCH,    │  │3-Column PySide6 Studio     │  │Zero-dep server.js &      │
+│PYLANG, PYABOUT            │  │(Tree + Props + 3D View)    │  │sync_pyscripts.js mirror  │
+│           │               │  │           │                │  │           │              │
+│           ▼               │  │           ▼                │  │           ▼              │
+│DEV_PROXY.py ──▶           │  │1:1 Primitives & CSG        │  │transpiler.js ──▶         │
+│PnP3dACPAdapter.arx        │  │manifold3d (Mesh Kernel)    │  │manifold-3d (WASM)+Three  │
+│           │               │  │           │                │  │           │              │
+│           ▼               │  │           ▼                │  │           ▼              │
+│Single Pad & Batch Runner  │  │Offscreen Render & Catalog  │  │Clean & Annotated PNG     │
+│(AvalonEdit + CSV)         │  │(.acat/.pcat/.peqx/SQLite)  │  │Export + GitHub Pages     │
 └───────────────────────────┘  └────────────────────────────┘  └──────────────────────────┘
 ```
 
 ## Open-Source Script Library & 3D Model Gallery (594 Scripts · 14,745 Specs)
 
-P3dPyPad open-sources **594** parametric component scripts and **434** co-located `.csv` specification tables (**14,745** parameter size rows in total) under [`pyscripts/`](./pyscripts/), all verified with OpenCASCADE offscreen 3D solid rendering and Plant 3D catalog inspection. See the standalone [Open-Source 594-Script Illustrated Catalog (`docs/SCRIPTS.md`)](./docs/SCRIPTS.md) for the complete per-script index and all contact sheets.
+P3dPyPad open-sources **594** parametric component scripts and **434** co-located `.csv` specification tables (**14,745** parameter size rows in total) under [`pyscripts/`](./pyscripts/), all verified with Manifold-3D offscreen 3D solid rendering and Plant 3D catalog inspection. See the standalone [Open-Source 594-Script Illustrated Catalog (`docs/SCRIPTS.md`)](./docs/SCRIPTS.md) for the complete per-script index and all contact sheets.
 
 | Total Scripts | Co-Located CSVs | Total Spec Rows | Custom Chemical Library | Power Supports CD/ZD 2010 | Chemical Supports HG/T 21629 | Plant 3D System Defaults |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -106,15 +106,15 @@ P3dPyPad open-sources **594** parametric component scripts and **434** co-locate
 
 ## Usage Example
 
-### AutoCAD Plant 3D Hot Reload (`PYPAD`) & OCC Offline Workbench
+### AutoCAD Plant 3D Hot Reload (`PYPAD`) & Manifold Offline Workbench
 
-Press `F5` inside AutoCAD Plant 3D to regenerate 3D solids live, or inspect models offline in the standalone OCC workbench and export isometric dimension drawings:
+Press `F5` inside AutoCAD Plant 3D to regenerate 3D solids live, or inspect models offline in the standalone Manifold workbench and export isometric dimension drawings:
 
-| AutoCAD Plant 3D Hot-Reload Pad (`PYPAD`) | OCC Standalone 3D Workbench |
+| AutoCAD Plant 3D Hot-Reload Pad (`PYPAD`) | Manifold Standalone 3D Workbench |
 |---|---|
-| ![AutoCAD Plant 3D single component script pad window](docs/images/01_csharp_script_pad_en.png) | ![OCC standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png) |
+| ![AutoCAD Plant 3D single component script pad window](docs/images/01_csharp_script_pad_en.png) | ![Manifold standalone desktop workbench with 3D viewport](docs/images/04_python_workbench_en.png) |
 
-![OCC shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
+![Manifold shaded and edge silhouette isometric preview](docs/images/05_exact_hlr_preview.png)
 
 ## Quick Install
 
@@ -133,15 +133,15 @@ No npm packages are required (`web/server.js` uses built-in Node.js modules only
 
 - Online demo (no local install): [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
 
-### 2. OCC Offline Desktop Workbench (Python 3)
+### 2. Manifold Offline Desktop Workbench (Python 3)
 
-Prerequisites: Python 3.10+ with `pythonocc-core` (OpenCASCADE 7.7+), PySide6, numpy and Pillow.
+Prerequisites: Python 3.10+ with `manifold3d` (pure-Python wheel, installs via `pip`, no conda needed), PySide6, numpy and Pillow.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Core Python dependencies in [requirements.txt](./requirements.txt): `pythonocc-core>=7.7.0`, `numpy>=1.24.0`, `PySide6>=6.5.0`, `matplotlib>=3.7.0`, and `Pillow>=9.5.0`. Install `pythonocc-core` via `conda install -c conda-forge pythonocc-core`.
+Core Python dependencies in [requirements.txt](./requirements.txt): `manifold3d>=3.0`, `numpy>=1.24.0`, `PySide6>=6.5.0`, `matplotlib>=3.7.0`, and `Pillow>=9.5.0`. Install `manifold3d` directly via `pip install manifold3d` (~1.2MB, no conda / OpenCASCADE needed).
 The viewport rasterizer optionally JIT-compiles through `numba` (roughly 20-60x faster per frame on large models) and transparently falls back to the pure NumPy path when it is unavailable, with identical output.
 
 ### 3. AutoCAD Plant 3D Plugin (Windows / .NET)
@@ -160,7 +160,7 @@ To build Windows installers with Inno Setup:
 # Standalone AutoCAD plugin installer
 pwsh -File installer/Publish-PluginExe.ps1
 
-# Standalone OCC workbench (portable ZIP + installer EXE)
+# Standalone Manifold workbench (portable ZIP + installer EXE)
 pwsh -File installer/Publish-PadExe.ps1
 
 # All release packages
@@ -183,10 +183,10 @@ Open `http://127.0.0.1:3000/` in a modern browser. Select any component from the
 
 ```bash
 # Open the full pyscripts/ catalog tree
-python plant3d_occ/main.py
+python plant3d_manifold/main.py
 
 # Or open a specific component script directly
-python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
+python plant3d_manifold/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
 ```
 
 ### Run inside AutoCAD Plant 3D
@@ -215,8 +215,8 @@ After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
 |---|---|
 | `npm start` | Start the local WebAssembly 3D studio server on port `3000` (auto-increments if occupied). |
 | `npm run sync --prefix web` | Sync `pyscripts/` into `web/public/pyscripts/` and rebuild `pyscripts_manifest.json`. |
-| `python plant3d_occ/main.py [SCRIPT_OR_DIR]` | Launch the OCC desktop workbench on the root catalog or a target path. |
-| `python plant3d_occ/main.py --render-preview <SCRIPT> --output-dir <DIR>` | Render offscreen isometric preview images via CLI. |
+| `python plant3d_manifold/main.py [SCRIPT_OR_DIR]` | Launch the Manifold desktop workbench on the root catalog or a target path. |
+| `python plant3d_manifold/main.py --render-preview <SCRIPT> --output-dir <DIR>` | Render offscreen isometric preview images via CLI. |
 | `python -m unittest discover -s tests -p "test_*.py"` | Run the Python unit and compatibility test suite. |
 | `python tests/test_all_supports.py` | Validate single-connected B-Rep topology across pipe support scripts. |
 

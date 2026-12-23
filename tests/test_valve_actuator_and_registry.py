@@ -11,9 +11,9 @@ import tempfile
 import time
 import unittest
 
-from plant3d_occ.catalog import custom_xml
-from plant3d_occ.catalog.model import inspect_script
-from plant3d_occ.catalog.store import (
+from plant3d_manifold.catalog import custom_xml
+from plant3d_manifold.catalog.model import inspect_script
+from plant3d_manifold.catalog.store import (
     _VALVE_CATALOG_SQL,
     _VALVE_SQL,
     _valve_face_length,

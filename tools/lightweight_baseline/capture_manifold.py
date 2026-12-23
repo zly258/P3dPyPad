@@ -34,7 +34,7 @@ def _bbox_merge(a, b):
 
 def measure(shapes, session):
     import numpy as np
-    from plant3d_occ.core.geometry_backend import is_manifold_shape
+    from plant3d_manifold.core.geometry_backend import is_manifold_shape
 
     volume = 0.0
     area = 0.0
@@ -107,13 +107,13 @@ def main():
                 except Exception:
                     pass
 
-    from plant3d_occ.core.backend import install_backend
+    from plant3d_manifold.core.backend import install_backend
     ok = install_backend(kernel="manifold")
     assert ok, "manifold backend install failed"
     print("kernel active:", os.environ.get("P3D_KERNEL"), flush=True)
 
-    from plant3d_occ.catalog.model import inspect_script
-    from plant3d_occ.runner.sandbox import run_script_in_sandbox
+    from plant3d_manifold.catalog.model import inspect_script
+    from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
     t_start = time.time()
     n_err = 0

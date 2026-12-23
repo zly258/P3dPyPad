@@ -107,7 +107,7 @@ def main():
 
     # 2) compile
     pyfiles = []
-    for root, _d, files in os.walk(os.path.join(REPO, "plant3d_occ")):
+    for root, _d, files in os.walk(os.path.join(REPO, "plant3d_manifold")):
         if "__pycache__" in root:
             continue
         pyfiles += [os.path.join(root, f) for f in files if f.endswith(".py")]

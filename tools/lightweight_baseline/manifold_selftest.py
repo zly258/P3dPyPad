@@ -25,15 +25,15 @@ os.environ["P3D_KERNEL"] = "manifold"
 
 import numpy as np  # noqa: E402
 
-from plant3d_occ.core.backend import (  # noqa: E402
+from plant3d_manifold.core.backend import (  # noqa: E402
     _mesh_from_shape,
     get_active_kernel,
     install_backend,
 )
-from plant3d_occ.core.geometry_backend import is_manifold_shape  # noqa: E402
-from plant3d_occ.core.math3d import mPoint, mTransform, mVector  # noqa: E402
-from plant3d_occ.core.session import OccSession  # noqa: E402
-from plant3d_occ.primitives.extended import (  # noqa: E402
+from plant3d_manifold.core.geometry_backend import is_manifold_shape  # noqa: E402
+from plant3d_manifold.core.math3d import mPoint, mTransform, mVector  # noqa: E402
+from plant3d_manifold.core.session import ManifoldSession  # noqa: E402
+from plant3d_manifold.primitives.extended import (  # noqa: E402
     ARC3D,
     ARC3D2,
     ARC3DS,
@@ -45,14 +45,14 @@ from plant3d_occ.primitives.extended import (  # noqa: E402
     SPHERESEGMENT,
     TORISPHERICHEAD,
 )
-from plant3d_occ.primitives.native import (  # noqa: E402
+from plant3d_manifold.primitives.native import (  # noqa: E402
     BOX,
     CONE,
     CYLINDER,
     HALFSPHERE,
     TORUS,
 )
-from plant3d_occ.renderer.mesher import extract_mesh_and_bounds  # noqa: E402
+from plant3d_manifold.renderer.mesher import extract_mesh_and_bounds  # noqa: E402
 
 
 def _assert_close(actual: float, expected: float, tol: float, label: str) -> None:
@@ -71,7 +71,7 @@ def run_selftest() -> int:
     assert install_backend(kernel="manifold") is True
     assert get_active_kernel() == "manifold"
 
-    s = OccSession()
+    s = ManifoldSession()
     rows = []
 
     def check_body(name: str, body, expected_vol=None, vol_rel_tol=0.02, expected_bbox=None, bbox_tol=0.05):
@@ -233,7 +233,7 @@ def run_selftest() -> int:
 
     # 3. Structural & Divsub (optional if var_basic is present in full checkout)
     try:
-        from plant3d_occ.primitives.divsub import (
+        from plant3d_manifold.primitives.divsub import (
             CBOLT6_001,
             CBOLT_001,
             CNUT6_001,
@@ -285,7 +285,7 @@ def run_selftest() -> int:
     )
 
     # 5. Transforms, mTransform, local vs ECS port semantics & large coordinates (>50,000 mm)
-    s2 = OccSession()
+    s2 = ManifoldSession()
     cyl = CYLINDER(s2, R=50.0, H=200.0)
     t = mTransform().rotateY(math.pi / 2.0).translate((50000.0, 20000.0, -10000.0))
     cyl.setTransformationMatrix(t)
@@ -312,14 +312,14 @@ def run_selftest() -> int:
     _assert_bbox(bounds, bb_large, 1e-4, "MESHER_BOUNDS")
 
     # 6. D3 regression: large-radius blind flange (R=443.5, H=40) — smooth rim & ZERO bogus diagonals
-    from plant3d_occ.core.manifold_backend import adaptive_segments
-    from plant3d_occ.core.backend import rebuild_occ_shapes_for_hlr, native_occ_available
+    from plant3d_manifold.core.manifold_backend import adaptive_segments
+    from plant3d_manifold.core.geometry_backend import normalize_kernel_name
 
     n_blind = adaptive_segments(443.5)
     assert n_blind >= 96 and n_blind % 4 == 0, f"D3: expected N>=96 multiple of 4, got {n_blind}"
     chord_err = 443.5 * (1.0 - math.cos(math.pi / n_blind))
     assert chord_err <= 0.25, f"D3: chord error {chord_err:.4f} mm > 0.25 mm"
-    s_blind = OccSession()
+    s_blind = ManifoldSession()
     blind = CYLINDER(s_blind, R=443.5, H=40.0)
     md_blind = _mesh_from_shape(blind.shape)
     # Exactly 2 circular rims (top z=40, bottom z=0) -> 2 * n_blind sharp edges, 0 internal/side diagonals
@@ -337,8 +337,8 @@ def run_selftest() -> int:
         "D3: found internal flat-face triangulation diagonal"
     )
 
-    # 7. D2 regression: OccBody _mat left-multiply & clone() copy (protects cpvg/cpvj/cpvh)
-    s_tr = OccSession()
+    # 7. D2 regression: ManifoldBody _mat left-multiply & clone() copy (protects cpvg/cpvj/cpvh)
+    s_tr = ManifoldSession()
     c_tr = CYLINDER(s_tr, R=20.0, H=100.0)
     c_tr.translate((50.0, 0.0, 0.0)).rotateZ(90.0)
     # translate(50,0,0) then rotateZ(90) moves origin to (0, 50, 0)
@@ -349,10 +349,14 @@ def run_selftest() -> int:
     _assert_close(c_cl.pointAt(0, inECS=1).y(), 50.0, 1e-6, "D2.clone_copy.y")
 
     # 8. Zero-OCC sole-Manifold contract verification
-    from plant3d_occ.core.geometry_backend import normalize_kernel_name
+    from plant3d_manifold.core.geometry_backend import normalize_kernel_name
 
-    assert native_occ_available() is False, "OCC must be completely removed"
-    assert rebuild_occ_shapes_for_hlr(lambda: "ok") is None
+    try:
+        normalize_kernel_name("occ")
+        raise AssertionError("OCC kernel must be rejected")
+    except ValueError:
+        pass  # OCC 内核已彻底移除，显式拒绝
+    assert normalize_kernel_name(None) == "manifold" and normalize_kernel_name("") == "manifold"
     assert get_active_kernel() == "manifold"
     assert len(blind.shape.decompose()) == 1
     try:
@@ -364,7 +368,7 @@ def run_selftest() -> int:
     # 8b. Round-4 Group-B geometric ground-truth regression tests:
     # (a) 45-deg lateral saddle (CPNL family): subtracting main pipe cylinder cleanly
     #     removes the 40.41mm raw stub inside y < 0 (R*sin45 = 57.15*0.7071 = 40.41mm).
-    s_cpnl = OccSession()
+    s_cpnl = ManifoldSession()
     r_br = 57.15
     br = CYLINDER(s_cpnl, R=r_br, H=240.0).rotateX(-90.0).rotateZ(-45.0)
     v_before_saddle = br.shape.volume()
@@ -383,7 +387,7 @@ def run_selftest() -> int:
     #     - With port trim + bore cut (n_n_n_n_): exact linear volume progression V(4)-V(3) == V(3)-V(2)
     #       and trimmed x0 == -sqrt(R^2 - r^2) = -82.06mm.
     def _build_cpv_block(n_spheres: int, trim_ports: bool):
-        s_v = OccSession()
+        s_v = ManifoldSession()
         R_sp, r_neck, pitch = 100.0, 57.15, 114.3
         x_cut = -math.sqrt(R_sp * R_sp - r_neck * r_neck)
         base = SPHERE(s_v, R=R_sp)
@@ -425,7 +429,7 @@ def run_selftest() -> int:
     #     Replays the exact 4-sphere valve block + 4 port sleeves (O==R) + oC5 full-OD drill.
     #     ACIS 3-side signature: [457.2, 275.0, 200.0] (dev=0.0).
     #     Also verifies negative controls: normal hollow bore (O < R) & flush half-box trim still cut.
-    s_cpvk = OccSession()
+    s_cpvk = ManifoldSession()
     ys_cpvk = [0.0, -114.3, -228.6, -342.9]
     o_tmp = CYLINDER(s_cpvk, R=0.01, H=0.01, O=0.0)
     for y_pos in ys_cpvk:
@@ -477,7 +481,7 @@ def run_selftest() -> int:
     _assert_close(dims_cpvk[2], 200.0, 0.1, "CPVK_ACIS.dim2")
     _assert_close(o_tmp.shape.volume(), vol_before_c5, 1.0, "CPVK_ACIS.vol_preserved")
     # Negative control 1: normal internal bore (O < R) MUST still subtract
-    s_nc = OccSession()
+    s_nc = ManifoldSession()
     outer_p = CYLINDER(s_nc, R=60.0, H=200.0, O=0.0)
     inner_p = CYLINDER(s_nc, R=50.0, H=200.0, O=0.0)
     v_outer_p = outer_p.shape.volume()
@@ -485,7 +489,7 @@ def run_selftest() -> int:
     inner_p.erase()
     assert outer_p.shape.volume() < 0.4 * v_outer_p, "Negative control 1: normal pipe bore must subtract"
     # Negative control 2: full-width flush half-box trim MUST still subtract
-    s_hb = OccSession()
+    s_hb = ManifoldSession()
     bx_full = BOX(s_hb, L=100.0, W=100.0, H=100.0)
     bx_half = BOX(s_hb, L=100.0, W=60.0, H=100.0).translate((0.0, 0.0, -20.0))
     bx_full.subtractFrom(bx_half)
@@ -495,7 +499,7 @@ def run_selftest() -> int:
     # (d) Round 8 ACIS regression: cpv3032000_* 3-way hollow cylinder windows,
     #     3-way sphere valve (cpvc/cpvd/cpve/cpvl), and cpns collar bore MUST all cut
     #     (genus increases >= 1; guard must NEVER fill them solid).
-    s_3032 = OccSession()
+    s_3032 = ManifoldSession()
     v_body = CYLINDER(s_3032, R=95.0, H=220.0, O=0.0).translate((0.0, 0.0, -110.0))
     v_drill = CYLINDER(s_3032, R=57.15, H=175.0, O=0.0).rotateY(90.0)
     for ang in (0.0, 90.0, 180.0):
@@ -517,7 +521,7 @@ def run_selftest() -> int:
         f"CPV3032000 regression: expected genus=2 hollow windows, got {v_body.shape.manifold.genus()}"
     )
 
-    s_cpns = OccSession()
+    s_cpns = ManifoldSession()
     cpns_a = CYLINDER(s_cpns, R=60.0, H=200.0, O=0.0)
     cpns_col = CYLINDER(s_cpns, R=80.0, H=20.0, O=0.0)
     cpns_a.uniteWith(cpns_col)

@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     面向一线工程师与运维人员的幂等安装脚本，完成以下工作：
-    1. 逐项探测本机依赖（AutoCAD Plant 3D 2019-2026、.NET SDK、Node.js、Python/OCC/PySide6）并给出中文提示；
+    1. 逐项探测本机依赖（AutoCAD Plant 3D 2019-2026、.NET SDK、Node.js、Python/Manifold/PySide6）并给出中文提示；
     2. 检查 acad.exe 进程占用，防止热覆盖 P3dPyPad.dll 失败；
     3. 自动部署 P3dPyPad.bundle（支持 AllUsers 系统级与 CurrentUser 用户级免管理员部署），并清理多副本冲突；
     4. 自动向已安装的 AutoCAD Plant 3D Content\CPak Common\CustomScripts 部署 DEV_PROXY.py，并以无 BOM ASCII 写入 variants.map；
@@ -305,23 +305,23 @@ function Test-Dependencies {
         try { $nodeVer = (& $nodeCmd.Source -v 2>$null) -join '' } catch { }
         Write-Log ("检测到 Node.js: {0}（本地 Web 工作台可用 npm start 启动）" -f $nodeVer) 'OK'
     } else {
-        Write-Log "未检测到 Node.js 18+（仅影响本地托管 Web 工作台，不影响 CAD 插件与 OCC 桌面端）。" 'INFO'
+        Write-Log "未检测到 Node.js 18+（仅影响本地托管 Web 工作台，不影响 CAD 插件与 Manifold 桌面端）。" 'INFO'
     }
 
-    # 5. Python 与 pythonocc-core / PySide6（仅源码运行 OCC 时需要）
+    # 5. Python 与 manifold3d / PySide6（仅源码运行 Manifold 时需要）
     $pyCmd = Get-Command 'python.exe' -ErrorAction SilentlyContinue
     if ($pyCmd) {
         $pyCheck = ''
         try {
-            $pyCheck = (& $pyCmd.Source -c "import sys; mods=[]; [mods.append(m) for m in ('OCC','PySide6','numpy','PIL') if __import__('importlib.util').util.find_spec(m)]; print(sys.version.split()[0] + '|' + ','.join(mods))" 2>$null) -join ''
+            $pyCheck = (& $pyCmd.Source -c "import sys; mods=[]; [mods.append(m) for m in ('manifold3d','PySide6','numpy','PIL') if __import__('importlib.util').util.find_spec(m)]; print(sys.version.split()[0] + '|' + ','.join(mods))" 2>$null) -join ''
         } catch { }
-        if ($pyCheck -match 'OCC' -and $pyCheck -match 'PySide6') {
-            Write-Log ("检测到 Python OCC 环境就绪: {0}" -f $pyCheck) 'OK'
+        if ($pyCheck -match 'manifold3d' -and $pyCheck -match 'PySide6') {
+            Write-Log ("检测到 Python Manifold 环境就绪: {0}" -f $pyCheck) 'OK'
         } else {
-            Write-Log ("检测到 Python ({0})，但未同时就绪 OCC 与 PySide6。提示：pythonocc-core 需通过 conda install -c conda-forge pythonocc-core 安装，或直接使用 OCC 绿色版。" -f $pyCheck) 'WARN'
+            Write-Log ("检测到 Python ({0})，但未同时就绪 manifold3d 与 PySide6。提示：pip install manifold3d，或直接使用 Manifold 绿色版。" -f $pyCheck) 'WARN'
         }
     } else {
-        Write-Log "未检测到系统 Python（若使用 OCC 绿色版 EXE 或仅用 CAD 插件，无需安装 Python）。" 'INFO'
+        Write-Log "未检测到系统 Python（若使用 Manifold 绿色版 EXE 或仅用 CAD 插件，无需安装 Python）。" 'INFO'
     }
 }
 

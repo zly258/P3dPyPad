@@ -12,15 +12,15 @@ AutoCAD Plant 3D 把全部原厂脚本放在 `ContentScripts\variants.zip` 里�
 
 | 项 | 值 |
 |---|---|
-| 真源 zip | `plant3d_occ/vendor_libs/vendor_py311.zip`（约 3.5 MB，3101 个模块） |
+| 真源 zip | `plant3d_manifold/vendor_libs/vendor_py311.zip`（约 3.5 MB，3101 个模块） |
 | 内含 | 全部 2930 个 A 级构件本体 + 运行时依赖闭包 + `components_manifest.json` |
 | zip 内路径 | 与原厂一致，例如 `varmain/arcsub/cpbdsub/cpbd.py` |
-| 环境变量覆盖 | `PLANT3D_OCC_VENDOR_LIB` |
+| 环境变量覆盖 | `PLANT3D_MANIFOLD_VENDOR_LIB`（旧名 `PLANT3D_OCC_VENDOR_LIB` 仍兼容） |
 
 ### 1.1 按需取源码 / 执行
 
 ```python
-from plant3d_occ.catalog.vendor_store import get_vendor_store
+from plant3d_manifold.catalog.vendor_store import get_vendor_store
 
 store = get_vendor_store()
 store.available          # True（zip 可用）
@@ -41,7 +41,7 @@ GUI 目录树、编辑器、发布拷贝等功能需要**物理路径**，因此
 删掉该目录不会丢东西，下次启动自动从 zip 重建。
 
 ```python
-from plant3d_occ.catalog.vendor_store import materialize, ensure_materialized
+from plant3d_manifold.catalog.vendor_store import materialize, ensure_materialized
 
 ensure_materialized()                  # 幂等；已存在且完整则直接返回
 count, path = materialize(force=True)  # 强制重建，count = 2930
@@ -51,7 +51,7 @@ count, path = materialize(force=True)  # 强制重建，count = 2930
 
 ```powershell
 python tools\sync_system_defaults.py            # 从 zip 物化到缓存目录
-python -m plant3d_occ --vendor-component cpbd --output-dir out/
+python -m plant3d_manifold --vendor-component cpbd --output-dir out/
 ```
 
 ### 1.3 三条取用路径的等价性
@@ -97,7 +97,7 @@ python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
 
 ### 2.1 达成该保真度的引擎级修复
 
-`plant3d_occ/decompiler_py311.py`：
+`plant3d_manifold/decompiler_py311.py`：
 
 1. **模块级 import 还原**：按原厂字节码生成 `from varmain.xxx import *`，
    不注入人为的 `import sys` / `reload` 前导；
@@ -108,7 +108,7 @@ python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
 5. **try/except、默认值元组、模块级 import 绑定**等早期修复。
 
 运行时需要的兼容垫片（`activate()` / `group()` / `param()` 等宿主隐式名字）
-改由 `plant3d_occ/runner/sandbox.py` 在**装载时注入**，源码本身保持原厂原样。
+改由 `plant3d_manifold/runner/sandbox.py` 在**装载时注入**，源码本身保持原厂原样。
 
 ### 2.2 剩余 2 个失败不是反编译问题
 

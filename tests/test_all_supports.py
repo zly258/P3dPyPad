@@ -16,7 +16,7 @@ if _tests_dir not in sys.path:
 
 import math
 import script_fixtures
-from plant3d_occ.runner.sandbox import run_script_in_sandbox
+from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
 class TestSupportsAutomated(unittest.TestCase):
 
@@ -183,7 +183,7 @@ class TestSupportsAutomated(unittest.TestCase):
 
     def test_04_ui_cleanliness_and_widgets(self):
         """自动化测试：UI 去样式后各组件行为与接口完整性。"""
-        gui_dir = os.path.join(pkg_root, 'plant3d_occ', 'gui')
+        gui_dir = os.path.join(pkg_root, 'plant3d_manifold', 'gui')
         for py_file in glob.glob(os.path.join(gui_dir, '*.py')):
             if os.path.basename(py_file) == 'theme.py':
                 continue
@@ -199,8 +199,8 @@ class TestSupportsAutomated(unittest.TestCase):
         if app is None:
             app = QtWidgets.QApplication([])
 
-        from plant3d_occ.gui.property_grid import PropertyGridWidget
-        from plant3d_occ.gui.file_tree import FileTreeWidget
+        from plant3d_manifold.gui.property_grid import PropertyGridWidget
+        from plant3d_manifold.gui.file_tree import FileTreeWidget
 
         # 1. 验证 PropertyGridWidget
         grid = PropertyGridWidget()
@@ -231,7 +231,7 @@ class TestSupportsAutomated(unittest.TestCase):
                                "脚本目录非空时文件树应有条目")
 
         # 3. 验证无硬编码 setStyleSheet 残留（排除 theme.py 本身）
-        gui_dir = os.path.join(pkg_root, 'plant3d_occ', 'gui')
+        gui_dir = os.path.join(pkg_root, 'plant3d_manifold', 'gui')
         for py_file in glob.glob(os.path.join(gui_dir, '*.py')):
             if os.path.basename(py_file) == 'theme.py':
                 continue

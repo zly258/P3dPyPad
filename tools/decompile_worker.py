@@ -15,7 +15,7 @@ def main():
     variants_zip, entry, dest = sys.argv[1], sys.argv[2], sys.argv[3]
     import zipfile
 
-    from plant3d_occ.decompiler import decompile_pyc_bytes
+    from plant3d_manifold.decompiler import decompile_pyc_bytes
 
     with zipfile.ZipFile(variants_zip) as zf:
         raw = zf.read(entry)

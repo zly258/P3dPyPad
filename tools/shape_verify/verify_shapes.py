@@ -3,7 +3,7 @@
 
 检查项：
   1. 能否解析出 def 入口
-  2. 能否在 OCC 离线沙箱里执行成功
+  2. 能否在 Manifold 离线沙箱里执行成功
   3. 是否生成了至少一个有效实体
   4. 实体包围盒是否有意义（非零体积、无 NaN/Inf）
   5. 记录失败脚本的真实异常
@@ -20,15 +20,15 @@ import sys
 import traceback
 
 # 本文件既在 tools/shape_verify/ 下运行，也会被同步到 skills 的 scripts/ 目录，
-# 相对层级不同 —— 向上找到含 plant3d_occ 的目录再插 sys.path。
+# 相对层级不同 —— 向上找到含 plant3d_manifold 的目录再插 sys.path。
 _here = os.path.abspath(__file__)
 for _ in range(6):
     _here = os.path.dirname(_here)
-    if os.path.isdir(os.path.join(_here, "plant3d_occ")):
+    if os.path.isdir(os.path.join(_here, "plant3d_manifold")):
         sys.path.insert(0, _here)
         break
 
-from plant3d_occ.runner.sandbox import run_script_in_sandbox  # noqa: E402
+from plant3d_manifold.runner.sandbox import run_script_in_sandbox  # noqa: E402
 
 
 def iter_scripts(root):
@@ -47,31 +47,32 @@ def iter_scripts(root):
 
 def shape_bounds(shapes):
     """所有形状的联合包围盒；同时暴露 NaN/Inf。"""
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
-
-    box = Bnd_Box()
+    lo = [float("inf")] * 3
+    hi = [float("-inf")] * 3
+    seen = False
     for sh in shapes:
-        # AddOptimal 才是精确解算；brepbndlib.Add 对回转体会按容差放大
-        brepbndlib.AddOptimal(sh, box, False, False)
-    if box.IsVoid():
+        bb = sh.bounding_box()
+        if not bb:
+            continue
+        seen = True
+        for i in range(3):
+            lo[i] = min(lo[i], bb[i])
+            hi[i] = max(hi[i], bb[3 + i])
+    if not seen:
         return None
-    xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
-    return (xmin, ymin, zmin, xmax, ymax, zmax)
+    return (lo[0], lo[1], lo[2], hi[0], hi[1], hi[2])
 
 
 def invalid_shapes(shapes):
-    """返回不通过的 B-Rep 有效性的实体数量。
+    """返回几何无效的实体数量。
 
     只看包围盒非空是不够的：损坏的壳同样有包围盒，
-    但渲染出来是破面、布尔与标注都会出错。几何质量必须过 BRepCheck。
+    但渲染出来是破面、布尔与标注都会出错。几何质量必须过有效性判定。
     """
-    from OCC.Core.BRepCheck import BRepCheck_Analyzer
-
     bad = 0
     for sh in shapes:
         try:
-            if not BRepCheck_Analyzer(sh).IsValid():
+            if not sh.is_valid():
                 bad += 1
         except Exception:
             bad += 1
@@ -90,7 +91,7 @@ def check_one(path):
         lines = traceback.format_exc().strip().splitlines()
         # 取指向脚本自身的那一帧，便于定位
         for ln in reversed(lines):
-            if ".py\"" in ln and "plant3d_occ" not in ln:
+            if ".py\"" in ln and "plant3d_manifold" not in ln:
                 res["detail"] += " | " + ln.strip()
                 break
         return res

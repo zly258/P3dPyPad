@@ -8,7 +8,7 @@
 机制：在 sys.meta_path 插入拦截器，任何 `import OCC` / `import OCC.Core.*` 立即
 抛 ImportError。配合 P3D_KERNEL=manifold（Round-11 后为默认），验证：
   - 建模/预览/校验/出图全部走 Manifold + 软件光栅器，不碰 OCC；
-  - native_occ_available() 应返回 False（被拦截），640 自动降级网格消隐。
+  - get_active_kernel() 恒为 manifold，640 自动走网格消隐。
 判定：失败集合不应包含任何 "OCC import" 类错误；剩余失败须与已知既有失败一致。
 """
 import importlib.abc
@@ -43,8 +43,8 @@ def main():
 
     # 确认后端报告无 OCC
     sys.path.insert(0, os.getcwd())
-    from plant3d_occ.core import backend
-    print("[pytest_no_occ] native_occ_available() =", backend.native_occ_available(),
+    from plant3d_manifold.core import backend
+    print("[pytest_no_occ] get_active_kernel() =", backend.get_active_kernel(),
           " manifold_available() =", backend.manifold_available(), flush=True)
 
     import pytest

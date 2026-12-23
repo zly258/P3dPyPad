@@ -57,7 +57,7 @@ const __dirname = path.dirname(__filename);
 const {
   initKernel,
   getActiveKernel,
-  OccSession,
+  ManifoldSession,
   BOX,
   CORNERBOX,
   CYLINDER,
@@ -157,7 +157,7 @@ async function runUnitTests() {
   // 1.2 All 16 primitives + SessionScope disposal
   console.log('=== [1.2] Testing all 16 Plant 3D primitives & SessionScope lifecycle ===');
   {
-    const s = new OccSession();
+    const s = new ManifoldSession();
     const prims = [
       ['BOX', BOX(s, { L: 40, W: 30, H: 20 })],
       ['CORNERBOX', CORNERBOX(s, { L: 40, W: 30, H: 20 })],
@@ -197,7 +197,7 @@ async function runUnitTests() {
   // 1.3 Dual-port semantics (_local_points vs _comp_points, inECS=0/1, 4x4 _mat)
   console.log('=== [1.3] Testing dual-port semantics (_local_points vs _comp_points) ===');
   {
-    const s = new OccSession();
+    const s = new ManifoldSession();
     // (a) Primitive local ports (_local_points): invariant under transforms, transformed by _mat when inECS=1
     const c = CYLINDER(s, { R: 20, H: 100 });
     c.setPoint([0, 0, 0], [0, 0, -1]);
@@ -232,7 +232,7 @@ async function runUnitTests() {
   // 1.4 Multi-section loft with different vertex counts (square -> circle)
   console.log('=== [1.4] Testing multi-section loftCrossSections (arc-length resampling + phase alignment) ===');
   {
-    const s = new OccSession();
+    const s = new ManifoldSession();
     const sq = [
       [-20, -20, 0],
       [20, -20, 0],
@@ -341,7 +341,7 @@ def CPV3032000_MJMJMJ(s, D=200.0, L=320.0, B=160.0, ID="CPV3032000_MJMJMJ", **kw
   // 1.7 Round-10 Regression: ARC3D/ARC3D2/ARC3DS port order + reducing radii + 2 real pyscripts
   console.log('=== [1.7] Testing Round-10 ARC3D2/ARC3DS ports & real pyscripts regression ===');
   {
-    const s = new OccSession();
+    const s = new ManifoldSession();
     // Port order & directions (aligned with desktop primitives/extended.py)
     const a90 = ARC3D2(s, { D: 57.15, D2: 44.45, R: 152.0, A: 90.0 });
     const p0 = a90.pointAt(0), d0 = a90.directionAt(0);

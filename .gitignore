@@ -46,7 +46,7 @@ temp/
 # PyInstaller 规格文件由 installer/build_pad_exe.py 每次重新生成（含本机绝对路径）
 installer/*.spec
 *.zip
-!plant3d_occ/vendor_libs/*.zip
+!plant3d_manifold/vendor_libs/*.zip
 
 # ---- 编辑器 / 临时文件 ----
 .zcode/
@@ -55,8 +55,8 @@ _raw/
 *.png
 !docs/images/*.png
 !docs/images/scripts/*.png
-!plant3d_occ/gui/app_icon.png
-!plant3d_occ/gui/icons/*.png
+!plant3d_manifold/gui/app_icon.png
+!plant3d_manifold/gui/icons/*.png
 # WPF 离屏渲染工具（tools/render）的截图与诊断输出
 .render-out*/
 
@@ -73,7 +73,7 @@ _raw/
 .staged-shapes.log
 
 # ---- 原厂构件缓存 ----
-# 真源是 plant3d_occ/vendor_libs/vendor_py311.zip（仿 Plant 3D 的 variants.zip）。
+# 真源是 plant3d_manifold/vendor_libs/vendor_py311.zip（仿 Plant 3D 的 variants.zip）。
 # pyscripts/system_defaults 只是供 GUI 目录树浏览的可再生缓存，随用随建，
 # 不纳入版本库；删掉后启动 GUI 会自动从 zip 重建。
 pyscripts/system_defaults/

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把 plant3d_occ 渲染的结果与 Plant 3D 原厂缩略图逐个做外形比对。
+"""把 plant3d_manifold 渲染的结果与 Plant 3D 原厂缩略图逐个做外形比对。
 
 比对方法：
   * 原厂 200 档 PNG 是着色缩略图（640 档是带标注的 HLR 线图，无法直接比对），
@@ -37,7 +37,7 @@ _DISPLAY = None
 def _get_display():
     global _DISPLAY
     if _DISPLAY is None:
-        from plant3d_occ.catalog.preview import open_offscreen_display
+        from plant3d_manifold.catalog.preview import open_offscreen_display
 
         _DISPLAY = open_offscreen_display()
     return _DISPLAY
@@ -95,8 +95,8 @@ def compare_one(job):
         "error": "", "best_png": "", "vendor": vendor_path,
     }
     try:
-        from plant3d_occ.catalog.preview import _render_shaded_edges_viewport
-        from plant3d_occ.runner.sandbox import run_script_in_sandbox
+        from plant3d_manifold.catalog.preview import _render_shaded_edges_viewport
+        from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
         _session, _entry, shapes = run_script_in_sandbox(script)
         if not shapes:
@@ -334,7 +334,7 @@ def main() -> int:
         ".iou{color:#b3261e;font-weight:700}",
         "</style></head><body>",
         "<header><h1>原厂外形比对报告</h1>",
-        "<div class=\"sub\">左：Plant 3D 原厂 200 档着色缩略图；右：plant3d_occ 渲染结果。"
+        "<div class=\"sub\">左：Plant 3D 原厂 200 档着色缩略图；右：plant3d_manifold 渲染结果。"
         "IoU 为轮廓（归一化 + 最佳旋转）相似度，越低说明外形差异越大。</div>",
         "<div class=\"stats\">",
         "<div class=\"stat\"><b>%d</b><span>可比构件</span></div>" % len(comparable),

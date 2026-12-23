@@ -8,7 +8,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 本技能基于 **AutoCAD Plant 3D 官方技术白皮书（PD4214-L & PD1746）** 与 **原厂 `variants.zip` 全量 40,763 个反编译参数化脚本源码** 蒸馏构建，覆盖 `PnP3dACPAdapter.arx` 的 ACIS 建模绑定、原厂公共造型函数库、装饰器/端口/握点规范，以及 6 大工程类别的典范源码母版。
 
 > **原厂脚本的唯一真源是 zip**：本仓库把原厂 `varmain.*` / `aqa.*` 的反编译源码
-> 打包进 `plant3d_occ/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的 `variants.zip`），
+> 打包进 `plant3d_manifold/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的 `variants.zip`），
 > 运行时按需取用，不在磁盘上铺开 4 万个散文件。取用方式与保真度判据见
 > `references/api/09_vendor_zip_store.md`。
 
@@ -26,7 +26,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `04_reusable_components_catalog.md` | `variants.zip` 22 个子包 680+ 原厂可复用组件的功能、参数与物理含义（`CSG*/CPB*/CPT*/CPJR*/CPF*/CPV*/EQ*`） |
 | `05_decorators_and_metadata.md` | `@activate/@group/@param/@enum` 语法、`varmain/custom.py` 逆序栈机理、合法 `Group` 枚举、参数类型映射、解析器死线规则 |
 | `06_ports_and_interactive_grips.md` | `s.setPoint` 单/双/三端口与外法向、`Ask4Dist=True` + `s.setLinearDimension` 握点规范；**等级库没有 S0，S1 在 `EngineeringItems` 上，`PartPort` 从 S2 起，单口零件没有 `PartPort` 行** |
-| `07_occ_offline_verification.md` | `plant3d_occ` 离线沙箱（`run_script_in_sandbox`）、`validate.validate_script` 五条判定与"悬空/焊合"口径、预览与 HLR 渲染、CSV 与 `.acat/.peqx` 元数据、`.peqx` 设备包细则 |
+| `07_manifold_offline_verification.md` | `plant3d_manifold` 离线沙箱（`run_script_in_sandbox`）、`validate.validate_script` 五条判定与"悬空/焊合"口径、预览与 HLR 渲染、CSV 与 `.acat/.peqx` 元数据、`.peqx` 设备包细则 |
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
 | `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 
@@ -116,19 +116,19 @@ if R <= (D / 2.0):
 ### 铁律 10：先在原点自转，再平移就位
 `.rotate*()` 绕**全局原点**而非物体质心。定位顺序必须 `Primitive(...) -> .rotate*(...) -> .translate(...)`；整体翻转只允许在总成拼装完成后做一次。
 
-### 铁律 11：`CYLINDER` 的 `O` 在 Plant 3D 与离线 OCC 沙箱语义一致
+### 铁律 11：`CYLINDER` 的 `O` 在 Plant 3D 与离线 Manifold 沙箱语义一致
 两套内核都把 `O` 当内孔半径。仅当 `0 < O < R-1e-4` 挖孔；`O>=R` 或 `O<=0` 为实心。壁厚 `t` 用 `O = R - t` 反算。只有喂给**非本仓库**的其他解析器时，才退回 `O=0.0` + 内圆柱差集。
 
 ### 铁律 12：同形构件去重 + CSV 预设驱动与数据完整性防御
 图集中外形一致、只因材质/温度/附件差异而多代号的构件，合并为 1 个 `.py` + 1 个同名 `.csv`（首列 `预设名` 含代号，如 `ZD_80030_10`），并附 `DEDUP_INDEX.csv` 映射。
-- **数据完整性防御**（体检清单见 `references/api/07_occ_offline_verification.md`）：
+- **数据完整性防御**（体检清单见 `references/api/07_manifold_offline_verification.md`）：
   - **错误症状**：发布后多规格行退化为同一尺寸、部分规格行被静默跳过、缺少必填列被 `inspect_script` 拒发，或脚本在注册/运行时因缺 `varmain.divsub.*`/`math` 导入报 `NameError`。
   - **根因**：CSV 列名与 `@param` 参数名不一致、参数列整列空白、首行预设与脚本签名默认值脱节、额外列未靠 `**kw` 透传，或遗漏 `varmain.divsub.*`/`import math` 导入（见 `e98c65b`）。
   - **正确写法**：首列固定 `预设名`，首行作为默认预设与脚本默认值严格一致；所有必填参数（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）列名与参数名逐一对应且**禁止整列空白**（空值会被 `_build_size` 抛 `参数 X 为空` 跳过或退化为硬编码默认）；额外元数据列靠脚本 `**kw` 透传；`EndType` 必须使用官方枚举（`PL/SW/TH/THDM/THDF/WF/FL/BV/BW/CL/GR` 等），严禁写未定义的 `WAF`/`WAFER`（如对夹阀 `VALVE_BUTTERFLY_WAFER`/`VALVE_BUTTERFLY_PNEU`/`VALVE_CHECK_WAFER` 已由 `WAF` 修正为 `WF`，并在 `model.py::_end_type` 通过 `_END_TYPE_ALIASES = {"WAF": "WF", "WAFER": "WF"}` 兜底归一化）；DN 递增且无 `D_FL < D` 尺寸倒挂；发布前必跑首行/末行/最小/最大边界行全量规格回归。
 
 ### 铁律 13：图集与 B-Rep 1:1 对照核验
-提交前输出 `<ID>_atlas.png` 与真实 OCC 渲染 `<ID>_render.png`，拼成 `<ID>_compare.png` 同屏对照。
-- **允许**多实体但两两包围盒间距 `≤ 2 mm`（螺母贴板、衬板相切的焊合件；OCC 相切融不成单实体是内核限制）。
+提交前输出 `<ID>_atlas.png` 与真实 Manifold 渲染 `<ID>_render.png`，拼成 `<ID>_compare.png` 同屏对照。
+- **允许**多实体但两两包围盒间距 `≤ 2 mm`（螺母贴板、衬板相切的焊合件；Manifold 会把面贴面件融成单壳，纯边相切仍可能保留多壳）。
 - **禁止**任一实体与其余实体间距 `> 2 mm`（悬空浮件）。判定依据是实体间距，不是"实体数必须为 1"。
 
 ### 铁律 14：Python 2.7 / Python 3 双版本兼容
@@ -159,9 +159,9 @@ if R <= (D / 2.0):
 | 同名 CSV | `<脚本名>.csv`（UTF-8 无 BOM），首列 `预设名`，其余列与参数名逐一对应 | 校验拒绝：`不可发布：没有同名 CSV` |
 | 端口 | 至少 1 个 `s.setPoint(...)` | 校验拒绝：`没有注册端口` |
 
-`TooltipShort/TooltipLong` 允许括号（按引号状态扫描，不会截断）。设备另有 `PartType/PartSubType` 与 `.peqx` 约束，见 `07_occ_offline_verification.md`。参数默认值应与 CSV 首行一致；`STRING` 参数（如 `@param(ID=STRING)`）在 `.peqx` 中无对应类型会被跳过，**且严禁写入元件库/等级库的 `ContentGeometryParamDefinition`**（写成未加引号的裸标识符如 `ID=BUTTERFLY_VALVE_HANDLE` 会导致 Spec Editor 解析失败、零件/尺寸特性全空并点击崩溃），只保留在脚本参数默认值里生效（`model.py::_build_size` 已跳过 `STRING`）。
+`TooltipShort/TooltipLong` 允许括号（按引号状态扫描，不会截断）。设备另有 `PartType/PartSubType` 与 `.peqx` 约束，见 `07_manifold_offline_verification.md`。参数默认值应与 CSV 首行一致；`STRING` 参数（如 `@param(ID=STRING)`）在 `.peqx` 中无对应类型会被跳过，**且严禁写入元件库/等级库的 `ContentGeometryParamDefinition`**（写成未加引号的裸标识符如 `ID=BUTTERFLY_VALVE_HANDLE` 会导致 Spec Editor 解析失败、零件/尺寸特性全空并点击崩溃），只保留在脚本参数默认值里生效（`model.py::_build_size` 已跳过 `STRING`）。
 
-### 铁律 17：设备 `.peqx` 三条红线（细则见 `07_occ_offline_verification.md`）
+### 铁律 17：设备 `.peqx` 三条红线（细则见 `07_manifold_offline_verification.md`）
 - `EquipmentType/@Name` 必须纯 ASCII 且等于脚本名；中文只写进 `<DisplayName>`/`<Tooltip>`。根节点必须 `SubType="H"`（卧式）或 `"V"`（立式），否则 `_PLANTEQUIPMENTMODIFY` 报"选择无效"。
 - `Type="C"` 的 `<Nozzles>` 必须非空且**禁止 `Name="LOC"`**；空容器同样会报"选择无效"或抛 `NullReferenceException`。按官方 SumpPump 风格生成 `NozzleInfo`。
 - `PartType/PartSubType` 只能取官方已注册组合；`variants.map` 不带 `.py`；根目录脚本写 `STEM=STEM`，放在分类子目录的脚本按官方 `dumpAll` 格式写相对路径 `STEM=分类\STEM`（见铁律 25），修复时不要把子目录脚本改写成 `STEM=STEM`。
@@ -170,7 +170,7 @@ if R <= (D / 2.0):
 - `EngineeringItems` 承载 S1（`PortName='S1'`）；`PartPort` 从 `S2` 起，行数 = `ConnectionPortCount - 1`；单口零件（支吊架/管帽/盲板）没有 `PartPort` 行。
 - 禁止把 S1 补进 `PartPort`，否则双口弯头会被 Plant 当成 3 口。支吊架 `EndType='Undefined_ET'`、`PartCategory='Default'` 是原厂行为，不是符号丢失。
 - 新建等级库（`.pspc`）若从无 `Valve` 表的纯管道 donor 抄来，加阀门或其他子类表后必须同步创建/重建 `<表名>_PNP` 视图（如 `Valve_PNP`、`Support_PNP`，见 `catalog/manager.py` 调用 `_ensure_pnp_view`），否则 Spec Editor / 工具选项板查 `<PnPClassName>_PNP` 报 `no such table`、整类零件不显示（只剩 Pipe）；且 `.pspc` 应从公制标准等级库模板构建并保持 `CatalogId`/`CatalogPartFamilyId` 与同包 `.pcat` 一致。
-- **`.pcat` 与 `.pspc` 的 `Valve` 物理表列数不同**：原厂 `.pcat`（元件库）的 `Valve` 表为 **17 列**（`_VALVE_CATALOG_SQL`），`.pspc`（等级库）为 **23 列**（`_VALVE_SQL`，多出 `ValveCode/Normally/Failure/EndConnections/Number/Code` 6 个等级专有列）。物理表列必须与当前库 `PnPProperties` 完全对齐（`_ensure_chain` 通过 `_pnp_properties` 判定），在 `.pcat` 中建 23 列 `Valve` 表会导致 Spec Editor 隐藏全部 Valve 族（细则见 `references/api/07_occ_offline_verification.md`）。
+- **`.pcat` 与 `.pspc` 的 `Valve` 物理表列数不同**：原厂 `.pcat`（元件库）的 `Valve` 表为 **17 列**（`_VALVE_CATALOG_SQL`），`.pspc`（等级库）为 **23 列**（`_VALVE_SQL`，多出 `ValveCode/Normally/Failure/EndConnections/Number/Code` 6 个等级专有列）。物理表列必须与当前库 `PnPProperties` 完全对齐（`_ensure_chain` 通过 `_pnp_properties` 判定），在 `.pcat` 中建 23 列 `Valve` 表会导致 Spec Editor 隐藏全部 Valve 族（细则见 `references/api/07_manifold_offline_verification.md`）。
 
 ### 铁律 19：端口方向必须与被支撑件轴线及真实端面一致（对照见 `references/api/06_ports_and_interactive_grips.md` §2.3）
 - **错误症状**：立管/耳轴/斜管支架在 Plant 3D 插入后相对母管转 90° 或歪斜 20°；弯头支座端口悬在肘部空处；设备接管端口埋入端面 5~30 mm、悬在罐外或被鞍座吞掉；管件实体超出端口 2 mm 导致接管过盈。
@@ -192,20 +192,20 @@ if R <= (D / 2.0):
      - 小端直段在 `-Z`（底平）传 **`E=+ecc`**，在 `+Z`（顶平）才传 `E=-ecc`，内外锥符号必须一致（见 `SWAGE_NIPPLE_ECC`）；
   3. **内外同构**：含直段的偏心大小头，内腔必须与外形同构拆成「左直段 + 偏心锥段 + 右直段」并集后再一次性差集，禁止单根贯穿锥均摊偏心（见 `REDUCER_ECC_GBT12459`）。
 
-### 铁律 21：禁止对 `ARC3D` 端面重复加端部切刀（细则见 `references/api/07_occ_offline_verification.md`）
+### 铁律 21：禁止对 `ARC3D` 端面重复加端部切刀（细则见 `references/api/07_manifold_offline_verification.md`）
 - **错误症状**：对焊弯头端口倒角处被啃掉一圈材料，或端口外侧残留多余实体（穿模），实体体积偏离解析值。
 - **根因**：`ARC3D` 两端面本身就是垂直于轴线的平面；额外在 `p0`/`p1` 拼接延伸圆柱切刀（如 `o_ext0`/`o_ext1`）再做差集属于过度布尔，切刀轴向与端口法向微偏即会啃坏端面。
 - **正确写法**：外壳 `ARC3D(s, D=r_out, R=R_BEND, A=90.0)` 直接减去内腔 `ARC3D(s, D=r_in, R=R_BEND, A=90.0)` 后 `o_in.erase()`，**严禁**附加端部延伸切刀（见 `ELBOW_90_LR_GBT12459`）。
 
-### 铁律 22：`ELLIPSOIDHEAD` 只认 `H=`，不认 `A=`（细则见 `references/api/07_occ_offline_verification.md`）
+### 铁律 22：`ELLIPSOIDHEAD` 只认 `H=`，不认 `A=`（细则见 `references/api/07_manifold_offline_verification.md`）
 - **错误症状**：立式容器/双层低温储罐顶置接管全被封头吞进壳体，实测总高远超设计值（如 `EQ_TANK_CRYO_DOUBLE_WALL` 顶高 17650 意外涨到 18480）。
 - **根因**：`ELLIPSOIDHEAD` 仅接受 `(s, R, H)`，传入 `A=H_DOME / r_v` 会被静默忽略，封头高度退回默认值 `R * 0.5`。
 - **正确写法**：显式传封头高度 `H=`：`o_dome = ELLIPSOIDHEAD(s, R=r_v, H=H_DOME).translate((0.0, 0.0, H_WALL - 20.0))`；若使用无 `H` 的默认标准封头，须先用 `o_dome.parameters()['H']` 读取真实高度再定顶置接管坐标。
 
-### 铁律 23：`IsoSymbol` / `SKEY` 必须命中官方白名单并与 `TYPE`、端型匹配（对照表见 `references/api/07_occ_offline_verification.md`）
+### 铁律 23：`IsoSymbol` / `SKEY` 必须命中官方白名单并与 `TYPE`、端型匹配（对照表见 `references/api/07_manifold_offline_verification.md`）
 - **错误症状**：Plant 3D 出 ISO 轴测图时，构件被渲染成**通用方块**，或类别符号错乱（如 U 型螺栓被误判为紧固件、垫片挂在法兰下）。
 - **根因**：`SKEY` 不在 Plant 3D 2026 官方 `IsoSkeyAcadBlockMap.xml` 精确白名单或 `XX??` 两字母前缀通配内；`TYPE` 与 `SKEY` 错配（如 `TYPE=BEND,SKEY=BEBW` 用于弯头、`TYPE=REDUCER-CONCENTRIC,SKEY=REBW`、`TYPE=CAP,SKEY=CPBW`、`TYPE=INSTRUMENT,SKEY=INST`）；或杜撰无效 SKEY（`INST/SPCL/WOBW/CPSW/FLLJ/FLTH/PLTH/ACTU`）。
-- **正确写法**（权威实现见 `plant3d_occ/catalog/model.py::normalize_iso_symbol()`）：
+- **正确写法**（权威实现见 `plant3d_manifold/catalog/model.py::normalize_iso_symbol()`）：
   1. **白名单准入**：只用官方精确 SKEY（如 `KABW/FLBL/FLWN/FLSO/FLSE/FLSC/WTBW/SKSW/GASK/SPRG/HANG/GUID/ANCH/DUCK/SKID`）或 4 字符 `XX??` 前缀（如 `EL/RC/RE/TE/CR/CO/UN/VB/VT/VG/VC/VY/RV/II/ID`）；
   2. **端型决定后缀**（`_END_TO_SKEY_SUFFIX`）：`BV/BW/PL → BW`、`SW → SW`、`TH/THDM/THDF/SC → SC`、`FL/WF → FL`、`CL/GR → CL`（默认 `BW`）；
   3. **类别归一化口诀**：支吊架优先独立分类（`SPRG/HANG/GUID/ANCH/DUCK/SKID`，`UBOLT/CLAMP` 归 `ANCH`，防止含 `BOLT` 字样误判为紧固件）；垫片用 `TYPE=GASKET,SKEY=GASK`，螺栓组用 `TYPE=BOLT`（无 SKEY）；弯头用 `TYPE=ELBOW,SKEY=EL<端型>`，同心大小头用 `RC<端型>`，管帽用 `KA<端型>`，盲板用 `TYPE=FLANGE-BLIND,SKEY=FLBL`，支管座用 `TYPE=OLET` 配 `WTBW/SKSW/THSC`。
@@ -267,7 +267,7 @@ if R <= (D / 2.0):
    - 每个分类的每个脚本都要有 _32/_64/_200/_640.png，支吊架也不能例外。部署时四档都要复制到分类目录。
 
 9. **验收清单**
-   - 离线可验证：全部 .py 执行 py_compile；离线 OCC 跑全部部署脚本；按库参数逐行跑库中引用的脚本；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
+   - 离线可验证：全部 .py 执行 py_compile；离线 Manifold 跑全部部署脚本；按库参数逐行跑库中引用的脚本；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
    - 只能在 Plant 3D 界面验证：「创建新元件 → Plant 3D 参数化图形」是否列出全部自定义脚本及缩略图、放置到管线后的外形、Spec Editor 能否编辑、等级库插入、2019 的注册命令。离线通过不能写成这些项已通过。
 
 ### 铁律 26：装饰器文案（`TooltipShort`/`TooltipLong`）严禁出现 XML 非法字符 `<`、`>`、`&`（2026-12-21 复盘）
@@ -280,36 +280,36 @@ if R <= (D / 2.0):
   2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 
-## 四、用 OCC 离线引擎做建模与外形核验
+## 四、用 Manifold 离线引擎做建模与外形核验
 
-> **依赖声明**：几何核验统一使用 `plant3d_occ`（pythonocc-core / OpenCASCADE），**没有纯 Python 兜底内核**；缺少 `pythonocc-core` 会直接抛 `ImportError`。
+> **依赖声明**：几何核验统一使用 `plant3d_manifold`（轻量 Manifold-3D 内核），**不再依赖 pythonocc-core / OpenCASCADE**；缺少 `manifold3d` 会直接抛 `ImportError`。
 > - `skills/` 提供规范与判定口径；
-> - `plant3d_occ/` 提供可执行语义：`primitives/`（与 Plant 3D 对齐的 15 个体素与 `varmain.var_basic` 子函数）、`runner/sandbox.py`、`catalog/validate.py`、`catalog/preview.py`、`catalog/publish.py`。
-> - 文档与代码冲突时以 `plant3d_occ/` 源码为准（`CYLINDER` 的 `O`、`ARC3D` 的 `D`、`BOX` 轴向都在 `primitives/native.py` 有唯一权威定义）。
+> - `plant3d_manifold/` 提供可执行语义：`primitives/`（与 Plant 3D 对齐的 15 个体素与 `varmain.var_basic` 子函数）、`runner/sandbox.py`、`catalog/validate.py`、`catalog/preview.py`、`catalog/publish.py`。
+> - 文档与代码冲突时以 `plant3d_manifold/` 源码为准（`CYLINDER` 的 `O`、`ARC3D` 的 `D`、`BOX` 轴向都在 `primitives/native.py` 有唯一权威定义）。
 
 ### 1. 四条标准命令
 ```bash
 # ① 出图：轴测着色带黑边（JSON 报告到 stdout）
-python -m plant3d_occ --render-preview pyscripts/custom_scripts/03_valves/VALVE_BALL.py --output-dir out/
+python -m plant3d_manifold --render-preview pyscripts/custom_scripts/03_valves/VALVE_BALL.py --output-dir out/
 
 # ② 发布判定：几何有效性 + 悬空/焊合 + 端口 + 包围盒 + 同名 CSV（退出码 0/1）
-python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/03_valves/VALVE_BALL.py
-python -m plant3d_occ.catalog.validate <目录> --json
+python -m plant3d_manifold.catalog.validate pyscripts/custom_scripts/03_valves/VALVE_BALL.py
+python -m plant3d_manifold.catalog.validate <目录> --json
 
 # ③ 全库外形体检
 python tools/shape_verify/verify_shapes.py --root pyscripts/custom_scripts --json
 
 # ④ 直接取用原厂构件（从 vendor_py311.zip 读源码，无需磁盘散文件）
-python -m plant3d_occ --vendor-component cpbd --output-dir out/
+python -m plant3d_manifold --vendor-component cpbd --output-dir out/
 ```
 
 ### 1.1 原厂构件按需取用（不落盘）
 
-原厂脚本的真源是 `plant3d_occ/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的
+原厂脚本的真源是 `plant3d_manifold/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的
 `variants.zip`）。要查原厂构件的源码、参数或中文名，走 `vendor_store`：
 
 ```python
-from plant3d_occ.catalog.vendor_store import get_vendor_store
+from plant3d_manifold.catalog.vendor_store import get_vendor_store
 
 store = get_vendor_store()
 store.count()                    # 2930 个 A 级可摆放构件
@@ -328,12 +328,12 @@ session, entry, shapes = store.run("cpbd")   # 直接执行
   - `_640.png` = **HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样抗锯齿，发布主图）；
   - `_32 / _64 / _200` = **着色带边线**轴测图（白底、灰面、黑边、**RGB 无 alpha 透明**、2× 超采样抗锯齿）；
   - 禁止 `_iso.png` / `_hd.png` 旧命名，禁止把图放 `previews/` 子目录。
-  离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，仅设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_occ_offline_verification.md`）。
-- 脱离本仓库（只装了 skill）时，用自包含脚本 `scripts/standalone_occ_preview.py`：
+  离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，仅设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_manifold_offline_verification.md`）。
+- 脱离本仓库（只装了 skill）时，用自包含脚本 `scripts/standalone_manifold_preview.py`：
   ```bash
-  python <skill_dir>/scripts/standalone_occ_preview.py <脚本.py> --out-dir out/
+  python <skill_dir>/scripts/standalone_manifold_preview.py <脚本.py> --out-dir out/
   ```
-  它依次探测 `plant3d_occ` → `pythonocc-core` → `cadquery-ocp (OCP)`，跑真实布尔、`BRepCheck_Analyzer`、`>2 mm` 悬空判定，并按 CSV 全量规格回归。
+  它优先使用 `plant3d_manifold`（Manifold-3D），跑真实布尔、几何有效性校验、`>2 mm` 悬空判定，并按 CSV 全量规格回归。
 
 ### 3. 核验指标（顺序不可颠倒）
 1. **能跑通**：沙箱不抛异常且 `shapes` 非空；
@@ -345,12 +345,12 @@ session, entry, shapes = store.run("cpbd")   # 直接执行
 
 ### 4. Python API
 ```python
-from plant3d_occ.runner.sandbox import run_script_in_sandbox
-from plant3d_occ.renderer.offscreen import render_occt_viewer
+from plant3d_manifold.runner.sandbox import run_script_in_sandbox
+from plant3d_manifold.renderer.offscreen import render_manifold_viewer
 
 session, entry_name, shapes = run_script_in_sandbox(
     "pyscripts/custom_scripts/01_pipe_fittings/ELBOW_90.py")
-render_occt_viewer(shapes, output_png_path="cad_renders/ELBOW_90_views.png",
+render_manifold_viewer(shapes, output_png_path="cad_renders/ELBOW_90_views.png",
                    show_gui=False, render_mode="hlr")
 ```
 
@@ -387,7 +387,7 @@ python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
 python tools\verify_vendor_zip_components.py --workers 8
 ```
 
-- 两条路径结果**不一致** → 是反编译问题，回去改 `plant3d_occ/decompiler_py311.py`；
+- 两条路径结果**不一致** → 是反编译问题，回去改 `plant3d_manifold/decompiler_py311.py`；
 - 两条路径结果**一致但都失败** → 是原厂脚本自身缺陷（例如默认参数为 `None`），
   不要继续在反编译器上找原因。
 

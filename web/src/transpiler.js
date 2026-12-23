@@ -784,7 +784,7 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
   const meta = extractScriptMetadata(pyCode);
   const { jsCode, functionName } = transpilePythonToJs(pyCode);
 
-  const session = new kernel.OccSession();
+  const session = new kernel.ManifoldSession();
 
   const sandboxContext = {
     s: session,

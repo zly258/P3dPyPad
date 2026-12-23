@@ -39,7 +39,7 @@ def _first(pattern, recursive=True):
 def _materialize_vendor_cache():
     """原厂构件真源是 vendor_py311.zip；磁盘缓存按需物化。"""
     try:
-        from plant3d_occ.catalog.vendor_store import ensure_materialized
+        from plant3d_manifold.catalog.vendor_store import ensure_materialized
         return ensure_materialized()
     except Exception:
         return None
@@ -57,7 +57,7 @@ _SYSDEF_SCRIPT = _first(os.path.join("system_defaults", "**", "*.py"))
 # ---------------------------------------------------------------------------
 def _reset_sandbox(zip_path: str) -> None:
     """Point the sandbox at *zip_path* and clear all cached state."""
-    import plant3d_occ.runner.sandbox as _sb
+    import plant3d_manifold.runner.sandbox as _sb
 
     # Remove the old importer from the import machinery
     if _sb._VARIANTS_IMPORTER is not None:
@@ -87,7 +87,7 @@ def _reset_sandbox(zip_path: str) -> None:
 # ---------------------------------------------------------------------------
 def _run(script_path: str):
     """Run *script_path* and return (entry_name, shape_count)."""
-    from plant3d_occ.runner.sandbox import run_script_in_sandbox
+    from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
     _s, entry_name, shapes = run_script_in_sandbox(script_path)
     return entry_name, len(shapes)
@@ -169,14 +169,14 @@ class TestDualZipSmoke(unittest.TestCase):
     @_skip_if_absent(ZIP_27, "Py2.7")
     def test_py27_zip_info_version(self):
         _reset_sandbox(ZIP_27)
-        from plant3d_occ.runner.sandbox import get_variants_zip_info
+        from plant3d_manifold.runner.sandbox import get_variants_zip_info
         _path, ver, _label = get_variants_zip_info()
         self.assertEqual(ver, "2.7", f"Expected version '2.7', got '{ver}'")
 
     @_skip_if_absent(ZIP_311, "Py3.11")
     def test_py311_zip_info_version(self):
         _reset_sandbox(ZIP_311)
-        from plant3d_occ.runner.sandbox import get_variants_zip_info
+        from plant3d_manifold.runner.sandbox import get_variants_zip_info
         _path, ver, _label = get_variants_zip_info()
         self.assertEqual(ver, "3.11", f"Expected version '3.11', got '{ver}'")
 

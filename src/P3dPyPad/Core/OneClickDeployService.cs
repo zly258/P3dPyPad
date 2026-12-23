@@ -1355,7 +1355,7 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 按脚本名与 Group 推断合法的 Plant 3D (PartType, PartSubType) 枚举，与 plant3d_occ/catalog/equipment.py 保持一致。
+        /// 按脚本名与 Group 推断合法的 Plant 3D (PartType, PartSubType) 枚举，与 plant3d_manifold/catalog/equipment.py 保持一致。
         /// </summary>
         private static void ResolveEquipmentType(string stem, string group, out string partType, out string partSubType)
         {
@@ -1460,7 +1460,7 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 推导设备 SubType: "H" (卧式) 或 "V" (立式)，与 plant3d_occ/catalog/equipment.py 保持一致。
+        /// 推导设备 SubType: "H" (卧式) 或 "V" (立式)，与 plant3d_manifold/catalog/equipment.py 保持一致。
         /// </summary>
         private static string ResolveEquipmentSubType(string partType, string partSubType, string stem)
         {

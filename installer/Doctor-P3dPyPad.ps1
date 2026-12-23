@@ -6,7 +6,7 @@
 .DESCRIPTION
     全面检查 AutoCAD Plant 3D 版本与注册表、P3dPyPad.bundle 加载与多副本冲突、
     DEV_PROXY.py 与 variants.map（含 UTF-8 BOM 检测）、.NET、Node.js、
-    Python/pythonocc-core/PySide6、关键目录写入权限与近期崩溃/热更新日志，
+    Python/manifold3d/PySide6、关键目录写入权限与近期崩溃/热更新日志，
     生成可直接复制粘贴发给同事或技术支持的纯文本诊断报告，并对每个失败项给出中文修复建议。
 
 .PARAMETER RepoRoot
@@ -140,7 +140,7 @@ if ($acadRegKeys.Count -gt 0) {
 } else {
     Add-Check -Category 'AutoCAD Plant 3D' -Name '注册表产品探测' -Status 'WARN' `
         -Detail '未在 HKLM\SOFTWARE\Autodesk\AutoCAD 读取到已安装产品键' `
-        -Fix '若仅使用 OCC 独立工作台或 Web 端可忽略；若需用 CAD 插件，请确认已安装 AutoCAD Plant 3D 2019-2026。'
+        -Fix '若仅使用 Manifold 独立工作台或 Web 端可忽略；若需用 CAD 插件，请确认已安装 AutoCAD Plant 3D 2019-2026。'
 }
 
 $plantYears = @()
@@ -286,7 +286,7 @@ if ($uniqueContent.Count -eq 0) {
     }
 }
 
-# ================= 5. .NET / Node.js / Python-OCC =================
+# ================= 5. .NET / Node.js / Python-Manifold =================
 $dotnetCmd = Get-Command 'dotnet.exe' -ErrorAction SilentlyContinue
 if ($dotnetCmd) {
     $sdks = @()
@@ -320,11 +320,11 @@ if ($nodeCmd) {
 
 $pyCmd = Get-Command 'python.exe' -ErrorAction SilentlyContinue
 if (-not $pyCmd) {
-    Add-Check -Category '运行与编译环境' -Name 'Python + OCC + PySide6' -Status 'WARN' `
-        -Detail 'PATH 中未检测到 python.exe（如直接使用 OCC 绿色版 EXE 可忽略）' `
-        -Fix '源码运行 OCC 桌面端请安装 Miniconda，创建环境后执行：conda install -c conda-forge pythonocc-core，再 pip install PySide6 numpy matplotlib Pillow。'
+    Add-Check -Category '运行与编译环境' -Name 'Python + Manifold + PySide6' -Status 'WARN' `
+        -Detail 'PATH 中未检测到 python.exe（如直接使用 Manifold 绿色版 EXE 可忽略）' `
+        -Fix '源码运行 Manifold 桌面端请安装 Python 3.10+，再 pip install manifold3d PySide6 numpy matplotlib Pillow。'
 } else {
-    $probeCode = "import sys, importlib.util as u; req=['OCC','PySide6','numpy','PIL','matplotlib','numba']; ok=[m for m in req if u.find_spec(m)]; miss=[m for m in req if not u.find_spec(m)]; print(sys.version.split()[0] + '|' + ','.join(ok) + '|' + ','.join(miss))"
+    $probeCode = "import sys, importlib.util as u; req=['manifold3d','PySide6','numpy','PIL','matplotlib','numba']; ok=[m for m in req if u.find_spec(m)]; miss=[m for m in req if not u.find_spec(m)]; print(sys.version.split()[0] + '|' + ','.join(ok) + '|' + ','.join(miss))"
     $pyOut = ''
     try { $pyOut = (& $pyCmd.Source -c $probeCode 2>$null) -join '' } catch { }
     $parts = $pyOut -split '\|'
@@ -332,17 +332,17 @@ if (-not $pyCmd) {
         $pyVer = $parts[0]
         $okMods = $parts[1]
         $missMods = $parts[2]
-        $coreMiss = @($missMods -split ',' | Where-Object { $_ -in @('OCC', 'PySide6', 'numpy', 'PIL') })
+        $coreMiss = @($missMods -split ',' | Where-Object { $_ -in @('manifold3d', 'PySide6', 'numpy', 'PIL') })
         if ($coreMiss.Count -eq 0) {
-            Add-Check -Category '运行与编译环境' -Name 'Python + OCC + PySide6' -Status 'PASS' `
+            Add-Check -Category '运行与编译环境' -Name 'Python + Manifold + PySide6' -Status 'PASS' `
                 -Detail ("Python {0} ({1}) | 已就绪: {2} | 缺失可选: {3}" -f $pyVer, $pyCmd.Source, $okMods, $(if ([string]::IsNullOrWhiteSpace($missMods)) { '无' } else { $missMods }))
         } else {
-            Add-Check -Category '运行与编译环境' -Name 'Python + OCC + PySide6' -Status 'FAIL' `
+            Add-Check -Category '运行与编译环境' -Name 'Python + Manifold + PySide6' -Status 'FAIL' `
                 -Detail ("Python {0} ({1}) 缺少核心模块: {2}" -f $pyVer, $pyCmd.Source, ($coreMiss -join ', ')) `
-                -Fix '注意 pythonocc-core 不在 PyPI！请先在 Conda 环境执行 conda install -c conda-forge pythonocc-core，再执行 pip install PySide6 numpy matplotlib Pillow（可选 numba）。'
+                -Fix '请先 pip install manifold3d，再执行 pip install PySide6 numpy matplotlib Pillow（可选 numba）。'
         }
     } else {
-        Add-Check -Category '运行与编译环境' -Name 'Python + OCC + PySide6' -Status 'WARN' `
+        Add-Check -Category '运行与编译环境' -Name 'Python + Manifold + PySide6' -Status 'WARN' `
             -Detail ("检测到 {0} 但模块探测未返回预期格式" -f $pyCmd.Source) `
             -Fix '请确认激活了正确的 Conda 环境后再执行 Doctor-P3dPyPad.ps1。'
     }
@@ -366,11 +366,11 @@ Add-Check -Category '目录与权限' -Name '用户配置目录写权限 (%APPDA
 $crashLog = Join-Path ([System.IO.Path]::GetTempPath()) 'p3dpypad_crash.log'
 if (Test-Path -LiteralPath $crashLog) {
     $fi = Get-Item -LiteralPath $crashLog
-    Add-Check -Category '日志线索' -Name 'OCC 崩溃日志' -Status 'WARN' `
+    Add-Check -Category '日志线索' -Name 'Manifold 崩溃日志' -Status 'WARN' `
         -Detail ("存在崩溃日志: {0}（最后修改: {1}，大小: {2} 字节）" -f $crashLog, $fi.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'), $fi.Length) `
-        -Fix '若近期 OCC 桌面端发生过闪退，请把该日志文件一并发送给同事或提 Issue。'
+        -Fix '若近期 Manifold 桌面端发生过闪退，请把该日志文件一并发送给同事或提 Issue。'
 } else {
-    Add-Check -Category '日志线索' -Name 'OCC 崩溃日志' -Status 'PASS' `
+    Add-Check -Category '日志线索' -Name 'Manifold 崩溃日志' -Status 'PASS' `
         -Detail '未发现近期崩溃日志 (%TEMP%\p3dpypad_crash.log)'
 }
 

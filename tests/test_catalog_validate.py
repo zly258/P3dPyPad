@@ -21,9 +21,9 @@ if _tests_dir not in sys.path:
     sys.path.insert(0, _tests_dir)
 
 import test_catalog_publish as helper
-from plant3d_occ.catalog import equipment, validate
-from plant3d_occ.catalog.model import inspect_script
-from plant3d_occ.catalog.publish import publish_scripts
+from plant3d_manifold.catalog import equipment, validate
+from plant3d_manifold.catalog.model import inspect_script
+from plant3d_manifold.catalog.publish import publish_scripts
 
 SCRIPTS_CUSTOM = os.path.join(pkg_root, "pyscripts", "custom_scripts")
 SCRIPTS = SCRIPTS_CUSTOM if os.path.isdir(SCRIPTS_CUSTOM) else os.path.join(pkg_root, "pyscripts")
@@ -237,7 +237,7 @@ class TestPublishWithValidation(unittest.TestCase):
 
         peqx = os.path.join(self.content, "equipment", "EQUIPMENT_VERTICAL_VESSEL.peqx")
         self.assertTrue(os.path.isfile(peqx), "设备必须生成 .peqx")
-        from plant3d_occ.catalog.store import category_folder_for_script, script_target_dir
+        from plant3d_manifold.catalog.store import category_folder_for_script, script_target_dir
         cs_root = os.path.join(self.content, "CustomScripts")
         copied = os.path.join(script_target_dir(cs_root, VESSEL), "EQUIPMENT_VERTICAL_VESSEL.py")
         self.assertTrue(os.path.isfile(copied), "脚本要复制到 CustomScripts 对应分类目录")
@@ -313,7 +313,7 @@ class TestDualCatalogAndDevloop(unittest.TestCase):
             self.assertIn(previews[0], rels)
 
     def test_devloop_run_once_validates_then_publishes(self):
-        from plant3d_occ import devloop
+        from plant3d_manifold import devloop
 
         ok, summary = devloop.run_once(GATE, content=self.content, plant_root=self.plant_root,
                                        validate=True)
@@ -321,7 +321,7 @@ class TestDualCatalogAndDevloop(unittest.TestCase):
         self.assertIn("published", summary)
 
     def test_devloop_dry_run_writes_nothing(self):
-        from plant3d_occ import devloop
+        from plant3d_manifold import devloop
 
         before = os.path.isdir(os.path.join(self.content, "SUPPORTS Catalog", "200"))
         ok, summary = devloop.run_once(GATE, content=self.content, plant_root=self.plant_root,
@@ -331,7 +331,7 @@ class TestDualCatalogAndDevloop(unittest.TestCase):
         self.assertEqual(before, os.path.isdir(os.path.join(self.content, "SUPPORTS Catalog", "200")))
 
     def test_devloop_refuses_broken_script(self):
-        from plant3d_occ import devloop
+        from plant3d_manifold import devloop
 
         broken = write_script(self.tmp, "SPLIT_BODY", SPLIT_SCRIPT)
         ok, summary = devloop.run_once(broken, content=self.content, plant_root=self.plant_root,

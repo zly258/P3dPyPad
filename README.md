@@ -4,17 +4,17 @@
 
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">面向 AutoCAD Plant 3D 2019-2026 的参数化构件设计、热更新调试、OpenCASCADE 离线建模与 WebAssembly 三维工作台。</p>
+<p align="center">面向 AutoCAD Plant 3D 2019-2026 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。</p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="许可证: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 与 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20OpenCASCADE-3776AB?style=flat-square" alt="Python 3.10+ OpenCASCADE"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="GitHub Pages 在线演示"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="许可证: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 与 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Manifold--3D-3776AB?style=flat-square" alt="Python 3.10+ Manifold-3D"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="GitHub Pages 在线演示"></a>
 </p>
 
-P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程工具集，整合了 AutoCAD Plant 3D 进程内 C#/WPF 插件、基于 Python 3 与 OpenCASCADE 内核（pythonocc-core）的独立桌面工作台、零第三方依赖的 WebAssembly 浏览器三维仿真端，以及 594 个工业参数化构件脚本资产库。
+P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程工具集，整合了 AutoCAD Plant 3D 进程内 C#/WPF 插件、基于 Python 3 与 Manifold-3D 内核的独立桌面工作台、零第三方依赖的 WebAssembly 浏览器三维仿真端，以及 594 个工业参数化构件脚本资产库。
 
 ## 核心亮点
 
@@ -22,8 +22,8 @@ P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程
 |---|---|
 | 免重启热更新 (`PYPAD`) | 通过动态内存代理 (`DEV_PROXY.py`) 与 `PnP3dACPAdapter.arx` 适配器，按 `F5` 即可在当前 CAD 视口重绘并替换三维实体，无需反复重启 AutoCAD。 |
 | 批量自动验证 (`PYBATCH` / `PYBATCH_RUN`) | 递归扫描目录下的 `.py` 脚本，批量生成轴测预览图并输出完整 Python 异常堆栈，支持命令行与 LISP 无人值守集成。 |
-| OCC 独立离线工作台 (`plant3d_occ/`) | 基于 Python 3 + OpenCASCADE 内核（pythonocc-core）与 PySide6 对齐 Plant 3D 原生几何原语，支持脱离 AutoCAD 建模、45 度建筑斜短划线轴测标注，以及 `.acat`/`.pcat`/`.peqx`/SQLite 发布管理。 |
-| WebAssembly 离线三维工作台 (`web/`) | 基于 OpenCASCADE WASM (`occt.js`) 与 Three.js，使用零外部依赖的 Node.js 静态服务器，提供正交相机交互、中英双语界面以及纯实体/带标注双模 PNG 轴测出图。 |
+| Manifold 独立离线工作台 (`plant3d_manifold/`) | 基于 Python 3 + Manifold-3D 内核与 PySide6 对齐 Plant 3D 原生几何原语，支持脱离 AutoCAD 建模、45 度建筑斜短划线轴测标注，以及 `.acat`/`.pcat`/`.peqx`/SQLite 发布管理。 |
+| WebAssembly 离线三维工作台 (`web/`) | 基于 Manifold-3D WASM 与 Three.js，使用零外部依赖的 Node.js 静态服务器，提供正交相机交互、中英双语界面以及纯实体/带标注双模 PNG 轴测出图。 |
 | 594 个参数化构件脚本 (`pyscripts/`) | 覆盖管道管件、法兰、阀门、仪表、工艺设备、系统默认脚本及支吊架标准库（电力 CD/ZD 2010、化工 HG/T 21629），支持同目录 `.csv` 规格表自动发现。 |
 | 双框架插件多版本兼容 | 单一项目同时面向 `net472`（AutoCAD Plant 3D 2019-2024）与 `net8.0-windows`（AutoCAD Plant 3D 2025-2026）编译，通过 `P3dPyPad.bundle` 自动加载。 |
 
@@ -45,25 +45,25 @@ P3dPyPad 是一套面向 AutoCAD Plant 3D 参数化 Python 构件开发的工程
         │                               │                               │
         ▼                               ▼                               ▼
 ┌───────────────────────────┐  ┌────────────────────────────┐  ┌──────────────────────────┐
-│ AutoCAD Plant 3D Plugin   │  │ OCC Desktop Workbench            │  │ WebAssembly 3D Studio    │
-│ src/P3dPyPad/ (C# / WPF)  │  │ plant3d_occ/ (Python/Qt)   │  │ web/ (Node.js / WASM)    │
+│AutoCAD Plant 3D Plugin    │  │Manifold Desktop Workbench  │  │WebAssembly 3D Studio     │
+│src/P3dPyPad/ (C# / WPF)   │  │plant3d_manifold (Py/Qt)    │  │web/ (Node.js / WASM)     │
 ├───────────────────────────┤  ├────────────────────────────┤  ├──────────────────────────┤
-│ Ribbon: PYPAD, PYBATCH,   │  │ 3-Column PySide6 Studio    │  │ Zero-dep server.js &     │
-│ PYLANG, PYABOUT           │  │ (Tree + Props + 3D View)   │  │ sync_pyscripts.js mirror │
-│             │             │  │             │              │  │            │             │
-│             ▼             │  │             ▼              │  │            ▼             │
-│ DEV_PROXY.py ──▶          │  │ 1:1 Primitives & CSG       │  │ transpiler.js ──▶        │
-│ PnP3dACPAdapter.arx       │  │ pythonocc-core (OpenCASCADE)   │  │ occt.js (WASM) + Three.js│
-│             │             │  │             │              │  │            │             │
-│             ▼             │  │             ▼              │  │            ▼             │
-│ Single Pad & Batch Runner │  │ Offscreen Render & Catalog │  │ Clean & Annotated PNG    │
-│ (AvalonEdit + CSV)        │  │ (.acat/.pcat/.peqx/SQLite) │  │ Export + GitHub Pages    │
+│Ribbon: PYPAD, PYBATCH,    │  │3-Column PySide6 Studio     │  │Zero-dep server.js &      │
+│PYLANG, PYABOUT            │  │(Tree + Props + 3D View)    │  │sync_pyscripts.js mirror  │
+│           │               │  │           │                │  │           │              │
+│           ▼               │  │           ▼                │  │           ▼              │
+│DEV_PROXY.py ─▶            │  │1:1 Primitives & CSG        │  │transpiler.js ─▶          │
+│PnP3dACPAdapter.arx        │  │manifold3d (Mesh Kernel)    │  │manifold-3d (WASM)+Three  │
+│           │               │  │           │                │  │           │              │
+│           ▼               │  │           ▼                │  │           ▼              │
+│Single Pad & Batch Runner  │  │Offscreen Render & Catalog  │  │Clean & Annotated PNG     │
+│(AvalonEdit + CSV)         │  │(.acat/.pcat/.peqx/SQLite)  │  │Export + GitHub Pages     │
 └───────────────────────────┘  └────────────────────────────┘  └──────────────────────────┘
 ```
 
 ## 开源构件脚本库与三维模型图鉴（594 套脚本 · 14,745 档规格）
 
-P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数化构件脚本与 **434** 份同名 `.csv` 规格参数表（累计 **14,745** 档规格参数），全部通过 OpenCASCADE 离屏三维实体渲染与 Plant 3D 目录解析校验。完整清单与全部分类图集见 [开源 594 个脚本全量图文清单（SCRIPTS.zh-CN.md）](./docs/SCRIPTS.zh-CN.md)。
+P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数化构件脚本与 **434** 份同名 `.csv` 规格参数表（累计 **14,745** 档规格参数），全部通过 Manifold-3D 离屏三维实体渲染与 Plant 3D 目录解析校验。完整清单与全部分类图集见 [开源 594 个脚本全量图文清单（SCRIPTS.zh-CN.md）](./docs/SCRIPTS.zh-CN.md)。
 
 | 全库脚本总数 | 同名 CSV 规格表 | 累计参数规格档数 | 化工自定义元件库 | 电力支吊架 CD/ZD 2010 | 化工支吊架 HG/T 21629 | Plant 3D 系统默认脚本 |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -106,15 +106,15 @@ P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数�
 
 ## 使用示例
 
-### AutoCAD Plant 3D 热更新 (`PYPAD`) 与 OCC 离线工作台
+### AutoCAD Plant 3D 热更新 (`PYPAD`) 与 Manifold 离线工作台
 
-在 AutoCAD Plant 3D 中按 `F5` 即时重绘三维实体，或在脱离 AutoCAD 的 OCC 独立工作台中预览建模、输出带 45 度建筑斜短划线标注的轴测工程预览图：
+在 AutoCAD Plant 3D 中按 `F5` 即时重绘三维实体，或在脱离 AutoCAD 的 Manifold 独立工作台中预览建模、输出带 45 度建筑斜短划线标注的轴测工程预览图：
 
-| AutoCAD Plant 3D 热更新编辑器 (`PYPAD`) | OCC 独立三维工作台 |
+| AutoCAD Plant 3D 热更新编辑器 (`PYPAD`) | Manifold 独立三维工作台 |
 |---|---|
-| ![AutoCAD Plant 3D 单件构件脚本测试器界面](docs/images/01_csharp_script_pad.png) | ![OCC 独立桌面工作台与三维视口](docs/images/04_python_workbench.png) |
+| ![AutoCAD Plant 3D 单件构件脚本测试器界面](docs/images/01_csharp_script_pad.png) | ![Manifold 独立桌面工作台与三维视口](docs/images/04_python_workbench.png) |
 
-![OCC 着色与边线轮廓轴测预览图](docs/images/05_exact_hlr_preview.png)
+![Manifold 着色与边线轮廓轴测预览图](docs/images/05_exact_hlr_preview.png)
 
 ## 新人从这里开始（工程师 / 设计师）
 
@@ -126,7 +126,7 @@ P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数�
 | **通用自定义扩展元件库 / 等级库** | `P3dPyPadCustom` 元件库与等级库的安装与使用（Plant 3D 2019–2026） | [使用说明（AutoCAD Plant 3D 2026）](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) |
 | **找构件 / 查规格** | 594 个参数化构件脚本的分类图集、文件索引与 CSV 规格表 | [SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
 | **查版本改动** | 每个版本的发布说明与用户反馈修复记录 | [release-notes](./docs/release-notes/README.md) |
-| **开发 / 回归** | OCC → Plant 3D 2019 / 2026 三级自动回归流水线 | [自动回归测试](./docs/自动回归测试.md) |
+| **开发 / 回归** | Manifold → Plant 3D 2019 / 2026 三级自动回归流水线 | [自动回归测试](./docs/自动回归测试.md) |
 
 新增两个面向使用者的工具脚本（**Windows PowerShell 5.1 即可运行**，无需 PowerShell 7，与下方仅用于打包的 `Publish-*.ps1` 不同）：
 
@@ -159,15 +159,15 @@ cd P3dPyPad
 
 - 在线体验（免本地部署）：[https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
 
-### 2. OCC 离线桌面工作台（Python 3）
+### 2. Manifold 离线桌面工作台（Python 3）
 
-环境要求：Python 3.10+，需安装 `pythonocc-core`（OpenCASCADE 7.7+）。
+环境要求：Python 3.10+，需安装 `manifold3d`（纯 Python 轮子，`pip` 直接安装，无需 conda）。
 
 ```bash
 pip install -r requirements.txt
 ```
 
-[requirements.txt](./requirements.txt) 中的核心依赖为 `pythonocc-core>=7.7.0`、`numpy>=1.24.0`、`PySide6>=6.5.0`、`matplotlib>=3.7.0` 与 `Pillow>=9.5.0`。`pythonocc-core` 建议通过 `conda install -c conda-forge pythonocc-core` 安装。
+[requirements.txt](./requirements.txt) 中的核心依赖为 `manifold3d>=3.0`、`numpy>=1.24.0`、`PySide6>=6.5.0`、`matplotlib>=3.7.0` 与 `Pillow>=9.5.0`。`manifold3d` 直接 `pip install manifold3d` 即可（约 1.2MB，无需 conda / OpenCASCADE）。
 视口软件光栅器会优先使用可选的 `numba` 做 JIT 加速（大模型单帧约快 20~60 倍）；未安装时自动回退到纯 NumPy 路径，功能与画质完全一致。
 
 ### 3. AutoCAD Plant 3D 插件（Windows / .NET）
@@ -186,7 +186,7 @@ dotnet build P3dPyPad.sln -c Release
 # 打包 AutoCAD 插件独立安装包
 pwsh -File installer/Publish-PluginExe.ps1
 
-# 打包 OCC 独立工作台（绿色版 ZIP + 安装程序 EXE）
+# 打包 Manifold 独立工作台（绿色版 ZIP + 安装程序 EXE）
 pwsh -File installer/Publish-PadExe.ps1
 
 # 一键打包全部发布包
@@ -205,14 +205,14 @@ npm start
 
 在浏览器打开 `http://127.0.0.1:3000/`，从 594 个构件脚本中选择任意构件（或通过关键字搜索过滤），修改 `@param` 参数或 Python 代码后按 `F5` 即可渲染三维 B-Rep 实体。
 
-### 启动 OCC 离线桌面工作台
+### 启动 Manifold 离线桌面工作台
 
 ```bash
 # 打开完整的 pyscripts/ 构件目录树
-python plant3d_occ/main.py
+python plant3d_manifold/main.py
 
 # 或直接打开指定构件脚本
-python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
+python plant3d_manifold/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT12221.py
 ```
 
 ### 在 AutoCAD Plant 3D 中运行
@@ -241,13 +241,13 @@ python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT1222
 |---|---|
 | `npm start` | 启动本地 WebAssembly 三维工作台服务器（默认端口 `3000`，被占用时自动顺延）。 |
 | `npm run sync --prefix web` | 将 `pyscripts/` 同步至 `web/public/pyscripts/` 并重建 `pyscripts_manifest.json`。 |
-| `python plant3d_occ/main.py [SCRIPT_OR_DIR]` | 启动 OCC 桌面工作台并定位到默认目录或指定路径。 |
-| `python plant3d_occ/main.py --render-preview <SCRIPT> --output-dir <DIR>` | 通过 CLI 离屏渲染轴测预览图。 |
+| `python plant3d_manifold/main.py [SCRIPT_OR_DIR]` | 启动 Manifold 桌面工作台并定位到默认目录或指定路径。 |
+| `python plant3d_manifold/main.py --render-preview <SCRIPT> --output-dir <DIR>` | 通过 CLI 离屏渲染轴测预览图。 |
 | `python -m unittest discover -s tests -p "test_*.py"` | 运行 Python 单元测试与沙箱兼容性回归套件。 |
 | `python tests/test_all_supports.py` | 校验全量支吊架脚本的单连通 B-Rep 几何拓扑。 |
-| `python tools/auto_validate/occ_suite.py --output-dir <DIR>` | 全自动 OCC 回归：真实建模、B-Rep 校验、逐脚本出图与失败报告。 |
+| `python tools/auto_validate/manifold_suite.py --output-dir <DIR>` | 全自动 Manifold 回归：真实建模、几何校验、逐脚本出图与失败报告。 |
 | `python tools/auto_validate/plant3d_suite.py --year 2019\|2026 --output-dir <DIR>` | 全自动 Plant 3D 真机回归：拉起宿主、批量建模出图、异常堆栈回传、自动退出。 |
-| `python tools/auto_validate/compare_suites.py --occ <DIR> --p2019 <DIR> --p2026 <DIR> --output-dir <DIR>` | 三端包围盒比对，抓退化件与跨版本尺寸不一致。 |
+| `python tools/auto_validate/compare_suites.py --manifold <DIR> --p2019 <DIR> --p2026 <DIR> --output-dir <DIR>` | 三端（Manifold / Plant 3D 2019 / 2026）包围盒比对，抓退化件与跨版本尺寸不一致。 |
 
 > 三级回归流水线的完整用法、产物与排障见 [自动回归测试](./docs/自动回归测试.md)。
 
@@ -261,14 +261,14 @@ python plant3d_occ/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GBT1222
 | `CAD_LIB_2026` | MSBuild (`Directory.Build.props`) | 指定 AutoCAD 2025-2026 (.NET 8.0) 托管库目录。 |
 | `PLANT3D_LIB_2019` | MSBuild (`Directory.Build.props`) | 指定 Plant 3D 库目录（`PLNT3D`）。 |
 | `PORT` | Web 工作台 (`web/server.js`) | 覆盖默认本地 HTTP 监听端口（默认 `3000`）。 |
-| `PLANT3D_OCC_VENDOR_LIB` | OCC 离线工作台 | 指定「原厂构件脚本源码包」`vendor_py311.zip` 的路径；默认使用内置 `plant3d_occ/vendor_libs/vendor_py311.zip`。 |
+| `PLANT3D_MANIFOLD_VENDOR_LIB` | Manifold 离线工作台 | 指定「原厂构件脚本源码包」`vendor_py311.zip` 的路径；默认使用内置 `plant3d_manifold/vendor_libs/vendor_py311.zip`（旧名 `PLANT3D_OCC_VENDOR_LIB` 仍兼容）。 |
 
 ### 原厂构件脚本的按需加载（与 Plant 3D 同构）
 
 AutoCAD Plant 3D 把全部构件脚本放在 `ContentScripts/variants.zip` 里，运行时按
-`import` 需求取用。OCC 离线工作台采用同样的做法：
+`import` 需求取用。Manifold 离线工作台采用同样的做法：
 
-1. `plant3d_occ/vendor_libs/vendor_py311.zip` —— 原厂 `varmain.*` / `aqa.*` 的
+1. `plant3d_manifold/vendor_libs/vendor_py311.zip` —— 原厂 `varmain.*` / `aqa.*` 的
    **反编译源码**（保留完整包层级，按**原厂模块路径**存放），沙箱按需解压执行，
    不再每次现场反编译 `.pyc`；
 2. 找不到源码包时自动回落到 `variants.zip` 现场反编译，行为不变；
@@ -276,11 +276,11 @@ AutoCAD Plant 3D 把全部构件脚本放在 `ContentScripts/variants.zip` 里�
 
 源码包里除公共库外，还收录了**全部 2930 个 A 级构件本体**（如
 `varmain/arcsub/cpbdsub/cpbd.py`），并附 `components_manifest.json` 记录
-stem → 模块路径 / 中文名 / 分类 / 原厂分组。`plant3d_occ.catalog.vendor_store`
+stem → 模块路径 / 中文名 / 分类 / 原厂分组。`plant3d_manifold.catalog.vendor_store`
 按需取用：
 
 ```python
-from plant3d_occ.catalog.vendor_store import get_vendor_store
+from plant3d_manifold.catalog.vendor_store import get_vendor_store
 
 store = get_vendor_store()
 store.count()                      # 2930
@@ -295,7 +295,7 @@ session, entry, shapes = store.run("cpbd")   # 直接从 zip 执行
 
 ```powershell
 # 从 zip 取用并渲染某个原厂构件
-python -m plant3d_occ --vendor-component cpbd --output-dir out/
+python -m plant3d_manifold --vendor-component cpbd --output-dir out/
 
 # 重建磁盘缓存（GUI 启动时也会自动做）
 python tools\sync_system_defaults.py
@@ -305,7 +305,7 @@ python tools\sync_system_defaults.py
 
 ```powershell
 # 从已提取的原厂脚本目录重建：2930 个 A 级构件本体 + 运行时依赖闭包
-# （会重写 plant3d_occ/vendor_libs/vendor_py311.zip）
+# （会重写 plant3d_manifold/vendor_libs/vendor_py311.zip）
 python tools\build_vendor_component_zip.py --src "D:\植物3D原厂提取"
 
 # 校验「源码包加载」与「现场反编译加载」几何一致
@@ -335,7 +335,7 @@ python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
 | 存在差异（等价写法，语义相同） | 61 |
 | 无法还原（模块内含 class 定义） | 1（`aqa/varmap/varindex.py`） |
 
-为达成这个保真度，`plant3d_occ/decompiler_py311.py` 做了这些引擎级修复：
+为达成这个保真度，`plant3d_manifold/decompiler_py311.py` 做了这些引擎级修复：
 
 1. **模块级 import 还原**：按原厂字节码生成 `from varmain.xxx import *`，不再
    注入 `import sys` / `reload` 兼容前导，模块级与原厂一致；
@@ -346,7 +346,7 @@ python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
 5. **try/except、默认值元组、模块级 import 绑定**等早期修复。
 
 运行时需要的兼容垫片（`activate()` / `group()` / `param()` 等宿主隐式名字）
-改由 `plant3d_occ/runner/sandbox.py` 在装载时注入，源码本身保持原厂原样。
+改由 `plant3d_manifold/runner/sandbox.py` 在装载时注入，源码本身保持原厂原样。
 
 A 级构件的回归（只跑 A 级，2930 个脚本）：
 
@@ -368,7 +368,7 @@ python tools\verify_vendor_zip_components.py --workers 8
 
 ### 双端脚本兼容规范
 
-为保证脚本同时在 AutoCAD Plant 3D (Python 2.7/3.x) 与 OCC 离线环境 (Python 3.x) 中稳定运行，请遵守以下约定：
+为保证脚本同时在 AutoCAD Plant 3D (Python 2.7/3.x) 与 Manifold 离线环境 (Python 3.x) 中稳定运行，请遵守以下约定：
 
 1. 在每个脚本前 7 行声明 UTF-8 编码头：
 
@@ -437,7 +437,7 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 
 1. 运行回归测试：`python -m unittest discover -s tests -p "test_*.py"`。
 2. 如新增或修改了 `pyscripts/` 中的构件脚本，请运行 `npm run sync --prefix web` 同步 Web 端镜像与索引清单。
-3. 遵循上述 Python 2.7 / 3.x 双端兼容规范，确保脚本在 AutoCAD Plant 3D 与 OCC 离线环境下均能正常执行。
+3. 遵循上述 Python 2.7 / 3.x 双端兼容规范，确保脚本在 AutoCAD Plant 3D 与 Manifold 离线环境下均能正常执行。
 
 ## 社区与支持
 

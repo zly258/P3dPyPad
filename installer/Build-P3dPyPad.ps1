@@ -4,10 +4,10 @@
     P3dPyPad 一键构建与发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
 
 .DESCRIPTION
-    统一构建 AutoCAD Plant 3D 插件安装包、OCC 独立桌面工作台（绿色版 ZIP + 安装版 EXE）
+    统一构建 AutoCAD Plant 3D 插件安装包、Manifold 独立桌面工作台（绿色版 ZIP + 安装版 EXE）
     以及双端二合一安装包，并自动输出构建日志、产物清单 JSON 与 SHA256SUMS.txt。
     核心特性：
-    1. 自动探测 dotnet SDK、Inno Setup 6 (ISCC.exe)、Python + OCC/PySide6/PyInstaller、Node.js，
+    1. 自动探测 dotnet SDK、Inno Setup 6 (ISCC.exe)、Python + Manifold/PySide6/PyInstaller、Node.js，
        缺失必需工具时输出中文获取指引并以非 0 退出码中止，缺失可选工具时仅提示不阻断；
     2. 支持按需构建 plugin / pad / allinone / all（默认 all）；
     3. 支持 -SkipBuild 跳过 C# 编译、-OutDir 自定义输出目录、-SignTool 接入代码签名；
@@ -16,7 +16,7 @@
 .PARAMETER PackageType
     构建目标类型：
     - plugin   : 仅构建 AutoCAD Plant 3D 插件安装包 (P3dPyPad-Plugin-Setup-v<ver>.exe)
-    - pad      : 仅构建 OCC 独立桌面工作台 (P3dPyPad-v<ver>-Portable-x64.zip + P3dPyPad-Setup-v<ver>.exe)
+    - pad      : 仅构建 Manifold 独立桌面工作台 (P3dPyPad-v<ver>-Portable-x64.zip + P3dPyPad-Setup-v<ver>.exe)
     - allinone : 仅构建双端二合一安装包 (P3dPyPad-AllInOne-Setup-v<ver>.exe，需先有 plugin 与 pad 产物)
     - all      : 构建上述全部三种安装包与绿色便携 ZIP（默认）
 
@@ -168,7 +168,7 @@ function Ensure-PortableZip {
         [string]$TargetZipPath
     )
     if (-not (Test-Path -LiteralPath $SourceAppDir -PathType Container)) {
-        throw ("未找到 OCC 独立工作台目录: {0}" -f $SourceAppDir)
+        throw ("未找到 Manifold 独立工作台目录: {0}" -f $SourceAppDir)
     }
     if (Test-Path -LiteralPath $TargetZipPath) {
         Remove-Item -LiteralPath $TargetZipPath -Force
@@ -229,11 +229,11 @@ try {
     if ($pyExe) {
         $pyMods = ''
         try {
-            $pyMods = (& $pyExe -c "import sys, importlib.util as u; ms=[m for m in ('OCC','PySide6','PyInstaller','numpy','PIL') if u.find_spec(m)]; print(sys.version.split()[0] + '|' + ','.join(ms))" 2>$null) -join ''
+            $pyMods = (& $pyExe -c "import sys, importlib.util as u; ms=[m for m in ('manifold3d','PySide6','PyInstaller','numpy','PIL') if u.find_spec(m)]; print(sys.version.split()[0] + '|' + ','.join(ms))" 2>$null) -join ''
         } catch { }
         Write-BuildLog ("探测到 Python: {0} ({1})" -f $pyExe, $pyMods) 'OK'
     } else {
-        Write-BuildLog "未探测到可用 Python。请先激活含 pythonocc-core/PySide6/PyInstaller 的环境，或运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定。" 'WARN'
+        Write-BuildLog "未探测到可用 Python。请先激活含 manifold3d/PySide6/PyInstaller 的环境，或运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定。" 'WARN'
     }
 
     if ($nodeExe) {
@@ -252,7 +252,7 @@ try {
         throw "缺少必需工具 .NET SDK (dotnet.exe)，无法编译 C# 插件。请安装 .NET 8 SDK，或先编译后再使用 -SkipBuild。"
     }
     if ($needPad -and [string]::IsNullOrWhiteSpace($pyExe)) {
-        throw "缺少必需工具 Python（需含 pythonocc-core、PySide6、PyInstaller），无法打包 OCC 独立桌面工作台。请安装后通过 -PythonExe 或 CONDA_PREFIX 指定。"
+        throw "缺少必需工具 Python（需含 manifold3d、PySide6、PyInstaller），无法打包 Manifold 独立桌面工作台。请安装后通过 -PythonExe 或 CONDA_PREFIX 指定。"
     }
     if (-not (Test-Path -LiteralPath $issPath)) {
         throw ("未找到 Inno Setup 脚本: {0}" -f $issPath)
@@ -299,9 +299,9 @@ try {
         $padAppDir = [System.IO.Path]::Combine($defaultOutDir, 'P3dPyPad')
         if ($PackageType -eq 'pad' -or $PackageType -eq 'all' -or ($PackageType -eq 'allinone' -and -not (Test-Path -LiteralPath $padAppDir))) {
             if (-not (Test-Path -LiteralPath $builderPy)) {
-                throw ("未找到 OCC 打包脚本: {0}" -f $builderPy)
+                throw ("未找到工作台打包脚本: {0}" -f $builderPy)
             }
-            Write-BuildLog ("[步骤] 使用 PyInstaller 构建 OCC 独立桌面工作台: {0}" -f $pyExe) 'INFO'
+            Write-BuildLog ("[步骤] 使用 PyInstaller 构建 Manifold 独立桌面工作台: {0}" -f $pyExe) 'INFO'
             $prevIo = $env:PYTHONIOENCODING
             $prevUtf8 = $env:PYTHONUTF8
             $env:PYTHONIOENCODING = 'utf-8'
@@ -334,7 +334,7 @@ try {
                 $padExe = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-Setup-v{0}.exe" -f $Version))
                 if (Test-Path -LiteralPath $padExe) {
                     [void]$builtArtifacts.Add($padExe)
-                    Write-BuildLog ("产出 OCC 工作台安装包: {0}" -f $padExe) 'OK'
+                    Write-BuildLog ("产出 Manifold 工作台安装包: {0}" -f $padExe) 'OK'
                 }
             }
         }
@@ -342,7 +342,7 @@ try {
         # 5. 构建 allinone 二合一安装包
         if ($PackageType -eq 'allinone' -or $PackageType -eq 'all') {
             if (-not (Test-Path -LiteralPath $padAppDir)) {
-                throw ("构建 allinone 需要先存在 OCC 独立目录 {0}，请改用 -PackageType all。" -f $padAppDir)
+                throw ("构建 allinone 需要先存在独立工作台目录 {0}，请改用 -PackageType all。" -f $padAppDir)
             }
             Invoke-InnoSetup -IsccExe $isccExe -TypeArg 'allinone' -TargetOutDir $OutDir -SignCmd $SignTool
             $aioExe = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-AllInOne-Setup-v{0}.exe" -f $Version))

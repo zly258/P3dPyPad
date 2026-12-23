@@ -2,7 +2,7 @@
 
 [English](./SCRIPTS.md) | [简体中文](./SCRIPTS.zh-CN.md) | [返回 README](../README.md)
 
-P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **546** 个 AutoCAD Plant 3D 参数化 Python 构件脚本（附带 **613** 份同目录 `.csv` 规格参数表）。全部脚本均已通过 OpenCASCADE 离屏三维实体验证，可在 AutoCAD Plant 3D 插件（Python 2.7/3.x）、OCC 离线桌面工作台（Python 3）以及 WebAssembly 浏览器三维工作台中直接运行。
+P3dPyPad 在 [`pyscripts/`](../pyscripts/) 目录下共开源 **546** 个 AutoCAD Plant 3D 参数化 Python 构件脚本（附带 **613** 份同目录 `.csv` 规格参数表）。全部脚本均已通过 Manifold-3D 离屏三维实体验证，可在 AutoCAD Plant 3D 插件（Python 2.7/3.x）、Manifold 离线桌面工作台（Python 3）以及 WebAssembly 浏览器三维工作台中直接运行。
 
 ![P3dPyPad 开源参数化构件脚本库总览](./images/scripts_showcase.png)
 

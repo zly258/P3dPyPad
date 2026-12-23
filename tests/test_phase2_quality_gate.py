@@ -16,7 +16,7 @@ if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 
 import verify_catalog as vc
-from plant3d_occ.catalog.model import _validate_csv_table
+from plant3d_manifold.catalog.model import _validate_csv_table
 
 
 def _simulate_preset_reader(csv_text):
@@ -189,7 +189,7 @@ class TestCsvDimensionInversionAndGate(unittest.TestCase):
 
 
 class TestButterflyValveBboxRegression(unittest.TestCase):
-    """验证 plant3d_occ.catalog.validate 的包围盒解算精确（Manifold 网格 bbox，
+    """验证 plant3d_manifold.catalog.validate 的包围盒解算精确（Manifold 网格 bbox，
     弦高公差 ≤0.25mm），回转体无 1/cos(pi/8) 多边形包络放大误差。
 
     历史：OCC 时代用 brepbndlib.AddOptimal 消除放大；几何内核彻底切换 Manifold 后，
@@ -197,7 +197,7 @@ class TestButterflyValveBboxRegression(unittest.TestCase):
     """
 
     def test_validate_module_is_occ_free(self):
-        rel = os.path.join("plant3d_occ", "catalog", "validate.py")
+        rel = os.path.join("plant3d_manifold", "catalog", "validate.py")
         with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fp:
             src = fp.read()
         for token in ("from OCC", "import OCC", "OCC.Core", "OCC.Display", "AddOptimal"):
@@ -205,7 +205,7 @@ class TestButterflyValveBboxRegression(unittest.TestCase):
 
     def test_butterfly_lug_api609_handwheel_bbox_exact_200mm(self):
         try:
-            from plant3d_occ.catalog.validate import validate_script
+            from plant3d_manifold.catalog.validate import validate_script
         except Exception:
             self.skipTest("OCC not available")
         script = os.path.join(

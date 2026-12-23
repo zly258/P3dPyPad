@@ -20,7 +20,7 @@ def main():
             jobs = json.load(fp)
     else:
         jobs = json.loads(sys.argv[2])
-    from plant3d_occ.decompiler import decompile_pyc_bytes
+    from plant3d_manifold.decompiler import decompile_pyc_bytes
 
     ok = 0
     failed = []

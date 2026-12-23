@@ -133,7 +133,7 @@ def main() -> int:
                     vendor_files[name.lower()] = (os.path.join(dirpath, name), None)
     else:
         # 原厂真源是 zip（仿 Plant 3D 的 variants.zip）
-        from plant3d_occ.catalog.vendor_store import get_vendor_store
+        from plant3d_manifold.catalog.vendor_store import get_vendor_store
         store = get_vendor_store()
         for item in store.list_components():
             source = store.source_for(item["stem"])

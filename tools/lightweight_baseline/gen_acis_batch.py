@@ -18,7 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, REPO)
 os.chdir(REPO)
 
-from plant3d_occ.catalog.model import inspect_script  # noqa: E402
+from plant3d_manifold.catalog.model import inspect_script  # noqa: E402
 
 OUT = os.path.join(REPO, ".tmp", "p3d_batch_div")
 shutil.rmtree(OUT, ignore_errors=True)

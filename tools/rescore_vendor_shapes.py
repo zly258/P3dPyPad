@@ -99,7 +99,7 @@ def main() -> int:
         ".iou{color:#b3261e;font-weight:700}",
         "</style></head><body>",
         "<header><h1>原厂外形比对报告</h1>",
-        "<div class=\"sub\">左：Plant 3D 原厂 200 档着色缩略图；右：plant3d_occ 渲染结果。"
+        "<div class=\"sub\">左：Plant 3D 原厂 200 档着色缩略图；右：plant3d_manifold 渲染结果。"
         "IoU 为轮廓（归一化 + 最佳面内旋转）相似度，越低说明外形差异越大。</div>",
         "<div class=\"stats\">",
         "<div class=\"stat\"><b>%d</b><span>可比构件</span></div>" % len(comparable),

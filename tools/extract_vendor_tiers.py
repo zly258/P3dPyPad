@@ -42,7 +42,7 @@ WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_extract_tier
 
 def classify(variants_zip, metadata_root, script_group_xml):
     """扫描全部 pyc，返回 (legacy_components, libraries)。"""
-    from plant3d_occ.decompiler_py311 import _load_code311
+    from plant3d_manifold.decompiler_py311 import _load_code311
 
     groups = load_script_groups(script_group_xml)
     metadata = load_metadata_index(metadata_root)

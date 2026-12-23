@@ -15,38 +15,36 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from OCC.Core.Bnd import Bnd_Box
-from OCC.Core.BRepBndLib import brepbndlib
-from OCC.Core.BRepGProp import brepgprop
-from OCC.Core.GProp import GProp_GProps
-from OCC.Core.TopAbs import TopAbs_SOLID
-from OCC.Core.TopExp import TopExp_Explorer
-
-from plant3d_occ.runner.sandbox import run_script_in_sandbox
+from plant3d_manifold.runner.sandbox import run_script_in_sandbox
 
 
 def analyze(path, params=None):
     session, entry, shapes = run_script_in_sandbox(path, params or {})
-    box = Bnd_Box()
-    box.SetGap(0.0)
+    lo = [float("inf")] * 3
+    hi = [float("-inf")] * 3
     vol = 0.0
     solids = 0
+    seen = False
     for item in shapes:
         shape = getattr(item, "shape", item)
+        if shape is None:
+            continue
+        bb = shape.bounding_box()
+        if not bb:
+            continue
+        seen = True
+        for i in range(3):
+            lo[i] = min(lo[i], bb[i])
+            hi[i] = max(hi[i], bb[3 + i])
+        vol += abs(float(shape.volume()))
         try:
-            brepbndlib.AddOptimal(shape, box, False, False)
-        except (AttributeError, TypeError):
-            brepbndlib.Add(shape, box)
-        props = GProp_GProps()
-        brepgprop.VolumeProperties(shape, props)
-        vol += abs(props.Mass())
-        exp = TopExp_Explorer(shape, TopAbs_SOLID)
-        while exp.More():
+            solids += len(shape.decompose())
+        except Exception:
             solids += 1
-            exp.Next()
-    if box.IsVoid():
+    if not seen:
         return None
-    x0, y0, z0, x1, y1, z1 = box.Get()
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
     dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
     dims = sorted([max(dx, 1e-6), max(dy, 1e-6), max(dz, 1e-6)])
     bbox_vol = dims[0] * dims[1] * dims[2]

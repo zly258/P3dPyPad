@@ -17,10 +17,10 @@ jobs:
           python-version: "3.11"
 
       - name: Compile all Python sources
-        run: python -m compileall -q plant3d_occ pyscripts tools tests
+        run: python -m compileall -q plant3d_manifold pyscripts tools tests
 
       - name: Run catalog quality gate (strict + strict-defaults)
         run: python tools/verify_catalog.py --strict --strict-defaults
 
-      - name: Run unit tests (skipping OCC-only tests when pythonocc-core is absent)
+      - name: Run unit tests (Manifold kernel, no pythonocc-core required)
         run: python -m unittest discover -s tests -v
