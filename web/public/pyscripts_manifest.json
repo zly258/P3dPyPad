@@ -4912,14 +4912,5 @@
     "category": "09 化工标准 HG/T 21629 支架",
     "path": "public/pyscripts/supports/hgt_21629/y_misc/HG_Y4.py",
     "description": "HG/T 21629-2021 Y4 格栅板夹板 图C.23-4"
-  },
-  {
-    "id": "_benchmarks/P3D_PRIMITIVES_BASELINE.py",
-    "filename": "P3D_PRIMITIVES_BASELINE.py",
-    "name": "P3D_PRIMITIVES_BASELINE",
-    "title": "P3D_PRIMITIVES_BASELINE (内核基准测试座)",
-    "category": "其他构件",
-    "path": "public/pyscripts/_benchmarks/P3D_PRIMITIVES_BASELINE.py",
-    "description": "覆盖常用原语与布尔运算的建模内核基准件，仅用于回归测试"
   }
 ]
