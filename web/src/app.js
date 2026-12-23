@@ -10,6 +10,9 @@ import * as kernel from './kernel.js';
 import { extractScriptMetadata, runPlant3dScript } from './transpiler.js';
 import { PRESET_SCRIPTS } from './presets.js';
 import { create3dDimensionsObject } from './dimensions.js';
+import { drawAxisGizmoOnCanvas, projectAxisDirections } from './axis_gizmo.js';
+
+export { drawAxisGizmoOnCanvas, projectAxisDirections };
 import {
   LANG_ZH,
   LANG_EN,
@@ -1329,6 +1332,25 @@ function setViewPreset(preset) {
 }
 
 /**
+ * 将 WebGL 导出的 dataURL 绘制到离屏 2D Canvas，并在左下角叠加三维 XYZ 坐标轴指示器
+ */
+async function composeSnapshotWithAxisGizmo(dataURL, cam) {
+  const img = await new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = err => reject(err);
+    image.src = dataURL;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth || img.width;
+  canvas.height = img.naturalHeight || img.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  drawAxisGizmoOnCanvas(ctx, Math.min(canvas.width, canvas.height), cam);
+  return canvas.toDataURL('image/png', 1.0);
+}
+
+/**
  * 生成高清预览图 (纯实体标准轴测图 + 带尺寸标注轴测图双出图)
  */
 async function generatePreviewSnapshot() {
@@ -1354,19 +1376,21 @@ async function generatePreviewSnapshot() {
       currentEdges.material.color.set(0x0f172a);
     }
 
-    // 1. 生成纯实体标准轴测出图 (无标注)
+    // 1. 生成纯实体标准轴测出图 (无标注)，离屏 2D Canvas 叠加左下角 XYZ 坐标轴指示器
     if (dimGroup) dimGroup.visible = false;
     setViewPreset('iso');
     fitViewToModel(false);
     renderer.render(scene, camera);
-    const cleanDataURL = renderer.domElement.toDataURL('image/png', 1.0);
+    const rawCleanDataURL = renderer.domElement.toDataURL('image/png', 1.0);
+    const cleanDataURL = await composeSnapshotWithAxisGizmo(rawCleanDataURL, camera);
 
-    // 2. 生成带工程尺寸标注的轴测图
+    // 2. 生成带工程尺寸标注的轴测图，同样叠加左下角 XYZ 坐标轴指示器
     if (dimGroup) dimGroup.visible = true;
     setViewPreset('iso');
     fitViewToModel(true);
     renderer.render(scene, camera);
-    const annotatedDataURL = renderer.domElement.toDataURL('image/png', 1.0);
+    const rawAnnotatedDataURL = renderer.domElement.toDataURL('image/png', 1.0);
+    const annotatedDataURL = await composeSnapshotWithAxisGizmo(rawAnnotatedDataURL, camera);
 
     // 恢复视口场景状态 (视口内不显示尺寸标注，边线保持深色墨线)
     if (dimGroup) dimGroup.visible = false;

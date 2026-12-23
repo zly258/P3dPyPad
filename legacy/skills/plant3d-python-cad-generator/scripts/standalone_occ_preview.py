@@ -375,6 +375,222 @@ def _triangles(shape):
     return tris, edges
 
 
+
+AXIS_GIZMO_COLORS = {
+    "X": (214, 69, 69),   # #d64545
+    "Y": (58, 157, 58),   # #3a9d3a
+    "Z": (58, 111, 214),  # #3a6fd6
+}
+
+
+def _load_gizmo_font(size):
+    from PIL import ImageFont
+    windir = os.environ.get("WINDIR", r"C:\Windows")
+    win_fonts = os.path.join(windir, "Fonts")
+    candidates = [
+        os.path.join(win_fonts, "msyhbd.ttc"),
+        os.path.join(win_fonts, "arialbd.ttf"),
+        os.path.join(win_fonts, "segoeuib.ttf"),
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                pass
+    try:
+        return ImageFont.load_default(size=size)
+    except Exception:
+        return ImageFont.load_default()
+
+
+def draw_axis_gizmo(image, project_fn, size_px=None, margin_frac=0.10, len_frac=0.16):
+    """在图像左下角叠加与 `project_fn` 投影完全一致的 XYZ 坐标轴指示器。"""
+    from PIL import Image, ImageDraw
+    if image is None:
+        return image
+    w, h = image.size
+    if w < 16 or h < 16:
+        return image.copy()
+
+    S = int(size_px) if size_px is not None else min(w, h)
+    show_labels = S >= 120
+
+    if show_labels:
+        arm_len = max(12.0, S * float(len_frac) * 0.44)
+        head_len = max(4.2, arm_len * 0.28)
+        head_hw = max(2.0, head_len * 0.42)
+        shaft_w = max(1.4, arm_len * 0.072)
+        halo_w = max(1.2, shaft_w * 0.90)
+        font_size = max(10, int(round(arm_len * 0.30)))
+        label_gap = max(5.0, font_size * 0.62)
+    else:
+        arm_len = max(5.5, S * float(len_frac) * 0.62)
+        head_len = max(2.6, arm_len * 0.44)
+        head_hw = max(1.4, head_len * 0.46)
+        shaft_w = max(1.0, S * 0.025)
+        halo_w = 1.0
+        font_size = 0
+        label_gap = 0.0
+
+    p0 = project_fn((0.0, 0.0, 0.0))
+    world_axes = (
+        ("X", (1.0, 0.0, 0.0), AXIS_GIZMO_COLORS["X"]),
+        ("Y", (0.0, 1.0, 0.0), AXIS_GIZMO_COLORS["Y"]),
+        ("Z", (0.0, 0.0, 1.0), AXIS_GIZMO_COLORS["Z"]),
+    )
+
+    items = []
+    min_x_off = 0.0
+    max_x_off = 0.0
+    min_y_off = 0.0
+    max_y_off = 0.0
+    pad_tip = (label_gap + font_size * 0.58) if show_labels else (head_hw + halo_w + 0.8)
+
+    for label, axis_pt, color in world_axes:
+        pa = project_fn(axis_pt)
+        sx = float(pa[0] - p0[0])
+        sy = float(pa[1] - p0[1])
+        dx = sx * arm_len
+        dy = -sy * arm_len  # 与 to_pixel 的 y 翻转完全一致
+        seg_len = math.hypot(dx, dy)
+        ux = dx / seg_len if seg_len > 1e-6 else 0.0
+        uy = dy / seg_len if seg_len > 1e-6 else 0.0
+        depth = float(axis_pt[0] + axis_pt[1] + axis_pt[2])
+        items.append({
+            "label": label,
+            "color": color,
+            "dx": dx,
+            "dy": dy,
+            "ux": ux,
+            "uy": uy,
+            "seg_len": seg_len,
+            "depth": depth,
+        })
+        if seg_len > 1e-6:
+            ex = dx + ux * pad_tip
+            ey = dy + uy * pad_tip
+            min_x_off = min(min_x_off, dx, ex)
+            max_x_off = max(max_x_off, dx, ex)
+            min_y_off = min(min_y_off, dy, ey)
+            max_y_off = max(max_y_off, dy, ey)
+
+    ox = S * float(margin_frac)
+    oy = h - S * float(margin_frac)
+    edge_pad = max(2.0, S * 0.018)
+    if ox + min_x_off < edge_pad:
+        ox = edge_pad - min_x_off
+    if oy + max_y_off > h - edge_pad:
+        oy = (h - edge_pad) - max_y_off
+    if oy + min_y_off < edge_pad:
+        oy = edge_pad - min_y_off
+    if ox + max_x_off > w - edge_pad:
+        ox = (w - edge_pad) - max_x_off
+
+    items.sort(key=lambda it: it["depth"])
+
+    ss = 2 if S >= 100 else 1
+    roi_pad = int(math.ceil(halo_w + head_hw + font_size + 6))
+    x0 = max(0, int(math.floor(ox + min_x_off)) - roi_pad)
+    y0 = max(0, int(math.floor(oy + min_y_off)) - roi_pad)
+    x1 = min(w, int(math.ceil(ox + max_x_off)) + roi_pad)
+    y1 = min(h, int(math.ceil(oy + max_y_off)) + roi_pad)
+    roi_w = max(1, x1 - x0)
+    roi_h = max(1, y1 - y0)
+
+    overlay = Image.new("RGBA", (roi_w * ss, roi_h * ss), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    lox = (ox - x0) * ss
+    loy = (oy - y0) * ss
+    halo_rgba = (255, 255, 255, 238)
+
+    def _arrow_poly(tx, ty, ux, uy, hl, hw, inflate=0.0):
+        px, py = -uy, ux
+        tip = (tx + ux * inflate, ty + uy * inflate)
+        bx = tx - ux * (hl + inflate * 0.5)
+        by = ty - uy * (hl + inflate * 0.5)
+        left = (bx + px * (hw + inflate), by + py * (hw + inflate))
+        right = (bx - px * (hw + inflate), by - py * (hw + inflate))
+        return [tip, left, right]
+
+    halo_shaft_w = max(2, int(round((shaft_w + 2.0 * halo_w) * ss)))
+    hub_halo_r = (shaft_w * 0.75 + halo_w) * ss
+    draw.ellipse(
+        [lox - hub_halo_r, loy - hub_halo_r, lox + hub_halo_r, loy + hub_halo_r],
+        fill=halo_rgba,
+    )
+    for it in items:
+        seg_s = it["seg_len"] * ss
+        if seg_s < 1.5 * ss:
+            continue
+        ux, uy = it["ux"], it["uy"]
+        tx = lox + it["dx"] * ss
+        ty = loy + it["dy"] * ss
+        hl = min(head_len * ss, seg_s * 0.65)
+        hw = head_hw * ss
+        sx_end = tx - ux * (hl * 0.60)
+        sy_end = ty - uy * (hl * 0.60)
+        draw.line([(lox, loy), (sx_end, sy_end)], fill=halo_rgba, width=halo_shaft_w)
+        draw.polygon(_arrow_poly(tx, ty, ux, uy, hl, hw, inflate=halo_w * ss), fill=halo_rgba)
+
+    line_w = max(1, int(round(shaft_w * ss)))
+    for it in items:
+        col_rgba = (*it["color"], 255)
+        seg_s = it["seg_len"] * ss
+        if seg_s < 1.5 * ss:
+            dot_r = max(1.5, shaft_w * 0.9) * ss
+            draw.ellipse([lox - dot_r, loy - dot_r, lox + dot_r, loy + dot_r], fill=col_rgba)
+            continue
+        ux, uy = it["ux"], it["uy"]
+        tx = lox + it["dx"] * ss
+        ty = loy + it["dy"] * ss
+        hl = min(head_len * ss, seg_s * 0.65)
+        hw = head_hw * ss
+        sx_end = tx - ux * (hl * 0.65)
+        sy_end = ty - uy * (hl * 0.65)
+        draw.line([(lox, loy), (sx_end, sy_end)], fill=col_rgba, width=line_w)
+        draw.polygon(_arrow_poly(tx, ty, ux, uy, hl, hw, inflate=0.0), fill=col_rgba)
+
+    hub_r = max(1.0, shaft_w * 0.62) * ss
+    draw.ellipse([lox - hub_r, loy - hub_r, lox + hub_r, loy + hub_r], fill=(55, 65, 81, 255))
+
+    if show_labels:
+        font = _load_gizmo_font(font_size * ss)
+        stroke_w = max(1, int(round(halo_w * ss)))
+        for it in items:
+            if it["seg_len"] < 1.5:
+                continue
+            ux, uy = it["ux"], it["uy"]
+            lx = lox + (it["dx"] + ux * label_gap) * ss
+            ly = loy + (it["dy"] + uy * label_gap) * ss
+            col_rgba = (*it["color"], 255)
+            try:
+                draw.text(
+                    (lx, ly),
+                    it["label"],
+                    font=font,
+                    fill=col_rgba,
+                    anchor="mm",
+                    stroke_width=stroke_w,
+                    stroke_fill=halo_rgba,
+                )
+            except Exception:
+                draw.text((lx - font_size * ss * 0.3, ly - font_size * ss * 0.5), it["label"], font=font, fill=col_rgba)
+
+    if ss > 1:
+        resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+        overlay = overlay.resize((roi_w, roi_h), resample)
+
+    orig_mode = image.mode
+    out = image.convert("RGBA")
+    out.alpha_composite(overlay, dest=(x0, y0))
+    return out.convert(orig_mode) if orig_mode != "RGBA" else out
+
+
 def _render_png(shapes, path, size, edge_rgb=(20, 24, 30), face_rgb=(176, 184, 194)):
     from PIL import Image, ImageDraw
     tris, edges = [], []
@@ -422,6 +638,7 @@ def _render_png(shapes, path, size, edge_rgb=(20, 24, 30), face_rgb=(176, 184, 1
         draw.polygon(polygon, fill=color)
     for points in edges:
         draw.line([to_pixel(point) for point in points], fill=edge_rgb, width=1)
+    image = draw_axis_gizmo(image, project, size_px=size)
     image.save(path)
 
 

@@ -1692,6 +1692,276 @@ def _open_software_offscreen_display():
     return display
 
 
+
+AXIS_GIZMO_COLORS: Dict[str, Tuple[int, int, int]] = {
+    "X": (214, 69, 69),   # #d64545
+    "Y": (58, 157, 58),   # #3a9d3a
+    "Z": (58, 111, 214),  # #3a6fd6
+}
+
+
+def _default_iso_projection_basis() -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Default Plant 3D isometric projection basis matching Viewer3d.get_projection_basis()."""
+    v = np.array([1.0, -1.15, 0.82], dtype=np.float64)
+    v = v / np.linalg.norm(v)
+    world_up = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+    r = np.cross(world_up, v)
+    r = r / np.linalg.norm(r)
+    u = np.cross(v, r)
+    u = u / np.linalg.norm(u)
+    return r, u, v
+
+
+def _get_display_projection_basis(display) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Extracts (right, up, view) projection basis from a display instance."""
+    if display is not None and hasattr(display, "get_projection_basis"):
+        try:
+            r, u, v = display.get_projection_basis()
+            return (
+                np.asarray(r, dtype=np.float64),
+                np.asarray(u, dtype=np.float64),
+                np.asarray(v, dtype=np.float64),
+            )
+        except Exception:
+            pass
+    view = getattr(display, "View", None) if display is not None else None
+    if view is not None and hasattr(view, "Proj") and hasattr(view, "Up"):
+        try:
+            vx, vy, vz = view.Proj()
+            ux, uy, uz = view.Up()
+            v = np.array([float(vx), float(vy), float(vz)], dtype=np.float64)
+            v_norm = float(np.linalg.norm(v))
+            if v_norm > 1e-8:
+                v /= v_norm
+                up_raw = np.array([float(ux), float(uy), float(uz)], dtype=np.float64)
+                r = np.cross(up_raw, v)
+                r_norm = float(np.linalg.norm(r))
+                if r_norm > 1e-8:
+                    r /= r_norm
+                    u = np.cross(v, r)
+                    u_norm = float(np.linalg.norm(u))
+                    if u_norm > 1e-8:
+                        u /= u_norm
+                        return r, u, v
+        except Exception:
+            pass
+    return _default_iso_projection_basis()
+
+
+def draw_axis_gizmo(
+    img: Image.Image,
+    basis,
+    size_px: Optional[int] = None,
+    margin_frac: float = 0.10,
+    len_frac: float = 0.16,
+) -> Image.Image:
+    """在图像左下角叠加固定比例的三维 XYZ 坐标轴指示器（带白色描边、实心三角箭头与轴字母）。
+
+    Args:
+        img: 输入 PIL.Image（不会就地修改原图）。
+        basis: `(r, u, v)` 视角投影正交基（来自 `display.get_projection_basis()`）。
+        size_px: 参考尺寸像素（默认取 `min(img.size)`）。
+        margin_frac: 左下角原点距边距比例（默认 0.10）。
+        len_frac: 指示器占左下角边长比例（默认 0.16）。
+    """
+    if img is None:
+        return img
+    w, h = img.size
+    if w < 16 or h < 16:
+        return img.copy()
+
+    r, u, v = basis
+    r = np.asarray(r, dtype=np.float64)
+    u = np.asarray(u, dtype=np.float64)
+    v = np.asarray(v, dtype=np.float64)
+
+    S = int(size_px) if size_px is not None else min(w, h)
+    show_labels = S >= 120
+
+    if show_labels:
+        arm_len = max(12.0, S * float(len_frac) * 0.44)
+        head_len = max(4.2, arm_len * 0.28)
+        head_hw = max(2.0, head_len * 0.42)
+        shaft_w = max(1.4, arm_len * 0.072)
+        halo_w = max(1.2, shaft_w * 0.90)
+        font_size = max(10, int(round(arm_len * 0.30)))
+        label_gap = max(5.0, font_size * 0.62)
+    else:
+        arm_len = max(5.5, S * float(len_frac) * 0.62)
+        head_len = max(2.6, arm_len * 0.44)
+        head_hw = max(1.4, head_len * 0.46)
+        shaft_w = max(1.0, S * 0.025)
+        halo_w = 1.0
+        font_size = 0
+        label_gap = 0.0
+
+    world_axes = (
+        ("X", np.array([1.0, 0.0, 0.0], dtype=np.float64), AXIS_GIZMO_COLORS["X"]),
+        ("Y", np.array([0.0, 1.0, 0.0], dtype=np.float64), AXIS_GIZMO_COLORS["Y"]),
+        ("Z", np.array([0.0, 0.0, 1.0], dtype=np.float64), AXIS_GIZMO_COLORS["Z"]),
+    )
+
+    items = []
+    min_x_off = 0.0
+    max_x_off = 0.0
+    min_y_off = 0.0
+    max_y_off = 0.0
+    pad_tip = (label_gap + font_size * 0.58) if show_labels else (head_hw + halo_w + 0.8)
+
+    for label, axis_vec, color in world_axes:
+        sx = float(np.dot(axis_vec, r))
+        sy = float(np.dot(axis_vec, u))
+        depth = float(np.dot(axis_vec, v))
+        dx = sx * arm_len
+        dy = -sy * arm_len  # 屏幕坐标 y 向下
+        seg_len = math.hypot(dx, dy)
+        ux = dx / seg_len if seg_len > 1e-6 else 0.0
+        uy = dy / seg_len if seg_len > 1e-6 else 0.0
+        items.append({
+            "label": label,
+            "color": color,
+            "dx": dx,
+            "dy": dy,
+            "ux": ux,
+            "uy": uy,
+            "seg_len": seg_len,
+            "depth": depth,
+        })
+        if seg_len > 1e-6:
+            ex = dx + ux * pad_tip
+            ey = dy + uy * pad_tip
+            min_x_off = min(min_x_off, dx, ex)
+            max_x_off = max(max_x_off, dx, ex)
+            min_y_off = min(min_y_off, dy, ey)
+            max_y_off = max(max_y_off, dy, ey)
+
+    ox = S * float(margin_frac)
+    oy = h - S * float(margin_frac)
+    edge_pad = max(2.0, S * 0.018)
+    if ox + min_x_off < edge_pad:
+        ox = edge_pad - min_x_off
+    if oy + max_y_off > h - edge_pad:
+        oy = (h - edge_pad) - max_y_off
+    if oy + min_y_off < edge_pad:
+        oy = edge_pad - min_y_off
+    if ox + max_x_off > w - edge_pad:
+        ox = (w - edge_pad) - max_x_off
+
+    # 按深度从远到近排序绘制，避免遮挡关系错误
+    items.sort(key=lambda it: it["depth"])
+
+    ss = 2 if S >= 100 else 1
+    roi_pad = int(math.ceil(halo_w + head_hw + font_size + 6))
+    x0 = max(0, int(math.floor(ox + min_x_off)) - roi_pad)
+    y0 = max(0, int(math.floor(oy + min_y_off)) - roi_pad)
+    x1 = min(w, int(math.ceil(ox + max_x_off)) + roi_pad)
+    y1 = min(h, int(math.ceil(oy + max_y_off)) + roi_pad)
+    roi_w = max(1, x1 - x0)
+    roi_h = max(1, y1 - y0)
+
+    overlay = Image.new("RGBA", (roi_w * ss, roi_h * ss), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    lox = (ox - x0) * ss
+    loy = (oy - y0) * ss
+    halo_rgba = (255, 255, 255, 238)
+
+    def _arrow_poly(tx: float, ty: float, ux: float, uy: float, hl: float, hw: float, inflate: float = 0.0):
+        px, py = -uy, ux
+        tip = (tx + ux * inflate, ty + uy * inflate)
+        bx = tx - ux * (hl + inflate * 0.5)
+        by = ty - uy * (hl + inflate * 0.5)
+        left = (bx + px * (hw + inflate), by + py * (hw + inflate))
+        right = (bx - px * (hw + inflate), by - py * (hw + inflate))
+        return [tip, left, right]
+
+    # 1. 白色描边（halo）底层，保证白底/灰面都清晰可见
+    halo_shaft_w = max(2, int(round((shaft_w + 2.0 * halo_w) * ss)))
+    hub_halo_r = (shaft_w * 0.75 + halo_w) * ss
+    draw.ellipse(
+        [lox - hub_halo_r, loy - hub_halo_r, lox + hub_halo_r, loy + hub_halo_r],
+        fill=halo_rgba,
+    )
+    for it in items:
+        seg_s = it["seg_len"] * ss
+        if seg_s < 1.5 * ss:
+            continue
+        ux, uy = it["ux"], it["uy"]
+        tx = lox + it["dx"] * ss
+        ty = loy + it["dy"] * ss
+        hl = min(head_len * ss, seg_s * 0.65)
+        hw = head_hw * ss
+        sx_end = tx - ux * (hl * 0.60)
+        sy_end = ty - uy * (hl * 0.60)
+        draw.line([(lox, loy), (sx_end, sy_end)], fill=halo_rgba, width=halo_shaft_w)
+        draw.polygon(_arrow_poly(tx, ty, ux, uy, hl, hw, inflate=halo_w * ss), fill=halo_rgba)
+
+    # 2. 彩色轴线与实心三角箭头（按深度排序）
+    line_w = max(1, int(round(shaft_w * ss)))
+    for it in items:
+        col_rgba = (*it["color"], 255)
+        seg_s = it["seg_len"] * ss
+        if seg_s < 1.5 * ss:
+            dot_r = max(1.5, shaft_w * 0.9) * ss
+            draw.ellipse([lox - dot_r, loy - dot_r, lox + dot_r, loy + dot_r], fill=col_rgba)
+            continue
+        ux, uy = it["ux"], it["uy"]
+        tx = lox + it["dx"] * ss
+        ty = loy + it["dy"] * ss
+        hl = min(head_len * ss, seg_s * 0.65)
+        hw = head_hw * ss
+        sx_end = tx - ux * (hl * 0.65)
+        sy_end = ty - uy * (hl * 0.65)
+        draw.line([(lox, loy), (sx_end, sy_end)], fill=col_rgba, width=line_w)
+        draw.polygon(_arrow_poly(tx, ty, ux, uy, hl, hw, inflate=0.0), fill=col_rgba)
+
+    hub_r = max(1.0, shaft_w * 0.62) * ss
+    draw.ellipse([lox - hub_r, loy - hub_r, lox + hub_r, loy + hub_r], fill=(55, 65, 81, 255))
+
+    # 3. 末端 X / Y / Z 字母标注（带白色描边）
+    if show_labels:
+        font = _load_font(font_size * ss, bold=True)
+        stroke_w = max(1, int(round(halo_w * ss)))
+        for it in items:
+            if it["seg_len"] < 1.5:
+                continue
+            ux, uy = it["ux"], it["uy"]
+            lx = lox + (it["dx"] + ux * label_gap) * ss
+            ly = loy + (it["dy"] + uy * label_gap) * ss
+            col_rgba = (*it["color"], 255)
+            try:
+                draw.text(
+                    (lx, ly),
+                    it["label"],
+                    font=font,
+                    fill=col_rgba,
+                    anchor="mm",
+                    stroke_width=stroke_w,
+                    stroke_fill=halo_rgba,
+                )
+            except Exception:
+                draw.text((lx - font_size * ss * 0.3, ly - font_size * ss * 0.5), it["label"], font=font, fill=col_rgba)
+
+    if ss > 1:
+        resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+        overlay = overlay.resize((roi_w, roi_h), resample)
+
+    orig_mode = img.mode
+    out = img.convert("RGBA")
+    out.alpha_composite(overlay, dest=(x0, y0))
+    return out.convert(orig_mode) if orig_mode != "RGBA" else out
+
+def _occ_hlr_projection_basis() -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Projection basis matching HLRAlgo_Projector(gp_Ax2(O, (1,-1,1), (1,1,0)))."""
+    v = np.array([1.0, -1.0, 1.0], dtype=np.float64)
+    v /= np.linalg.norm(v)
+    r = np.array([1.0, 1.0, 0.0], dtype=np.float64)
+    r /= np.linalg.norm(r)
+    u = np.cross(v, r)
+    u /= np.linalg.norm(u)
+    return r, u, v
+
+
 def grab_family_pngs(
     display,
     shapes,
@@ -1703,6 +1973,7 @@ def grab_family_pngs(
     style: str = "pyocc_shaded",
     clean_path: Optional[str] = None,
     draw_edges: bool = True,
+    draw_gizmo: bool = True,
 ) -> None:
     """按 Plant 3D 原厂四档规范输出预览图：
     - 640（Spec Editor 大图预览）：HLR 精确消隐线 + 纯参数名标注图（640×640 白底正方形）；
@@ -1711,6 +1982,7 @@ def grab_family_pngs(
     if display is None:
         raise RuntimeError("着色+边线预览需要离屏视口 display")
 
+    active_display = display
     shaded_img = _render_shaded_edges_viewport(display, shapes, draw_edges=draw_edges)
     # 若原生 OpenGL 离屏视口在无窗口子进程下抓出纯白图，自动回退纯 CPU 软件光栅器重绘
     if _is_blank_preview_image(shaded_img) and bool(getattr(display, "_is_native_occt", False)):
@@ -1719,10 +1991,14 @@ def grab_family_pngs(
             sw_img = _render_shaded_edges_viewport(sw_display, shapes, draw_edges=draw_edges)
             if not _is_blank_preview_image(sw_img):
                 shaded_img = sw_img
+                active_display = sw_display
         except Exception:
             pass
     if shaded_img is None:
         raise RuntimeError("预览渲染失败")
+
+    shaded_basis = _get_display_projection_basis(active_display)
+    hlr_basis = _occ_hlr_projection_basis()
 
     hlr_img = None
     if annotate and any(int(sz) >= 600 for sz in size_paths.keys()):
@@ -1742,18 +2018,21 @@ def grab_family_pngs(
             os.makedirs(folder, exist_ok=True)
         sz = int(size)
         if sz >= 600 and hlr_img is not None:
-            if hlr_img.size == (sz, sz):
-                hlr_img.save(path, "PNG")
-            else:
-                hlr_img.resize((sz, sz), resample).save(path, "PNG")
+            out_img = hlr_img if hlr_img.size == (sz, sz) else hlr_img.resize((sz, sz), resample)
+            img_basis = hlr_basis
         else:
-            shaded_img.resize((sz, sz), resample).save(path, "PNG")
+            out_img = shaded_img.resize((sz, sz), resample)
+            img_basis = shaded_basis
+        if draw_gizmo:
+            out_img = draw_axis_gizmo(out_img, img_basis, sz)
+        out_img.save(path, "PNG")
 
     if clean_path:
         folder = os.path.dirname(clean_path)
         if folder and not os.path.isdir(folder):
             os.makedirs(folder, exist_ok=True)
-        shaded_img.save(clean_path, "PNG")
+        clean_out = draw_axis_gizmo(shaded_img, shaded_basis, min(shaded_img.size)) if draw_gizmo else shaded_img
+        clean_out.save(clean_path, "PNG")
 
 
 def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> Optional[Image.Image]:
@@ -1954,7 +2233,9 @@ def _fallback_viewport_family(
             src = square_annot
         else:
             src = square_plain
-        picture = src.resize((int(size), int(size)), resample)
+        sz = int(size)
+        picture = src.resize((sz, sz), resample)
+        picture = draw_axis_gizmo(picture, _get_display_projection_basis(display), sz)
         picture.save(path, "PNG")
 
 
