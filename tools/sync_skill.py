@@ -66,29 +66,33 @@ def _rel_files(root_dir: str) -> set:
 
 
 def prune_orphans(src: str, dst: str, verbose: bool = True) -> list:
-    """删除 dst 中源目录已不存在的孤儿文件（镜像同步遗留的陈旧文件）。
+    """把 dst 中源目录已不存在的孤儿文件**移动**到仓库 .tmp/skill_prune_backup/（可逆）。
 
-    仅在调用方显式请求（--prune）时执行；逐个打印将被删除的路径，绝不静默批量删。
-    只删文件、不删目录树，避免波及非本工具生成的内容。
+    仅在调用方显式请求（--prune）时执行；逐个打印将被移动的路径，绝不静默批量删。
+    遵守删除红线：不永久删除任何文件，尤其全局目录（工作区之外）只做可逆移动。
     """
     src_files = _rel_files(src)
     orphans = sorted(_rel_files(dst) - src_files)
-    removed = []
+    backup_root = os.path.join(REPO_ROOT, ".tmp", "skill_prune_backup")
+    moved = []
     for rel in orphans:
         target = os.path.join(dst, rel.replace("/", os.sep))
-        if verbose:
-            print(f"  [prune] 删除孤儿文件: {target}")
+        stamp = os.path.splitext(os.path.basename(dst))[0]
+        dest = os.path.join(backup_root, stamp, rel.replace("/", os.sep))
         try:
-            os.remove(target)
-            removed.append(rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.move(target, dest)
+            if verbose:
+                print(f"  [prune] 孤儿文件已移入备份(可逆): {target} -> {dest}")
+            moved.append(rel)
         except OSError as exc:
             if verbose:
-                print(f"  [prune] 跳过（无法删除）: {target} ({exc})")
-    return removed
+                print(f"  [prune] 跳过（无法移动）: {target} ({exc})")
+    return moved
 
 
 def sync_directory(src: str, dst: str, verbose: bool = True, prune: bool = False):
-    """完整镜像同步目录内容。prune=True 时额外删除目标端源已移除的孤儿文件。"""
+    """完整镜像同步目录内容。prune=True 时把目标端源已移除的孤儿文件移入仓库备份目录。"""
     if not os.path.isdir(src):
         raise FileNotFoundError(f"源目录不存在: {src}")
 
@@ -107,6 +111,9 @@ def sync_directory(src: str, dst: str, verbose: bool = True, prune: bool = False
             s_file = os.path.join(root, fn)
             d_file = os.path.join(target_dir, fn)
             shutil.copy2(s_file, d_file)
+
+    if prune:
+        prune_orphans(src, dst, verbose=verbose)
 
 
 def deploy_skill(project_sync: bool = True, global_sync: bool = True, verbose: bool = True, prune: bool = False):

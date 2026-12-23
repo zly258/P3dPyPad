@@ -260,16 +260,21 @@ def run_unattended_test(
                 acad_app = win32com.client.GetActiveObject("AutoCAD.Application")
                 # 附着前校验版本：运行中的实例若与目标 acad_exe 年份不符
                 # （如用户开着 2019 而策略要求高版本），不附着，改自启目标版本。
-                _ver = str(getattr(acad_app, "Version", "") or "")
-                _m = re.search(r"(\d{2})\.0", _ver)
-                _running_year = 2000 + int(_m.group(1)) if _m else 0
+                # 用 Application.FullName（acad.exe 完整路径）解析年份——
+                # Application.Version 是内部 R 版本号（2019=23.0、2026=25.1），不能直接当年份。
+                _full_name = ""
+                try:
+                    _full_name = str(getattr(acad_app, "FullName", "") or "")
+                except Exception:
+                    _full_name = ""
+                _running_year = _plant3d_version_from_path(_full_name)
                 _target_year = _plant3d_version_from_path(acad_exe or "")
                 if _target_year and _running_year and _running_year != _target_year:
                     if verbose:
-                        print(f"[调度器] 运行中实例为 {_running_year} 版，与目标 {_target_year} 版不符，跳过附着、自启目标版本")
+                        print(f"[调度器] 运行中实例为 {_running_year} 版（{_full_name}），与目标 {_target_year} 版不符，跳过附着、自启目标版本")
                     acad_app = None
                 elif verbose:
-                    print(f"[调度器] 成功连接至现有的 AutoCAD 进程 (版本: {acad_app.Version})")
+                    print(f"[调度器] 成功连接至现有的 AutoCAD 进程 (版本: {acad_app.Version}, 路径: {_full_name or '未知'})")
             except Exception:
                 acad_app = None
 

@@ -45,8 +45,13 @@ def _py2_range(*args):
 _ORDER_CMP_MAP = {"Lt": "<", "LtE": "<=", "Gt": ">", "GtE": ">="}
 
 
-def _py2_order_cmp_source(src):
-    """Rewrite single-operator ordering comparisons to route through _p2_cmp."""
+def _py2_order_cmp_tree(src):
+    """把单个排序比较（< <= > >=）改写成 _p2_cmp 调用，返回改写后的 AST。
+
+    新 Call 节点 copy_location 自原 Compare，且直接 compile(tree) 不经 unparse，
+    运行期 traceback 行号与原始 .py 完全一致。链式比较（a < b < c）与
+    ==/!=/is/in 一律不动。解析失败返回 None，由调用方回退原始源码。
+    """
     try:
         import ast
 
@@ -60,18 +65,39 @@ def _py2_order_cmp_source(src):
                 sym = _ORDER_CMP_MAP.get(opname)
                 if sym is None:
                     return node
-                return ast.Call(
+                call = ast.Call(
                     func=ast.Name(id="_p2_cmp", ctx=ast.Load()),
                     args=[node.left, ast.Constant(sym), node.comparators[0]],
                     keywords=[],
                 )
+                return ast.copy_location(call, node)
 
         tree = ast.parse(src)
         new_tree = _T().visit(tree)
         ast.fix_missing_locations(new_tree)
-        return ast.unparse(new_tree)
+        return new_tree
+    except Exception:
+        return None
+
+
+def _py2_order_cmp_source(src):
+    """兼容入口：返回改写后的源码文本（行号可能漂移，优先用 _py2_compile）。"""
+    tree = _py2_order_cmp_tree(src)
+    if tree is None:
+        return src
+    try:
+        import ast
+        return ast.unparse(tree)
     except Exception:
         return src
+
+
+def _py2_compile(src, filename):
+    """编译 src 并应用 Py2 排序比较 shim；AST 直编保留原始行号。"""
+    tree = _py2_order_cmp_tree(src)
+    if tree is None:
+        return compile(src, filename, "exec")
+    return compile(tree, filename, "exec")
 
 
 class DummyModule(types.ModuleType):
@@ -526,14 +552,14 @@ class VendorSourceZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader
         src = self._zf.read(entry).decode("utf-8", "replace")
         # 原厂 vendor 源码带 Python 2 语义（None <= 数字 合法）；补上 pyc 路径同款的
         # Py2 排序比较 shim，避免 cpr5v/cpr5y 等在 Python 3 下因 None 比较崩溃。
-        src = _py2_order_cmp_source(src)
+        # 走 _py2_compile（AST 直编）保留原始行号，报错堆栈可对准 vendor .py。
         module.__dict__["range"] = _py2_range
         module.__dict__["xrange"] = _py2_range
         module.__dict__["aqa"] = sys.modules.get("aqa")
         module.__dict__["_p2_cmp"] = math3d._p2_cmp
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", SyntaxWarning)
-            code = compile(src, "<vendor_libs/%s>" % entry, "exec")
+            code = _py2_compile(src, "<vendor_libs/%s>" % entry)
         exec(code, VariantsZipImporter._prepare_globals(self, module.__dict__))
         for k, v in list(module.__dict__.items()):
             if callable(v) and isinstance(v, types.FunctionType) and not k.startswith("_"):
@@ -866,7 +892,9 @@ def execute_script_source(code_text, filename_hint=None, origin="<script>"):
     if added_setencoding:
         sys.setdefaultencoding = lambda encoding=None: None  # noqa: E731
     try:
-        exec(compile(code_text, origin, "exec"), module_globals)
+        # 与 vendor importer 同款 Py2 排序比较 shim（磁盘 .py / 内存源码直跑同样受益，
+        # 如单独验证 cpr5v/cpr5y），AST 直编保留原始行号。
+        exec(_py2_compile(code_text, origin), module_globals)
     finally:
         if added_setencoding:
             try:

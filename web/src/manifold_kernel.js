@@ -275,10 +275,10 @@ function mat4TransformDir(m, dir) {
 // 曲线细分与多截面放样算法（严格对齐桌面 manifold_backend.py）
 // ============================================================================
 
-function circleSegments(radius, minSeg = 32, maxSeg = 128) {
+function circleSegments(radius, minSeg = 48, maxSeg = 128) {
   const r = Math.max(0.1, Number(radius) || 1.0);
-  const est = Math.round(Math.PI / Math.acos(Math.max(-1, Math.min(1, 1 - 0.12 / Math.max(r, 1.0)))));
-  // 大半径回转面（法兰/弯头/容器）强制更高下限，消除肉眼可见的多边形刻面；与桌面 adaptive_segments 对齐。
+  const est = Math.ceil(Math.PI / Math.acos(Math.max(-1, Math.min(1, 1 - 0.12 / Math.max(r, 1.0)))));
+  // 大半径回转面（法兰/弯头/容器）强制更高下限，消除肉眼可见的多边形刻面；与桌面 adaptive_segments 对齐（min 48 / ceil）。
   const floor = r > 100.0 ? Math.max(minSeg, 96) : minSeg;
   const seg = Math.max(floor, Math.min(Math.max(maxSeg, floor), est));
   return Math.max(16, Math.ceil(seg / 4) * 4);
@@ -477,21 +477,30 @@ export function isDegenerateFullOdBoreCut(aMf, bMf, resMf) {
   const aMin = aBB.min, aMax = aBB.max;
   const bMin = bBB.min, bMax = bBB.max;
   const rMin = rBB.min, rMax = rBB.max;
+
+  // 退化镗孔刀具是梳形/回转体组合钻（fill≈0.79），整块长方体刀具（fill≈1.0）
+  // 是刻意开窗/开槽，不得被守卫吞掉——与桌面 b_fill<=0.95 判据对齐。
+  const bSpanVol = (bMax[0] - bMin[0]) * (bMax[1] - bMin[1]) * (bMax[2] - bMin[2]);
+  if (bSpanVol <= 1e-9 || bVol / bSpanVol > 0.95) return false;
   const aSpans = [aMax[0] - aMin[0], aMax[1] - aMin[1], aMax[2] - aMin[2]];
   const bSpans = [bMax[0] - bMin[0], bMax[1] - bMin[1], bMax[2] - bMin[2]];
   const maxSpan = Math.max(aSpans[0], aSpans[1], aSpans[2]);
   if (maxSpan <= 1e-6) return false;
   const tol = Math.max(1e-3, 1e-4 * maxSpan);
+  // 包含判据用独立宽松容差（与桌面 contain_tol 对齐）：加密网格后镗孔工具圆弧外缘
+  // 会微超主体包围盒，窄 tol 会误判「不包含」漏拦退化镗孔；包含强度由上方
+  // removed/bVol>=0.99 保证，这里只放宽 bbox 粗筛。
+  const containTol = Math.max(0.5, 0.01 * maxSpan);
 
   // Condition 3: b_bb inside a_bb
   for (let i = 0; i < 3; i++) {
-    if (bMin[i] < aMin[i] - tol || bMax[i] > aMax[i] + tol) return false;
+    if (bMin[i] < aMin[i] - containTol || bMax[i] > aMax[i] + containTol) return false;
   }
 
-  // Condition 4: exactly one flush boundary face collapses
+  // Condition 4: exactly one flush boundary face collapses（网格无关阈值，与桌面一致）
   const collapsedAxes = [];
   for (let i = 0; i < 3; i++) {
-    const thresh = Math.max(20.0, 0.15 * aSpans[i]);
+    const thresh = Math.max(1.0, 0.005 * aSpans[i]);
     if (Math.abs(bMin[i] - aMin[i]) <= tol && (rMin[i] - aMin[i]) >= thresh) {
       collapsedAxes.push(i);
     }
@@ -526,11 +535,16 @@ export function isDegenerateFullOdBoreCut(aMf, bMf, resMf) {
   if (!(hasPreservedFullSpan && hasStrictInterior)) return false;
 
   // Condition 7: per-component topological check (handles disconnected flanges)
+  // 与桌面 healthy_parts 判据对齐：按「健康实心片数」而非「全部片健康」放行合法
+  // 切分（单颗数值碎屑不得否决），eps 用相对比例避免误伤微小构件。
   const aParts = aMf.decompose();
   const rParts = resMf.decompose();
   let blocked = true;
   try {
-    if (rParts.length > aParts.length) {
+    const rVols = rParts.map((p) => Number(p.volume()));
+    const degenerateEps = Math.max(1e-3, 1e-6 * aVol);
+    const healthyParts = rVols.filter((v) => v > degenerateEps).length;
+    if (healthyParts > aParts.length) {
       blocked = false;
     } else {
       const aGenusSum = aParts.reduce((acc, p) => acc + Number(p.genus()), 0);

@@ -35,7 +35,7 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "plant3d_manifold.core.backend",
         "plant3d_manifold.gui.app_window",
         "plant3d_manifold.core.manifold_backend",
-        "plant3d_manifold.core.qt_fallback_viewer",
+        "plant3d_manifold.gui.fallback_viewer",
         "plant3d_manifold.gui.viewport",
         "manifold3d",
         "PySide6.QtCore",

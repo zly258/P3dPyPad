@@ -760,7 +760,8 @@ class ManifoldShapeBackend(GeometryBackend):
           3. ``b`` is fully contained inside ``a`` (bbox containment +
              ``removed_vol / b_vol >= 0.99``) and wipes out ``>= 45%`` of ``a``.
           4. Exactly ONE flush boundary face collapses inward by
-             ``>= max(20.0, 0.15 * a_span)`` (multi-port 2-way/3-way valves
+             ``>= max(1.0, 0.005 * a_span)``（网格无关：只要内缩明显超过包围盒离散
+             噪声即算开口；multi-port 2-way/3-way valves
              collapse 2+ faces).
           5. On a perpendicular axis (distinct from the collapsed axis), ``b``
              spans 100% of ``a`` (both ends flush) and ``res`` preserves both
@@ -789,6 +790,12 @@ class ManifoldShapeBackend(GeometryBackend):
         b_spans = [b_bb[i + 3] - b_bb[i] for i in range(3)]
         max_span = max(a_spans)
         if max_span <= 1e-6:
+            return False
+        # 退化镗孔的刀具是「梳形/回转体」组合钻（R_bore==R_neck 零壁厚），其体积远
+        # 小于自身包围盒（fill≈0.79）；而整块长方体刀具（fill≈1.0）切出的是刻意
+        # 设计的开窗/开槽（复查反例 A：T 型凸台深槽），绝不允许被本守卫吞掉。
+        b_span_vol = b_spans[0] * b_spans[1] * b_spans[2]
+        if b_span_vol <= 1e-9 or b_vol / b_span_vol > 0.95:
             return False
         tol = max(1e-3, 1e-4 * max_span)
         # 包含判据（条件 3）用独立、网格无关的宽松容差：加密弦高公差后，镗孔工具的
@@ -843,12 +850,13 @@ class ManifoldShapeBackend(GeometryBackend):
         r_parts = res_mf.decompose()
         # 拆分片数本身不能否决：合法切分（如 cpns 空心箍被对称切成 2 个实心耳片）
         # 各片体积都实打实；退化全 OD 镗孔（cpvk）的布尔结果里含近零体积的退化
-        # 碎片（1→[主体, ~0]），这正是本守卫要拦的病态标志。故仅当「片数增多且所有
-        # 片均为健康实心体」时判为合法切分放行；只要出现近零退化片就按病态处理。
+        # 碎片（1→[主体, ~0]），这正是本守卫要拦的病态标志。判定用「健康实心片数」
+        # 而非「全部片健康」：单颗 <eps 的网格数值碎屑不得否决合法切分（复查反例 B），
+        # eps 取纯相对比例避免误伤微小构件（复查反例 C，DN6 级对称切半）。
         r_vols = [float(p.volume()) for p in r_parts]
-        degenerate_eps = max(1.0, 1e-6 * a_vol)
-        all_healthy = all(v > degenerate_eps for v in r_vols)
-        if len(r_parts) > len(a_parts) and all_healthy:
+        degenerate_eps = max(1e-3, 1e-6 * a_vol)
+        healthy_parts = sum(1 for v in r_vols if v > degenerate_eps)
+        if healthy_parts > len(a_parts):
             return False
         if sum(p.genus() for p in r_parts) > sum(p.genus() for p in a_parts):
             return False

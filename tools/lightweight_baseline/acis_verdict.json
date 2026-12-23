@@ -1597,7 +1597,24 @@
   }
  ],
  "NO_ACIS": [
+  "EQ_SUPPORT_SADDLE_LUG",
+  "HG_A13",
+  "HG_N5",
+  "cpjo",
+  "cpno",
+  "cpno_w_f_",
+  "cpno_w_mj",
+  "cpno_w_of",
+  "cpno_w_om",
+  "cpno_w_pl",
+  "cpno_w_pof",
+  "cpns",
+  "cpsy002_n_n_",
+  "cpsy002_plmj",
+  "cpsy002_plpl",
   "cpve000000_n_n_n_",
+  "cpvi013000_mjmj",
+  "cpvi013000_ofof",
   "cpvmp501000"
  ],
  "ERR": []

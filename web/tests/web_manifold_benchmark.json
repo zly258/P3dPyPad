@@ -1,95 +1,95 @@
 {
-  "generated_at": "2026-12-23T06:18:58.478Z",
+  "generated_at": "2026-12-23T07:21:47.572Z",
   "kernel": "manifold",
   "manifold_wasm_version": "4.0.0",
   "total_scripts": 85,
   "passed_scripts": 85,
   "failed_scripts": 0,
-  "total_time_ms": 1037.99,
-  "avg_time_ms": 12.21,
+  "total_time_ms": 1386.14,
+  "avg_time_ms": 16.31,
   "results": [
     {
       "name": "cpnl_w_f_",
       "category": "MANIFOLD_WINS_LATERAL",
-      "volume": 12118154.01,
+      "volume": 12118418.96,
       "bbox_dims": [
         352.036,
         219.1,
         311.586
       ],
-      "triangleCount": 858,
+      "triangleCount": 874,
       "genus": 0,
-      "executionTimeMs": 11.84,
+      "executionTimeMs": 10.25,
       "peakHandles": 13
     },
     {
       "name": "cpnl_w_mj",
       "category": "MANIFOLD_WINS_LATERAL",
-      "volume": 12162774.81,
+      "volume": 12163022.44,
       "bbox_dims": [
         354.057,
         219.1,
         313.607
       ],
-      "triangleCount": 874,
+      "triangleCount": 890,
       "genus": 0,
-      "executionTimeMs": 11.48,
+      "executionTimeMs": 12.28,
       "peakHandles": 13
     },
     {
       "name": "cpnl_w_n_",
       "category": "MANIFOLD_WINS_LATERAL",
-      "volume": 12045435.25,
+      "volume": 12045795.42,
       "bbox_dims": [
         345.975,
         219.1,
         305.525
       ],
-      "triangleCount": 650,
+      "triangleCount": 666,
       "genus": 0,
-      "executionTimeMs": 7.43,
+      "executionTimeMs": 9.71,
       "peakHandles": 10
     },
     {
       "name": "cpnl_w_of",
       "category": "MANIFOLD_WINS_LATERAL",
-      "volume": 12142051.3,
+      "volume": 12142307.59,
       "bbox_dims": [
         353.249,
         219.1,
         312.799
       ],
-      "triangleCount": 874,
+      "triangleCount": 890,
       "genus": 0,
-      "executionTimeMs": 12.08,
+      "executionTimeMs": 14.81,
       "peakHandles": 13
     },
     {
       "name": "cpnl_w_om",
       "category": "MANIFOLD_WINS_LATERAL",
-      "volume": 12092385.28,
+      "volume": 12092667.54,
       "bbox_dims": [
         350.824,
         219.1,
         310.374
       ],
-      "triangleCount": 858,
+      "triangleCount": 874,
       "genus": 0,
-      "executionTimeMs": 12.79,
+      "executionTimeMs": 16.01,
       "peakHandles": 13
     },
     {
       "name": "cpnl_w_pl",
       "category": "MANIFOLD_WINS_LATERAL",
-      "volume": 12058077.32,
+      "volume": 12058385.54,
       "bbox_dims": [
         347.995,
         219.1,
         307.545
       ],
-      "triangleCount": 858,
+      "triangleCount": 874,
       "genus": 0,
-      "executionTimeMs": 12.3,
+      "executionTimeMs": 13.46,
       "peakHandles": 13
     },
     {
@@ -103,49 +103,49 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 22.77,
+      "executionTimeMs": 30.13,
       "peakHandles": 13
     },
     {
       "name": "cpve000000",
       "category": "MANIFOLD_WINS_VALVE",
-      "volume": 10667071.53,
+      "volume": 10668120.63,
       "bbox_dims": [
         300,
         232,
         260
       ],
-      "triangleCount": 3430,
+      "triangleCount": 3462,
       "genus": 0,
-      "executionTimeMs": 22.37,
+      "executionTimeMs": 28.72,
       "peakHandles": 6
     },
     {
       "name": "cpvk000000_n_n_n_n_",
       "category": "ROUND8_BORE_GUARD",
-      "volume": 13946381.22,
+      "volume": 13947665.63,
       "bbox_dims": [
         200,
         457.2,
         275
       ],
-      "triangleCount": 284,
+      "triangleCount": 300,
       "genus": 0,
-      "executionTimeMs": 13.06,
+      "executionTimeMs": 13.54,
       "peakHandles": 7
     },
     {
       "name": "cpv3032000_mjmjmj",
       "category": "ROUND8_HOLLOW_3WIN",
-      "volume": 4870327.3,
+      "volume": 4872358.21,
       "bbox_dims": [
         320,
         200,
         260
       ],
-      "triangleCount": 992,
+      "triangleCount": 1024,
       "genus": 2,
-      "executionTimeMs": 12.4,
+      "executionTimeMs": 14.8,
       "peakHandles": 12
     },
     {
@@ -159,7 +159,7 @@
       ],
       "triangleCount": 988,
       "genus": 0,
-      "executionTimeMs": 14.18,
+      "executionTimeMs": 22.81,
       "peakHandles": 6
     },
     {
@@ -173,7 +173,7 @@
       ],
       "triangleCount": 1148,
       "genus": 0,
-      "executionTimeMs": 23.24,
+      "executionTimeMs": 20.62,
       "peakHandles": 6
     },
     {
@@ -187,7 +187,7 @@
       ],
       "triangleCount": 1344,
       "genus": 1,
-      "executionTimeMs": 20.08,
+      "executionTimeMs": 24.47,
       "peakHandles": 8
     },
     {
@@ -201,7 +201,7 @@
       ],
       "triangleCount": 1928,
       "genus": 1,
-      "executionTimeMs": 21.92,
+      "executionTimeMs": 29.89,
       "peakHandles": 8
     },
     {
@@ -215,7 +215,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 1.23,
+      "executionTimeMs": 0.96,
       "peakHandles": 1
     },
     {
@@ -229,7 +229,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 0.73,
+      "executionTimeMs": 0.94,
       "peakHandles": 1
     },
     {
@@ -243,35 +243,35 @@
       ],
       "triangleCount": 508,
       "genus": 0,
-      "executionTimeMs": 0.85,
+      "executionTimeMs": 1.25,
       "peakHandles": 1
     },
     {
       "name": "cpfl_sw_dn50",
       "category": "FLANGE",
-      "volume": 320742.2,
+      "volume": 320756.64,
       "bbox_dims": [
         152.4,
         152.4,
         25.4
       ],
-      "triangleCount": 880,
+      "triangleCount": 976,
       "genus": 1,
-      "executionTimeMs": 12.87,
+      "executionTimeMs": 17.9,
       "peakHandles": 8
     },
     {
       "name": "cpfl_lj_dn100",
       "category": "FLANGE",
-      "volume": 848592.45,
+      "volume": 848606.3,
       "bbox_dims": [
         228.6,
         228.6,
         30.2
       ],
-      "triangleCount": 1368,
+      "triangleCount": 1392,
       "genus": 1,
-      "executionTimeMs": 17.3,
+      "executionTimeMs": 25.92,
       "peakHandles": 8
     },
     {
@@ -285,7 +285,7 @@
       ],
       "triangleCount": 992,
       "genus": 1,
-      "executionTimeMs": 13.12,
+      "executionTimeMs": 18.15,
       "peakHandles": 8
     },
     {
@@ -299,21 +299,21 @@
       ],
       "triangleCount": 1148,
       "genus": 0,
-      "executionTimeMs": 18.08,
+      "executionTimeMs": 24.44,
       "peakHandles": 6
     },
     {
       "name": "cpfl_stub_dn100",
       "category": "FLANGE",
-      "volume": 1065511.33,
+      "volume": 1065819.96,
       "bbox_dims": [
         157.2,
         157.2,
         152.4
       ],
-      "triangleCount": 1080,
+      "triangleCount": 1128,
       "genus": 1,
-      "executionTimeMs": 14.07,
+      "executionTimeMs": 19.57,
       "peakHandles": 8
     },
     {
@@ -327,7 +327,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 15.71,
+      "executionTimeMs": 23.52,
       "peakHandles": 1
     },
     {
@@ -341,7 +341,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 18.09,
+      "executionTimeMs": 28.98,
       "peakHandles": 1
     },
     {
@@ -355,7 +355,7 @@
       ],
       "triangleCount": 4800,
       "genus": 0,
-      "executionTimeMs": 11.43,
+      "executionTimeMs": 15.31,
       "peakHandles": 1
     },
     {
@@ -369,7 +369,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 19.97,
+      "executionTimeMs": 47.54,
       "peakHandles": 1
     },
     {
@@ -383,7 +383,7 @@
       ],
       "triangleCount": 18624,
       "genus": 0,
-      "executionTimeMs": 40.74,
+      "executionTimeMs": 51.63,
       "peakHandles": 1
     },
     {
@@ -397,7 +397,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 18.85,
+      "executionTimeMs": 25.73,
       "peakHandles": 1
     },
     {
@@ -411,7 +411,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 19.68,
+      "executionTimeMs": 24.18,
       "peakHandles": 1
     },
     {
@@ -425,7 +425,7 @@
       ],
       "triangleCount": 768,
       "genus": 0,
-      "executionTimeMs": 1.99,
+      "executionTimeMs": 2.66,
       "peakHandles": 1
     },
     {
@@ -439,7 +439,7 @@
       ],
       "triangleCount": 1152,
       "genus": 0,
-      "executionTimeMs": 2.93,
+      "executionTimeMs": 4.12,
       "peakHandles": 1
     },
     {
@@ -453,7 +453,7 @@
       ],
       "triangleCount": 6336,
       "genus": 0,
-      "executionTimeMs": 13.76,
+      "executionTimeMs": 16.71,
       "peakHandles": 1
     },
     {
@@ -467,7 +467,7 @@
       ],
       "triangleCount": 236,
       "genus": 0,
-      "executionTimeMs": 0.73,
+      "executionTimeMs": 0.83,
       "peakHandles": 1
     },
     {
@@ -481,7 +481,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 0.77,
+      "executionTimeMs": 0.82,
       "peakHandles": 1
     },
     {
@@ -495,7 +495,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 0.51,
+      "executionTimeMs": 0.89,
       "peakHandles": 1
     },
     {
@@ -509,7 +509,7 @@
       ],
       "triangleCount": 240,
       "genus": 0,
-      "executionTimeMs": 0.55,
+      "executionTimeMs": 0.92,
       "peakHandles": 1
     },
     {
@@ -523,7 +523,7 @@
       ],
       "triangleCount": 384,
       "genus": 0,
-      "executionTimeMs": 1.14,
+      "executionTimeMs": 1.51,
       "peakHandles": 1
     },
     {
@@ -537,7 +537,7 @@
       ],
       "triangleCount": 384,
       "genus": 0,
-      "executionTimeMs": 1.17,
+      "executionTimeMs": 1.74,
       "peakHandles": 1
     },
     {
@@ -551,7 +551,7 @@
       ],
       "triangleCount": 32,
       "genus": 0,
-      "executionTimeMs": 0.72,
+      "executionTimeMs": 0.83,
       "peakHandles": 1
     },
     {
@@ -565,21 +565,21 @@
       ],
       "triangleCount": 32,
       "genus": 0,
-      "executionTimeMs": 0.51,
+      "executionTimeMs": 0.61,
       "peakHandles": 1
     },
     {
       "name": "cpte_eq_dn100",
       "category": "TEE_CROSS",
-      "volume": 2721171.06,
+      "volume": 2722217.15,
       "bbox_dims": [
         209.6,
         114.3,
         161.95
       ],
-      "triangleCount": 380,
+      "triangleCount": 412,
       "genus": 0,
-      "executionTimeMs": 3.2,
+      "executionTimeMs": 4.13,
       "peakHandles": 5
     },
     {
@@ -593,21 +593,21 @@
       ],
       "triangleCount": 764,
       "genus": 0,
-      "executionTimeMs": 6.16,
+      "executionTimeMs": 7.91,
       "peakHandles": 5
     },
     {
       "name": "cpte_red_200x100",
       "category": "TEE_CROSS",
-      "volume": 13908590.7,
+      "volume": 13908824.27,
       "bbox_dims": [
         355.6,
         219.1,
         265.15
       ],
-      "triangleCount": 636,
+      "triangleCount": 652,
       "genus": 0,
-      "executionTimeMs": 3.38,
+      "executionTimeMs": 4.14,
       "peakHandles": 5
     },
     {
@@ -621,35 +621,35 @@
       ],
       "triangleCount": 684,
       "genus": 0,
-      "executionTimeMs": 3.22,
+      "executionTimeMs": 4.28,
       "peakHandles": 5
     },
     {
       "name": "cpcr_eq_dn100",
       "category": "TEE_CROSS",
-      "volume": 3297809.5,
+      "volume": 3298994.56,
       "bbox_dims": [
         209.6,
         114.3,
         209.6
       ],
-      "triangleCount": 568,
+      "triangleCount": 616,
       "genus": 0,
-      "executionTimeMs": 3.74,
+      "executionTimeMs": 7.46,
       "peakHandles": 6
     },
     {
       "name": "cpcr_red_200x100",
       "category": "TEE_CROSS",
-      "volume": 14419603.8,
+      "volume": 14420070.93,
       "bbox_dims": [
         355.6,
         219.1,
         311.2
       ],
-      "triangleCount": 892,
+      "triangleCount": 924,
       "genus": 0,
-      "executionTimeMs": 3.95,
+      "executionTimeMs": 6.28,
       "peakHandles": 6
     },
     {
@@ -663,7 +663,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 1.69,
+      "executionTimeMs": 3,
       "peakHandles": 5
     },
     {
@@ -677,21 +677,21 @@
       ],
       "triangleCount": 236,
       "genus": 0,
-      "executionTimeMs": 1.7,
+      "executionTimeMs": 2.03,
       "peakHandles": 5
     },
     {
       "name": "cpth_thredolet_100x25",
       "category": "TEE_CROSS",
-      "volume": 717552.53,
+      "volume": 717851.83,
       "bbox_dims": [
         70,
         114.3,
         115.15
       ],
-      "triangleCount": 332,
+      "triangleCount": 412,
       "genus": 0,
-      "executionTimeMs": 1.86,
+      "executionTimeMs": 3.58,
       "peakHandles": 5
     },
     {
@@ -705,175 +705,175 @@
       ],
       "triangleCount": 476,
       "genus": 0,
-      "executionTimeMs": 3.54,
+      "executionTimeMs": 5.36,
       "peakHandles": 5
     },
     {
       "name": "cpvg_gate_dn100",
       "category": "VALVE",
-      "volume": 2056681.14,
+      "volume": 2056978.78,
       "bbox_dims": [
         228.6,
         125.73,
         251.723
       ],
-      "triangleCount": 2746,
+      "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 21.54,
+      "executionTimeMs": 24.36,
       "peakHandles": 10
     },
     {
       "name": "cpvg_gate_dn200",
       "category": "VALVE",
-      "volume": 9812277.42,
+      "volume": 9813208.7,
       "bbox_dims": [
         292.1,
         241.01,
         406.651
       ],
-      "triangleCount": 3806,
+      "triangleCount": 3854,
       "genus": 0,
-      "executionTimeMs": 33.85,
+      "executionTimeMs": 37.19,
       "peakHandles": 10
     },
     {
       "name": "cpvl_globe_dn100",
       "category": "VALVE",
-      "volume": 2584345.47,
+      "volume": 2584616.57,
       "bbox_dims": [
         292.1,
         125.73,
         238.723
       ],
-      "triangleCount": 2746,
+      "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 20.72,
+      "executionTimeMs": 25.12,
       "peakHandles": 10
     },
     {
       "name": "cpvb_ball_dn150",
       "category": "VALVE",
-      "volume": 5132921.78,
+      "volume": 5133298.58,
       "bbox_dims": [
         266.7,
         185.13,
         245.663
       ],
-      "triangleCount": 3206,
+      "triangleCount": 3270,
       "genus": 0,
-      "executionTimeMs": 23.78,
+      "executionTimeMs": 32.74,
       "peakHandles": 10
     },
     {
       "name": "cpvb_ball_dn250",
       "category": "VALVE",
-      "volume": 23078042.99,
+      "volume": 23078564.16,
       "bbox_dims": [
         457.2,
         300.3,
         387.53
       ],
-      "triangleCount": 6126,
+      "triangleCount": 6158,
       "genus": 0,
-      "executionTimeMs": 44.55,
+      "executionTimeMs": 52.43,
       "peakHandles": 10
     },
     {
       "name": "cpvf_butterfly_dn150",
       "category": "VALVE",
-      "volume": 1286037,
+      "volume": 1286416.67,
       "bbox_dims": [
         171.666,
         185.13,
         258.663
       ],
-      "triangleCount": 3206,
+      "triangleCount": 3270,
       "genus": 0,
-      "executionTimeMs": 24.09,
+      "executionTimeMs": 23.37,
       "peakHandles": 10
     },
     {
       "name": "cpvf_butterfly_dn300",
       "category": "VALVE",
-      "volume": 6873875.46,
+      "volume": 6876569.6,
       "bbox_dims": [
         330.378,
         356.29,
         444.579
       ],
-      "triangleCount": 6126,
+      "triangleCount": 6926,
       "genus": 0,
-      "executionTimeMs": 42.41,
+      "executionTimeMs": 57.11,
       "peakHandles": 10
     },
     {
       "name": "cpvc_check_swing_dn150",
       "category": "VALVE",
-      "volume": 6751029.71,
+      "volume": 6751380.63,
       "bbox_dims": [
         355.6,
         185.13,
         239.163
       ],
-      "triangleCount": 3206,
+      "triangleCount": 3270,
       "genus": 0,
-      "executionTimeMs": 23.68,
+      "executionTimeMs": 28.87,
       "peakHandles": 10
     },
     {
       "name": "cpvc_check_wafer_dn100",
       "category": "VALVE",
-      "volume": 614300.99,
+      "volume": 614397.59,
       "bbox_dims": [
         116.586,
         125.73,
         160.723
       ],
-      "triangleCount": 2746,
+      "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 21.05,
+      "executionTimeMs": 19.88,
       "peakHandles": 10
     },
     {
       "name": "cpvp_plug_dn100",
       "category": "VALVE",
-      "volume": 2037596.05,
+      "volume": 2037825.32,
       "bbox_dims": [
         228.6,
         125.73,
         219.223
       ],
-      "triangleCount": 2746,
+      "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 21.76,
+      "executionTimeMs": 24.61,
       "peakHandles": 10
     },
     {
       "name": "cpvd_diaphragm_dn80",
       "category": "VALVE",
-      "volume": 1349288.17,
+      "volume": 1349405.77,
       "bbox_dims": [
         254,
         97.79,
         177.729
       ],
-      "triangleCount": 2530,
+      "triangleCount": 2594,
       "genus": 0,
-      "executionTimeMs": 22.02,
+      "executionTimeMs": 22.05,
       "peakHandles": 10
     },
     {
       "name": "cpvs_safety_relief_dn100",
       "category": "VALVE",
-      "volume": 2168055.84,
+      "volume": 2168408.36,
       "bbox_dims": [
         240,
         125.73,
         277.723
       ],
-      "triangleCount": 2746,
+      "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 21.98,
+      "executionTimeMs": 24.4,
       "peakHandles": 10
     },
     {
@@ -887,7 +887,7 @@
       ],
       "triangleCount": 556,
       "genus": 0,
-      "executionTimeMs": 6.76,
+      "executionTimeMs": 7,
       "peakHandles": 11
     },
     {
@@ -901,7 +901,7 @@
       ],
       "triangleCount": 852,
       "genus": 1,
-      "executionTimeMs": 6.24,
+      "executionTimeMs": 12.67,
       "peakHandles": 10
     },
     {
@@ -915,7 +915,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 5.94,
+      "executionTimeMs": 9.52,
       "peakHandles": 11
     },
     {
@@ -929,7 +929,7 @@
       ],
       "triangleCount": 664,
       "genus": 1,
-      "executionTimeMs": 4.7,
+      "executionTimeMs": 7.6,
       "peakHandles": 10
     },
     {
@@ -943,7 +943,7 @@
       ],
       "triangleCount": 760,
       "genus": 1,
-      "executionTimeMs": 5.32,
+      "executionTimeMs": 10.6,
       "peakHandles": 10
     },
     {
@@ -957,7 +957,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 5.87,
+      "executionTimeMs": 10.23,
       "peakHandles": 11
     },
     {
@@ -971,7 +971,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 6.18,
+      "executionTimeMs": 9.76,
       "peakHandles": 11
     },
     {
@@ -985,7 +985,7 @@
       ],
       "triangleCount": 536,
       "genus": -1,
-      "executionTimeMs": 3.65,
+      "executionTimeMs": 7.04,
       "peakHandles": 11
     },
     {
@@ -999,7 +999,7 @@
       ],
       "triangleCount": 896,
       "genus": 1,
-      "executionTimeMs": 6.03,
+      "executionTimeMs": 9.79,
       "peakHandles": 10
     },
     {
@@ -1013,7 +1013,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 7.6,
+      "executionTimeMs": 10.01,
       "peakHandles": 11
     },
     {
@@ -1027,7 +1027,7 @@
       ],
       "triangleCount": 20,
       "genus": 0,
-      "executionTimeMs": 0.6,
+      "executionTimeMs": 1.03,
       "peakHandles": 3
     },
     {
@@ -1041,7 +1041,7 @@
       ],
       "triangleCount": 32,
       "genus": 0,
-      "executionTimeMs": 0.7,
+      "executionTimeMs": 1.34,
       "peakHandles": 5
     },
     {
@@ -1055,7 +1055,7 @@
       ],
       "triangleCount": 36,
       "genus": -2,
-      "executionTimeMs": 0.48,
+      "executionTimeMs": 0.7,
       "peakHandles": 7
     },
     {
@@ -1069,7 +1069,7 @@
       ],
       "triangleCount": 12,
       "genus": 0,
-      "executionTimeMs": 0.21,
+      "executionTimeMs": 0.3,
       "peakHandles": 1
     },
     {
@@ -1083,7 +1083,7 @@
       ],
       "triangleCount": 2398,
       "genus": 0,
-      "executionTimeMs": 8.01,
+      "executionTimeMs": 13.48,
       "peakHandles": 2
     },
     {
@@ -1097,7 +1097,7 @@
       ],
       "triangleCount": 2398,
       "genus": 0,
-      "executionTimeMs": 8.15,
+      "executionTimeMs": 12.03,
       "peakHandles": 1
     },
     {
@@ -1111,7 +1111,7 @@
       ],
       "triangleCount": 5696,
       "genus": 0,
-      "executionTimeMs": 47.43,
+      "executionTimeMs": 69.32,
       "peakHandles": 12
     },
     {
@@ -1125,35 +1125,35 @@
       ],
       "triangleCount": 4854,
       "genus": 0,
-      "executionTimeMs": 9,
+      "executionTimeMs": 13.98,
       "peakHandles": 4
     },
     {
       "name": "cpfn_hex_bolt_m20",
       "category": "FASTENER",
-      "volume": 26592.76,
+      "volume": 26682.23,
       "bbox_dims": [
         23,
         20,
         99
       ],
-      "triangleCount": 144,
+      "triangleCount": 208,
       "genus": -1,
-      "executionTimeMs": 1.95,
+      "executionTimeMs": 3.79,
       "peakHandles": 12
     },
     {
       "name": "cpfn_hex_nut_m24",
       "category": "FASTENER",
-      "volume": 1235.49,
+      "volume": 1233.26,
       "bbox_dims": [
         19,
         13.856,
         12
       ],
-      "triangleCount": 56,
+      "triangleCount": 64,
       "genus": 0,
-      "executionTimeMs": 1.83,
+      "executionTimeMs": 4.67,
       "peakHandles": 12
     },
     {
@@ -1167,7 +1167,7 @@
       ],
       "triangleCount": 532,
       "genus": 0,
-      "executionTimeMs": 2.63,
+      "executionTimeMs": 4.53,
       "peakHandles": 6
     },
     {
@@ -1181,21 +1181,21 @@
       ],
       "triangleCount": 13436,
       "genus": 0,
-      "executionTimeMs": 74.89,
+      "executionTimeMs": 121.46,
       "peakHandles": 16
     },
     {
       "name": "cpin_sight_glass_dn100",
       "category": "SPECIALTY",
-      "volume": 5315099.24,
+      "volume": 5314663.49,
       "bbox_dims": [
         220,
         228.6,
         228.6
       ],
-      "triangleCount": 944,
+      "triangleCount": 960,
       "genus": -3,
-      "executionTimeMs": 4.51,
+      "executionTimeMs": 5.83,
       "peakHandles": 13
     }
   ]

@@ -13,6 +13,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -142,6 +143,7 @@ def run_unattended_test(
     timeout_seconds: int = 600,
     show_cad_window: bool = True,
     verbose: bool = True,
+    force_new_instance: bool = False,
 ) -> Dict[str, Any]:
     """执行完整的无人值守 Plant 3D 批量测试流水线。
 
@@ -249,14 +251,32 @@ def run_unattended_test(
     launched_proc = None
 
     try:
-        # 3. 尝试通过 COM 获取已运行的 AutoCAD；若未运行则通过 /b 脚本无头拉起
+        # 3. 尝试通过 COM 获取已运行的 AutoCAD；若未运行则通过 /b 脚本无头拉起。
+        #    force_new_instance=True 时跳过 COM 附着：本机可能开着**其它版本**的用户实例
+        #    （如 2019），附着会把批次跑进错误版本并危及用户会话；真机验收应自启目标版本。
         import win32com.client
-        try:
-            acad_app = win32com.client.GetActiveObject("AutoCAD.Application")
-            if verbose:
-                print(f"[调度器] 成功连接至现有的 AutoCAD 进程 (版本: {acad_app.Version})")
-        except Exception:
-            acad_app = None
+        if not force_new_instance:
+            try:
+                acad_app = win32com.client.GetActiveObject("AutoCAD.Application")
+                # 附着前校验版本：运行中的实例若与目标 acad_exe 年份不符
+                # （如用户开着 2019 而策略要求高版本），不附着，改自启目标版本。
+                # 用 Application.FullName（acad.exe 完整路径）解析年份——
+                # Application.Version 是内部 R 版本号（2019=23.0、2026=25.1），不能直接当年份。
+                _full_name = ""
+                try:
+                    _full_name = str(getattr(acad_app, "FullName", "") or "")
+                except Exception:
+                    _full_name = ""
+                _running_year = _plant3d_version_from_path(_full_name)
+                _target_year = _plant3d_version_from_path(acad_exe or "")
+                if _target_year and _running_year and _running_year != _target_year:
+                    if verbose:
+                        print(f"[调度器] 运行中实例为 {_running_year} 版（{_full_name}），与目标 {_target_year} 版不符，跳过附着、自启目标版本")
+                    acad_app = None
+                elif verbose:
+                    print(f"[调度器] 成功连接至现有的 AutoCAD 进程 (版本: {acad_app.Version}, 路径: {_full_name or '未知'})")
+            except Exception:
+                acad_app = None
 
         if acad_app is not None:
             try:
@@ -365,22 +385,18 @@ def run_unattended_test(
         if close_after:
             if verbose:
                 print("[调度器] 正在安全退出 AutoCAD Plant 3D 进程...")
-            try:
-                import win32com.client
-                app = acad_app
-                if not app:
+            # 只退出「本次附着或本次启动」的实例：若批次是自启的（launched_proc），
+            # 绝不通过 GetActiveObject 回退退出——那会命中用户手开的另一版本实例
+            # （如 2019），把用户的 CAD 会话误关。自启实例走下方进程终止路径。
+            if acad_app is not None and launched_proc is None:
+                try:
                     try:
-                        app = win32com.client.GetActiveObject("AutoCAD.Application")
+                        acad_app.ActiveDocument.Saved = True
                     except Exception:
                         pass
-                if app:
-                    try:
-                        app.ActiveDocument.Saved = True
-                    except Exception:
-                        pass
-                    app.Quit()
-            except Exception:
-                pass
+                    acad_app.Quit()
+                except Exception:
+                    pass
 
             if launched_proc and launched_proc.poll() is None:
                 try:
@@ -401,6 +417,8 @@ def main():
     parser.add_argument("--output-dir", "-o", default="", help="批量测试截图与测试报告输出目录")
     parser.add_argument("--close-after", action="store_true", help="测试完成后自动关闭 AutoCAD")
     parser.add_argument("--timeout", type=int, default=600, help="总体超时时间 (秒)")
+    parser.add_argument("--force-new-instance", action="store_true",
+                        help="跳过附着运行中的 AutoCAD（避免批次跑进用户开着的其它版本实例），强制自启探测到的最高版本")
     args = parser.parse_args()
 
     try:
@@ -409,6 +427,7 @@ def main():
             output_dir=args.output_dir,
             close_after=args.close_after,
             timeout_seconds=args.timeout,
+            force_new_instance=args.force_new_instance,
         )
         sys.exit(0 if res.get("ok") else 1)
     except Exception as exc:

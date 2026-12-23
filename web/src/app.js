@@ -1074,11 +1074,22 @@ async function executeCurrentCode(customLoadingMsg) {
       } catch (workerErr) {
         console.warn('Worker 建模回退主线程执行:', workerErr);
         res = null;
+        // 浏览器里启动时只初始化了 Worker 端 WASM，主线程 wasmModule 仍为 null；
+        // 回退前必须先初始化主线程内核，否则 runPlant3dScript 必抛「内核尚未初始化」
+        // 并吞掉 workerErr 里的真实脚本报错。
+        try { await kernel.initOpenCascade(null, { disableWorker: true }); } catch (e) { /* 保留 workerErr 语义 */ }
+        this._workerFallbackErr = workerErr;
       }
     }
 
     if (!res) {
-      res = await runPlant3dScript(pyCode, currentParams, kernel);
+      try {
+        res = await runPlant3dScript(pyCode, currentParams, kernel);
+      } catch (mainErr) {
+        // 主线程回退也失败时，优先抛 Worker 原始错误（更贴近脚本真实问题）。
+        if (this._workerFallbackErr) { const w = this._workerFallbackErr; this._workerFallbackErr = null; throw w; }
+        throw mainErr;
+      }
 
       if (!res.success || !res.shape) {
         if (res.session && typeof res.session.dispose === 'function') res.session.dispose();
@@ -1098,6 +1109,9 @@ async function executeCurrentCode(customLoadingMsg) {
       meshData = kernel.meshShape(res.shape, 0.5);
       if (res.session && typeof res.session.dispose === 'function') {
         res.session.dispose();
+        // session 释放后 res.shape 的 WASM 句柄随之失效；currentShape 下游不再读取，
+        // 置 null 避免悬空句柄（与 Worker 路径一致）。
+        currentShape = null;
       }
     }
 

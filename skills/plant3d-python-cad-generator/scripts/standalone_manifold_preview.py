@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """自包含几何预览：真实实体建模 + 白底灰面黑边等轴测出图。
 
-优先级：`plant3d_manifold`（Manifold-3D，本仓库内核）→ 脱离仓库时可选 `pythonocc-core (OCC)` / `cadquery-ocp (OCP)` 兜底。
-没有 `plant3d_manifold` 时，本脚本用内置迷你 Plant 3D 会话执行目标脚本的常用原语
-（BOX / CYLINDER / CONE / TORUS / HALFSPHERE / ARC3D / ARC3D2 / PYRAMID），
+优先级：`plant3d_manifold`（本仓库内核，含完整 varmain/primitives 语义）→
+脱离仓库时用 **manifold3d**（纯 Python 轻量内核，~1.2MB）兜底执行常用原语
+（BOX / CYLINDER / CONE / TORUS / HALFSPHERE / SPHERE / ARC3D / ARC3D2 / PYRAMID），
 仍然走真实实体布尔与网格，不会降级为手绘示意图。
+**不提供 pythonocc-core / OCP 兜底**（本仓库已彻底去 OCC，红线一致）。
 
 用法：
     python standalone_manifold_preview.py <脚本.py> --out-dir out/
@@ -41,98 +42,71 @@ def _detect_backend():
     except Exception:
         pass
     try:
-        import OCC.Core.BRepPrimAPI  # noqa: F401
-        return "OCC"
-    except Exception:
-        pass
-    try:
-        import OCP.BRepPrimAPI  # noqa: F401
-        return "OCP"
+        import manifold3d  # noqa: F401
+        return "manifold3d"
     except Exception:
         return None
 
 
-def _occ_import(name, *symbols):
-    """按 OCC.Core / OCP 两种命名导入模块或符号。"""
-    candidates = ("OCC.Core.%s" % name, "OCC.%s" % name, "OCP.%s" % name)
-    last_error = None
-    for mod_name in candidates:
-        try:
-            module = __import__(mod_name, fromlist=list(symbols) or ["*"])
-        except Exception as exc:
-            last_error = exc
-            continue
-        if not symbols:
-            return module
-        try:
-            return tuple(getattr(module, sym) for sym in symbols)
-        except AttributeError as exc:
-            last_error = exc
-    raise ImportError("无法导入 %s（尝试 %s）: %s" % (name, candidates, last_error))
+# ============================================================================
+# 脱离仓库时的纯 manifold3d 迷你会话（无任何 OCC/OCP 依赖）
+# ============================================================================
+
+def _segments_for(radius, chord_tol=0.12, min_seg=48, max_seg=128):
+    """与桌面 adaptive_segments 同式：N = clamp(ceil(pi/arccos(1-delta/R)))。"""
+    r = max(float(radius), 1e-3)
+    delta = max(float(chord_tol), 1e-4)
+    ratio = max(-1.0, min(1.0, 1.0 - delta / r))
+    eff_min = max(min_seg, 96) if r > 100.0 else min_seg
+    eff_max = max(max_seg, eff_min)
+    if ratio >= 1.0 - 1e-12:
+        n = eff_max
+    else:
+        n = int(math.ceil(math.pi / math.acos(ratio)))
+    n = max(eff_min, min(eff_max, n))
+    n4 = ((n + 3) // 4) * 4
+    return min(eff_max, max(eff_min, n4))
 
 
 class _Body(object):
-    def __init__(self, session, shape, params=None):
+    """包一个 manifold3d.Manifold，提供脚本里用到的实体操作接口。"""
+
+    def __init__(self, session, mf, params=None):
         self.session = session
-        self.shape = shape
+        self.shape = mf
         self.params = params or {}
         self._erased = False
 
-    def _transform(self, trsf):
-        transform = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_Transform")[0]
-        self.shape = transform(self.shape, trsf, True).Shape()
-        return self
-
-    def _rotate(self, axis, angle):
-        trsf_class, ax1_class, pnt_class, dir_class = _occ_import(
-            "gp", "gp_Trsf", "gp_Ax1", "gp_Pnt", "gp_Dir")
-        trsf = trsf_class()
-        trsf.SetRotation(ax1_class(pnt_class(0.0, 0.0, 0.0), dir_class(*axis)), math.radians(angle))
-        return self._transform(trsf)
-
     def rotateX(self, angle):
-        return self._rotate((1.0, 0.0, 0.0), angle)
+        self.shape = self.shape.rotate((float(angle), 0.0, 0.0)); return self
 
     def rotateY(self, angle):
-        return self._rotate((0.0, 1.0, 0.0), angle)
+        self.shape = self.shape.rotate((0.0, float(angle), 0.0)); return self
 
     def rotateZ(self, angle):
-        return self._rotate((0.0, 0.0, 1.0), angle)
+        self.shape = self.shape.rotate((0.0, 0.0, float(angle))); return self
 
     def translate(self, vec):
-        trsf_class, vec_class = _occ_import("gp", "gp_Trsf", "gp_Vec")
-        trsf = trsf_class()
-        trsf.SetTranslation(vec_class(float(vec[0]), float(vec[1]), float(vec[2])))
-        return self._transform(trsf)
+        self.shape = self.shape.translate((float(vec[0]), float(vec[1]), float(vec[2]))); return self
+
+    def move(self, x, y, z):
+        return self.translate((x, y, z))
 
     def scale(self, factor):
-        trsf_class, pnt_class = _occ_import("gp", "gp_Trsf", "gp_Pnt")
-        trsf = trsf_class()
-        trsf.SetScale(pnt_class(0.0, 0.0, 0.0), float(factor))
-        return self._transform(trsf)
+        f = float(factor)
+        self.shape = self.shape.scale((f, f, f)); return self
 
     def clone(self):
-        copy_class = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_Copy")[0]
-        return _Body(self.session, copy_class(self.shape).Shape(), dict(self.params))
-
-    def _boolean(self, other, op_name):
-        fuse, cut, common = _occ_import(
-            "BRepAlgoAPI", "BRepAlgoAPI_Fuse", "BRepAlgoAPI_Cut", "BRepAlgoAPI_Common")
-        op = {"fuse": fuse, "cut": cut, "common": common}[op_name](self.shape, other.shape)
-        if hasattr(op, "Build"):
-            op.Build()
-        if not hasattr(op, "IsDone") or op.IsDone():
-            self.shape = op.Shape()
-        return self
+        return _Body(self.session, self.shape, dict(self.params))
 
     def uniteWith(self, other):
-        return self._boolean(other, "fuse")
+        self.shape = self.shape + other.shape; return self
 
     def subtractFrom(self, other):
-        return self._boolean(other, "cut")
+        self.shape = self.shape - other.shape; return self
 
     def intersectWith(self, other):
-        return self._boolean(other, "common")
+        self.shape = self.shape ^ other.shape; return self
 
     def erase(self):
         self._erased = True
@@ -142,9 +116,11 @@ class _Body(object):
 
 
 class _MiniSession(object):
-    """只实现离线出图需要的 Plant 3D 常用原语与端口/握点接口。"""
+    """只实现离线出图需要的 Plant 3D 常用原语与端口/握点接口（manifold3d 版）。"""
 
     def __init__(self):
+        import manifold3d as m
+        self._m = m
         self.solids = []
         self.ports = []
         self.grips = []
@@ -164,63 +140,51 @@ class _MiniSession(object):
         return body
 
     def BOX(self, s=None, L=100.0, W=100.0, H=100.0, **kw):
-        pnt_class = _occ_import("gp", "gp_Pnt")[0]
-        make_box = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeBox")[0]
         L = max(1e-3, float(L or 1e-3))
         W = max(1e-3, float(W or 1e-3))
         H = max(1e-3, float(H or 1e-3))
-        p1 = pnt_class(-H / 2.0, -L / 2.0, -W / 2.0)
-        p2 = pnt_class(H / 2.0, L / 2.0, W / 2.0)
-        return self._keep(_Body(self, make_box(p1, p2).Shape(), {"L": L, "W": W, "H": H}))
+        # 与 OCC 版一致：中心在原点，尺寸 (H, L, W)（Plant 3D 轴向约定）
+        mf = self._m.Manifold.cube((H, L, W), center=True)
+        return self._keep(_Body(self, mf, {"L": L, "W": W, "H": H}))
 
     def CYLINDER(self, s=None, R=0.0, H=0.0, O=0.0, R1=0.0, R2=0.0, **kw):
-        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
-        make_cyl, make_cone = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder", "BRepPrimAPI_MakeCone")
         R = max(1e-3, float(R or R1 or 1e-3))
         H = max(1e-3, float(H or 1e-3))
         O = float(O or 0.0)
-        axis = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0))
+        seg = _segments_for(max(R, abs(float(R1) or R), abs(float(R2) or R)))
         if R1 > 0.0 and R2 > 0.0 and abs(R1 - R2) > 1e-4:
-            shape = make_cone(axis, float(R1), float(R2), H).Shape()
+            mf = self._m.Manifold.cylinder(H, float(R1), float(R2), quality=seg)
         else:
-            shape = make_cyl(axis, R, H).Shape()
+            mf = self._m.Manifold.cylinder(H, R, quality=seg)
         if 1e-4 < O < R - 1e-4:
-            inner_axis = ax2(pnt(0.0, 0.0, -0.5), direction(0.0, 0.0, 1.0))
-            shape = self._cut(shape, make_cyl(inner_axis, O, H + 1.0).Shape())
-        return self._keep(_Body(self, shape, {"R": R, "H": H, "O": O}))
+            bore = self._m.Manifold.cylinder(H + 1.0, O, quality=_segments_for(O))
+            bore = bore.translate((0.0, 0.0, -0.5))
+            mf = mf - bore
+        return self._keep(_Body(self, mf, {"R": R, "H": H, "O": O}))
 
     def CONE(self, s=None, R1=50.0, R2=25.0, H=100.0, E=0.0, **kw):
-        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
-        make_cone, make_cyl = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCone", "BRepPrimAPI_MakeCylinder")
         R1 = max(1e-4, float(R1 or 1e-4))
         R2 = max(0.0, float(R2 or 0.0))
         H = max(1e-3, float(H or 1e-3))
-        axis = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0))
-        shape = make_cyl(axis, R1, H).Shape() if abs(R1 - R2) < 1e-4 else make_cone(axis, R1, R2, H).Shape()
-        return self._keep(_Body(self, shape, {"R1": R1, "R2": R2, "H": H}))
+        mf = self._m.Manifold.cylinder(H, R1, R2, quality=_segments_for(R1))
+        return self._keep(_Body(self, mf, {"R1": R1, "R2": R2, "H": H}))
 
     def TORUS(self, s=None, R1=100.0, R2=15.0, **kw):
-        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
-        make_torus = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeTorus")[0]
         R1 = max(1e-3, float(R1 or 1e-3))
         R2 = max(1e-3, float(R2 or 1e-3))
-        if R1 <= R2:
-            R1 = R2 + 1e-3
-        shape = make_torus(ax2(pnt(0, 0, 0), direction(0, 0, 1)), R1, R2).Shape()
-        return self._keep(_Body(self, shape, {"R1": R1, "R2": R2}))
+        cs = self._m.CrossSection.circle(R2, quality=_segments_for(R2)).translate((R1, 0.0))
+        mf = self._m.Manifold.revolve(cs, quality=_segments_for(R1 + R2))
+        return self._keep(_Body(self, mf, {"R1": R1, "R2": R2}))
 
     def HALFSPHERE(self, s=None, R=50.0, **kw):
-        pnt_class = _occ_import("gp", "gp_Pnt")[0]
-        make_sphere = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeSphere")[0]
         R = max(1e-3, float(R or 1e-3))
-        shape = make_sphere(pnt_class(0, 0, 0), R, 0.0, math.pi / 2.0).Shape()
-        return self._keep(_Body(self, shape, {"R": R}))
+        mf = self._m.Manifold.sphere(R, quality=_segments_for(R)).trim_by_plane((0.0, 0.0, 1.0, 0.0))
+        return self._keep(_Body(self, mf, {"R": R}))
 
     def SPHERE(self, s=None, R=50.0, **kw):
-        pnt_class = _occ_import("gp", "gp_Pnt")[0]
-        make_sphere = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeSphere")[0]
         R = max(1e-3, float(R or 1e-3))
-        return self._keep(_Body(self, make_sphere(pnt_class(0, 0, 0), R).Shape(), {"R": R}))
+        mf = self._m.Manifold.sphere(R, quality=_segments_for(R))
+        return self._keep(_Body(self, mf, {"R": R}))
 
     def ARC3D(self, s=None, D=25.0, R=100.0, A=90.0, **kw):
         return self._elbow(float(D), float(R), float(A))
@@ -229,42 +193,23 @@ class _MiniSession(object):
         return self._elbow(float(D), float(R), float(A))
 
     def PYRAMID(self, s=None, L=100.0, W=100.0, H=100.0, HT=0.0, **kw):
-        pnt_class = _occ_import("gp", "gp_Pnt")[0]
-        make_box = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeBox")[0]
-        L, W, H = max(1e-3, float(L)), max(1e-3, float(W)), max(1e-3, float(H))
-        shape = make_box(pnt_class(-L / 2, -W / 2, 0.0), pnt_class(L / 2, W / 2, H)).Shape()
-        return self._keep(_Body(self, shape, {"L": L, "W": W, "H": H}))
-
-    def _cut(self, outer, inner):
-        cut_class = _occ_import("BRepAlgoAPI", "BRepAlgoAPI_Cut")[0]
-        op = cut_class(outer, inner)
-        op.Build()
-        return op.Shape() if (not hasattr(op, "IsDone") or op.IsDone()) else outer
+        L = max(1e-3, float(L)); W = max(1e-3, float(W)); H = max(1e-3, float(H))
+        mf = self._m.Manifold.cube((L, W, H), center=True).translate((0.0, 0.0, H / 2.0))
+        return self._keep(_Body(self, mf, {"L": L, "W": W, "H": H}))
 
     def _elbow(self, radius, bend_radius, angle):
-        ax2, pnt, direction, ax1, trsf_class = _occ_import(
-            "gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Ax1", "gp_Trsf")
-        make_cyl = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder")[0]
-        fuse = _occ_import("BRepAlgoAPI", "BRepAlgoAPI_Fuse")[0]
-        transform = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_Transform")[0]
-        steps = max(2, int(abs(angle) / 6.0))
-        seg_len = math.radians(abs(angle)) * bend_radius / steps * 1.6
+        segs = max(2, int(abs(angle) / 6.0))
+        seg_len = math.radians(abs(angle)) * bend_radius / segs * 1.6
+        quality = _segments_for(radius)
         shape = None
-        for index in range(steps):
-            theta = math.radians(abs(angle)) * (index + 0.5) / steps
-            axis = ax2(pnt(bend_radius, 0.0, 0.0), direction(0.0, 0.0, 1.0))
-            seg = make_cyl(axis, radius, seg_len).Shape()
-            trsf = trsf_class()
-            trsf.SetRotation(ax1(pnt(0.0, 0.0, 0.0), direction(0.0, 1.0, 0.0)), -theta)
-            seg = transform(seg, trsf, True).Shape()
-            if shape is None:
-                shape = seg
-            else:
-                op = fuse(shape, seg)
-                op.Build()
-                if not hasattr(op, "IsDone") or op.IsDone():
-                    shape = op.Shape()
-        return self._keep(_Body(self, shape, {"D": radius, "R": bend_radius})).rotateX(-90.0)
+        for index in range(segs):
+            theta = math.radians(abs(angle)) * (index + 0.5) / segs
+            seg = self._m.Manifold.cylinder(seg_len, radius, quality=quality)
+            seg = seg.translate((bend_radius, 0.0, 0.0))
+            seg = seg.rotate((0.0, -math.degrees(theta), 0.0))
+            shape = seg if shape is None else shape + seg
+        body = self._keep(_Body(self, shape, {"D": radius, "R": bend_radius}))
+        return body.rotateX(-90.0)
 
 
 def _decorator(*_args, **_kwargs):
@@ -274,7 +219,57 @@ def _decorator(*_args, **_kwargs):
     return wrap
 
 
+def _zero(*_args, **_kwargs):
+    """aqa 几何辅助的占位实现（返回 0.0），仅保证简单脚本不因缺模块而崩溃。"""
+    return 0.0
+
+
+def _install_stub_modules(session):
+    """为脱离仓库的迷你会话注入 aqa/varmain 桩模块。
+
+    把 session 绑定的真实原语（BOX/CYLINDER/...）挂到 varmain.primitiv，使脚本里
+    `from varmain.primitiv import *` 拿到的是会画真实实体的函数；aqa.math 的辅助
+    函数用 0.0 占位（复杂造型需回仓库用完整 plant3d_manifold 内核）。
+    """
+    import types
+
+    def _mod(name):
+        if name in sys.modules:
+            return sys.modules[name]
+        pkg = types.ModuleType(name)
+        sys.modules[name] = pkg
+        return pkg
+
+    _mod("aqa")
+    aqa_math = _mod("aqa.math")
+    for attr in ("AQA_Distance", "AQA_Mid", "AQA_LineInt2", "AQA_AngleInt",
+                 "AQA_Angle", "AQA_Len", "AQA_Volume", "AQA_Surface",
+                 "AQA_X", "AQA_Y", "AQA_Z", "AQA_Vector"):
+        fn = getattr(aqa_math, attr, None) or _zero
+        setattr(aqa_math, attr, fn)
+    sys.modules["aqa"].math = aqa_math
+
+    prim = _mod("varmain.primitiv")
+    for name in ("BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE", "SPHERE",
+                 "ARC3D", "ARC3D2", "PYRAMID"):
+        setattr(prim, name, getattr(session, name))
+    custom = _mod("varmain.custom")
+    for name in ("activate", "group", "param", "enum"):
+        setattr(custom, name, _decorator)
+    # Plant 3D @param 的类型常量（LENGTH/ANGLE/...），脚本模块级直接引用
+    for const in ("LENGTH", "ANGLE", "INT", "BOOL", "ENUM", "STRING", "Diameter",
+                  "Radius", "Thickness", "Pressure", "Temperature"):
+        if not hasattr(custom, const):
+            setattr(custom, const, const)
+    var_basic = _mod("varmain.var_basic")
+    for name in ("BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE", "SPHERE",
+                 "ARC3D", "ARC3D2", "PYRAMID"):
+        setattr(var_basic, name, getattr(session, name))
+    _mod("varmain")
+
+
 def _exec_script(script_path, session):
+    _install_stub_modules(session)
     with open(script_path, "r", encoding="utf-8", errors="ignore") as handle:
         source = handle.read()
     globals_dict = {
@@ -285,6 +280,8 @@ def _exec_script(script_path, session):
         "TORUS": session.TORUS, "HALFSPHERE": session.HALFSPHERE, "SPHERE": session.SPHERE,
         "ARC3D": session.ARC3D, "ARC3D2": session.ARC3D2, "PYRAMID": session.PYRAMID,
         "activate": _decorator, "group": _decorator, "param": _decorator, "enum": _decorator,
+        "LENGTH": "LENGTH", "ANGLE": "ANGLE", "INT": "INT", "BOOL": "BOOL",
+        "ENUM": "ENUM", "STRING": "STRING",
         "__builtins__": __builtins__,
     }
     exec(compile(source, script_path, "exec"), globals_dict)
@@ -298,27 +295,20 @@ def _exec_script(script_path, session):
 
 
 def _validate(shapes):
-    analyzer = _occ_import("BRepCheck", "BRepCheck_Analyzer")[0]
-    bnd_box = _occ_import("Bnd", "Bnd_Box")[0]
-    bnd_lib = _occ_import("BRepBndLib")
-    static_lib = getattr(bnd_lib, "brepbndlib", None)
-    add_shape = getattr(static_lib, "AddOptimal", None) if static_lib is not None else None
-    add_shape = add_shape or getattr(bnd_lib, "brepbndlib_Add", None)
-    if add_shape is None:
-        add_shape = getattr(bnd_lib, "BRepBndLib")().Add
+    """manifold 版体检：status 无错 + 非空 + 包围盒 + >2mm 悬空。"""
+    import manifold3d as _m
     boxes = []
     all_valid = True
     for shape in shapes:
-        if shape is None or (hasattr(shape, "IsNull") and shape.IsNull()):
+        if shape is None or shape.is_empty():
             continue
-        if not analyzer(shape).IsValid():
-            all_valid = False
-        box = bnd_box()
         try:
-            add_shape(shape, box, False, False)
-        except TypeError:
-            add_shape(shape, box, False)
-        boxes.append(box.Get())
+            if shape.status() != _m.ManifoldError.NoError:
+                all_valid = False
+        except Exception:
+            pass
+        bb = shape.bounding_box()  # (minx,miny,minz,maxx,maxy,maxz)
+        boxes.append([float(x) for x in bb])
     dangling = []
     for i in range(len(boxes)):
         for j in range(i + 1, len(boxes)):
@@ -331,47 +321,25 @@ def _validate(shapes):
 
 
 def _triangles(shape):
-    mesh_class = _occ_import("BRepMesh", "BRepMesh_IncrementalMesh")[0]
-    bnd_tool = _occ_import("BRep", "BRep_Tool")[0]
-    explorer_class = _occ_import("TopExp", "TopExp_Explorer")[0]
-    face_type, edge_type = _occ_import("TopAbs", "TopAbs_FACE", "TopAbs_EDGE")
-    curve_class = _occ_import("BRepAdaptor", "BRepAdaptor_Curve")[0]
-    location_class = _occ_import("TopLoc", "TopLoc_Location")[0]
-    mesh_class(shape, 0.2, False, 0.35, True)
-    tris = []
+    """manifold 网格 -> (三角形列表, 特征线列表)。特征线=面夹角>30°的折痕+边界。"""
+    import numpy as np
+    mesh = shape.to_mesh()
+    verts = np.asarray(mesh.vert_properties, dtype=float)
+    tris_idx = np.asarray(mesh.tri_verts, dtype=int)
+    tris = [(tuple(verts[a]), tuple(verts[b]), tuple(verts[c])) for a, b, c in tris_idx]
+    normals = np.cross(verts[tris_idx[:, 1]] - verts[tris_idx[:, 0]],
+                       verts[tris_idx[:, 2]] - verts[tris_idx[:, 0]])
+    norms = np.linalg.norm(normals, axis=1, keepdims=True)
+    normals = normals / np.where(norms == 0, 1.0, norms)
+    edge_faces = {}
+    for fi, (a, b, c) in enumerate(tris_idx):
+        for e in ((a, b), (b, c), (c, a)):
+            edge_faces.setdefault((min(e), max(e)), []).append(fi)
+    cos_thresh = math.cos(math.radians(30.0))
     edges = []
-    explorer = explorer_class(shape, face_type)
-    while explorer.More():
-        face = explorer.Current()
-        try:
-            location = location_class()
-            triangulation = bnd_tool.Triangulation(face, location)
-            if triangulation is not None:
-                transform = location.Transformation()
-                nodes = []
-                for k in range(1, triangulation.NbNodes() + 1):
-                    node = triangulation.Node(k)
-                    node = node.Transformed(transform) if hasattr(node, "Transformed") else node
-                    nodes.append((node.X(), node.Y(), node.Z()))
-                for k in range(1, triangulation.NbTriangles() + 1):
-                    a, b, c = triangulation.Triangle(k).Get()
-                    tris.append((nodes[a - 1], nodes[b - 1], nodes[c - 1]))
-        except Exception:
-            pass
-        explorer.Next()
-    explorer = explorer_class(shape, edge_type)
-    while explorer.More():
-        try:
-            curve = curve_class(explorer.Current())
-            first, last = curve.FirstParameter(), curve.LastParameter()
-            points = []
-            for k in range(9):
-                point = curve.Value(first + (last - first) * k / 8.0)
-                points.append((point.X(), point.Y(), point.Z()))
-            edges.append(points)
-        except Exception:
-            pass
-        explorer.Next()
+    for (i, j), fl in edge_faces.items():
+        if len(fl) == 1 or (len(fl) == 2 and float(np.dot(normals[fl[0]], normals[fl[1]])) < cos_thresh):
+            edges.append([tuple(verts[i]), tuple(verts[j])])
     return tris, edges
 
 
@@ -431,7 +399,7 @@ def _csv_rows(csv_path):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="自包含 OCC 预览：真实 B-Rep + 等轴测着色带黑边")
+    parser = argparse.ArgumentParser(description="自包含 Manifold 预览：真实实体建模 + 等轴测着色带黑边")
     parser.add_argument("script")
     parser.add_argument("--out-dir", default=".")
     parser.add_argument("--size", type=int, default=640)
@@ -443,7 +411,7 @@ def main(argv=None):
     _bootstrap_paths(script)
     backend = _detect_backend()
     if backend is None:
-        print("错误：未找到 plant3d_manifold / pythonocc-core / cadquery-ocp，无法做真实 B-Rep 建模。",
+        print("错误：未找到 plant3d_manifold / manifold3d，无法做真实实体建模（本工具不提供 OCC/OCP 兜底）。",
               file=sys.stderr)
         return 2
 
@@ -487,8 +455,8 @@ def main(argv=None):
                         _session, _entry_name, row_shapes = run_script_in_sandbox(script, kwargs=kwargs)
                     else:
                         row_session = _MiniSession()
-                        entry, _globals = _exec_script(script, row_session)
-                        entry(row_session, **kwargs)
+                        row_entry, _g = _exec_script(script, row_session)
+                        row_entry(row_session, **kwargs)
                         row_shapes = [body.shape for body in row_session.solids if not body._erased]
                     if not row_shapes:
                         failed.append({"row": index, "error": "没有生成实体"})
@@ -521,7 +489,7 @@ def main(argv=None):
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
-        print("[standalone-occ] backend=%s shapes=%d valid=%s dangling=%d"
+        print("[standalone-manifold] backend=%s shapes=%d valid=%s dangling=%d"
               % (backend, report.get("solid_count", 0), report.get("valid"),
                  len(report.get("dangling", []))))
         for px, path in generated.items():
