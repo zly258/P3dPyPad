@@ -1097,8 +1097,8 @@ export function TORUS(s, R1 = 100.0, R2 = 15.0, kw = {}) {
 
   const { CrossSection } = getManifoldWasm();
   const scope = s ? s.scope : null;
-  const segMinor = circleSegments(r2Val, 24, 48);
-  const segMajor = circleSegments(r1Val, 36, 72);
+  const segMinor = circleSegments(r2Val);
+  const segMajor = circleSegments(r1Val);
   const c0 = CrossSection.circle(r2Val, segMinor);
   const c1 = c0.translate([r1Val, 0]);
   c0.delete();
@@ -1144,8 +1144,8 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
   const { cx, cy, p0, d0, p1, d1 } = _arc3dPorts(rMajor, angleDeg, rad);
   const startAng = (-90.0 - angleDeg) * (Math.PI / 180.0);
   const scope = s ? s.scope : null;
-  const segProfile = circleSegments(Math.max(r1, r2), 32, 96);
-  const steps = Math.max(24, Math.round((angleDeg / 90.0) * 48));
+  const segProfile = circleSegments(Math.max(r1, r2));
+  const steps = Math.max(24, Math.ceil(circleSegments(rMajor + Math.max(r1, r2)) * rad / (2 * Math.PI)));
 
   // 对齐桌面 primitives/extended.py：startAng 对应端口 1（半径 r2），endAng=-90° 对应端口 0（半径 r1）
   const rings = [];
@@ -1216,7 +1216,7 @@ export function ARC3DS(s, ...args) {
   const startAng = (-90.0 - angleDeg) * (Math.PI / 180.0);
 
   const scope = s ? s.scope : null;
-  const segProfile = circleSegments(Math.max(r1, r2), 24, 48);
+  const segProfile = circleSegments(Math.max(r1, r2));
   const rings = [];
   for (let i = 0; i <= segCount; i++) {
     const t = i / segCount;
@@ -1326,7 +1326,7 @@ export function SPHERE(s, R = 50.0, kw = {}) {
   const rVal = Math.max(1e-3, Number(R ?? 50.0));
   const { Manifold } = getManifoldWasm();
   const scope = s ? s.scope : null;
-  const seg = circleSegments(rVal, 32, 64);
+  const seg = circleSegments(rVal);
   const mf = Manifold.sphere(rVal, seg);
   return new ManifoldBody(s, new ManifoldShape(mf, scope), { R: rVal, H: 2.0 * rVal });
 }
@@ -1336,7 +1336,7 @@ export function HALFSPHERE(s, R = 50.0, kw = {}) {
   const rVal = Math.max(1e-3, Number(R ?? 50.0));
   const { Manifold } = getManifoldWasm();
   const scope = s ? s.scope : null;
-  const seg = circleSegments(rVal, 32, 64);
+  const seg = circleSegments(rVal);
   const sp = Manifold.sphere(rVal, seg);
   // trimByPlane([0, 0, 1], 0) 保留 z >= 0 半球
   const half = sp.trimByPlane([0, 0, 1], 0);
@@ -1368,7 +1368,27 @@ export function loftCrossSections(s, rings) {
 
 export function meshShape(shape, _deflection = 0.5) {
   if (!shape || shape.IsNull()) return null;
-  const mesh = shape.getMesh();
+  let mesh = null;
+  let normals = null;
+  if (shape.manifold && typeof shape.manifold.calculateNormals === 'function') {
+    let withNormals = null;
+    try {
+      withNormals = shape.manifold.calculateNormals();
+      const nMesh = withNormals && typeof withNormals.getMesh === 'function' ? withNormals.getMesh() : null;
+      if (nMesh && nMesh.numTri > 0 && nMesh.numVert > 0 && (nMesh.numProp || 3) >= 6 && nMesh.vertProperties) {
+        mesh = nMesh;
+      }
+    } catch (_err) {
+      // 回退至原始网格，由渲染层计算顶点法线
+    } finally {
+      if (withNormals && typeof withNormals.delete === 'function') {
+        try { withNormals.delete(); } catch (_delErr) {}
+      }
+    }
+  }
+  if (!mesh) {
+    mesh = shape.getMesh();
+  }
   if (!mesh || mesh.numTri === 0 || mesh.numVert === 0) return null;
 
   const numProp = mesh.numProp || 3;
@@ -1379,10 +1399,26 @@ export function meshShape(shape, _deflection = 0.5) {
     positions = new Float32Array(vertProps);
   } else {
     positions = new Float32Array(numVert * 3);
+    if (numProp >= 6) {
+      normals = new Float32Array(numVert * 3);
+    }
     for (let i = 0; i < numVert; i++) {
-      positions[i * 3 + 0] = vertProps[i * numProp + 0];
-      positions[i * 3 + 1] = vertProps[i * numProp + 1];
-      positions[i * 3 + 2] = vertProps[i * numProp + 2];
+      const base = i * numProp;
+      positions[i * 3 + 0] = vertProps[base + 0];
+      positions[i * 3 + 1] = vertProps[base + 1];
+      positions[i * 3 + 2] = vertProps[base + 2];
+      if (normals) {
+        const nx = vertProps[base + 3];
+        const ny = vertProps[base + 4];
+        const nz = vertProps[base + 5];
+        if (Number.isFinite(nx) && Number.isFinite(ny) && Number.isFinite(nz)) {
+          normals[i * 3 + 0] = nx;
+          normals[i * 3 + 1] = ny;
+          normals[i * 3 + 2] = nz;
+        } else {
+          normals = null;
+        }
+      }
     }
   }
   const indices = new Uint32Array(mesh.triVerts);
@@ -1392,6 +1428,7 @@ export function meshShape(shape, _deflection = 0.5) {
 
   return {
     positions,
+    normals,
     indices,
     bbox: {
       min: [minX, minY, minZ],

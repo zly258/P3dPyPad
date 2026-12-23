@@ -603,21 +603,21 @@ function initThreeViewport() {
   controls.target.set(0, 0, 0);
   controls.update();
 
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
   scene.add(ambientLight);
 
   const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.6);
   scene.add(hemiLight);
 
-  const mainLight = new THREE.DirectionalLight(0xffffff, 0.85);
+  const mainLight = new THREE.DirectionalLight(0xffffff, 0.7);
   mainLight.position.set(300, -200, 400);
   scene.add(mainLight);
 
-  const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.5);
+  const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.45);
   fillLight.position.set(-300, 200, 200);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 0.4);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.25);
   rimLight.position.set(0, 0, -300);
   scene.add(rimLight);
 
@@ -1165,6 +1165,42 @@ async function executeCurrentCode(customLoadingMsg) {
 }
 
 /**
+ * 法线缺失时的位置哈希顶点焊接回退（容差 1e-4 mm），随后交由 computeVertexNormals 计算平滑法线。
+ */
+function weldMeshVertices(positions, indices, tolerance = 1e-4) {
+  try {
+    if (!positions || !indices || positions.length < 3 || indices.length < 3) {
+      return { positions, indices };
+    }
+    const invTol = 1.0 / tolerance;
+    const vertMap = new Map();
+    const outPos = [];
+    const oldToNew = new Uint32Array(positions.length / 3);
+    let nextIdx = 0;
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i];
+      const y = positions[i + 1];
+      const z = positions[i + 2];
+      const key = `${Math.round(x * invTol)}_${Math.round(y * invTol)}_${Math.round(z * invTol)}`;
+      let mapped = vertMap.get(key);
+      if (mapped === undefined) {
+        mapped = nextIdx++;
+        vertMap.set(key, mapped);
+        outPos.push(x, y, z);
+      }
+      oldToNew[i / 3] = mapped;
+    }
+    const outIdx = new Uint32Array(indices.length);
+    for (let i = 0; i < indices.length; i++) {
+      outIdx[i] = oldToNew[indices[i]];
+    }
+    return { positions: new Float32Array(outPos), indices: outIdx };
+  } catch (_err) {
+    return { positions, indices };
+  }
+}
+
+/**
  * 将剖分网格数据加载至 Three.js 视口
  */
 function renderGeometryToScene(meshData) {
@@ -1179,14 +1215,27 @@ function renderGeometryToScene(meshData) {
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
-  geometry.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-  geometry.computeVertexNormals();
+  const hasPrecomputedNormals = Boolean(
+    meshData.normals &&
+    meshData.positions &&
+    meshData.normals.length === meshData.positions.length &&
+    meshData.normals.length > 0
+  );
+  if (hasPrecomputedNormals) {
+    geometry.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(meshData.normals, 3));
+    geometry.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
+  } else {
+    const welded = weldMeshVertices(meshData.positions, meshData.indices, 1e-4);
+    geometry.setAttribute('position', new THREE.BufferAttribute(welded.positions, 3));
+    geometry.setIndex(new THREE.BufferAttribute(welded.indices, 1));
+    geometry.computeVertexNormals();
+  }
 
   const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(modelColor),
-    metalness: 0.2,
-    roughness: 0.35,
+    metalness: 0.05,
+    roughness: 0.55,
     side: THREE.DoubleSide
   });
 

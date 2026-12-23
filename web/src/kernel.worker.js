@@ -77,6 +77,7 @@ self.onmessage = async event => {
 
       const transferables = [];
       if (meshData.positions?.buffer) transferables.push(meshData.positions.buffer);
+      if (meshData.normals?.buffer) transferables.push(meshData.normals.buffer);
       if (meshData.indices?.buffer) transferables.push(meshData.indices.buffer);
       self.postMessage(payload, transferables);
     }
