@@ -787,6 +787,14 @@ def _build_size(job, spec, row, preset):
             if typ in _REQUIRED:
                 raise ValueError("参数 " + name + " 为空")
             continue
+        # 误标为数值型的调试/布尔开关参数（如 test/oldDef/CONN/doAllNuts，默认值写成
+        # "False"/"None"/"True" 字符串）：不是真实几何尺寸，若强转 float 会抛「不是数字」
+        # 导致整行被丢弃、脚本退化为「没有可写入的尺寸行」而跳过发布。这里与 STRING 参数
+        # 同样处理——不写进 param_def（脚本签名里的默认值仍然生效），避免误杀整张尺寸表。
+        if typ in _NUMERIC or typ in ("INT", "ENUM"):
+            flag = str(raw).strip().lower()
+            if flag in ("false", "true", "none"):
+                continue
         value = _coerce(typ, raw)
         call[name] = value
         if typ == "STRING":
