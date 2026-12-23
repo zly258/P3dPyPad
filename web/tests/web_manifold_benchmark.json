@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-23T07:52:19.604Z",
+  "generated_at": "2026-12-23T07:56:53.710Z",
   "kernel": "manifold",
   "manifold_wasm_version": "4.0.0",
   "total_scripts": 85,
   "passed_scripts": 85,
   "failed_scripts": 0,
-  "total_time_ms": 1045.79,
-  "avg_time_ms": 12.3,
+  "total_time_ms": 915.57,
+  "avg_time_ms": 10.77,
   "results": [
     {
       "name": "cpnl_w_f_",
@@ -19,7 +19,7 @@
       ],
       "triangleCount": 874,
       "genus": 0,
-      "executionTimeMs": 12.19,
+      "executionTimeMs": 12.94,
       "peakHandles": 13
     },
     {
@@ -33,7 +33,7 @@
       ],
       "triangleCount": 890,
       "genus": 0,
-      "executionTimeMs": 13.42,
+      "executionTimeMs": 10.64,
       "peakHandles": 13
     },
     {
@@ -47,7 +47,7 @@
       ],
       "triangleCount": 666,
       "genus": 0,
-      "executionTimeMs": 7.6,
+      "executionTimeMs": 5.54,
       "peakHandles": 10
     },
     {
@@ -61,7 +61,7 @@
       ],
       "triangleCount": 890,
       "genus": 0,
-      "executionTimeMs": 12.28,
+      "executionTimeMs": 9.07,
       "peakHandles": 13
     },
     {
@@ -75,7 +75,7 @@
       ],
       "triangleCount": 874,
       "genus": 0,
-      "executionTimeMs": 9.63,
+      "executionTimeMs": 9.1,
       "peakHandles": 13
     },
     {
@@ -89,7 +89,7 @@
       ],
       "triangleCount": 874,
       "genus": 0,
-      "executionTimeMs": 10.69,
+      "executionTimeMs": 9.72,
       "peakHandles": 13
     },
     {
@@ -103,7 +103,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 21.8,
+      "executionTimeMs": 18.3,
       "peakHandles": 13
     },
     {
@@ -117,7 +117,7 @@
       ],
       "triangleCount": 3462,
       "genus": 0,
-      "executionTimeMs": 26.61,
+      "executionTimeMs": 17.45,
       "peakHandles": 6
     },
     {
@@ -131,7 +131,7 @@
       ],
       "triangleCount": 300,
       "genus": 0,
-      "executionTimeMs": 12.49,
+      "executionTimeMs": 10.82,
       "peakHandles": 7
     },
     {
@@ -145,7 +145,7 @@
       ],
       "triangleCount": 1024,
       "genus": 2,
-      "executionTimeMs": 9.65,
+      "executionTimeMs": 9.67,
       "peakHandles": 12
     },
     {
@@ -159,7 +159,7 @@
       ],
       "triangleCount": 988,
       "genus": 0,
-      "executionTimeMs": 11.58,
+      "executionTimeMs": 11.06,
       "peakHandles": 6
     },
     {
@@ -173,7 +173,7 @@
       ],
       "triangleCount": 1148,
       "genus": 0,
-      "executionTimeMs": 14.28,
+      "executionTimeMs": 14.36,
       "peakHandles": 6
     },
     {
@@ -187,7 +187,7 @@
       ],
       "triangleCount": 1344,
       "genus": 1,
-      "executionTimeMs": 19.13,
+      "executionTimeMs": 16.82,
       "peakHandles": 8
     },
     {
@@ -201,7 +201,7 @@
       ],
       "triangleCount": 1928,
       "genus": 1,
-      "executionTimeMs": 21.66,
+      "executionTimeMs": 17.97,
       "peakHandles": 8
     },
     {
@@ -215,7 +215,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 1.03,
+      "executionTimeMs": 1.1,
       "peakHandles": 1
     },
     {
@@ -229,7 +229,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 0.85,
+      "executionTimeMs": 0.9,
       "peakHandles": 1
     },
     {
@@ -243,7 +243,7 @@
       ],
       "triangleCount": 508,
       "genus": 0,
-      "executionTimeMs": 0.7,
+      "executionTimeMs": 0.9,
       "peakHandles": 1
     },
     {
@@ -257,7 +257,7 @@
       ],
       "triangleCount": 976,
       "genus": 1,
-      "executionTimeMs": 9.98,
+      "executionTimeMs": 14.37,
       "peakHandles": 8
     },
     {
@@ -271,7 +271,7 @@
       ],
       "triangleCount": 1392,
       "genus": 1,
-      "executionTimeMs": 16.71,
+      "executionTimeMs": 14.63,
       "peakHandles": 8
     },
     {
@@ -285,7 +285,7 @@
       ],
       "triangleCount": 992,
       "genus": 1,
-      "executionTimeMs": 11,
+      "executionTimeMs": 10.81,
       "peakHandles": 8
     },
     {
@@ -299,7 +299,7 @@
       ],
       "triangleCount": 1148,
       "genus": 0,
-      "executionTimeMs": 14.92,
+      "executionTimeMs": 14.61,
       "peakHandles": 6
     },
     {
@@ -313,7 +313,7 @@
       ],
       "triangleCount": 1128,
       "genus": 1,
-      "executionTimeMs": 12.16,
+      "executionTimeMs": 11.71,
       "peakHandles": 8
     },
     {
@@ -327,7 +327,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 14.01,
+      "executionTimeMs": 14.14,
       "peakHandles": 1
     },
     {
@@ -341,7 +341,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 19.75,
+      "executionTimeMs": 15.03,
       "peakHandles": 1
     },
     {
@@ -355,7 +355,7 @@
       ],
       "triangleCount": 4800,
       "genus": 0,
-      "executionTimeMs": 12.05,
+      "executionTimeMs": 7.37,
       "peakHandles": 1
     },
     {
@@ -369,7 +369,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 25.85,
+      "executionTimeMs": 14.54,
       "peakHandles": 1
     },
     {
@@ -383,7 +383,7 @@
       ],
       "triangleCount": 18624,
       "genus": 0,
-      "executionTimeMs": 92.49,
+      "executionTimeMs": 40.91,
       "peakHandles": 1
     },
     {
@@ -397,7 +397,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 28.39,
+      "executionTimeMs": 21.48,
       "peakHandles": 1
     },
     {
@@ -411,7 +411,7 @@
       ],
       "triangleCount": 9408,
       "genus": 0,
-      "executionTimeMs": 23.03,
+      "executionTimeMs": 23.22,
       "peakHandles": 1
     },
     {
@@ -425,7 +425,7 @@
       ],
       "triangleCount": 768,
       "genus": 0,
-      "executionTimeMs": 2.5,
+      "executionTimeMs": 1.68,
       "peakHandles": 1
     },
     {
@@ -439,7 +439,7 @@
       ],
       "triangleCount": 1152,
       "genus": 0,
-      "executionTimeMs": 3.35,
+      "executionTimeMs": 2.13,
       "peakHandles": 1
     },
     {
@@ -453,7 +453,7 @@
       ],
       "triangleCount": 6336,
       "genus": 0,
-      "executionTimeMs": 11.13,
+      "executionTimeMs": 12.4,
       "peakHandles": 1
     },
     {
@@ -467,7 +467,7 @@
       ],
       "triangleCount": 236,
       "genus": 0,
-      "executionTimeMs": 0.59,
+      "executionTimeMs": 0.8,
       "peakHandles": 1
     },
     {
@@ -481,7 +481,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 0.55,
+      "executionTimeMs": 0.82,
       "peakHandles": 1
     },
     {
@@ -495,7 +495,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 0.53,
+      "executionTimeMs": 0.77,
       "peakHandles": 1
     },
     {
@@ -509,7 +509,7 @@
       ],
       "triangleCount": 240,
       "genus": 0,
-      "executionTimeMs": 0.55,
+      "executionTimeMs": 0.83,
       "peakHandles": 1
     },
     {
@@ -523,7 +523,7 @@
       ],
       "triangleCount": 384,
       "genus": 0,
-      "executionTimeMs": 0.72,
+      "executionTimeMs": 1.31,
       "peakHandles": 1
     },
     {
@@ -537,7 +537,7 @@
       ],
       "triangleCount": 384,
       "genus": 0,
-      "executionTimeMs": 0.88,
+      "executionTimeMs": 0.78,
       "peakHandles": 1
     },
     {
@@ -551,7 +551,7 @@
       ],
       "triangleCount": 32,
       "genus": 0,
-      "executionTimeMs": 0.48,
+      "executionTimeMs": 0.35,
       "peakHandles": 1
     },
     {
@@ -565,7 +565,7 @@
       ],
       "triangleCount": 32,
       "genus": 0,
-      "executionTimeMs": 0.34,
+      "executionTimeMs": 0.32,
       "peakHandles": 1
     },
     {
@@ -579,7 +579,7 @@
       ],
       "triangleCount": 412,
       "genus": 0,
-      "executionTimeMs": 2.62,
+      "executionTimeMs": 2.4,
       "peakHandles": 5
     },
     {
@@ -593,7 +593,7 @@
       ],
       "triangleCount": 764,
       "genus": 0,
-      "executionTimeMs": 5.57,
+      "executionTimeMs": 4.15,
       "peakHandles": 5
     },
     {
@@ -607,7 +607,7 @@
       ],
       "triangleCount": 652,
       "genus": 0,
-      "executionTimeMs": 3.86,
+      "executionTimeMs": 2.74,
       "peakHandles": 5
     },
     {
@@ -621,7 +621,7 @@
       ],
       "triangleCount": 684,
       "genus": 0,
-      "executionTimeMs": 2.91,
+      "executionTimeMs": 2.79,
       "peakHandles": 5
     },
     {
@@ -635,7 +635,7 @@
       ],
       "triangleCount": 616,
       "genus": 0,
-      "executionTimeMs": 3.65,
+      "executionTimeMs": 3.59,
       "peakHandles": 6
     },
     {
@@ -649,7 +649,7 @@
       ],
       "triangleCount": 924,
       "genus": 0,
-      "executionTimeMs": 4.01,
+      "executionTimeMs": 3.68,
       "peakHandles": 6
     },
     {
@@ -663,7 +663,7 @@
       ],
       "triangleCount": 380,
       "genus": 0,
-      "executionTimeMs": 1.59,
+      "executionTimeMs": 1.46,
       "peakHandles": 5
     },
     {
@@ -677,7 +677,7 @@
       ],
       "triangleCount": 236,
       "genus": 0,
-      "executionTimeMs": 1.32,
+      "executionTimeMs": 1.24,
       "peakHandles": 5
     },
     {
@@ -691,7 +691,7 @@
       ],
       "triangleCount": 412,
       "genus": 0,
-      "executionTimeMs": 1.8,
+      "executionTimeMs": 1.75,
       "peakHandles": 5
     },
     {
@@ -705,7 +705,7 @@
       ],
       "triangleCount": 476,
       "genus": 0,
-      "executionTimeMs": 2.7,
+      "executionTimeMs": 2.65,
       "peakHandles": 5
     },
     {
@@ -719,7 +719,7 @@
       ],
       "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 16.76,
+      "executionTimeMs": 15.6,
       "peakHandles": 10
     },
     {
@@ -733,7 +733,7 @@
       ],
       "triangleCount": 3854,
       "genus": 0,
-      "executionTimeMs": 32.62,
+      "executionTimeMs": 23.44,
       "peakHandles": 10
     },
     {
@@ -747,7 +747,7 @@
       ],
       "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 16.82,
+      "executionTimeMs": 22.56,
       "peakHandles": 10
     },
     {
@@ -761,7 +761,7 @@
       ],
       "triangleCount": 3270,
       "genus": 0,
-      "executionTimeMs": 25.21,
+      "executionTimeMs": 25.56,
       "peakHandles": 10
     },
     {
@@ -775,7 +775,7 @@
       ],
       "triangleCount": 6158,
       "genus": 0,
-      "executionTimeMs": 36.09,
+      "executionTimeMs": 31.53,
       "peakHandles": 10
     },
     {
@@ -789,7 +789,7 @@
       ],
       "triangleCount": 3270,
       "genus": 0,
-      "executionTimeMs": 29.12,
+      "executionTimeMs": 18.52,
       "peakHandles": 10
     },
     {
@@ -803,7 +803,7 @@
       ],
       "triangleCount": 6926,
       "genus": 0,
-      "executionTimeMs": 39.2,
+      "executionTimeMs": 43.81,
       "peakHandles": 10
     },
     {
@@ -817,7 +817,7 @@
       ],
       "triangleCount": 3270,
       "genus": 0,
-      "executionTimeMs": 18.99,
+      "executionTimeMs": 18.61,
       "peakHandles": 10
     },
     {
@@ -831,7 +831,7 @@
       ],
       "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 16,
+      "executionTimeMs": 14.94,
       "peakHandles": 10
     },
     {
@@ -845,7 +845,7 @@
       ],
       "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 15.93,
+      "executionTimeMs": 15.1,
       "peakHandles": 10
     },
     {
@@ -859,7 +859,7 @@
       ],
       "triangleCount": 2594,
       "genus": 0,
-      "executionTimeMs": 19.23,
+      "executionTimeMs": 15.66,
       "peakHandles": 10
     },
     {
@@ -873,7 +873,7 @@
       ],
       "triangleCount": 2810,
       "genus": 0,
-      "executionTimeMs": 21.18,
+      "executionTimeMs": 20.74,
       "peakHandles": 10
     },
     {
@@ -887,7 +887,7 @@
       ],
       "triangleCount": 556,
       "genus": 0,
-      "executionTimeMs": 5.58,
+      "executionTimeMs": 4.43,
       "peakHandles": 11
     },
     {
@@ -901,7 +901,7 @@
       ],
       "triangleCount": 852,
       "genus": 1,
-      "executionTimeMs": 8.26,
+      "executionTimeMs": 6.37,
       "peakHandles": 10
     },
     {
@@ -915,7 +915,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 5.98,
+      "executionTimeMs": 5.93,
       "peakHandles": 11
     },
     {
@@ -929,7 +929,7 @@
       ],
       "triangleCount": 664,
       "genus": 1,
-      "executionTimeMs": 4.45,
+      "executionTimeMs": 4.53,
       "peakHandles": 10
     },
     {
@@ -943,7 +943,7 @@
       ],
       "triangleCount": 760,
       "genus": 1,
-      "executionTimeMs": 7.2,
+      "executionTimeMs": 8.2,
       "peakHandles": 10
     },
     {
@@ -957,7 +957,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 6.03,
+      "executionTimeMs": 9.27,
       "peakHandles": 11
     },
     {
@@ -971,7 +971,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 5.96,
+      "executionTimeMs": 7.07,
       "peakHandles": 11
     },
     {
@@ -985,7 +985,7 @@
       ],
       "triangleCount": 536,
       "genus": -1,
-      "executionTimeMs": 3.94,
+      "executionTimeMs": 3.55,
       "peakHandles": 11
     },
     {
@@ -999,7 +999,7 @@
       ],
       "triangleCount": 896,
       "genus": 1,
-      "executionTimeMs": 6.14,
+      "executionTimeMs": 6.22,
       "peakHandles": 10
     },
     {
@@ -1013,7 +1013,7 @@
       ],
       "triangleCount": 812,
       "genus": 0,
-      "executionTimeMs": 6.63,
+      "executionTimeMs": 5.85,
       "peakHandles": 11
     },
     {
@@ -1027,7 +1027,7 @@
       ],
       "triangleCount": 20,
       "genus": 0,
-      "executionTimeMs": 0.83,
+      "executionTimeMs": 0.54,
       "peakHandles": 3
     },
     {
@@ -1041,7 +1041,7 @@
       ],
       "triangleCount": 32,
       "genus": 0,
-      "executionTimeMs": 0.9,
+      "executionTimeMs": 0.69,
       "peakHandles": 5
     },
     {
@@ -1055,7 +1055,7 @@
       ],
       "triangleCount": 36,
       "genus": -2,
-      "executionTimeMs": 0.58,
+      "executionTimeMs": 0.5,
       "peakHandles": 7
     },
     {
@@ -1069,7 +1069,7 @@
       ],
       "triangleCount": 12,
       "genus": 0,
-      "executionTimeMs": 0.23,
+      "executionTimeMs": 0.21,
       "peakHandles": 1
     },
     {
@@ -1083,7 +1083,7 @@
       ],
       "triangleCount": 2398,
       "genus": 0,
-      "executionTimeMs": 7.99,
+      "executionTimeMs": 8.18,
       "peakHandles": 2
     },
     {
@@ -1097,7 +1097,7 @@
       ],
       "triangleCount": 2398,
       "genus": 0,
-      "executionTimeMs": 8.75,
+      "executionTimeMs": 8.11,
       "peakHandles": 1
     },
     {
@@ -1111,7 +1111,7 @@
       ],
       "triangleCount": 5696,
       "genus": 0,
-      "executionTimeMs": 47.86,
+      "executionTimeMs": 47.64,
       "peakHandles": 12
     },
     {
@@ -1125,7 +1125,7 @@
       ],
       "triangleCount": 4854,
       "genus": 0,
-      "executionTimeMs": 8.77,
+      "executionTimeMs": 12.37,
       "peakHandles": 4
     },
     {
@@ -1139,7 +1139,7 @@
       ],
       "triangleCount": 208,
       "genus": -1,
-      "executionTimeMs": 2.43,
+      "executionTimeMs": 3.18,
       "peakHandles": 12
     },
     {
@@ -1153,7 +1153,7 @@
       ],
       "triangleCount": 64,
       "genus": 0,
-      "executionTimeMs": 2.14,
+      "executionTimeMs": 3.28,
       "peakHandles": 12
     },
     {
@@ -1167,7 +1167,7 @@
       ],
       "triangleCount": 532,
       "genus": 0,
-      "executionTimeMs": 2.76,
+      "executionTimeMs": 4.24,
       "peakHandles": 6
     },
     {
@@ -1181,7 +1181,7 @@
       ],
       "triangleCount": 13436,
       "genus": 0,
-      "executionTimeMs": 71.46,
+      "executionTimeMs": 66.58,
       "peakHandles": 16
     },
     {
@@ -1195,7 +1195,7 @@
       ],
       "triangleCount": 960,
       "genus": -3,
-      "executionTimeMs": 6.19,
+      "executionTimeMs": 4.74,
       "peakHandles": 13
     }
   ]

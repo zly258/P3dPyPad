@@ -1335,6 +1335,9 @@ function setViewPreset(preset) {
  * 将 WebGL 导出的 dataURL 绘制到离屏 2D Canvas，并在左下角叠加三维 XYZ 坐标轴指示器
  */
 async function composeSnapshotWithAxisGizmo(dataURL, cam) {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return dataURL;
+  }
   const img = await new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);

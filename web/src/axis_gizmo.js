@@ -199,7 +199,7 @@ export function drawAxisGizmoOnCanvas(ctx, size, camera, options = {}) {
       if (it.segLen < 1.5) continue;
       const lx = ox + it.pxDx + it.ux * labelGap;
       const ly = oy + it.pxDy + it.uy * labelGap;
-      ctx.strokeText(it.label, lx, ly);
+      if (typeof ctx.strokeText === 'function') ctx.strokeText(it.label, lx, ly);
       ctx.fillStyle = it.color;
       ctx.fillText(it.label, lx, ly);
     }

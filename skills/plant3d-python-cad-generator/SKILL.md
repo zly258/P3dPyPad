@@ -328,6 +328,7 @@ session, entry, shapes = store.run("cpbd")   # 直接执行
   - `_640.png` = **HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样抗锯齿，发布主图）；
   - `_32 / _64 / _200` = **着色带边线**轴测图（白底、灰面、黑边、**RGB 无 alpha 透明**、2× 超采样抗锯齿）；
   - 禁止 `_iso.png` / `_hd.png` 旧命名，禁止把图放 `previews/` 子目录。
+  - **四档图左下角必须叠加 XYZ 坐标轴指示器（axis gizmo）**：从公共原点画 +X/+Y/+Z 三条带箭头线段并标注字母，颜色 X=红 `#d64545`、Y=绿 `#3a9d3a`、Z=蓝 `#3a6fd6`，白色描边保证白底/灰面清晰；**轴线方向必须复用该渲染器自身的视角投影基**（桌面 `Viewer3d.get_projection_basis()` 的 iso 基 `v=(1,-1.15,0.82)`；归档 OCC 用其真等距 `project()`；web 用 `camera.matrixWorldInverse` 的 `transformDirection`），使指示器朝向与图中模型摆放完全自洽（iso 视图下 +Z 箭头竖直向上）。小图（32/64）自动缩小线宽字号、可省略字母仅留三色箭头。桌面入口 `catalog/preview.py::draw_axis_gizmo`、web 入口 `web/src/axis_gizmo.js`（纯函数，可 node 无头单测）。
   离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，仅设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_manifold_offline_verification.md`）。
 - 脱离本仓库（只装了 skill）时，用自包含脚本 `scripts/standalone_manifold_preview.py`：
   ```bash
