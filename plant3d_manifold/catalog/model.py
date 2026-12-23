@@ -300,6 +300,28 @@ _GROUPS = {
         "iso": "TYPE=FILTER,SKEY=FIBW",
         "category": "Fittings",
     },
+    # 原厂脚本直接用 Group="Strainer"（如 YOULI Y 型过滤器）：Plant 3D 的 Strainer 表
+    # 与 Filter 的 pnp_class 同为 Strainer，这里给一个等价 group 键，避免被判「不支持的 Group」。
+    "Strainer": {
+        "domain": "piping",
+        "pnp_class": "Strainer",
+        "image": "Strainer",
+        "chain": ["PipeRunComponent", "Strainer"],
+        "end": "BV",
+        "iso": "TYPE=FILTER,SKEY=FIBW",
+        "category": "Fittings",
+    },
+    # 垫片（Gasket）：Plant 3D 有独立 TYPE=GASKET 与 Gasket 表（原厂 donor 已含），
+    # 常作为法兰附件；YOULI 法兰垫片脚本用 Group="Gasket"。end/iso 走法兰面型。
+    "Gasket": {
+        "domain": "piping",
+        "pnp_class": "Gasket",
+        "image": "Gasket",
+        "chain": ["PipeRunComponent", "Gasket"],
+        "end": "FL",
+        "iso": "TYPE=GASKET,SKEY=GASK",
+        "category": "Flanges",
+    },
     "Valve": {
         "domain": "piping",
         "pnp_class": "Valve",
