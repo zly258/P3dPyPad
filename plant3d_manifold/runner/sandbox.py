@@ -34,6 +34,46 @@ def _py2_range(*args):
     return list(range(*(int(round(a)) for a in args)))
 
 
+# 原厂 vendor 源码是 Python 2.7 语义（`None <= 数字` 合法，None 最小）。
+# 在 Python 3 里这类比较会抛 TypeError，导致 cpr5v/cpr5y 等脚本崩溃，
+# 而真机 Plant 3D（Py2）能正常建模。pyc 反编译路径已用 use_p2_cmp=True 处理，
+# 这里给 .py 源码路径补上同样的语义：仅把「单操作数」的排序比较
+# （< <= > >=，唯一会在 None 时抛错的类型）改写为 _p2_cmp(a, op, b)，
+# ==/!=/is/in 与链式比较一律保持原样。_p2_cmp 对非 None 操作数返回与原生
+# 完全相同的结果，因此任何当前能跑通的比较都不受影响，只修复原本必崩的
+# None 比较。解析失败则回退原始源码，绝不因补丁本身破坏加载。
+_ORDER_CMP_MAP = {"Lt": "<", "LtE": "<=", "Gt": ">", "GtE": ">="}
+
+
+def _py2_order_cmp_source(src):
+    """Rewrite single-operator ordering comparisons to route through _p2_cmp."""
+    try:
+        import ast
+
+        class _T(ast.NodeTransformer):
+            def visit_Compare(self, node):
+                self.generic_visit(node)
+                # 仅处理「单个排序比较」；链式比较（a < b < c）保持原生不动
+                if len(node.ops) != 1:
+                    return node
+                opname = type(node.ops[0]).__name__
+                sym = _ORDER_CMP_MAP.get(opname)
+                if sym is None:
+                    return node
+                return ast.Call(
+                    func=ast.Name(id="_p2_cmp", ctx=ast.Load()),
+                    args=[node.left, ast.Constant(sym), node.comparators[0]],
+                    keywords=[],
+                )
+
+        tree = ast.parse(src)
+        new_tree = _T().visit(tree)
+        ast.fix_missing_locations(new_tree)
+        return ast.unparse(new_tree)
+    except Exception:
+        return src
+
+
 class DummyModule(types.ModuleType):
     def __init__(self, name):
         super(DummyModule, self).__init__(name)
@@ -484,6 +524,9 @@ class VendorSourceZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader
         else:
             entry = self._names_lower[key + ".py"]
         src = self._zf.read(entry).decode("utf-8", "replace")
+        # 原厂 vendor 源码带 Python 2 语义（None <= 数字 合法）；补上 pyc 路径同款的
+        # Py2 排序比较 shim，避免 cpr5v/cpr5y 等在 Python 3 下因 None 比较崩溃。
+        src = _py2_order_cmp_source(src)
         module.__dict__["range"] = _py2_range
         module.__dict__["xrange"] = _py2_range
         module.__dict__["aqa"] = sys.modules.get("aqa")
