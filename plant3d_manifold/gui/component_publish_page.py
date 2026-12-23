@@ -418,7 +418,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
         prev_scope = self.combo_scope.currentData() if self.combo_scope.count() > 0 else ""
         prev_target = select_target_path or (self.combo_catalog.currentData() if self.combo_catalog.count() > 0 else "")
-        saved_pref = self._cfg.get("piping_catalog") or "P3dPyPadCustom.pcat"
+        saved_pref = self._cfg.get("piping_catalog") or "P3dPad_Custom.pcat"
 
         self.combo_scope.blockSignals(True)
         self.combo_scope.clear()
@@ -443,7 +443,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if self.combo_catalog.currentIndex() < 0 and self.combo_catalog.count() > 0:
             idx_pref = self.combo_catalog.findText(saved_pref)
             if idx_pref < 0:
-                idx_pref = self.combo_catalog.findText("P3dPyPadCustom.pcat")
+                idx_pref = self.combo_catalog.findText("P3dPad_Custom.pcat")
             if idx_pref < 0:
                 idx_pref = self.combo_catalog.findText("CustomParts Metric Catalog.pcat")
             if idx_pref < 0:

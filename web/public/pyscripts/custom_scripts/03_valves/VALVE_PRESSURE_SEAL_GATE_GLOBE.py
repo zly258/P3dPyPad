@@ -14,7 +14,7 @@ from varmain.custom import *
 
 @activate(Group="Valve",
           TooltipShort=u"压力自密封高压闸阀/截止阀 (Class 900~2500)",
-          TooltipLong=u"ASME B16.34 / NB/T 47044 电站与加氢装置用 Pressure Seal 压力自紧阀盖高压闸阀/截止阀，含厚壁对焊/RTJ端、无螺栓自紧上阀盖筒体与重型 OS&Y 支架",
+          TooltipLong=u"ASME B16.34 / NB/T 47044 电站与加氢装置用 Pressure Seal 压力自紧阀盖高压闸阀/截止阀，含厚壁对焊/RTJ端、无螺栓自紧上阀盖筒体与重型 OS/Y 支架",
           LengthUnit="mm",
           Ports="2",
           FirstPortEndtypes="BV")

@@ -297,6 +297,42 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/01_flanges/YOULI_FLANGE_BLIND_GB.py",
+    "filename": "YOULI_FLANGE_BLIND_GB.py",
+    "name": "YOULI_FLANGE_BLIND_GB",
+    "title": "YOULI_FLANGE_BLIND_GB (上海佑利盲法兰)",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/YOULI_FLANGE_BLIND_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/YOULI_FLANGE_INT_GB.py",
+    "filename": "YOULI_FLANGE_INT_GB.py",
+    "name": "YOULI_FLANGE_INT_GB",
+    "title": "YOULI_FLANGE_INT_GB (上海佑利一体法兰)",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/YOULI_FLANGE_INT_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/YOULI_FLANGE_LJ_GB.py",
+    "filename": "YOULI_FLANGE_LJ_GB.py",
+    "name": "YOULI_FLANGE_LJ_GB",
+    "title": "YOULI_FLANGE_LJ_GB (上海佑利活套法兰)",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/YOULI_FLANGE_LJ_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/01_flanges/YOULI_GASKET_GB.py",
+    "filename": "YOULI_GASKET_GB.py",
+    "name": "YOULI_GASKET_GB",
+    "title": "YOULI_GASKET_GB (上海佑利法兰垫片)",
+    "category": "01 法兰垫片 (Flanges & Gaskets)",
+    "path": "public/pyscripts/custom_scripts/01_flanges/YOULI_GASKET_GB.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py",
     "filename": "BEND_3D_5D_SHT3408.py",
     "name": "BEND_3D_5D_SHT3408",
@@ -783,6 +819,114 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_BUSHING_SW_GB.py",
+    "filename": "YOULI_BUSHING_SW_GB.py",
+    "name": "YOULI_BUSHING_SW_GB",
+    "title": "YOULI_BUSHING_SW_GB (上海佑利承插补芯)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_BUSHING_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_CAP_SW_GB.py",
+    "filename": "YOULI_CAP_SW_GB.py",
+    "name": "YOULI_CAP_SW_GB",
+    "title": "YOULI_CAP_SW_GB (上海佑利承插闷盖)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_CAP_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_COUPLING_SW_GB.py",
+    "filename": "YOULI_COUPLING_SW_GB.py",
+    "name": "YOULI_COUPLING_SW_GB",
+    "title": "YOULI_COUPLING_SW_GB (上海佑利承插直通)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_COUPLING_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_CROSS_EQ_SW_GB.py",
+    "filename": "YOULI_CROSS_EQ_SW_GB.py",
+    "name": "YOULI_CROSS_EQ_SW_GB",
+    "title": "YOULI_CROSS_EQ_SW_GB (上海佑利等径承插四通)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_CROSS_EQ_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_ELBOW_45_SW_GB.py",
+    "filename": "YOULI_ELBOW_45_SW_GB.py",
+    "name": "YOULI_ELBOW_45_SW_GB",
+    "title": "YOULI_ELBOW_45_SW_GB (上海佑利45度承插弯头)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_ELBOW_45_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_ELBOW_90_SW_GB.py",
+    "filename": "YOULI_ELBOW_90_SW_GB.py",
+    "name": "YOULI_ELBOW_90_SW_GB",
+    "title": "YOULI_ELBOW_90_SW_GB (上海佑利90度承插弯头)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_ELBOW_90_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_PIPE_GB.py",
+    "filename": "YOULI_PIPE_GB.py",
+    "name": "YOULI_PIPE_GB",
+    "title": "YOULI_PIPE_GB (上海佑利工业直管)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_PIPE_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_REDUCER_CON_SW_GB.py",
+    "filename": "YOULI_REDUCER_CON_SW_GB.py",
+    "name": "YOULI_REDUCER_CON_SW_GB",
+    "title": "YOULI_REDUCER_CON_SW_GB (上海佑利同心大小头)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_REDUCER_CON_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_REDUCER_ECC_SW_GB.py",
+    "filename": "YOULI_REDUCER_ECC_SW_GB.py",
+    "name": "YOULI_REDUCER_ECC_SW_GB",
+    "title": "YOULI_REDUCER_ECC_SW_GB (上海佑利偏心大小头)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_REDUCER_ECC_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_TEE_EQ_SW_GB.py",
+    "filename": "YOULI_TEE_EQ_SW_GB.py",
+    "name": "YOULI_TEE_EQ_SW_GB",
+    "title": "YOULI_TEE_EQ_SW_GB (上海佑利等径承插三通)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_TEE_EQ_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_TEE_RED_SW_GB.py",
+    "filename": "YOULI_TEE_RED_SW_GB.py",
+    "name": "YOULI_TEE_RED_SW_GB",
+    "title": "YOULI_TEE_RED_SW_GB (上海佑利异径承插三通)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_TEE_RED_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/02_pipe_fittings/YOULI_UNION_SW_GB.py",
+    "filename": "YOULI_UNION_SW_GB.py",
+    "name": "YOULI_UNION_SW_GB",
+    "title": "YOULI_UNION_SW_GB (上海佑利承插活接)",
+    "category": "02 管道管件 (Pipe Fittings)",
+    "path": "public/pyscripts/custom_scripts/02_pipe_fittings/YOULI_UNION_SW_GB.py",
+    "description": ""
+  },
+  {
     "id": "custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py",
     "filename": "ACTUATOR_ELECTRIC_MULTI.py",
     "name": "ACTUATOR_ELECTRIC_MULTI",
@@ -1032,7 +1176,7 @@
     "title": "VALVE_GATE_SLAB_API6D (平板闸阀（带导流孔 API 6D）)",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_GATE_SLAB_API6D.py",
-    "description": "API 6D / GB/T 19672 长输管线与清管系统通径平板闸阀，含突面端法兰、深下垂底部排污腔、方形/矩形平板阀体、OS&Y 支架与操作手轮"
+    "description": "API 6D / GB/T 19672 长输管线与清管系统通径平板闸阀，含突面端法兰、深下垂底部排污腔、方形/矩形平板阀体、OS/Y 支架与操作手轮"
   },
   {
     "id": "custom_scripts/03_valves/VALVE_GLOBE_BELLOWS.py",
@@ -1152,6 +1296,15 @@
     "description": ""
   },
   {
+    "id": "custom_scripts/03_valves/VALVE_SAFETY_HG20592_PN16_B.py",
+    "filename": "VALVE_SAFETY_HG20592_PN16_B.py",
+    "name": "VALVE_SAFETY_HG20592_PN16_B",
+    "title": "VALVE_SAFETY_HG20592_PN16_B (弹簧式安全阀 HG/T 20592 PN16 RF B系列（参数对应CSV）)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/VALVE_SAFETY_HG20592_PN16_B.py",
+    "description": "HG/T 20592-2009 PN16 RF（B系列公制管）法兰连接弹簧式安全阀；"
+  },
+  {
     "id": "custom_scripts/03_valves/VALVE_SAFETY_PILOT.py",
     "filename": "VALVE_SAFETY_PILOT.py",
     "name": "VALVE_SAFETY_PILOT",
@@ -1221,6 +1374,51 @@
     "title": "VALVE_TANK_BOTTOM",
     "category": "03 阀门类 (Valves)",
     "path": "public/pyscripts/custom_scripts/03_valves/VALVE_TANK_BOTTOM.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/YOULI_FILTER_Y_SW_GB.py",
+    "filename": "YOULI_FILTER_Y_SW_GB.py",
+    "name": "YOULI_FILTER_Y_SW_GB",
+    "title": "YOULI_FILTER_Y_SW_GB (上海佑利Y型过滤器)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/YOULI_FILTER_Y_SW_GB.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/YOULI_VALVE_BALL_Q61F_16S.py",
+    "filename": "YOULI_VALVE_BALL_Q61F_16S.py",
+    "name": "YOULI_VALVE_BALL_Q61F_16S",
+    "title": "YOULI_VALVE_BALL_Q61F_16S (上海佑利双由令球阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/YOULI_VALVE_BALL_Q61F_16S.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/YOULI_VALVE_BF_D71X_10S.py",
+    "filename": "YOULI_VALVE_BF_D71X_10S.py",
+    "name": "YOULI_VALVE_BF_D71X_10S",
+    "title": "YOULI_VALVE_BF_D71X_10S (上海佑利手柄蝶阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/YOULI_VALVE_BF_D71X_10S.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/YOULI_VALVE_CHECK_H62X_10S.py",
+    "filename": "YOULI_VALVE_CHECK_H62X_10S.py",
+    "name": "YOULI_VALVE_CHECK_H62X_10S",
+    "title": "YOULI_VALVE_CHECK_H62X_10S (上海佑利双由令止回阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/YOULI_VALVE_CHECK_H62X_10S.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/03_valves/YOULI_VALVE_DIAPH_G41X_16S.py",
+    "filename": "YOULI_VALVE_DIAPH_G41X_16S.py",
+    "name": "YOULI_VALVE_DIAPH_G41X_16S",
+    "title": "YOULI_VALVE_DIAPH_G41X_16S (上海佑利法兰隔膜阀)",
+    "category": "03 阀门类 (Valves)",
+    "path": "public/pyscripts/custom_scripts/03_valves/YOULI_VALVE_DIAPH_G41X_16S.py",
     "description": ""
   },
   {
@@ -1653,6 +1851,15 @@
     "title": "SUPPORT_WALL_SLEEVE",
     "category": "05 定制支吊架 (Custom Supports)",
     "path": "public/pyscripts/custom_scripts/05_supports/SUPPORT_WALL_SLEEVE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/05_supports/YOULI_SUPPORT_CLIP_GB.py",
+    "filename": "YOULI_SUPPORT_CLIP_GB.py",
+    "name": "YOULI_SUPPORT_CLIP_GB",
+    "title": "YOULI_SUPPORT_CLIP_GB (上海佑利塑料管托)",
+    "category": "05 定制支吊架 (Custom Supports)",
+    "path": "public/pyscripts/custom_scripts/05_supports/YOULI_SUPPORT_CLIP_GB.py",
     "description": ""
   },
   {
@@ -2734,6 +2941,519 @@
     "category": "其他构件",
     "path": "public/pyscripts/custom_scripts/08_shxi_lok/SHXI_UT.py",
     "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_CROSS_H.py",
+    "filename": "CT_CROSS_H.py",
+    "name": "CT_CROSS_H",
+    "title": "CT_CROSS_H (槽式水平等径四通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_CROSS_H.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_CROSS_V_UP.py",
+    "filename": "CT_CROSS_V_UP.py",
+    "name": "CT_CROSS_V_UP",
+    "title": "CT_CROSS_V_UP (上垂直等径四通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_CROSS_V_UP.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_H90.py",
+    "filename": "CT_ELBOW_H90.py",
+    "name": "CT_ELBOW_H90",
+    "title": "CT_ELBOW_H90 (槽式水平等径弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_H90.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_H90_R.py",
+    "filename": "CT_ELBOW_H90_R.py",
+    "name": "CT_ELBOW_H90_R",
+    "title": "CT_ELBOW_H90_R (槽式水平等径右弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_H90_R.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_VL_DOWN.py",
+    "filename": "CT_ELBOW_VL_DOWN.py",
+    "name": "CT_ELBOW_VL_DOWN",
+    "title": "CT_ELBOW_VL_DOWN (垂直等径左下弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_VL_DOWN.py",
+    "description": "T_ELBOW_VL_DOWN槽式电缆桥架垂直等径左下弯通"
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_VL_UP.py",
+    "filename": "CT_ELBOW_VL_UP.py",
+    "name": "CT_ELBOW_VL_UP",
+    "title": "CT_ELBOW_VL_UP (垂直等径左上弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_VL_UP.py",
+    "description": "T_ELBOW_VL_UP槽式电缆桥架垂直等径左上弯通"
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_VR_DOWN.py",
+    "filename": "CT_ELBOW_VR_DOWN.py",
+    "name": "CT_ELBOW_VR_DOWN",
+    "title": "CT_ELBOW_VR_DOWN (垂直等径右下弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_VR_DOWN.py",
+    "description": "T_ELBOW_VR_DOWN槽式电缆桥架垂直等径右下弯通"
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_VR_UP.py",
+    "filename": "CT_ELBOW_VR_UP.py",
+    "name": "CT_ELBOW_VR_UP",
+    "title": "CT_ELBOW_VR_UP (垂直等径右上弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_VR_UP.py",
+    "description": "T_ELBOW_VR_UP槽式电缆桥架垂直等径右上弯通"
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_V_DOWN.py",
+    "filename": "CT_ELBOW_V_DOWN.py",
+    "name": "CT_ELBOW_V_DOWN",
+    "title": "CT_ELBOW_V_DOWN (槽式垂直等径下弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_V_DOWN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_ELBOW_V_UP.py",
+    "filename": "CT_ELBOW_V_UP.py",
+    "name": "CT_ELBOW_V_UP",
+    "title": "CT_ELBOW_V_UP (槽式垂直等径上弯通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_ELBOW_V_UP.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_REDUCER_BL.py",
+    "filename": "CT_REDUCER_BL.py",
+    "name": "CT_REDUCER_BL",
+    "title": "CT_REDUCER_BL (异径接头_左下)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_REDUCER_BL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_REDUCER_BR.py",
+    "filename": "CT_REDUCER_BR.py",
+    "name": "CT_REDUCER_BR",
+    "title": "CT_REDUCER_BR (异径接头_右下)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_REDUCER_BR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_REDUCER_TL.py",
+    "filename": "CT_REDUCER_TL.py",
+    "name": "CT_REDUCER_TL",
+    "title": "CT_REDUCER_TL (异径接头_左上)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_REDUCER_TL.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_REDUCER_TR.py",
+    "filename": "CT_REDUCER_TR.py",
+    "name": "CT_REDUCER_TR",
+    "title": "CT_REDUCER_TR (异径接头_右上)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_REDUCER_TR.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_STRAIGHT.py",
+    "filename": "CT_STRAIGHT.py",
+    "name": "CT_STRAIGHT",
+    "title": "CT_STRAIGHT (槽式直通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_STRAIGHT.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_STRAIGHT_LONGSPAN.py",
+    "filename": "CT_STRAIGHT_LONGSPAN.py",
+    "name": "CT_STRAIGHT_LONGSPAN",
+    "title": "CT_STRAIGHT_LONGSPAN (槽式大跨距电缆桥架)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_STRAIGHT_LONGSPAN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_H.py",
+    "filename": "CT_TEE_H.py",
+    "name": "CT_TEE_H",
+    "title": "CT_TEE_H (槽式水平等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_H.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_VC_DOWN.py",
+    "filename": "CT_TEE_VC_DOWN.py",
+    "name": "CT_TEE_VC_DOWN",
+    "title": "CT_TEE_VC_DOWN (下角垂直等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_VC_DOWN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_VC_UP.py",
+    "filename": "CT_TEE_VC_UP.py",
+    "name": "CT_TEE_VC_UP",
+    "title": "CT_TEE_VC_UP (上角垂直等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_VC_UP.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_VS_DOWN.py",
+    "filename": "CT_TEE_VS_DOWN.py",
+    "name": "CT_TEE_VS_DOWN",
+    "title": "CT_TEE_VS_DOWN (下边垂直等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_VS_DOWN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_VS_UP.py",
+    "filename": "CT_TEE_VS_UP.py",
+    "name": "CT_TEE_VS_UP",
+    "title": "CT_TEE_VS_UP (上边垂直等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_VS_UP.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_V_DOWN.py",
+    "filename": "CT_TEE_V_DOWN.py",
+    "name": "CT_TEE_V_DOWN",
+    "title": "CT_TEE_V_DOWN (下垂直等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_V_DOWN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/09_cable_tray/CT_TEE_V_UP.py",
+    "filename": "CT_TEE_V_UP.py",
+    "name": "CT_TEE_V_UP",
+    "title": "CT_TEE_V_UP (上垂直等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/09_cable_tray/CT_TEE_V_UP.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_COUPLING.py",
+    "filename": "PE_SF_COUPLING.py",
+    "name": "PE_SF_COUPLING",
+    "title": "PE_SF_COUPLING (PE承插等径直通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_COUPLING.py",
+    "description": "PE给水管承插热熔等径直通，两端承口插接，壁厚按承插热熔标准自适应。"
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_ELBOW45.py",
+    "filename": "PE_SF_ELBOW45.py",
+    "name": "PE_SF_ELBOW45",
+    "title": "PE_SF_ELBOW45 (PE承插45度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_ELBOW45.py",
+    "description": "PE给水管承插热熔45度等径弯头，中心到端面尺寸H，两端承插连接。"
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_ELBOW90.py",
+    "filename": "PE_SF_ELBOW90.py",
+    "name": "PE_SF_ELBOW90",
+    "title": "PE_SF_ELBOW90 (PE承插90度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_ELBOW90.py",
+    "description": "PE给水管承插热熔90度等径弯头，中心到端面尺寸H，两端承插连接。"
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_FLANGE.py",
+    "filename": "PE_SF_FLANGE.py",
+    "name": "PE_SF_FLANGE",
+    "title": "PE_SF_FLANGE (PE承插法兰头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_FLANGE.py",
+    "description": "PE给水管承插热熔法兰头，含法兰止口盘与承插颈部，总高L，承口深度H。"
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_REDUCER.py",
+    "filename": "PE_SF_REDUCER.py",
+    "name": "PE_SF_REDUCER",
+    "title": "PE_SF_REDUCER (PE承插异径直通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_REDUCER.py",
+    "description": "PE给水管承插热熔异径直通，大端dn与小端dn1同心变径承插连接。"
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_RED_TEE.py",
+    "filename": "PE_SF_RED_TEE.py",
+    "name": "PE_SF_RED_TEE",
+    "title": "PE_SF_RED_TEE (PE承插异径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_RED_TEE.py",
+    "description": "PE给水管承插热熔异径三通，主管公称外径dn，支管公称外径dn1，主管长L，支管中心高H。"
+  },
+  {
+    "id": "custom_scripts/10_PE_socket_fusion/PE_SF_TEE.py",
+    "filename": "PE_SF_TEE.py",
+    "name": "PE_SF_TEE",
+    "title": "PE_SF_TEE (PE承插正三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/10_PE_socket_fusion/PE_SF_TEE.py",
+    "description": "PE给水管承插热熔等径正三通，主管长L，支管高度H，三端承插热熔连接。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_BACKING_FLANGE.py",
+    "filename": "PE_RK_BACKING_FLANGE.py",
+    "name": "PE_RK_BACKING_FLANGE",
+    "title": "PE_RK_BACKING_FLANGE (管骨架PE背压法兰盘)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_BACKING_FLANGE.py",
+    "description": "钢骨架塑料复合管配用活套背压法兰盘，含标准外径DO、内径DI、螺栓孔圆DB、厚度THK及均布螺栓孔。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_CAP.py",
+    "filename": "PE_RK_CAP.py",
+    "name": "PE_RK_CAP",
+    "title": "PE_RK_CAP (管骨架PE管帽)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_CAP.py",
+    "description": "钢骨架塑料复合管封堵管帽，规格覆盖DN100至DN300，平口端电熔连接。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC.py",
+    "filename": "PE_RK_EF_COUPLING_PLASTIC.py",
+    "name": "PE_RK_EF_COUPLING_PLASTIC",
+    "title": "PE_RK_EF_COUPLING_PLASTIC (管骨架PE纯塑电熔套筒)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC.py",
+    "description": "钢骨架塑料复合管用纯塑电熔套筒，熔区内孔d、壁厚e、总长L，含顶部接线柱。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON.py",
+    "filename": "PE_RK_EF_COUPLING_SKELETON.py",
+    "name": "PE_RK_EF_COUPLING_SKELETON",
+    "title": "PE_RK_EF_COUPLING_SKELETON (管骨架PE带骨架电熔套筒)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON.py",
+    "description": "钢骨架塑料复合管用短骨架电熔套筒，熔区内孔d、壁厚e、长度L，含加强外环与接线柱。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_EF_FLANGE.py",
+    "filename": "PE_RK_EF_FLANGE.py",
+    "name": "PE_RK_EF_FLANGE",
+    "title": "PE_RK_EF_FLANGE (管骨架PE成品电熔法兰管件)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_EF_FLANGE.py",
+    "description": "钢骨架塑料复合管成品电熔法兰管件，含螺栓孔法兰盘与电熔承口套筒。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_EF_RED_COUPLING.py",
+    "filename": "PE_RK_EF_RED_COUPLING.py",
+    "name": "PE_RK_EF_RED_COUPLING",
+    "title": "PE_RK_EF_RED_COUPLING (管骨架PE变径与抢修电熔套筒)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_EF_RED_COUPLING.py",
+    "description": "钢骨架塑料复合管变径电熔及抢修电熔套筒，两端熔区内孔ID1与ID2，总长L。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW1125.py",
+    "filename": "PE_RK_ELBOW1125.py",
+    "name": "PE_RK_ELBOW1125",
+    "title": "PE_RK_ELBOW1125 (管骨架PE 11.25度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW1125.py",
+    "description": "钢骨架塑料复合管11.25度弯头，中心至端面轴向长度L1。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW225.py",
+    "filename": "PE_RK_ELBOW225.py",
+    "name": "PE_RK_ELBOW225",
+    "title": "PE_RK_ELBOW225 (管骨架PE 22.5度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW225.py",
+    "description": "钢骨架塑料复合管22.5度弯头，中心至端面轴向长度L1。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW45.py",
+    "filename": "PE_RK_ELBOW45.py",
+    "name": "PE_RK_ELBOW45",
+    "title": "PE_RK_ELBOW45 (管骨架PE 45度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW45.py",
+    "description": "钢骨架塑料复合管45度弯头，中心至端面轴向长度L1。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW90.py",
+    "filename": "PE_RK_ELBOW90.py",
+    "name": "PE_RK_ELBOW90",
+    "title": "PE_RK_ELBOW90 (管骨架PE 90度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_ELBOW90.py",
+    "description": "钢骨架塑料复合管90度弯头，中心至端面轴向长度L1。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_REDUCER.py",
+    "filename": "PE_RK_REDUCER.py",
+    "name": "PE_RK_REDUCER",
+    "title": "PE_RK_REDUCER (管骨架PE异径管)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_REDUCER.py",
+    "description": "钢骨架塑料复合管同心异径管（变径直通），大端DN至小端DN1，总长L。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_RED_TEE.py",
+    "filename": "PE_RK_RED_TEE.py",
+    "name": "PE_RK_RED_TEE",
+    "title": "PE_RK_RED_TEE (管骨架PE变径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_RED_TEE.py",
+    "description": "钢骨架塑料复合管变径三通，主管大端DN与支管小端DN1，主管总长L，支管中心高H。"
+  },
+  {
+    "id": "custom_scripts/11_PE_pipe_rack/PE_RK_TEE.py",
+    "filename": "PE_RK_TEE.py",
+    "name": "PE_RK_TEE",
+    "title": "PE_RK_TEE (管骨架PE等径三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/11_PE_pipe_rack/PE_RK_TEE.py",
+    "description": "钢骨架塑料复合管等径三通，主管总长L，支管中心高H，三端电熔或法兰连接。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_BLIND_FLANGE.py",
+    "filename": "FRP_BLIND_FLANGE.py",
+    "name": "FRP_BLIND_FLANGE",
+    "title": "FRP_BLIND_FLANGE (玻璃钢平面盲法兰)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_BLIND_FLANGE.py",
+    "description": "HG/T 21633-2024图5.5.5与表5.5.5玻璃钢GRUP、GRVE与GRE平面盲法兰，含最小厚度T、外径OD_F与均布螺栓孔。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRE_ELBOW45.py",
+    "filename": "FRP_GRE_ELBOW45.py",
+    "name": "FRP_GRE_ELBOW45",
+    "title": "FRP_GRE_ELBOW45 (玻璃钢GRE 45度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRE_ELBOW45.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRE_ELBOW90.py",
+    "filename": "FRP_GRE_ELBOW90.py",
+    "name": "FRP_GRE_ELBOW90",
+    "title": "FRP_GRE_ELBOW90 (玻璃钢GRE 90度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRE_ELBOW90.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRE_REDUCER.py",
+    "filename": "FRP_GRE_REDUCER.py",
+    "name": "FRP_GRE_REDUCER",
+    "title": "FRP_GRE_REDUCER (玻璃钢GRE同心异径管)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRE_REDUCER.py",
+    "description": "HG/T 21633-2024表5.4.3玻璃钢GRE同心异径管，大端D至小端D1，长L，最小壁厚T。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE.py",
+    "filename": "FRP_GRE_SOCKET_FLANGE.py",
+    "name": "FRP_GRE_SOCKET_FLANGE",
+    "title": "FRP_GRE_SOCKET_FLANGE (玻璃钢GRE承插胶结法兰)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE.py",
+    "description": "HG/T 21633-2024图5.5.4与表5.5.4玻璃钢GRE承插胶结法兰，含法兰盘最小厚度T与外径OD_F。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRE_TEE.py",
+    "filename": "FRP_GRE_TEE.py",
+    "name": "FRP_GRE_TEE",
+    "title": "FRP_GRE_TEE (玻璃钢GRE整体缠绕三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRE_TEE.py",
+    "description": "HG/T 21633-2024图5.3.6与表5.3.6玻璃钢GRE整体缠绕三通，含最小有效长度L、高度H与壁厚T。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_CONC_REDUCER.py",
+    "filename": "FRP_GRUP_CONC_REDUCER.py",
+    "name": "FRP_GRUP_CONC_REDUCER",
+    "title": "FRP_GRUP_CONC_REDUCER (玻璃钢GRUP/GRVE同心异径管)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_CONC_REDUCER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_ECC_REDUCER.py",
+    "filename": "FRP_GRUP_ECC_REDUCER.py",
+    "name": "FRP_GRUP_ECC_REDUCER",
+    "title": "FRP_GRUP_ECC_REDUCER (玻璃钢GRUP/GRVE偏心异径管)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_ECC_REDUCER.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_ELBOW45.py",
+    "filename": "FRP_GRUP_ELBOW45.py",
+    "name": "FRP_GRUP_ELBOW45",
+    "title": "FRP_GRUP_ELBOW45 (玻璃钢GRUP/GRVE 45度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_ELBOW45.py",
+    "description": "HG/T 21633-2024图5.2.1与表5.2.4玻璃钢GRUP与GRVE 45度弯头，含曲率半径R与最小壁厚T。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_ELBOW90.py",
+    "filename": "FRP_GRUP_ELBOW90.py",
+    "name": "FRP_GRUP_ELBOW90",
+    "title": "FRP_GRUP_ELBOW90 (玻璃钢GRUP/GRVE 90度弯头)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_ELBOW90.py",
+    "description": "HG/T 21633-2024表5.2.4玻璃钢GRUP与GRVE 90度弯头，含曲率半径R与最小壁厚T。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_FLANGE_PN.py",
+    "filename": "FRP_GRUP_FLANGE_PN.py",
+    "name": "FRP_GRUP_FLANGE_PN",
+    "title": "FRP_GRUP_FLANGE_PN (玻璃钢GRUP/GRVE整体法兰)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_FLANGE_PN.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_LAP_FLANGE.py",
+    "filename": "FRP_GRUP_LAP_FLANGE.py",
+    "name": "FRP_GRUP_LAP_FLANGE",
+    "title": "FRP_GRUP_LAP_FLANGE (玻璃钢GRUP/GRVE活套法兰)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_LAP_FLANGE.py",
+    "description": ""
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE.py",
+    "filename": "FRP_GRUP_LATERAL_TEE.py",
+    "name": "FRP_GRUP_LATERAL_TEE",
+    "title": "FRP_GRUP_LATERAL_TEE (玻璃钢GRUP/GRVE开孔45度斜三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE.py",
+    "description": "HG/T 21633-2024图5.3.4与表5.3.4-2玻璃钢GRUP与GRVE开孔45度斜三通，含补强厚度T与宽度L1。"
+  },
+  {
+    "id": "custom_scripts/12_FRP_HGT21633/FRP_GRUP_TEE.py",
+    "filename": "FRP_GRUP_TEE.py",
+    "name": "FRP_GRUP_TEE",
+    "title": "FRP_GRUP_TEE (玻璃钢GRUP/GRVE开孔直三通)",
+    "category": "其他构件",
+    "path": "public/pyscripts/custom_scripts/12_FRP_HGT21633/FRP_GRUP_TEE.py",
+    "description": "HG/T 21633-2024图5.3.3与表5.3.4-1玻璃钢GRUP与GRVE开孔直三通，含鞍型补强厚度T与补强宽度L1。"
   },
   {
     "id": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py",

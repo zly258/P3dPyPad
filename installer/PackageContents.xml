@@ -41,13 +41,13 @@
     </ComponentEntry>
   </Components>
 
-  <!-- 针对 AutoCAD Plant 3D 2025-2026+ (R25.0+, .NET 8.0 CoreCLR) -->
-  <Components Description="AutoCAD Plant 3D x64 (2025-2026)">
+  <!-- 针对 AutoCAD Plant 3D 2025-2027+ (R25.0+, .NET 8.0 CoreCLR) -->
+  <Components Description="AutoCAD Plant 3D x64 (2025-2027+)">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" />
     <ComponentEntry
         AppName="P3dPyPad"
         Version="1.7.0"
-        ModuleName="./Contents/2025-2026/P3dPyPad.dll"
+        ModuleName="./Contents/2025-2027/P3dPyPad.dll"
         AppDescription="Plant 3D 参数化构件单件调试、批量测试与自动化出图工具"
         LoadOnAutoCADStartup="True"
         LoadOnCommandInvocation="True">
@@ -62,7 +62,7 @@
         <Command Local="PYABOUT" Global="PYABOUT" />
       </Commands>
       <AssemblyMappings>
-        <AssemblyMapping Name="ICSharpCode.AvalonEdit" Path="./Contents/2025-2026/ICSharpCode.AvalonEdit.dll" />
+        <AssemblyMapping Name="ICSharpCode.AvalonEdit" Path="./Contents/2025-2027/ICSharpCode.AvalonEdit.dll" />
       </AssemblyMappings>
     </ComponentEntry>
   </Components>

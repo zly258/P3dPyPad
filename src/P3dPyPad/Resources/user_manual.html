@@ -86,7 +86,7 @@
 <div class="page">
   <header>
     <h1>P3dPyPad 插件用户手册</h1>
-    <p>AutoCAD Plant 3D 2019–2026 参数化构件插件 · v1.7.2 · 离线阅读</p>
+    <p>AutoCAD Plant 3D 2019–2027 参数化构件插件 · v1.7.2 · 离线阅读</p>
   </header>
 
   <nav>
@@ -161,7 +161,7 @@
 
     <details class="row faq" data-cat="thumb">
       <summary>Spec Editor 右侧 640 尺寸图空白、尺寸参数空白，或 SHXI 构件缺缩略图</summary>
-      <p>① 若<strong>尺寸参数也是空的</strong>：先运行 <code>PYCHECK</code> 后完全重启 Spec Editor；② 若只有新增 <code>SHXI_*</code> 缺缩略图：安装 <code>v1.7.2</code> 并执行 <code>PYDEPLOY</code> 统一切换到双拆库（<code>P3dPyPad Pipes and Fittings Catalog</code> + <code>P3dPyPad Valves Catalog</code>），四档缩略图全部齐全。</p>
+      <p>① 若<strong>尺寸参数也是空的</strong>：先运行 <code>PYCHECK</code> 后完全重启 Spec Editor；② 若只有新增 <code>SHXI_*</code> 缺缩略图：安装 <code>v1.7.2</code> 并执行 <code>PYDEPLOY</code> 统一切换到双拆库（<code>P3dPad_Fittings</code> + <code>P3dPad_Valves</code>），四档缩略图全部齐全。</p>
     </details>
 
     <details class="row faq" data-cat="spec">
@@ -182,7 +182,7 @@
   </section>
 
   <section id="cabletray">
-    <h2>4. 槽式电缆桥架库（P3dPyPadCableTray）使用说明</h2>
+    <h2>4. 槽式电缆桥架库（P3dPad_Tray）使用说明</h2>
     <ul>
       <li>已内置 <strong>23 套</strong>规范化 <code>CT_*</code> 脚本（317 条规格，无旧前缀），部署在 <code>CustomScripts\p3d_cable_tray\</code>。</li>
       <li><strong>弯头朝向</strong>：左转使用默认 <code>CT_ELBOW_H90</code>；右转时 Plant 3D 会翻转单一 2 口弯头，请点击弯头替换夹点切换为镜像右弯通 <strong><code>CT_ELBOW_H90_R</code></strong>（槽口严格朝上 <code>+Z</code>）。</li>
@@ -195,9 +195,9 @@
     <table>
       <thead><tr><th style="width:76px;">版本</th><th style="width:120px;">分类</th><th>修复与改进内容</th></tr></thead>
       <tbody>
-        <tr class="row"><td><strong>v1.7.2+</strong></td><td>桥架 / 缓存</td><td>新增 23 套去品牌规范命名桥架脚本 <code>CT_*</code> 与独立库 <code>P3dPyPadCableTray</code>；新增开口朝上右弯通 <code>CT_ELBOW_H90_R</code>；新增保守缓存清理命令 <code>PYCLEANCACHE</code>；独立 GUI 优化正交渲染与 CSV 自动体检补列。</td></tr>
+        <tr class="row"><td><strong>v1.7.2+</strong></td><td>桥架 / 缓存</td><td>新增 23 套去品牌规范命名桥架脚本 <code>CT_*</code> 与独立库 <code>P3dPad_Tray</code>；新增开口朝上右弯通 <code>CT_ELBOW_H90_R</code>；新增保守缓存清理命令 <code>PYCLEANCACHE</code>；独立 GUI 优化正交渲染与 CSV 自动体检补列。</td></tr>
         <tr class="row"><td><strong>v1.7.2</strong></td><td>注册表 / 手册</td><td>部署子目录改为纯英文 <code>p3d_*</code>（<code>variants.map</code> 纯 ASCII，彻底免疫 Plant 3D 2026 写 GBK 乱码）；<code>PYDEPLOY</code>/<code>PYCHECK</code> 自动无损迁移旧中文目录；插件新增【用户手册】（<code>PYMANUAL</code>）并收录 <code>DEV_PROXY</code> 排查步骤。</td></tr>
-        <tr class="row"><td><strong>v1.7.1</strong></td><td>XML / 双拆库</td><td>清理 <code>pyscripts/</code> 10 处裸 <code>&lt; &gt; &amp;</code> 文案；<code>PYCHECK</code> 新增 <code>VARIANTS_XML_INVALID</code> 与 <code>MAP_ENCODING</code> 校验修复；补齐拆库 <code>640</code> 尺寸缩略图（管件库各 115 张、阀门库各 42 张）；统一 <code>P3dPyPadCustom.pspc</code> 至双拆库；技能新增铁律 26。</td></tr>
+        <tr class="row"><td><strong>v1.7.1</strong></td><td>XML / 双拆库</td><td>清理 <code>pyscripts/</code> 10 处裸 <code>&lt; &gt; &amp;</code> 文案；<code>PYCHECK</code> 新增 <code>VARIANTS_XML_INVALID</code> 与 <code>MAP_ENCODING</code> 校验修复；补齐拆库 <code>640</code> 尺寸缩略图（管件库各 115 张、阀门库各 42 张）；统一 <code>P3dPad_Custom.pspc</code> 至双拆库；技能新增铁律 26。</td></tr>
         <tr class="row"><td><strong>v1.7.0</strong></td><td>构件 / 预览</td><td>新增 SHXI-LOK 14 个卡套构件（358 规格）；统一四档预览图（<code>_32/_64/_200/_640.png</code>，删旧命名）；新增 <code>PYCHECK</code>；注册改为同步执行并回读校验；补齐阀门执行机构字段与缺失安全阀脚本；技能新增铁律 25。</td></tr>
         <tr class="row"><td><strong>v1.6.7</strong></td><td>几何 / 端口</td><td>修复 4 个管件穿模（偏心异径短节 CONE 符号、螺纹弯头过渡球、偏心大小头内腔、弯头多余切刀）；修正 15+2 个立管支架端口朝向与 7 个设备接管端口；新建等级库加阀门自动补 <code>Valve_PNP</code> 视图。</td></tr>
         <tr class="row"><td><strong>v1.6.6</strong></td><td>库稳定性</td><td><code>_build_size</code> 跳过 <code>STRING</code> 参数写入 <code>ContentGeometryParamDefinition</code>（解决阀门点击崩溃）；打包前新增 <code>validate_spec_catalog_links()</code> 引用校验门禁。</td></tr>

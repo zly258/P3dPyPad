@@ -60,7 +60,7 @@
 > 不再生成、也不上传 `P3dPyPad-Setup-vX.Y.Z.exe`（插件包的旧别名）、
 > `P3dPyPad-vX.Y.Z-Portable-x64.zip`（便携包的同内容 ZIP 版本）、
 > `P3dPyPad-Scripts-vX.Y.Z.zip`（脚本已内置在插件安装包内）与
-> `ChemicalPlant170-Plant3D2026-vX.Y.Z.zip`（旧化工库，已由 `P3dPyPadCustom` 取代）。
+> `ChemicalPlant170-Plant3D2026-vX.Y.Z.zip`（旧化工库，已由 `P3dPad_Custom` 取代）。
 
 ## 发版流程
 

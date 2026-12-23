@@ -133,7 +133,7 @@ def iter_variants_zip_candidates():
     collect("/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/variants.zip")
     collect("/working_dir/c_7405d0cc1af3ce0a/work/CPak_Common/CPak Common/variants.zip")
 
-    for year in ("2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018"):
+    for year in ("2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018"):
         for drive in ("C:", "D:", "E:"):
             collect(f"{drive}/AutoCAD Plant 3D {year} Content/CPak Common/variants.zip")
             collect(

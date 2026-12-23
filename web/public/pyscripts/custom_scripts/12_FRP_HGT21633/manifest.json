@@ -1,0 +1,652 @@
+{
+  "library": "03_FRP_HGT21633",
+  "description": "HG/T 21633-2024 玻璃钢管和管件参数化脚本库（源自 HGT21633-2024玻璃钢管和管件.pdf 第5章）",
+  "scripts_count": 14,
+  "total_spec_rows": 401,
+  "total_verified_rows": 401,
+  "files": [
+    {
+      "path": "CATALOG_INDEX.csv",
+      "sha256": "ed35aed3194d409b11eb9a9affb1f15612308bdf4f83b00537c933d923c527f1",
+      "size": 2670
+    },
+    {
+      "path": "FRP_BLIND_FLANGE.csv",
+      "sha256": "26e8b49b572dbf0d591379689c64e8cf1e0bef8849beee8065c38a6e2dbc93f5",
+      "size": 731
+    },
+    {
+      "path": "FRP_BLIND_FLANGE.py",
+      "sha256": "3830ed686469300fd7ec1e33aaf0543ed1ef377c10c6ca6ec1ffb70afe0e468e",
+      "size": 1925
+    },
+    {
+      "path": "FRP_BLIND_FLANGE_200.png",
+      "sha256": "fba43dd2820a70d3e3119a6ac76143dd7de12f839f9b8f8475428bbac328bd04",
+      "size": 10823
+    },
+    {
+      "path": "FRP_BLIND_FLANGE_32.png",
+      "sha256": "3fbb420924e70f553f2c00e717b7540ff7c5a195c5611d2dcae54149818888f1",
+      "size": 1127
+    },
+    {
+      "path": "FRP_BLIND_FLANGE_64.png",
+      "sha256": "3a1512ccb56d7213a83e524915211fa9ff0c677616d7412fcbffbfd6dc8a583c",
+      "size": 3181
+    },
+    {
+      "path": "FRP_BLIND_FLANGE_640.png",
+      "sha256": "e5e16d68dca67afc527d9ca5234da38c6311ed294460d6cf700951d6d8ff5eeb",
+      "size": 33952
+    },
+    {
+      "path": "FRP_GRE_ELBOW45.csv",
+      "sha256": "46a9ab629a1ae37208a771fdfc5637f6e0c0057cee193a1aed6aaddf78464def",
+      "size": 367
+    },
+    {
+      "path": "FRP_GRE_ELBOW45.py",
+      "sha256": "82483d4960a225c89c56050bd6e81d371a41dcf694ee177346257edf355e3a91",
+      "size": 2472
+    },
+    {
+      "path": "FRP_GRE_ELBOW45_200.png",
+      "sha256": "e7e04f55985184a4765384e26f608a3cbaf9f523bfaee156633c32ea65a830cd",
+      "size": 15443
+    },
+    {
+      "path": "FRP_GRE_ELBOW45_32.png",
+      "sha256": "aa570f84a50932245c85ca803fc50bb861e5b3eef2b5d9258447d4e9fc124ce7",
+      "size": 1460
+    },
+    {
+      "path": "FRP_GRE_ELBOW45_64.png",
+      "sha256": "4b1c07de04cee19488fbaa0c7c8c0ed9e763efdf3d7d00bd22edfaed8eaba703",
+      "size": 4373
+    },
+    {
+      "path": "FRP_GRE_ELBOW45_640.png",
+      "sha256": "78b588956608f840b539ff7fcc946f81d4ff47b7b8032f420f30294e56550788",
+      "size": 51230
+    },
+    {
+      "path": "FRP_GRE_ELBOW90.csv",
+      "sha256": "1dcc482d2f8a7071094f4aa89c1930f21a44d28a433a78299e7d3a1e82115d55",
+      "size": 372
+    },
+    {
+      "path": "FRP_GRE_ELBOW90.py",
+      "sha256": "dc7b14ce6e8e2902e4aebc41ab42ad5f673c7d3c710b53aac43004ab48fe66fc",
+      "size": 2195
+    },
+    {
+      "path": "FRP_GRE_ELBOW90_200.png",
+      "sha256": "76357573927b8f4bf844079e317caa292fbda612109393345fcb3d4f1c6febc0",
+      "size": 13650
+    },
+    {
+      "path": "FRP_GRE_ELBOW90_32.png",
+      "sha256": "967baf9d045578d9f19111304f43b519c816424f72f3ccc47dc6f73ac2a3d50a",
+      "size": 1284
+    },
+    {
+      "path": "FRP_GRE_ELBOW90_64.png",
+      "sha256": "6424c7d9796d3a0f3f7ec94c2cdf953b6b0569a913239251b127bd3157482bca",
+      "size": 3676
+    },
+    {
+      "path": "FRP_GRE_ELBOW90_640.png",
+      "sha256": "75db5dbc8a0b79b489513799957476c26e4f350c67b8eb8a9e1e5a3ac0d9c336",
+      "size": 44639
+    },
+    {
+      "path": "FRP_GRE_REDUCER.csv",
+      "sha256": "ee34421f880c18ac1039ddd7ffe2bd1b62e4d99aef88758b05414f436ce0bc0d",
+      "size": 556
+    },
+    {
+      "path": "FRP_GRE_REDUCER.py",
+      "sha256": "c2dba8c6dbef5fc2da8e4c027a3415f712b804b72a91d19c401203864a5c6114",
+      "size": 1844
+    },
+    {
+      "path": "FRP_GRE_REDUCER_200.png",
+      "sha256": "5f867b28374c333b40f2ce123b014c6c31efd671905b0783e251a3ebfcd770c6",
+      "size": 13207
+    },
+    {
+      "path": "FRP_GRE_REDUCER_32.png",
+      "sha256": "c51b2e1e4a42deccec348bdb2e75612132e645e95faf972363f679c576dbb5a5",
+      "size": 1272
+    },
+    {
+      "path": "FRP_GRE_REDUCER_64.png",
+      "sha256": "428a8f4459c82870937770ab953ca86bf78b7c8733c36e9980a39c46f2662796",
+      "size": 3739
+    },
+    {
+      "path": "FRP_GRE_REDUCER_640.png",
+      "sha256": "fe4dbf9d3b1eb14206cf90be1e0b296d34bf578aa317a98141a46952a96f72d5",
+      "size": 43513
+    },
+    {
+      "path": "FRP_GRE_SOCKET_FLANGE.csv",
+      "sha256": "6fedc4bcb52960fe5f7697d6b5d995a70046a7182c0315d43971c62b6bd339c7",
+      "size": 399
+    },
+    {
+      "path": "FRP_GRE_SOCKET_FLANGE.py",
+      "sha256": "e80880bef8bd37bfeb2deb609892004a77d56af850b66ca06cec89ad922cb6b0",
+      "size": 1609
+    },
+    {
+      "path": "FRP_GRE_SOCKET_FLANGE_200.png",
+      "sha256": "1675a4944f49cd0d1b7788b3381fed5251345dee6de34811778be08f787402c4",
+      "size": 9656
+    },
+    {
+      "path": "FRP_GRE_SOCKET_FLANGE_32.png",
+      "sha256": "27378eb1cc1a8083c42a94b2d1f511a69029b5a6cab1dfaa70188ba7d7d95212",
+      "size": 1167
+    },
+    {
+      "path": "FRP_GRE_SOCKET_FLANGE_64.png",
+      "sha256": "e4caa8cf9e65698058134ba6eb5e9f6f8a3bccdd02580e870bbb782940ef86f0",
+      "size": 3001
+    },
+    {
+      "path": "FRP_GRE_SOCKET_FLANGE_640.png",
+      "sha256": "11461a0820952c55e791476e1e3f15c8940181e781802ac12ece600346f10692",
+      "size": 30695
+    },
+    {
+      "path": "FRP_GRE_TEE.csv",
+      "sha256": "67b6dd79b26a35bd2a01b7d2c34446bcdf044d9b94728707c3f41041b688110b",
+      "size": 538
+    },
+    {
+      "path": "FRP_GRE_TEE.py",
+      "sha256": "c66e5e4c5bf0963870f5e5136f4cf225a0e97dbcb91bb6db3c9aa74c50b4d0fb",
+      "size": 2158
+    },
+    {
+      "path": "FRP_GRE_TEE_200.png",
+      "sha256": "e03900121f950ce3599349818e9b5d2ebc5f8aa93ca5ada40fd331ac45fbd886",
+      "size": 10704
+    },
+    {
+      "path": "FRP_GRE_TEE_32.png",
+      "sha256": "57484556e9b82463c3e4277b67eed7ea67e5f11eee14c5f71b40058ae51db5cc",
+      "size": 1106
+    },
+    {
+      "path": "FRP_GRE_TEE_64.png",
+      "sha256": "b2a27677ab038fa5816d8980632307d734fdbed0b0b6548c8cf6b59ee09a2d10",
+      "size": 2860
+    },
+    {
+      "path": "FRP_GRE_TEE_640.png",
+      "sha256": "b543f9753a927334a031f47e6a85d75a095b57d7615cd79c8cb145e6e31690a1",
+      "size": 34917
+    },
+    {
+      "path": "FRP_GRUP_CONC_REDUCER.csv",
+      "sha256": "f5afbc2bc1f27a497148dcf4c43d1a4b546ac9d2f3c432c75f74ebffec55ac31",
+      "size": 1018
+    },
+    {
+      "path": "FRP_GRUP_CONC_REDUCER.py",
+      "sha256": "2eee7dc620be2c4c5988684ddf00f53ebb9351cd19cc6e254d1419ae25138395",
+      "size": 1878
+    },
+    {
+      "path": "FRP_GRUP_CONC_REDUCER_200.png",
+      "sha256": "68346a1b3858ba267ce504fe94e7582dd53939e9f947ae0beca07fc077950e50",
+      "size": 15201
+    },
+    {
+      "path": "FRP_GRUP_CONC_REDUCER_32.png",
+      "sha256": "62f9b0bb5225f63049182cfce2b38d0847702e7c6d02a916f3b009a435a91cac",
+      "size": 1370
+    },
+    {
+      "path": "FRP_GRUP_CONC_REDUCER_64.png",
+      "sha256": "1ddc970795f626dec5d1b016ab4d571e8e2f91313a0679a8f619cced5cd30fc2",
+      "size": 3946
+    },
+    {
+      "path": "FRP_GRUP_CONC_REDUCER_640.png",
+      "sha256": "4147cf42a03acd6d561449c9644dbb3aae30cbede5fe37fda45f8344101ef55e",
+      "size": 50300
+    },
+    {
+      "path": "FRP_GRUP_ECC_REDUCER.csv",
+      "sha256": "f5afbc2bc1f27a497148dcf4c43d1a4b546ac9d2f3c432c75f74ebffec55ac31",
+      "size": 1018
+    },
+    {
+      "path": "FRP_GRUP_ECC_REDUCER.py",
+      "sha256": "5c72112d731338eb18cfb9380e434c264ed2260c28037b237343505e0c9412a6",
+      "size": 2027
+    },
+    {
+      "path": "FRP_GRUP_ECC_REDUCER_200.png",
+      "sha256": "6e0574b84eae92123bc2665258a6b68424bc5d7f49b5d6ddc370df9abc1ea9d0",
+      "size": 14467
+    },
+    {
+      "path": "FRP_GRUP_ECC_REDUCER_32.png",
+      "sha256": "b4fd01341c6e311cc2593de983efcd1d3f469dcb3a7796941baf1cd9f1b5a670",
+      "size": 1264
+    },
+    {
+      "path": "FRP_GRUP_ECC_REDUCER_64.png",
+      "sha256": "045b4eca3483be69dd7c8f92d9fec1babf895d7cd335579634012d467362f451",
+      "size": 3572
+    },
+    {
+      "path": "FRP_GRUP_ECC_REDUCER_640.png",
+      "sha256": "2388586e2eb424f1d41ed44c768fbb80ff59f35e50eb3cc834879044df8ae11f",
+      "size": 48272
+    },
+    {
+      "path": "FRP_GRUP_ELBOW45.csv",
+      "sha256": "41f483f2d9c4633410c91c27dce0832e926a0de865a464b18ef669d2135094a9",
+      "size": 831
+    },
+    {
+      "path": "FRP_GRUP_ELBOW45.py",
+      "sha256": "4167b8ddc690e2145c12aa2dda7ceffe6dc032e17cf338137fec93431e3fdba0",
+      "size": 2039
+    },
+    {
+      "path": "FRP_GRUP_ELBOW45_200.png",
+      "sha256": "4974f4b1fcf7860c12cea06f3675466a3b913d62926e39865e8b7d258134d42b",
+      "size": 13615
+    },
+    {
+      "path": "FRP_GRUP_ELBOW45_32.png",
+      "sha256": "9f25256d3c37b39240c92171663d74ed663c710443369f024fb1d151916da1ed",
+      "size": 1314
+    },
+    {
+      "path": "FRP_GRUP_ELBOW45_64.png",
+      "sha256": "a1272de9ae3ae562e5096fbb46d2f67bf86503a39a8cc25c8965771bf5929138",
+      "size": 3836
+    },
+    {
+      "path": "FRP_GRUP_ELBOW45_640.png",
+      "sha256": "0e96186e6957264a2028f05ee32dc0e4f08446d4d5cf2d97762a18fbb47d678b",
+      "size": 44434
+    },
+    {
+      "path": "FRP_GRUP_ELBOW90.csv",
+      "sha256": "41f483f2d9c4633410c91c27dce0832e926a0de865a464b18ef669d2135094a9",
+      "size": 831
+    },
+    {
+      "path": "FRP_GRUP_ELBOW90.py",
+      "sha256": "b70729a3356887c3b31cd29e3153ae6a7a87749cdf87051767ab39d2abd2247b",
+      "size": 1847
+    },
+    {
+      "path": "FRP_GRUP_ELBOW90_200.png",
+      "sha256": "6e317bf3f1014997c469fb4429c9a19e24212ea171a00fd8eacd0238d0ca67eb",
+      "size": 12734
+    },
+    {
+      "path": "FRP_GRUP_ELBOW90_32.png",
+      "sha256": "a00aa6940fec5c458853c07bb805b38cbb2935496dcf4ea027dbec35fe1ce55f",
+      "size": 1220
+    },
+    {
+      "path": "FRP_GRUP_ELBOW90_64.png",
+      "sha256": "424cf6eb97573308f062e15b7294621723dd6b67d83bbf1ba801bd91108cd183",
+      "size": 3363
+    },
+    {
+      "path": "FRP_GRUP_ELBOW90_640.png",
+      "sha256": "fc7f175c2f28fdb984cc4c8e74673f3db3905bbeb2d13e728ba81339834890e7",
+      "size": 41473
+    },
+    {
+      "path": "FRP_GRUP_FLANGE_PN.csv",
+      "sha256": "646be160ee9eee963cc8e90e683b7328d744889a10c61788fabd31911483af4e",
+      "size": 880
+    },
+    {
+      "path": "FRP_GRUP_FLANGE_PN.py",
+      "sha256": "49f7f2b326f59c1a4ee2867a11d91a23ff5fa1d466bcae8298fd68cc9627702e",
+      "size": 2201
+    },
+    {
+      "path": "FRP_GRUP_FLANGE_PN_200.png",
+      "sha256": "d95e28a77d0bb6579c68455ca743e2dfc0f7ab3b029c6298cadaf13f2ec41a5e",
+      "size": 8772
+    },
+    {
+      "path": "FRP_GRUP_FLANGE_PN_32.png",
+      "sha256": "fb5512090c8b62a4cb2db327e0c8e0883dee12276b362e205bc0cf1d28fd9f31",
+      "size": 779
+    },
+    {
+      "path": "FRP_GRUP_FLANGE_PN_64.png",
+      "sha256": "983e3cb7f6e54de38fa4d311eb6a89379e3b8b68cb83b89c1e64253c99cd1be1",
+      "size": 2298
+    },
+    {
+      "path": "FRP_GRUP_FLANGE_PN_640.png",
+      "sha256": "fb92c359dae53e31cb32c2e761a299d5169fe43b33d4f4941d7e2494a1f92b5a",
+      "size": 29942
+    },
+    {
+      "path": "FRP_GRUP_LAP_FLANGE.csv",
+      "sha256": "fcd2ec33f666edef6cae68346bb5660b5c84f01a67c95ce2b1b13accc8fb22f6",
+      "size": 421
+    },
+    {
+      "path": "FRP_GRUP_LAP_FLANGE.py",
+      "sha256": "f61a293526099f79b791888c158149be4ea3ccc306f2d40f04483506385d0895",
+      "size": 2191
+    },
+    {
+      "path": "FRP_GRUP_LAP_FLANGE_200.png",
+      "sha256": "ebcdbb14ca831871c6c4c4bb3fd78dbe712e7e41d63805c46d014680656c330e",
+      "size": 10650
+    },
+    {
+      "path": "FRP_GRUP_LAP_FLANGE_32.png",
+      "sha256": "716566b8b0363832d495d9ec5c1bbed426031578acd940787d1b8acac031007c",
+      "size": 1031
+    },
+    {
+      "path": "FRP_GRUP_LAP_FLANGE_64.png",
+      "sha256": "c6981b64cc61ceb09b7fe12ce0db18eb57ddb349d4e80cdbb1889143bad16944",
+      "size": 2740
+    },
+    {
+      "path": "FRP_GRUP_LAP_FLANGE_640.png",
+      "sha256": "7cef5131fbb4d6913e090ce71d26c4cc4e163d8431a7481241f32014ab68a39f",
+      "size": 35487
+    },
+    {
+      "path": "FRP_GRUP_LATERAL_TEE.csv",
+      "sha256": "274d0d7696b230bc0b040515ffdfd545a013547903b3cbc13e2cbc786f4c5b98",
+      "size": 1104
+    },
+    {
+      "path": "FRP_GRUP_LATERAL_TEE.py",
+      "sha256": "8ca59b04f9dc927372a5deb1a289a01d23f3700fa123eb58dd8f681eab143288",
+      "size": 2876
+    },
+    {
+      "path": "FRP_GRUP_LATERAL_TEE_200.png",
+      "sha256": "aaefdb24405d544c5eb27ba0605383f0993fff862d78de17868542bca4b8ebc9",
+      "size": 10603
+    },
+    {
+      "path": "FRP_GRUP_LATERAL_TEE_32.png",
+      "sha256": "dae26aaca02895338ac45dbc7ad41c59160d29f68983c49528e89a494393ef2b",
+      "size": 1062
+    },
+    {
+      "path": "FRP_GRUP_LATERAL_TEE_64.png",
+      "sha256": "fecfdb8124b8c2212f51c96bfb74b3a1ac7aeaa11f9b3ea414ecf83749fb6e30",
+      "size": 2750
+    },
+    {
+      "path": "FRP_GRUP_LATERAL_TEE_640.png",
+      "sha256": "187e5ec73a3104340d61ad4aa4e55fb32a46a526acf1faaf9bd3425d9ee316a6",
+      "size": 39745
+    },
+    {
+      "path": "FRP_GRUP_TEE.csv",
+      "sha256": "da1dedc69bd7406e4e937de5cdd6b37bad6bcb77caf1dba2a611a9a92d2d594b",
+      "size": 1095
+    },
+    {
+      "path": "FRP_GRUP_TEE.py",
+      "sha256": "6bda0e683c7f34b9b087b42fe1ae889e8f4b4abef803af07296f5d4bcde789bb",
+      "size": 2733
+    },
+    {
+      "path": "FRP_GRUP_TEE_200.png",
+      "sha256": "1e46735b92901ce3b1b965eaaf9674068ad1d29d8560293a2350d21e180e6719",
+      "size": 8545
+    },
+    {
+      "path": "FRP_GRUP_TEE_32.png",
+      "sha256": "d6084c2daed8f25997822b872754eecd75c91862c6eb424aa5400335bc82e354",
+      "size": 897
+    },
+    {
+      "path": "FRP_GRUP_TEE_64.png",
+      "sha256": "ea81f9413ab9ec50c785542232c66362902b2dc7b2767f71359e76410c545b8b",
+      "size": 2678
+    },
+    {
+      "path": "FRP_GRUP_TEE_640.png",
+      "sha256": "c82f0b8836ba3bb48c5d336e6cfdd0f8040d29b65e7b472cdc09af2403f43843",
+      "size": 32541
+    },
+    {
+      "path": "P3dPad_FRP.pcat",
+      "sha256": "d9fd160d94cc039499ec6127adae7aebdab1956ea197526070446fdee4d1f867",
+      "size": 527360
+    },
+    {
+      "path": "P3dPad_FRP.pspc",
+      "sha256": "6595464a0d08ec2370c371e2194f1ca8c99e4c905556180fd9407f63d7ee3854",
+      "size": 503808
+    },
+    {
+      "path": "P3dPad_FRP.pspx",
+      "sha256": "163ebe2a991c3bbcc51e562eecb5a77a6121f51e6b01211b0a75fc1fe24ee522",
+      "size": 548
+    }
+  ],
+  "test_commands": [
+    "python3 -m py_compile *.py",
+    "python3 -c \"import csv, glob; assert all(len(list(csv.reader(open(f, encoding='utf-8-sig'))))>1 for f in glob.glob('*.csv')); print('CSV OK')\""
+  ],
+  "verification": {
+    "command": "python3 build_03_frp_hgt21633.py (manifold3d CSG execution across all CSV rows + static audit + 4-tier PNG render)",
+    "results": [
+      {
+        "script": "FRP_GRUP_ELBOW90.py",
+        "spec_rows": 36,
+        "verified_rows": 36,
+        "ports": 2,
+        "bbox_mm": [
+          53.5,
+          32.0,
+          53.5
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_ELBOW45.py",
+        "spec_rows": 36,
+        "verified_rows": 36,
+        "ports": 2,
+        "bbox_mm": [
+          37.83,
+          32.0,
+          38.3
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRE_ELBOW90.py",
+        "spec_rows": 21,
+        "verified_rows": 21,
+        "ports": 2,
+        "bbox_mm": [
+          42.5,
+          35.0,
+          42.5
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRE_ELBOW45.py",
+        "spec_rows": 21,
+        "verified_rows": 21,
+        "ports": 2,
+        "bbox_mm": [
+          30.05,
+          35.0,
+          37.2
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_TEE.py",
+        "spec_rows": 36,
+        "verified_rows": 36,
+        "ports": 3,
+        "bbox_mm": [
+          250.0,
+          35.2,
+          167.6
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_LATERAL_TEE.py",
+        "spec_rows": 36,
+        "verified_rows": 36,
+        "ports": 3,
+        "bbox_mm": [
+          250.0,
+          35.2,
+          134.63
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRE_TEE.py",
+        "spec_rows": 21,
+        "verified_rows": 21,
+        "ports": 3,
+        "bbox_mm": [
+          125.0,
+          35.0,
+          80.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_CONC_REDUCER.py",
+        "spec_rows": 32,
+        "verified_rows": 32,
+        "ports": 2,
+        "bbox_mm": [
+          37.5,
+          72.0,
+          72.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_ECC_REDUCER.py",
+        "spec_rows": 32,
+        "verified_rows": 32,
+        "ports": 2,
+        "bbox_mm": [
+          37.5,
+          72.0,
+          72.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRE_REDUCER.py",
+        "spec_rows": 19,
+        "verified_rows": 19,
+        "ports": 2,
+        "bbox_mm": [
+          37.5,
+          50.0,
+          50.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_FLANGE_PN.py",
+        "spec_rows": 36,
+        "verified_rows": 36,
+        "ports": 2,
+        "bbox_mm": [
+          115.0,
+          115.0,
+          150.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRUP_LAP_FLANGE.py",
+        "spec_rows": 18,
+        "verified_rows": 18,
+        "ports": 2,
+        "bbox_mm": [
+          165.0,
+          165.0,
+          150.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_GRE_SOCKET_FLANGE.py",
+        "spec_rows": 21,
+        "verified_rows": 21,
+        "ports": 2,
+        "bbox_mm": [
+          115.0,
+          115.0,
+          30.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "FRP_BLIND_FLANGE.py",
+        "spec_rows": 36,
+        "verified_rows": 36,
+        "ports": 1,
+        "bbox_mm": [
+          115.0,
+          115.0,
+          25.0
+        ],
+        "status": "PASS"
+      }
+    ],
+    "conclusion": "ALL_PASS"
+  },
+  "known_limits": [],
+  "catalog_spec_verification": {
+    "lib_name": "P3dPad_FRP",
+    "pcat": {
+      "integrity_check": "ok",
+      "repo_name": "P3dPad_FRP",
+      "ei_rows": 401,
+      "port_rows": 458,
+      "partport_rows": 458,
+      "relation_rows": 916,
+      "catalog_ids": []
+    },
+    "pspc": {
+      "integrity_check": "ok",
+      "repo_name": "P3dPad_FRP",
+      "ei_rows": 401,
+      "port_rows": 458,
+      "partport_rows": 458,
+      "relation_rows": 916,
+      "catalog_ids": [
+        "P3dPad_FRP"
+      ]
+    },
+    "pspx": "OK"
+  }
+}

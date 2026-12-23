@@ -24,7 +24,7 @@ from varmain.custom import *
 @param(Y_LEN=LENGTH, TooltipShort=u"法兰总长", TooltipLong=u"密封面至背面颈端总长度 Y (mm)", Ask4Dist=True)
 @param(D_HUB=LENGTH, TooltipShort=u"颈部外径", TooltipLong=u"带颈台外径 X (mm)")
 @param(D_RF=LENGTH, TooltipShort=u"突面外径", TooltipLong=u"密封突面外径 R (mm)")
-@param(H_RF=LENGTH, TooltipShort=u"突面高度", TooltipLong=u"密封突面高度（1.6mm/6.4mm，<=0为FF）H_RF (mm)")
+@param(H_RF=LENGTH, TooltipShort=u"突面高度", TooltipLong=u"密封突面高度（1.6mm/6.4mm，小于等于0为FF）H_RF (mm)")
 def FLANGE_CLASS_TYPES_B165(
     s,
     D=114.3,

@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     面向一线工程师与运维人员的幂等安装脚本，完成以下工作：
-    1. 逐项探测本机依赖（AutoCAD Plant 3D 2019-2026、.NET SDK、Node.js、Python/Manifold/PySide6）并给出中文提示；
+    1. 逐项探测本机依赖（AutoCAD Plant 3D 2019-2027、.NET SDK、Node.js、Python/Manifold/PySide6）并给出中文提示；
     2. 检查 acad.exe 进程占用，防止热覆盖 P3dPyPad.dll 失败；
     3. 自动部署 P3dPyPad.bundle（支持 AllUsers 系统级与 CurrentUser 用户级免管理员部署），并清理多副本冲突；
     4. 自动向已安装的 AutoCAD Plant 3D Content\CPak Common\CustomScripts 部署 DEV_PROXY.py，并以无 BOM ASCII 写入 variants.map；
@@ -17,7 +17,7 @@
 
 .PARAMETER Scope
     AutoCAD 插件 Bundle 的安装作用域：
-    - AllUsers：部署到 C:\Program Files\Autodesk\ApplicationPlugins\P3dPyPad.bundle（需管理员权限，受 SECURELOAD 信任，覆盖 2019-2026）
+    - AllUsers：部署到 C:\Program Files\Autodesk\ApplicationPlugins\P3dPyPad.bundle（需管理员权限，受 SECURELOAD 信任，覆盖 2019-2027）
     - CurrentUser：部署到 %APPDATA%\Autodesk\ApplicationPlugins\P3dPyPad.bundle（免管理员权限）
 
 .PARAMETER ContentDir
@@ -209,7 +209,7 @@ function Invoke-Rollback {
 
 function Get-DetectedPlant3DInstallations {
     $found = New-Object System.Collections.ArrayList
-    $years = @('2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')
+    $years = @('2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')
     foreach ($yr in $years) {
         $cadDir = Join-Path $programFiles64 ("Autodesk\AutoCAD {0}" -f $yr)
         $arx = Join-Path $cadDir 'PLNT3D\PnP3dACPAdapter.arx'
@@ -239,7 +239,7 @@ function Get-DetectedContentDirs {
         [void]$candidates.Add($env:PLANT3D_CONTENT_DIR)
     }
 
-    $years = @('2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')
+    $years = @('2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')
     $drives = @([System.IO.DriveInfo]::GetDrives() | Where-Object {
         $_.IsReady -and ($_.DriveType -eq [System.IO.DriveType]::Fixed -or $_.DriveType -eq [System.IO.DriveType]::Network)
     } | ForEach-Object { $_.Name })
@@ -271,7 +271,7 @@ function Test-Dependencies {
         $yrList = ($plantInstalls | ForEach-Object { $_.Year }) -join ', '
         Write-Log ("检测到 AutoCAD Plant 3D 版本: {0}" -f $yrList) 'OK'
     } else {
-        Write-Log "未在默认目录检测到 AutoCAD Plant 3D (2019-2026)。如安装于自定义路径，仍可继续部署 Bundle。" 'WARN'
+        Write-Log "未在默认目录检测到 AutoCAD Plant 3D (2019-2027)。如安装于自定义路径，仍可继续部署 Bundle。" 'WARN'
     }
 
     # 2. 运行中的 acad.exe 进程
@@ -329,7 +329,7 @@ function Ensure-PluginBinaries {
     Write-Log "========== [2/5] 检查插件编译产物 ==========" 'INFO'
     $releaseDir = Join-Path $RepoRoot 'build\bin\Release'
     $dll2019 = Join-Path $releaseDir '2019-2024\P3dPyPad.dll'
-    $dll2025 = Join-Path $releaseDir '2025-2026\P3dPyPad.dll'
+    $dll2025 = Join-Path $releaseDir '2025-2027\P3dPyPad.dll'
     $pkgXml  = Join-Path $RepoRoot 'installer\PackageContents.xml'
 
     if (-not (Test-Path -LiteralPath $pkgXml)) {
@@ -369,7 +369,7 @@ function Ensure-PluginBinaries {
         throw ("未找到已编译的插件 DLL：{0}。请先执行 'dotnet build P3dPyPad.sln -c Release -p:SkipBundleDeploy=true'，或重新运行本脚本并追加 -BuildPlugin。" -f ($missing -join '; '))
     }
 
-    Write-Log "双框架 Release 产物校验通过（2019-2024 与 2025-2026）。" 'OK'
+    Write-Log "双框架 Release 产物校验通过（2019-2024 与 2025-2027）。" 'OK'
     return $true
 }
 
@@ -429,7 +429,7 @@ function Deploy-PluginBundle {
 
     $pairs = @(
         @{ Src = (Join-Path $releaseDir '2019-2024'); Dst = (Join-Path $stagingDir 'Contents\2019-2024') },
-        @{ Src = (Join-Path $releaseDir '2025-2026'); Dst = (Join-Path $stagingDir 'Contents\2025-2026') }
+        @{ Src = (Join-Path $releaseDir '2025-2027'); Dst = (Join-Path $stagingDir 'Contents\2025-2027') }
     )
     foreach ($p in $pairs) {
         New-Item -ItemType Directory -Path $p.Dst -Force | Out-Null
@@ -446,7 +446,7 @@ function Deploy-PluginBundle {
     }
 
     # 共享 Resources 目录（供 DEV_PROXY.py 定位）
-    $sharedResSrc = Join-Path $releaseDir '2025-2026\Resources'
+    $sharedResSrc = Join-Path $releaseDir '2025-2027\Resources'
     if (-not (Test-Path -LiteralPath $sharedResSrc)) {
         $sharedResSrc = Join-Path $RepoRoot 'src\P3dPyPad\Resources'
     }
@@ -458,7 +458,7 @@ function Deploy-PluginBundle {
     foreach ($mustExist in @(
         (Join-Path $stagingDir 'PackageContents.xml'),
         (Join-Path $stagingDir 'Contents\2019-2024\P3dPyPad.dll'),
-        (Join-Path $stagingDir 'Contents\2025-2026\P3dPyPad.dll')
+        (Join-Path $stagingDir 'Contents\2025-2027\P3dPyPad.dll')
     )) {
         if (-not (Test-Path -LiteralPath $mustExist)) {
             throw ("暂存目录完整性校验失败，缺少: {0}" -f $mustExist)

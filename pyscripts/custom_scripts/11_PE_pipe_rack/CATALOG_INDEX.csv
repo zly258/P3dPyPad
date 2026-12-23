@@ -1,0 +1,14 @@
+﻿Category,ComponentCode,ShortDesc,Plant3DGroup,ScriptFile,CatalogCSV,PreviewPNG,Ports,SpecRows,VerifiedRows,DataSource
+Tee,PE_RK_TEE,管骨架PE等径三通,Tee,PE_RK_TEE.py,PE_RK_TEE.csv,PE_RK_TEE_640.png,3,14,14,管骨架PE管件尺寸.doc 表1 p.4 + p.5 DN600
+Elbow,PE_RK_ELBOW90,管骨架PE 90度弯头,Elbow,PE_RK_ELBOW90.py,PE_RK_ELBOW90.csv,PE_RK_ELBOW90_640.png,2,10,10,管骨架PE管件尺寸.doc 附表2 p.6 + p.5 DN600
+Elbow,PE_RK_ELBOW45,管骨架PE 45度弯头,Elbow,PE_RK_ELBOW45.py,PE_RK_ELBOW45.csv,PE_RK_ELBOW45_640.png,2,14,14,管骨架PE管件尺寸.doc 附表3 p.7 + p.5 DN600
+Elbow,PE_RK_ELBOW225,管骨架PE 22.5度弯头,Elbow,PE_RK_ELBOW225.py,PE_RK_ELBOW225.csv,PE_RK_ELBOW225_640.png,2,6,6,管骨架PE管件尺寸.doc 附表6 p.10 + p.5 DN600
+Elbow,PE_RK_ELBOW1125,管骨架PE 11.25度弯头,Elbow,PE_RK_ELBOW1125.py,PE_RK_ELBOW1125.csv,PE_RK_ELBOW1125_640.png,2,3,3,管骨架PE管件尺寸.doc 附表7 p.10 + p.5 DN600
+Tee,PE_RK_RED_TEE,管骨架PE变径三通,Tee,PE_RK_RED_TEE.py,PE_RK_RED_TEE.csv,PE_RK_RED_TEE_640.png,3,26,26,管骨架PE管件尺寸.doc 附表4 p.7-8 + p.6 DN600
+Reducer,PE_RK_REDUCER,管骨架PE异径管(变径直通),Reducer,PE_RK_REDUCER.py,PE_RK_REDUCER.csv,PE_RK_REDUCER_640.png,2,32,32,管骨架PE管件尺寸.doc 附表5 p.8-9 + p.5 DN600
+Coupling,PE_RK_EF_COUPLING_PLASTIC,管骨架PE纯塑电熔套筒,Coupling,PE_RK_EF_COUPLING_PLASTIC.py,PE_RK_EF_COUPLING_PLASTIC.csv,PE_RK_EF_COUPLING_PLASTIC_640.png,2,6,6,管骨架PE管件尺寸.doc 附表8 p.11
+Coupling,PE_RK_EF_COUPLING_SKELETON,管骨架PE带骨架电熔套筒,Coupling,PE_RK_EF_COUPLING_SKELETON.py,PE_RK_EF_COUPLING_SKELETON.csv,PE_RK_EF_COUPLING_SKELETON_640.png,2,15,15,管骨架PE管件尺寸.doc 附表9 p.11
+Reducer,PE_RK_EF_RED_COUPLING,管骨架PE变径与抢修电熔套筒,Reducer,PE_RK_EF_RED_COUPLING.py,PE_RK_EF_RED_COUPLING.csv,PE_RK_EF_RED_COUPLING_640.png,2,5,5,管骨架PE管件尺寸.doc p.11-12 抢修电熔 + p.14 变径电熔
+Flange,PE_RK_EF_FLANGE,管骨架PE成品电熔法兰管件,Flange,PE_RK_EF_FLANGE.py,PE_RK_EF_FLANGE.csv,PE_RK_EF_FLANGE_640.png,2,11,11,管骨架PE管件尺寸.doc p.13 成品电熔法兰管件尺寸表
+Flange,PE_RK_BACKING_FLANGE,管骨架PE背压法兰盘,Flange,PE_RK_BACKING_FLANGE.py,PE_RK_BACKING_FLANGE.csv,PE_RK_BACKING_FLANGE_640.png,2,30,30,管骨架PE管件尺寸.doc p.22 法兰螺栓表
+Cap,PE_RK_CAP,管骨架PE管帽,Cap,PE_RK_CAP.py,PE_RK_CAP.csv,PE_RK_CAP_640.png,1,5,5,管骨架PE管件尺寸.doc p.15 管帽规格 + 表1管径壁厚

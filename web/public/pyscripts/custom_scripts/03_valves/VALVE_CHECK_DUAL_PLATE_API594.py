@@ -24,7 +24,7 @@ from varmain.custom import *
 @param(D=LENGTH, TooltipShort=u"公称管径外径", TooltipLong=u"连接管道外径 D (mm)")
 @param(L_FACE=LENGTH, TooltipShort=u"结构长度", TooltipLong=u"阀体端面至端面结构长度 L (mm)", Ask4Dist=True)
 @param(D_BODY=LENGTH, TooltipShort=u"阀体外径", TooltipLong=u"阀体圆环主体外径 (mm)")
-@param(N_LUGS=INT, TooltipShort=u"支耳数量", TooltipLong=u"圆周螺纹支耳数(0=对夹式 WF，>0=支耳式 LUG)")
+@param(N_LUGS=INT, TooltipShort=u"支耳数量", TooltipLong=u"圆周螺纹支耳数(0=对夹式 WF，大于0=支耳式 LUG)")
 @param(LUG_D=LENGTH, TooltipShort=u"支耳外径", TooltipLong=u"支耳式阀体外包络直径，参考 ASME B16.5 法兰外径 (mm)")
 def VALVE_CHECK_DUAL_PLATE_API594(
     s,

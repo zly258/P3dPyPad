@@ -51,7 +51,7 @@ try {
 
     $requiredDlls = @(
         (Join-Path $releaseDir '2019-2024\P3dPyPad.dll'),
-        (Join-Path $releaseDir '2025-2026\P3dPyPad.dll')
+        (Join-Path $releaseDir '2025-2027\P3dPyPad.dll')
     )
     foreach ($pluginDll in $requiredDlls) {
         if (-not (Test-Path -LiteralPath $pluginDll)) {

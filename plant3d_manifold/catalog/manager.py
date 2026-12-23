@@ -121,8 +121,8 @@ def detect_specs_editor_path() -> str:
         except Exception:
             pass
 
-    # 2. 按版本号从新到旧探测 (2026 -> 2018)，默认使用最新版本
-    for year in ("2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018"):
+    # 2. 按版本号从新到旧探测 (2027 -> 2018)，默认使用最新版本
+    for year in ("2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018"):
         cand = rf"C:\Program Files\Autodesk\AutoCAD {year}\PLNT3D\SpecsAndCatalogsEditor.exe"
         if os.path.isfile(cand):
             return cand

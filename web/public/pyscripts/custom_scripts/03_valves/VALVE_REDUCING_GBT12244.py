@@ -26,7 +26,7 @@ from varmain.custom import *
 @param(H_DOME=LENGTH, TooltipShort=u"膜片室高度", TooltipLong=u"阀体顶面至膜片室顶盖高度 (mm)", Ask4Dist=True)
 @param(D_DOME=LENGTH, TooltipShort=u"膜片室直径", TooltipLong=u"顶部膜片室外径 (mm)")
 @param(H_ADJ=LENGTH, TooltipShort=u"调节螺杆高", TooltipLong=u"膜片室顶面至调节螺杆顶端高度 (mm)")
-@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"阀体壁厚 t (mm)，<=0 表示按管径推导标准内径")
+@param(OF=LENGTH0, TooltipShort=u"壁厚", TooltipLong=u"阀体壁厚 t (mm)，小于等于0 表示按管径推导标准内径")
 def VALVE_REDUCING_GBT12244(
     s,
     D=60.3,

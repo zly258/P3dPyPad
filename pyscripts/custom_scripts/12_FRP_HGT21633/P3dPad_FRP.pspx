@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SpecPackage xmlns="http://www.autodesk.com/Plant3D/SpecPackage" Version="1.0">
+  <SpecInfo>
+    <Name>P3dPad_FRP</Name>
+    <Description>P3dPad 玻璃钢管和管件库 (HG/T 21633-2024)</Description>
+    <Units>Metric</Units>
+    <NominalUnit>mm</NominalUnit>
+    <PressureClass>PN10</PressureClass>
+    <Material>FRP</Material>
+    <DatabaseFile>P3dPad_FRP.pspc</DatabaseFile>
+    <SourceCatalog>P3dPad_FRP.pcat</SourceCatalog>
+    <Manufacturer>HG/T 21633-2024</Manufacturer>
+  </SpecInfo>
+</SpecPackage>

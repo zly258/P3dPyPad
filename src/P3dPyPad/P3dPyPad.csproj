@@ -3,7 +3,7 @@
   <!--
     程序集名与根命名空间保持英文 P3dPyPad（Autodesk 加载、pack:// 资源 URI
     与安装包路径都依赖它），对外显示名走 Directory.Build.props 里的中文常量。
-    支持 AutoCAD 2019-2024 (net472) 与 AutoCAD 2025-2026+ (net8.0-windows) 双目标编译。
+    支持 AutoCAD 2019-2024 (net472) 与 AutoCAD 2025-2027+ (net8.0-windows) 双目标编译。
   -->
   <PropertyGroup>
     <TargetFrameworks>net472;net8.0-windows</TargetFrameworks>
@@ -47,7 +47,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
-    <OutputPath>$(BaseOutputPath)$(Configuration)\2025-2026\</OutputPath>
+    <OutputPath>$(BaseOutputPath)$(Configuration)\2025-2027\</OutputPath>
     <CadLibPath>$(CadLibPath_2026)</CadLibPath>
   </PropertyGroup>
 
@@ -93,9 +93,9 @@
   </ItemGroup>
 
   <!--
-    自动部署到 AutoCAD 2019-2026 全版本默认扫描且受 SECURELOAD 信任的系统级插件目录：
+    自动部署到 AutoCAD 2019-2027 全版本默认扫描且受 SECURELOAD 信任的系统级插件目录：
       C:\Program Files\Autodesk\ApplicationPlugins\P3dPyPad.bundle
-    注：AutoCAD 2025/2026 的 AcAutoLoader.crx 默认不再扫描 C:\ProgramData\Autodesk\ApplicationPlugins，
+    注：AutoCAD 2025+ 的 AcAutoLoader.crx 默认不再扫描 C:\ProgramData\Autodesk\ApplicationPlugins，
     必须部署到 Program Files（或当前用户 %APPDATA%），并清理旧的 ProgramData 残留防止多副本冲突。
   -->
   <Target Name="DeployToApplicationPlugins" AfterTargets="Build" Condition="'$(SkipBundleDeploy)' != 'true' and '$(TargetFramework)' != ''">
@@ -107,7 +107,7 @@
       <LegacyProgramDataBundle>$(ProgramData)\Autodesk\ApplicationPlugins\P3dPyPad.bundle</LegacyProgramDataBundle>
       <LegacyAppDataBundle>$(AppData)\Autodesk\ApplicationPlugins\P3dPyPad.bundle</LegacyAppDataBundle>
       <BundleSubDir Condition="'$(TargetFramework)' == 'net48' or '$(TargetFramework)' == 'net472'">2019-2024</BundleSubDir>
-      <BundleSubDir Condition="'$(TargetFramework)' == 'net8.0-windows'">2025-2026</BundleSubDir>
+      <BundleSubDir Condition="'$(TargetFramework)' == 'net8.0-windows'">2025-2027</BundleSubDir>
       <BundleSubDir Condition="'$(BundleSubDir)' == ''">$(TargetFramework)</BundleSubDir>
     </PropertyGroup>
     <RemoveDir Directories="$(LegacyProgramDataBundle);$(LegacyAppDataBundle)" Condition="Exists('$(LegacyProgramDataBundle)') or Exists('$(LegacyAppDataBundle)')" ContinueOnError="true" />

@@ -13,7 +13,7 @@ from varmain.custom import *
 
 @activate(Group="Valve",
           TooltipShort=u"铸钢明杆楔式闸阀 (API 600 / ASME B16.10)",
-          TooltipLong=u"API 600 法兰螺栓阀盖明杆支架式(OS&Y)铸钢楔式闸阀，含突面端法兰、重型闸板中腔、螺栓中法兰、锥形阀盖、填料压盖、双柱支架、明杆与辐条手轮",
+          TooltipLong=u"API 600 法兰螺栓阀盖明杆支架式(OS/Y)铸钢楔式闸阀，含突面端法兰、重型闸板中腔、螺栓中法兰、锥形阀盖、填料压盖、双柱支架、明杆与辐条手轮",
           LengthUnit="mm",
           Ports="2",
           FirstPortEndtypes="FL")

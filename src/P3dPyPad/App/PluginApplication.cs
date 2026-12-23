@@ -33,7 +33,7 @@ namespace P3dPyPad
         {
             AppDomain.CurrentDomain.AssemblyResolve += ResolvePluginAssembly;
 #if NET8_0_OR_GREATER
-            // AutoCAD 2025/2026 (.NET 8.0) 下插件可能位于独立 AssemblyLoadContext，
+            // AutoCAD 2025+ (.NET 8.0) 下插件可能位于独立 AssemblyLoadContext，
             // 同时注册 Default 与当前 ALC 的 Resolving 事件以确保 WPF BAML 顺利解析 AvalonEdit。
             AssemblyLoadContext.Default.Resolving += ResolveInLoadContext;
             var alc = AssemblyLoadContext.GetLoadContext(typeof(PluginApplication).Assembly);
@@ -1211,6 +1211,10 @@ namespace P3dPyPad
                 sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• 已自动注册设备模板（.peqx）：{res.EquipmentRegistered} 台");
                 sb.AppendLine($"• 已拷贝扩展元件库（.pcat/.acat）：{res.CatalogsCopied} 个");
+                if (res.LegacyLibrariesRecycled > 0)
+                {
+                    sb.AppendLine($"• 已把旧版命名的库文件移入回收站（可恢复）：{res.LegacyLibrariesRecycled} 项，并把项目内的旧等级库引用改名为新库名");
+                }
                 if (!string.IsNullOrEmpty(res.ProjectSpecDir))
                 {
                     sb.AppendLine($"• 已拷贝扩展等级库（.pspc/.pspx）至当前项目：{res.SpecsCopied} 个");
@@ -1242,6 +1246,10 @@ namespace P3dPyPad
                 sb.AppendLine($"  Target: {res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• Registered equipment (.peqx): {res.EquipmentRegistered}");
                 sb.AppendLine($"• Copied catalog files (.pcat/.acat): {res.CatalogsCopied}");
+                if (res.LegacyLibrariesRecycled > 0)
+                {
+                    sb.AppendLine($"• Moved legacy-named library files to Recycle Bin (recoverable): {res.LegacyLibrariesRecycled} item(s); project spec references renamed to the new library names");
+                }
                 if (!string.IsNullOrEmpty(res.ProjectSpecDir))
                 {
                     sb.AppendLine($"• Copied spec files (.pspc/.pspx) to current project: {res.SpecsCopied}");

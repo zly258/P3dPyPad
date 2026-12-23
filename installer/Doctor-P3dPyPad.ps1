@@ -140,11 +140,11 @@ if ($acadRegKeys.Count -gt 0) {
 } else {
     Add-Check -Category 'AutoCAD Plant 3D' -Name '注册表产品探测' -Status 'WARN' `
         -Detail '未在 HKLM\SOFTWARE\Autodesk\AutoCAD 读取到已安装产品键' `
-        -Fix '若仅使用 Manifold 独立工作台或 Web 端可忽略；若需用 CAD 插件，请确认已安装 AutoCAD Plant 3D 2019-2026。'
+        -Fix '若仅使用 Manifold 独立工作台或 Web 端可忽略；若需用 CAD 插件，请确认已安装 AutoCAD Plant 3D 2019-2027。'
 }
 
 $plantYears = @()
-foreach ($yr in @('2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')) {
+foreach ($yr in @('2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')) {
     $arx = Join-Path $programFiles64 ("Autodesk\AutoCAD {0}\PLNT3D\PnP3dACPAdapter.arx" -f $yr)
     if (Test-Path -LiteralPath $arx) {
         $plantYears += $yr
@@ -185,11 +185,11 @@ if ($foundBundles.Count -eq 0) {
     $activeBundle = $foundBundles[0]
     $pkgXml = Join-Path $activeBundle.Path 'PackageContents.xml'
     $dll19  = Join-Path $activeBundle.Path 'Contents\2019-2024\P3dPyPad.dll'
-    $dll25  = Join-Path $activeBundle.Path 'Contents\2025-2026\P3dPyPad.dll'
+    $dll25  = Join-Path $activeBundle.Path 'Contents\2025-2027\P3dPyPad.dll'
     $missingParts = @()
     if (-not (Test-Path -LiteralPath $pkgXml)) { $missingParts += 'PackageContents.xml' }
     if (-not (Test-Path -LiteralPath $dll19))  { $missingParts += 'Contents\2019-2024\P3dPyPad.dll' }
-    if (-not (Test-Path -LiteralPath $dll25))  { $missingParts += 'Contents\2025-2026\P3dPyPad.dll' }
+    if (-not (Test-Path -LiteralPath $dll25))  { $missingParts += 'Contents\2025-2027\P3dPyPad.dll' }
 
     if ($missingParts.Count -gt 0) {
         Add-Check -Category 'CAD 插件 Bundle' -Name 'Bundle 文件完整性' -Status 'FAIL' `
@@ -197,7 +197,7 @@ if ($foundBundles.Count -eq 0) {
             -Fix '请重新编译或重新运行安装包/Install-P3dPyPad.ps1 补齐完整文件。'
     } elseif ($activeBundle.Label -like 'ProgramData*') {
         Add-Check -Category 'CAD 插件 Bundle' -Name 'Bundle 位置兼容性' -Status 'WARN' `
-            -Detail ("当前位于 {0}，AutoCAD 2025/2026 默认不再扫描 ProgramData" -f $activeBundle.Path) `
+            -Detail ("当前位于 {0}，AutoCAD 2025+ 默认不再扫描 ProgramData" -f $activeBundle.Path) `
             -Fix '建议运行 Install-P3dPyPad.ps1 -Scope AllUsers 迁移到 Program Files（或 -Scope CurrentUser 迁移到 AppData）。'
     } else {
         $verInfo = ''
@@ -244,7 +244,7 @@ $contentDrives = @([System.IO.DriveInfo]::GetDrives() | Where-Object {
     $_.IsReady -and ($_.DriveType -eq [System.IO.DriveType]::Fixed -or $_.DriveType -eq [System.IO.DriveType]::Network)
 } | ForEach-Object { $_.Name })
 foreach ($drv in $contentDrives) {
-    foreach ($yr in @('2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')) {
+    foreach ($yr in @('2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019')) {
         $p = [System.IO.Path]::Combine($drv, ("AutoCAD Plant 3D {0} Content\CPak Common" -f $yr))
         if (Test-Path -LiteralPath $p) {
             [void]$contentCandidates.Add($p)

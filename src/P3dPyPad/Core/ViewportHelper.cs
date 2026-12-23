@@ -349,7 +349,7 @@ namespace P3dPyPad
                 TraceCapture("read view failed: " + ex.Message);
             }
 
-            // 先尝试离屏抓图：2025/2026 的 CapturePreviewImage 直接渲染，拿到的是真实模型，
+            // 先尝试离屏抓图：2025+ 的 CapturePreviewImage 直接渲染，拿到的是真实模型，
             // 此时不动窗口前台，批量出图不会打断用户操作。
             var preview = TryCapture(doc, width, height);
             if (preview != null)

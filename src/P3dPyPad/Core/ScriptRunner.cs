@@ -48,7 +48,7 @@ namespace P3dPyPad
             get
             {
                 var baseDir = AppDomain.CurrentDomain.BaseDirectory ?? string.Empty;
-                var years = new List<string> { "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019" };
+                var years = new List<string> { "2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019" };
                 string activeYear = null;
                 for (var i = 0; i < years.Count; i++)
                 {
@@ -110,7 +110,7 @@ namespace P3dPyPad
                         }
                     }
                 }
-                return @"C:\AutoCAD Plant 3D 2026 Content\CPak Common\CustomScripts";
+                return @"C:\AutoCAD Plant 3D 2027 Content\CPak Common\CustomScripts";
             }
         }
 
@@ -120,6 +120,10 @@ namespace P3dPyPad
             {
                 var cand = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PLNT3D", "PnP3dACPAdapter.arx");
                 if (File.Exists(cand)) return cand;
+                if (File.Exists(@"C:\Program Files\Autodesk\AutoCAD 2027\PLNT3D\PnP3dACPAdapter.arx"))
+                {
+                    return @"C:\Program Files\Autodesk\AutoCAD 2027\PLNT3D\PnP3dACPAdapter.arx";
+                }
                 if (File.Exists(@"C:\Program Files\Autodesk\AutoCAD 2026\PLNT3D\PnP3dACPAdapter.arx"))
                 {
                     return @"C:\Program Files\Autodesk\AutoCAD 2026\PLNT3D\PnP3dACPAdapter.arx";

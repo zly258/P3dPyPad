@@ -2,7 +2,7 @@
 
   <!--
     AutoCAD / Plant 3D 库引用。
-    2019-2024 (.NET Framework 4.8) 与 2025-2026 (.NET 8.0)
+    2019-2024 (.NET Framework 4.8) 与 2025-2027 (.NET 8.0)
     可用环境变量覆盖：CAD_LIB_2019 / CAD_LIB_2026 / PLANT3D_LIB_2019 / PLANT3D_LIB_2026
   -->
   <PropertyGroup>
@@ -25,8 +25,9 @@
     <CadLibPath_2019 Condition="'$(CadLibPath_2019)' == '' and Exists('C:\Program Files\Autodesk\AutoCAD 2019')">C:\Program Files\Autodesk\AutoCAD 2019</CadLibPath_2019>
     <CadLibPath_2019 Condition="'$(CadLibPath_2019)' == ''">$(RepoRoot)..\..\vs2019\cad_lib_2019</CadLibPath_2019>
 
-    <!-- 2025-2026 (.NET 8.0) 库路径 -->
+    <!-- 2025-2027 (.NET 8.0) 库路径 -->
     <CadLibPath_2026 Condition="'$(CadLibPath_2026)' == '' and '$(CAD_LIB_2026)' != ''">$(CAD_LIB_2026)</CadLibPath_2026>
+    <CadLibPath_2026 Condition="'$(CadLibPath_2026)' == '' and Exists('C:\Program Files\Autodesk\AutoCAD 2027')">C:\Program Files\Autodesk\AutoCAD 2027</CadLibPath_2026>
     <CadLibPath_2026 Condition="'$(CadLibPath_2026)' == '' and Exists('C:\Program Files\Autodesk\AutoCAD 2026')">C:\Program Files\Autodesk\AutoCAD 2026</CadLibPath_2026>
     <CadLibPath_2026 Condition="'$(CadLibPath_2026)' == '' and Exists('C:\Program Files\Autodesk\AutoCAD 2025')">C:\Program Files\Autodesk\AutoCAD 2025</CadLibPath_2026>
     <CadLibPath_2026 Condition="'$(CadLibPath_2026)' == ''">$(RepoRoot)..\..\vs2026\cad_lib_2026</CadLibPath_2026>
@@ -46,7 +47,7 @@
 
     <!-- 中文显示名统一在此定义，安装包与清单也引用同一套叫法。 -->
     <ProductDisplayName>Plant 3D 参数化构件工具集</ProductDisplayName>
-    <ProductDescription>AutoCAD Plant 3D 2019-2026 参数化构件调试、批量校验与自动出图插件</ProductDescription>
+    <ProductDescription>AutoCAD Plant 3D 2019-2027 参数化构件调试、批量校验与自动出图插件</ProductDescription>
   </PropertyGroup>
 
 </Project>

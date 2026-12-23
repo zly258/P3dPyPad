@@ -47,6 +47,7 @@ namespace P3dPyPad
             public int EquipmentRegistered { get; set; }
             public int CatalogsCopied { get; set; }
             public int SpecsCopied { get; set; }
+            public int LegacyLibrariesRecycled { get; set; }
             public bool RegisterCommandSent { get; set; }
             public bool RegisterVerified { get; set; }
             public string RegistryMessage { get; set; }
@@ -98,7 +99,7 @@ namespace P3dPyPad
                 snapshot.EnsureDirectory(targetEquipmentDir);
                 result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot);
 
-                // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（如 P3dPyPadCustom\32|64|200|640） -> <CPak Common>\
+                // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（如 P3dPad_Custom\32|64|200|640） -> <CPak Common>\
                 var catalogSrc = ResolveCatalogSourceDir(srcScripts);
                 if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
                 {
@@ -130,7 +131,14 @@ namespace P3dPyPad
                         new[] { ".pspc", ".pspx" },
                         snapshot,
                         owned: true);
+                    // 旧版命名库（P3dPyPadCustom / YOULI_* 等）迁移：新库已成功落盘后，
+                    // 旧文件移入回收站（可恢复），并把项目配置里对旧等级库的引用改名到新库。
+                    result.LegacyLibrariesRecycled = MigrateLegacyLibraries(targetCpak, projectSpecDir, snapshot);
                     TryAttachSpecsToPipingProject(pipingPart, projectSpecDir, snapshot);
+                }
+                else
+                {
+                    result.LegacyLibrariesRecycled = MigrateLegacyLibraries(targetCpak, string.Empty, snapshot);
                 }
             }
             finally
@@ -341,7 +349,7 @@ namespace P3dPyPad
             }
 
             var sysDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
-            foreach (var year in new[] { "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019" })
+            foreach (var year in new[] { "2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019" })
             {
                 var cand = Path.Combine(sysDrive, $"AutoCAD Plant 3D {year} Content", "CPak Common");
                 if (Directory.Exists(cand))
@@ -436,7 +444,7 @@ namespace P3dPyPad
         {
             pipingPart = null;
 
-            // 方式 1：反射查询 PlantApplication.CurrentProject（兼容 Plant 3D 2019-2026）
+            // 方式 1：反射查询 PlantApplication.CurrentProject（兼容 Plant 3D 2019-2027）
             try
             {
                 var plantAppType = FindPlantApplicationType();
@@ -617,14 +625,12 @@ namespace P3dPyPad
                     }
                 }
 
-                // 自动挂载内置全部扩展等级库（P3dPyPadCustom / P3dPyPadCableTray / YOULI_*），已严格按内存+XML+Piping.dcf 三重去重
+                // 自动挂载内置全部扩展等级库（P3dPad_*：Custom / Tray / CPVC / UPVC / PE_SF / PE_RK / FRP），已严格按内存+XML+Piping.dcf 三重去重
                 var specFiles = Directory.GetFiles(projectSpecDir, "*.pspc")
                     .Where(f =>
                     {
                         var fn = Path.GetFileName(f) ?? string.Empty;
-                        return fn.StartsWith("P3dPyPadCustom", StringComparison.OrdinalIgnoreCase)
-                            || fn.StartsWith("P3dPyPadCableTray", StringComparison.OrdinalIgnoreCase)
-                            || fn.StartsWith("YOULI_", StringComparison.OrdinalIgnoreCase);
+                        return fn.StartsWith("P3dPad_", StringComparison.OrdinalIgnoreCase);
                     })
                     .ToArray();
                 var missingSpecs = new List<string>();
@@ -1046,6 +1052,9 @@ namespace P3dPyPad
             if (norm.StartsWith(@"custom_scripts\07_specialty\", StringComparison.OrdinalIgnoreCase)) return "p3d_specials";
             if (norm.StartsWith(@"custom_scripts\08_shxi_lok\", StringComparison.OrdinalIgnoreCase)) return "p3d_shxi_lok";
             if (norm.StartsWith(@"custom_scripts\09_cable_tray\", StringComparison.OrdinalIgnoreCase)) return "p3d_cable_tray";
+            if (norm.StartsWith(@"custom_scripts\10_PE_socket_fusion\", StringComparison.OrdinalIgnoreCase)) return "p3d_pe_sf";
+            if (norm.StartsWith(@"custom_scripts\11_PE_pipe_rack\", StringComparison.OrdinalIgnoreCase)) return "p3d_pe_rk";
+            if (norm.StartsWith(@"custom_scripts\12_FRP_HGT21633\", StringComparison.OrdinalIgnoreCase)) return "p3d_frp";
             if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "p3d_supports";
             if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "p3d_others";
             return null;
@@ -1081,6 +1090,223 @@ namespace P3dPyPad
             {
                 if (snapshot != null) snapshot.PrepareFileWrite(path);
                 File.Delete(path);
+            }
+            catch
+            {
+            }
+        }
+
+        // ── 旧版命名库（P3dPyPadCustom / YOULI_* / 双拆库旧名）→ 统一 P3dPad_ 新名的迁移 ──
+        // 老用户此前已执行过 PYDEPLOY，CPak Common / 项目 Spec Sheets 里还留着旧名库文件。
+        // 升级部署后如果新旧并存，Spec Editor 会同时列出两套重复零件。
+        // 处理原则：不直接永久删除，移到系统回收站（失败则移入插件隔离目录），并迁移项目配置引用。
+        private static readonly Dictionary<string, string> LegacyLibraryRenames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "P3dPyPad Pipes and Fittings Catalog", "P3dPad_Fittings" },
+            { "P3dPyPad Valves Catalog", "P3dPad_Valves" },
+            { "P3dPyPadCustom", "P3dPad_Custom" },
+            { "P3dPyPadCableTray", "P3dPad_Tray" },
+            { "YOULI_GB_PVC", "P3dPad_PVC" },
+            { "YOULI_CPVC_PN16", "P3dPad_CPVC" },
+            { "YOULI_UPVC_PN16", "P3dPad_UPVC" },
+        };
+
+        private static int MigrateLegacyLibraries(string targetCpak, string projectSpecDir, DeploySnapshotStore snapshot)
+        {
+            var moved = 0;
+            try
+            {
+                // 1) 文件：对每个旧名库，仅当同名新库已成功落盘时才回收旧文件（避免新库没拷成功却删了老库）
+                var dirs = new List<string>();
+                if (!string.IsNullOrEmpty(targetCpak) && Directory.Exists(targetCpak)) dirs.Add(targetCpak);
+                if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
+                    !string.Equals(Path.GetFullPath(targetCpak), Path.GetFullPath(projectSpecDir), StringComparison.OrdinalIgnoreCase))
+                {
+                    dirs.Add(projectSpecDir);
+                }
+                foreach (var dir in dirs)
+                {
+                    foreach (var kv in LegacyLibraryRenames)
+                    {
+                        foreach (var ext in new[] { ".pcat", ".acat", ".pspc", ".pspx" })
+                        {
+                            var oldPath = Path.Combine(dir, kv.Key + ext);
+                            var newPath = Path.Combine(dir, kv.Value + ext);
+                            if (!File.Exists(oldPath) || !File.Exists(newPath)) continue;
+                            snapshot?.PrepareLegacyOwnedDelete(oldPath);
+                            if (TryRecycleOrQuarantine(oldPath)) moved++;
+                        }
+                    }
+                }
+                // 2) 旧库同名缩略图目录（如 P3dPyPad Pipes and Fittings Catalog/32|64|200|640）
+                if (!string.IsNullOrEmpty(targetCpak) && Directory.Exists(targetCpak))
+                {
+                    foreach (var kv in LegacyLibraryRenames)
+                    {
+                        var oldDir = Path.Combine(targetCpak, kv.Key);
+                        var newDir = Path.Combine(targetCpak, kv.Value);
+                        if (!Directory.Exists(oldDir) || !Directory.Exists(newDir)) continue;
+                        if (TryRecycleOrQuarantine(oldDir)) moved++;
+                    }
+                }
+                // 3) 项目配置里对旧等级库文件的引用同步改名到新库（Project.xml / PipingPart.xml / Piping.dcf）
+                if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir))
+                {
+                    var projRoot = Directory.GetParent(projectSpecDir.TrimEnd('\\', '/'))?.FullName;
+                    if (!string.IsNullOrEmpty(projRoot) && Directory.Exists(projRoot))
+                    {
+                        MigrateLegacySpecReferences(projRoot, snapshot);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return moved;
+        }
+
+        /// <summary>把旧库路径移到回收站；回收站不可用（如无桌面会话）时移入插件隔离目录，绝不永久硬删。</summary>
+        private static bool TryRecycleOrQuarantine(string path)
+        {
+            try
+            {
+                if (TryRecycleToRecycleBin(path)) return true;
+            }
+            catch
+            {
+            }
+            try
+            {
+                var quarantine = Path.Combine(DeploySnapshotStore.DefaultBackupRoot, "legacy_quarantine",
+                    DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                Directory.CreateDirectory(quarantine);
+                var dest = Path.Combine(quarantine, Path.GetFileName(path));
+                if (Directory.Exists(path)) Directory.Move(path, dest);
+                else File.Move(path, dest);
+                return !Directory.Exists(path) && !File.Exists(path);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private struct SHFILEOPSTRUCT
+        {
+            public IntPtr hwnd;
+            public uint wFunc;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] public string pFrom;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] public string pTo;
+            public ushort fFlags;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] public bool fAnyOperationsAborted;
+            public IntPtr hNameMappings;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] public string lpszProgressTitle;
+        }
+
+        [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern int SHFileOperation(ref SHFILEOPSTRUCT lpFileOp);
+
+        private static bool TryRecycleToRecycleBin(string path)
+        {
+            const uint FO_DELETE = 3;
+            const ushort FOF_SILENT = 0x0004;
+            const ushort FOF_NOCONFIRMATION = 0x0010;
+            const ushort FOF_ALLOWUNDO = 0x0040;
+            const ushort FOF_NOERRORUI = 0x0400;
+            var op = new SHFILEOPSTRUCT
+            {
+                wFunc = FO_DELETE,
+                pFrom = path + "\0", // SHFileOperation 要求双 null 结尾
+                fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
+            };
+            var rc = SHFileOperation(ref op);
+            if (rc != 0 || op.fAnyOperationsAborted) return false;
+            return !File.Exists(path) && !Directory.Exists(path);
+        }
+
+        private static void MigrateLegacySpecReferences(string projRoot, DeploySnapshotStore snapshot)
+        {
+            try
+            {
+                foreach (var xmlName in new[] { "Project.xml", "PipingPart.xml" })
+                {
+                    var xmlPath = Path.Combine(projRoot, xmlName);
+                    if (!File.Exists(xmlPath)) continue;
+                    string text;
+                    try { text = File.ReadAllText(xmlPath, Encoding.UTF8); }
+                    catch { continue; }
+                    var updated = text;
+                    foreach (var kv in LegacyLibraryRenames)
+                    {
+                        foreach (var ext in new[] { ".pspc", ".pspx" })
+                        {
+                            updated = Regex.Replace(updated, Regex.Escape(kv.Key + ext), kv.Value + ext, RegexOptions.IgnoreCase);
+                        }
+                    }
+                    if (!string.Equals(updated, text, StringComparison.Ordinal))
+                    {
+                        try
+                        {
+                            snapshot?.PrepareFileWrite(xmlPath);
+                            File.WriteAllText(xmlPath, updated, new UTF8Encoding(false));
+                        }
+                        catch { }
+                    }
+                }
+
+                var dcfPath = Path.Combine(projRoot, "Piping.dcf");
+                if (File.Exists(dcfPath))
+                {
+                    MigrateLegacySpecReferencesInDcf(dcfPath, snapshot);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void MigrateLegacySpecReferencesInDcf(string dcfPath, DeploySnapshotStore snapshot)
+        {
+            var connType = ResolveSqliteConnectionType();
+            if (connType == null) return;
+            try
+            {
+                using (var conn = (IDisposable)Activator.CreateInstance(connType,
+                    new object[] { "Data Source=" + dcfPath + ";Version=3;" }))
+                {
+                    connType.GetMethod("Open").Invoke(conn, null);
+                    var changed = false;
+                    foreach (var kv in LegacyLibraryRenames)
+                    {
+                        foreach (var ext in new[] { ".pspc", ".pspx" })
+                        {
+                            var oldName = kv.Key + ext;
+                            var newName = kv.Value + ext;
+                            using (var cmd = (IDisposable)connType.GetMethod("CreateCommand").Invoke(conn, null))
+                            {
+                                var ct = cmd.GetType();
+                                var sql = "UPDATE PnPDrawings SET \"Dwg Name\"=replace(\"Dwg Name\", '" + oldName.Replace("'", "''") + "', '" + newName.Replace("'", "''") + "'), " +
+                                          "Path=replace(Path, '" + oldName.Replace("'", "''") + "', '" + newName.Replace("'", "''") + "'), " +
+                                          "PnPRelativePath=replace(ifnull(PnPRelativePath,''), '" + oldName.Replace("'", "''") + "', '" + newName.Replace("'", "''") + "') " +
+                                          "WHERE lower(\"Dwg Name\") LIKE '%" + oldName.ToLowerInvariant().Replace("'", "''") + "'";
+                                ct.GetProperty("CommandText").SetValue(cmd, sql);
+                                var n = (int)ct.GetMethod("ExecuteNonQuery").Invoke(cmd, null);
+                                if (n > 0) changed = true;
+                            }
+                        }
+                    }
+                    if (changed)
+                    {
+                        try
+                        {
+                            var backup = Path.Combine(DeploySnapshotStore.DefaultBackupRoot, "Piping.dcf.bak");
+                            Directory.CreateDirectory(Path.GetDirectoryName(backup));
+                            if (!File.Exists(backup)) File.Copy(dcfPath, backup, true);
+                        }
+                        catch { }
+                    }
+                }
             }
             catch
             {
@@ -1175,7 +1401,7 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 递归拷贝元件库对应的同名缩略图目录（如 P3dPyPadCustom\32|64|200|640\*.png），
+        /// 递归拷贝元件库对应的同名缩略图目录（如 P3dPad_Custom\32|64|200|640\*.png），
         /// 否则 AutoCAD Plant 3D 工具选项板（Tool Palette）与 Spec Editor 中零件缩略图会显示为空白。
         /// </summary>
         private static void CopyCatalogThumbnailDirs(string catalogSrcDir, string targetCpakDir, DeploySnapshotStore snapshot)

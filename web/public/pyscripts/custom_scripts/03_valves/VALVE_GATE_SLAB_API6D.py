@@ -14,7 +14,7 @@ from varmain.custom import *
 
 @activate(Group="Valve",
           TooltipShort=u"平板闸阀（带导流孔 API 6D）",
-          TooltipLong=u"API 6D / GB/T 19672 长输管线与清管系统通径平板闸阀，含突面端法兰、深下垂底部排污腔、方形/矩形平板阀体、OS&Y 支架与操作手轮",
+          TooltipLong=u"API 6D / GB/T 19672 长输管线与清管系统通径平板闸阀，含突面端法兰、深下垂底部排污腔、方形/矩形平板阀体、OS/Y 支架与操作手轮",
           LengthUnit="mm",
           Ports="2",
           FirstPortEndtypes="FL")

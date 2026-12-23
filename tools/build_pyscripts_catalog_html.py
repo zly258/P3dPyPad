@@ -27,6 +27,9 @@ CATEGORY_LABELS = {
     "05_supports": "05 支吊架",
     "06_equipment": "06 化工与公用设备",
     "07_specialty": "07 特种管道附件",
+    "10_PE_socket_fusion": "10 PE 承插热熔管件",
+    "11_PE_pipe_rack": "11 管骨架 PE 管件",
+    "12_FRP_HGT21633": "12 玻璃钢管件 (HG/T 21633)",
 }
 
 
@@ -134,7 +137,7 @@ def build_html():
 <body>
 <header>
   <h1>P3dPyPad 通用自定义扩展元件库与等级库（v1.6.0）</h1>
-  <p>内置 {len(items)} 个标准参数化自定义构件（custom_scripts）+ {supports_count} 个标准支吊架图集脚本（supports）· 支持 Plant 3D 2019–2026</p>
+  <p>内置 {len(items)} 个标准参数化自定义构件（custom_scripts）+ {supports_count} 个标准支吊架图集脚本（supports）· 支持 Plant 3D 2019–2027</p>
 </header>
 <div class="toolbar">
   <input id="q" class="search-box" type="search" placeholder="搜索脚本名、中文名称、标准号 (如 API 6D / 液下泵 / ELBOLET)..." />

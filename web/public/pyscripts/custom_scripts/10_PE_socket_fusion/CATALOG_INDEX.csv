@@ -1,0 +1,8 @@
+﻿Category,ComponentCode,ShortDesc,Plant3DGroup,ScriptFile,CatalogCSV,PreviewPNG,Ports,SpecRows,VerifiedRows,DataSource
+Coupling,PE_SF_COUPLING,PE承插等径直通,Coupling,PE_SF_COUPLING.py,PE_SF_COUPLING.csv,PE_SF_COUPLING_640.png,2,9,9,PE管件尺寸.doc p.1 承插等径直通
+Reducer,PE_SF_REDUCER,PE承插异径直通,Reducer,PE_SF_REDUCER.py,PE_SF_REDUCER.csv,PE_SF_REDUCER_640.png,2,27,27,PE管件尺寸.doc p.1 承插异径直通
+Tee,PE_SF_TEE,PE承插正三通,Tee,PE_SF_TEE.py,PE_SF_TEE.csv,PE_SF_TEE_640.png,3,9,9,PE管件尺寸.doc p.2 承插正三通
+Tee,PE_SF_RED_TEE,PE承插异径三通,Tee,PE_SF_RED_TEE.py,PE_SF_RED_TEE.csv,PE_SF_RED_TEE_640.png,3,27,27,PE管件尺寸.doc p.2 承插异径三通
+Elbow,PE_SF_ELBOW90,PE承插90度弯头,Elbow,PE_SF_ELBOW90.py,PE_SF_ELBOW90.csv,PE_SF_ELBOW90_640.png,2,9,9,PE管件尺寸.doc p.3 承插90度弯头
+Elbow,PE_SF_ELBOW45,PE承插45度弯头,Elbow,PE_SF_ELBOW45.py,PE_SF_ELBOW45.csv,PE_SF_ELBOW45_640.png,2,9,9,PE管件尺寸.doc p.3 承插45度弯头
+Flange,PE_SF_FLANGE,PE承插法兰头,Flange,PE_SF_FLANGE.py,PE_SF_FLANGE.csv,PE_SF_FLANGE_640.png,2,5,5,PE管件尺寸.doc p.3 承插法兰头

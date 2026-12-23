@@ -106,7 +106,7 @@
         </GroupBox>
 
         <DockPanel Grid.Row="3" LastChildFill="False">
-            <TextBlock Text="AutoCAD Plant 3D 2019–2026"
+            <TextBlock Text="AutoCAD Plant 3D 2019–2027"
                        Foreground="{x:Static SystemColors.GrayTextBrush}"
                        DockPanel.Dock="Left" />
             <Button Content="{DynamicResource Loc.Close}"

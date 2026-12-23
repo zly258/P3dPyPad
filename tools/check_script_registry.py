@@ -56,7 +56,7 @@ def _xml_escape(s):
 
 
 def detect_default_custom_scripts_dir():
-    r"""自动探测本机 Plant 3D (2026..2019) 的 CPak Common\CustomScripts 目录。"""
+    r"""自动探测本机 Plant 3D (2027..2019) 的 CPak Common\CustomScripts 目录。"""
     for env_key in ("P3D_CUSTOM_SCRIPTS_DIR",):
         v = os.environ.get(env_key)
         if v and os.path.isdir(v):
@@ -71,11 +71,11 @@ def detect_default_custom_scripts_dir():
             if os.path.isdir(cand2):
                 return cand2
     drive = os.environ.get("SystemDrive", "C:") + "\\"
-    for year in ("2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019"):
+    for year in ("2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019"):
         cand = os.path.join(drive, "AutoCAD Plant 3D %s Content" % year, "CPak Common", "CustomScripts")
         if os.path.isdir(cand):
             return cand
-    return os.path.join(drive, "AutoCAD Plant 3D 2026 Content", "CPak Common", "CustomScripts")
+    return os.path.join(drive, "AutoCAD Plant 3D 2027 Content", "CPak Common", "CustomScripts")
 
 
 def _walk_py(root):

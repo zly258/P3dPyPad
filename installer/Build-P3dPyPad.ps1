@@ -276,7 +276,7 @@ try {
 
             foreach ($dll in @(
                 ([System.IO.Path]::Combine($releaseDir, '2019-2024\P3dPyPad.dll')),
-                ([System.IO.Path]::Combine($releaseDir, '2025-2026\P3dPyPad.dll'))
+                ([System.IO.Path]::Combine($releaseDir, '2025-2027\P3dPyPad.dll'))
             )) {
                 if (-not (Test-Path -LiteralPath $dll)) {
                     throw ("缺少双框架 Release 产物: {0}。请去掉 -SkipBuild 重新编译。" -f $dll)

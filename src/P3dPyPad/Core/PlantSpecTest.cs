@@ -16,7 +16,7 @@ namespace P3dPyPad
 {
     /// <summary>
     /// Plant 3D 等级库/元件库真机闭环测试。
-    /// 所有 Plant 类型均通过反射加载，避免在编译期绑定 2019-2026 的年份专用 DLL。
+    /// 所有 Plant 类型均通过反射加载，避免在编译期绑定 2019-2027 的年份专用 DLL。
     /// </summary>
     internal static class PlantSpecTest
     {

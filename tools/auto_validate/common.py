@@ -154,7 +154,7 @@ def find_cad_years() -> list[int]:
 
 def plugin_bundle_dll(year: int) -> str:
     """返回指定年份应加载的插件 DLL（2019-2024 走 net472，2025+ 走 net8）。"""
-    sub = "2019-2024" if year <= 2024 else "2025-2026"
+    sub = "2019-2024" if year <= 2024 else "2025-2027"
     return os.path.join(
         os.environ.get("ProgramFiles", r"C:\Program Files"),
         "Autodesk",

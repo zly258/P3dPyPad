@@ -173,7 +173,7 @@ def build(year: str, src: Path, spec_dir: Path | None):
 
 def main():
     parser = argparse.ArgumentParser(description="Build ChemicalPlant170 bundle for AutoCAD Plant 3D.")
-    parser.add_argument("--year", default="2026", choices=["2019", "2026"], help="Target Plant 3D version year")
+    parser.add_argument("--year", default="2026", choices=["2019", "2026", "2027"], help="Target Plant 3D version year")
     parser.add_argument("--src", type=Path, default=None, help="Path to CPak Common directory (or set P3D_CPAK_DIR)")
     parser.add_argument("--spec-dir", type=Path, default=None, help="Optional directory containing .pspc/.pspx files")
     args = parser.parse_args()

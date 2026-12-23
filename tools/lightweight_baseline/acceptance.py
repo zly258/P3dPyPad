@@ -163,7 +163,7 @@ def main():
             run(["powershell", "-NoProfile", "-Command",
                  "Get-Process acad -ErrorAction SilentlyContinue | Stop-Process -Force"])
             env2 = {"P3D_DLL_PATH": os.path.join(
-                REPO, "build", "bin", "Release", "2025-2026", "P3dPyPad.dll")}
+                REPO, "build", "bin", "Release", "2025-2027", "P3dPyPad.dll")}
             rcac, oac = run([PY, "-u", os.path.join(REPO, "tools", "autocad_runner",
                              "unattended_runner.py"), "-s", div_dir, "-o", div_out,
                              "--force-new-instance", "--timeout", "1800"], env=env2, timeout=2000)

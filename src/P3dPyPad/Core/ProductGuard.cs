@@ -10,7 +10,7 @@ namespace P3dPyPad
     /// 运行产品门禁：P3dPyPad 只在 AutoCAD Plant 3D 中启用。
     /// Plant 3D 本身基于 AutoCAD，所以普通 AutoCAD 也会加载本程序集，
     /// 通过命令行参数、宿主产品注册表根键、系统变量、已加载程序集与进程模块五重判断，
-    /// 确保 2019-2026 启动最早阶段即可准确识别且不误伤普通 AutoCAD。
+    /// 确保 2019-2027 启动最早阶段即可准确识别且不误伤普通 AutoCAD。
     /// </summary>
     internal static class ProductGuard
     {

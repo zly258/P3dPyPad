@@ -17,7 +17,7 @@ SRC = os.path.join(REPO, ".tmp", "p3d_batch_full")
 WORK = os.path.join(REPO, ".tmp", "p3d_batch_chunks")
 MERGE = os.path.join(REPO, ".tmp", "p3d_batch_acis_all")
 RUNNER = os.path.join(REPO, "tools", "autocad_runner", "unattended_runner.py")
-DLL = os.path.join(REPO, "build", "bin", "Release", "2025-2026", "P3dPyPad.dll")
+DLL = os.path.join(REPO, "build", "bin", "Release", "2025-2027", "P3dPyPad.dll")
 
 CHUNK = int(sys.argv[1]) if len(sys.argv) > 1 else 500
 

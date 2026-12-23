@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SpecPackage xmlns="http://www.autodesk.com/Plant3D/SpecPackage" Version="1.0">
+  <SpecInfo>
+    <Name>P3dPad_PE_SF</Name>
+    <Description>P3dPad PE给水管承插热熔管件库</Description>
+    <Units>Metric</Units>
+    <NominalUnit>mm</NominalUnit>
+    <PressureClass>PN16</PressureClass>
+    <Material>PE100</Material>
+    <DatabaseFile>P3dPad_PE_SF.pspc</DatabaseFile>
+    <SourceCatalog>P3dPad_PE_SF.pcat</SourceCatalog>
+    <Manufacturer>PE Socket Fusion</Manufacturer>
+  </SpecInfo>
+</SpecPackage>

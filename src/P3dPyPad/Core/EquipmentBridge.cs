@@ -13,7 +13,7 @@ using Autodesk.AutoCAD.Geometry;
 namespace P3dPyPad
 {
     /// <summary>
-    /// AutoCAD Plant 3D 2019–2026 跨版本设备原生 API 反射桥接层。
+    /// AutoCAD Plant 3D 2019–2027 跨版本设备原生 API 反射桥接层。
     /// 不在编译期强绑定特定年份的 PnP3dPipeUI.dll / PnP3dObjectsMgd.dll，
     /// 运行时动态加载当前宿主 Plant 3D 的原生设备服务，确保 .NET 4.7.2 与 .NET 8 全版本通用。
     /// </summary>

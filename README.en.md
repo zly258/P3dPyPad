@@ -4,14 +4,14 @@
 
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">Parametric component design, hot-reload debugging, Manifold-3D offline modeling, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2026.</p>
+<p align="center">Parametric component design, hot-reload debugging, Manifold-3D offline modeling, and WebAssembly 3D workbench for AutoCAD Plant 3D 2019-2027.</p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2026"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Manifold--3D-3776AB?style=flat-square" alt="Python 3.10+ Manifold-3D"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2027"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Manifold--3D-3776AB?style=flat-square" alt="Python 3.10+ Manifold-3D"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
 </p>
 
 P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone Manifold-3D desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 594 parametric component scripts.
@@ -25,7 +25,7 @@ P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python compon
 | Standalone Manifold offline workbench (`plant3d_manifold/`) | Aligns Plant 3D geometric primitives on Python 3 + the Manifold-3D kernel and PySide6, enabling offline modeling, 45-degree architectural-tick dimensioning, and `.acat`/`.pcat`/`.peqx`/SQLite publishing without launching AutoCAD. |
 | WebAssembly 3D studio (`web/`) | Runs Manifold-3D WASM and Three.js in any modern browser with zero Node.js runtime dependencies, orthographic CAD controls, bilingual UI, and dual-mode isometric PNG export. |
 | 594 parametric component scripts (`pyscripts/`) | Covers custom fittings, flanges, valves, instruments, equipment, system defaults, and pipe supports (CD/ZD 2010 and HG/T 21629) with co-located `.csv` specification discovery. |
-| Dual-target .NET plugin support | Multi-targets `net472` (AutoCAD Plant 3D 2019-2024) and `net8.0-windows` (AutoCAD Plant 3D 2025-2026) in a single `P3dPyPad.bundle` autoloader package. |
+| Dual-target .NET plugin support | Multi-targets `net472` (AutoCAD Plant 3D 2019-2024) and `net8.0-windows` (AutoCAD Plant 3D 2025-2027) in a single `P3dPyPad.bundle` autoloader package. |
 
 ## Architecture
 
@@ -146,7 +146,7 @@ The viewport rasterizer optionally JIT-compiles through `numba` (roughly 20-60x 
 
 ### 3. AutoCAD Plant 3D Plugin (Windows / .NET)
 
-Prerequisites: Windows x64, AutoCAD Plant 3D 2019-2026, and .NET SDK (supporting `net472` and/or `net8.0-windows`).
+Prerequisites: Windows x64, AutoCAD Plant 3D 2019-2027, and .NET SDK (supporting `net472` and/or `net8.0-windows`).
 
 ```powershell
 dotnet build P3dPyPad.sln -c Release
@@ -227,7 +227,7 @@ After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
 | Variable | Scope | Description |
 |---|---|---|
 | `CAD_LIB_2019` | MSBuild (`Directory.Build.props`) | Override AutoCAD 2019-2024 managed DLL directory (`accoremgd`, `acdbmgd`, `acmgd`, `AdWindows`). |
-| `CAD_LIB_2026` | MSBuild (`Directory.Build.props`) | Override AutoCAD 2025-2026 (.NET 8.0) managed DLL directory. |
+| `CAD_LIB_2026` | MSBuild (`Directory.Build.props`) | Override AutoCAD 2025-2027 (.NET 8.0) managed DLL directory. |
 | `PLANT3D_LIB_2019` | MSBuild (`Directory.Build.props`) | Override Plant 3D library directory (`PLNT3D`). |
 | `PORT` | Web studio (`web/server.js`) | Override default local HTTP port (`3000`). |
 
@@ -265,7 +265,7 @@ Pushes to `main` touching `web/**` or `.github/workflows/pages.yml` automaticall
 | Open-source 594-script illustrated catalog | Complete illustrated index of all 594 parametric scripts with category contact sheets and CSV specs | [Open SCRIPTS.md](./docs/SCRIPTS.md) |
 | Parametric script authoring skill | Dual-end Python 2.7/3.x Plant 3D modeling rules, API references, and script templates | [Open SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
 | C# plugin build configuration | Multi-target .NET build paths, `CAD_LIB_*` overrides, and output layout | [Open Directory.Build.props](./Directory.Build.props) |
-| AutoCAD Autoloader manifest | Bundle registration for AutoCAD Plant 3D 2019-2026 | [Open PackageContents.xml](./installer/PackageContents.xml) |
+| AutoCAD Autoloader manifest | Bundle registration for AutoCAD Plant 3D 2019-2027 | [Open PackageContents.xml](./installer/PackageContents.xml) |
 | WPF view rendering utility | Headless/offscreen WPF view verification helper for plugin UI | [Open wpf_render README](./tools/wpf_render/README.md) |
 | GitHub Pages deployment workflow | Static site CI/CD configuration for the WebAssembly 3D studio | [Open pages.yml](./.github/workflows/pages.yml) |
 
@@ -283,13 +283,13 @@ Real-world feedback collected during Plant 3D engineering use and the correspond
 | **v1.6.5** | Spec Editor showed an empty spec sheet, missing valves in catalog browser, and "missing thumbnail" in the 640 dimension preview | Auto-created missing `Valve_PNP` & `Support_PNP` views, cleaned corrupted `BlindFlange_b'` dirs, bundled 640 HLR diagrams for all 290 scripts; verified with native Plant 3D 2026 `PnP3dPartsRepository.dll` | Fixed |
 | **v1.6.5** | Custom Python scripts did not appear in Spec Editor "Create New Component -> Plant 3D Parametric Graphics" | Added `RegisterCustomScriptsMetadata()` in One-Click Deploy to generate `<Script>.xml`, merge `ScriptGroup.xml` & `variants.map` (preserving user scripts), and copy thumbnails | Fixed |
 | **v1.6.5** | Upgrading over v1.6.3 caused `PYROLLBACK` to restore old v1.6.3 files instead of cleaning them | Separated P3dPyPad-owned assets (`PrepareOwnedFileWrite`) from shared files so rollback/uninstall cleanly removes all plugin assets even after in-place upgrades | Fixed |
-| **v1.6.5** | Request to split catalog into Pipes & Fittings + Valves (matching stock `CPak ASME`), enrich PyGUI batch fields, and click icons to zoom | Split into `P3dPyPad Pipes and Fittings Catalog.pcat` + `P3dPyPad Valves Catalog.pcat`; populated `FlangeThickness / FlangeStd / DesignStd / MaterialCode / PartCategory='Flanges'`; added 640 large-image preview dialog on icon click | Implemented |
+| **v1.6.5** | Request to split catalog into Pipes & Fittings + Valves (matching stock `CPak ASME`), enrich PyGUI batch fields, and click icons to zoom | Split into `P3dPad_Fittings.pcat` + `P3dPad_Valves.pcat`; populated `FlangeThickness / FlangeStd / DesignStd / MaterialCode / PartCategory='Flanges'`; added 640 large-image preview dialog on icon click | Implemented |
 | **v1.6.4** | Wafer valves used `WAF` end type, causing Plant 3D 2026 connection errors (`WAF` undefined in default joint config) | Standardized wafer butterfly/check valve CSVs and catalog/spec rows to `WF`, with automatic `WAF/WAFER -> WF` normalization | Fixed |
-| **v1.6.4** | Opening `P3dPyPadCustom.pcat` in Plant 3D 2026 Spec Editor showed incomplete valves (only 7 instrument control valves) | Aligned `.pcat` `Valve` table to the exact 17-column `PnPProperties` schema (keeping 23 columns for `.pspc`) and populated `ValveAlignment / ValveDetail / ValveBodyType` on all 417 rows | Fixed |
+| **v1.6.4** | Opening `P3dPad_Custom.pcat` in Plant 3D 2026 Spec Editor showed incomplete valves (only 7 instrument control valves) | Aligned `.pcat` `Valve` table to the exact 17-column `PnPProperties` schema (keeping 23 columns for `.pspc`) and populated `ValveAlignment / ValveDetail / ValveBodyType` on all 417 rows | Fixed |
 | **v1.6.4** | Routing flanged valves in Plant 3D 2026 still reported missing `BoltSet` | Replaced `NULL` `BoltSet.IsLugSet` with `0`, added matching `IsLugSet=1` lug/wafer bolt sets (546 total), set `PartCategory='Fasteners'`, and normalized integer `NumberInSet` | Fixed |
 | **v1.6.4** | Batch publishing multiple components in the standalone GUI produced blank `_32 / _64 / _200` thumbnails (single worked, batch failed, `_640` OK) | Switched offscreen preview rendering to pure-CPU software rasterizer by default to eliminate headless OpenGL FBO reuse white frames, and cropped 6px borders in blank-frame detection | Fixed |
 | **v1.6.4** | Request for uninstalling to restore AutoCAD Plant 3D to its exact pre-install state without affecting existing work | Added deployment snapshot tracking (`deploy_backup\manifest.tsv`) with automatic pre-install restore on uninstall (including `variants.map` and added files) plus in-CAD `PYROLLBACK` command | Implemented |
-| **v1.6.3** | Custom component thumbnails were missing in Tool Palettes and Spec Editor | Bundled and auto-deployed `P3dPyPadCustom\32\|64\|200\|640` thumbnails during one-click deploy | Fixed |
+| **v1.6.3** | Custom component thumbnails were missing in Tool Palettes and Spec Editor | Bundled and auto-deployed `P3dPad_Custom\32\|64\|200\|640` thumbnails during one-click deploy | Fixed |
 | **v1.6.3** | Missing `BoltSet` on flange/valve joints, hidden items in Spec Editor, and legacy `ChemicalPlant170` residue | Copied `BoltSet` rows into specs, cleared `ComponentDesignation='Custom'` and `ChemicalPlant170` residue, and prioritized `.pcat` in GUI publish target list | Fixed |
 | **v1.6.2** | Duplicate identical specs appeared in Project Manager after one-click deploy | Deduplicated spec attachment during one-click deployment | Fixed |
 | **v1.6.2** | Standalone GUI failed on 5 equipment scripts with garbled Chinese logs | Added datum ports (`Ports="1"` / `setPoint`) to those scripts and fixed UTF-8 IPC logging for `--publish-json` | Fixed |

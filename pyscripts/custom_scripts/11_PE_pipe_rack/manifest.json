@@ -1,0 +1,610 @@
+{
+  "library": "02_PE_pipe_rack",
+  "description": "管骨架用PE管件（钢骨架塑料复合管管件）参数化脚本库（源自 管骨架PE管件尺寸.doc）",
+  "scripts_count": 13,
+  "total_spec_rows": 177,
+  "total_verified_rows": 177,
+  "files": [
+    {
+      "path": "CATALOG_INDEX.csv",
+      "sha256": "279ee0f5f87a976d6c6eae80ef10cd437068b3066a18284d4c5fecb1cb9ee605",
+      "size": 2534
+    },
+    {
+      "path": "P3dPad_PE_RK.pcat",
+      "sha256": "1a8f45af5ca7bb077d92701d42f41aa94a6d66c98549aaaf157394ce245ef7fe",
+      "size": 386048
+    },
+    {
+      "path": "P3dPad_PE_RK.pspc",
+      "sha256": "0b6522400d364aa3f04d0b9c1d1271d2156a35af6a847bfe4d0a6da46d894dca",
+      "size": 379904
+    },
+    {
+      "path": "P3dPad_PE_RK.pspx",
+      "sha256": "e3971cf94d2d578a88cd63b21ea3640fa07c8c22f85411b1080cd62595005a43",
+      "size": 575
+    },
+    {
+      "path": "PE_RK_BACKING_FLANGE.csv",
+      "sha256": "a8d837e8c3728e9d1d94477a35e2a6dfc29a3a8ebf363df78f1f89f5879fba48",
+      "size": 1034
+    },
+    {
+      "path": "PE_RK_BACKING_FLANGE.py",
+      "sha256": "f5ebcf6f4a4cb63cc05232e6d4e1b3b2d2619ab0951b3bd51bd8c289097729a0",
+      "size": 2311
+    },
+    {
+      "path": "PE_RK_BACKING_FLANGE_200.png",
+      "sha256": "e35914674c64e3865448bf626920d9670c5d620d2ca59bef47d874594388da9f",
+      "size": 13482
+    },
+    {
+      "path": "PE_RK_BACKING_FLANGE_32.png",
+      "sha256": "e9cdfd109f0c980c01e3ff135b1d4ea67c8a8aa228f48b2e3813579a8940ebc0",
+      "size": 1172
+    },
+    {
+      "path": "PE_RK_BACKING_FLANGE_64.png",
+      "sha256": "2f3d00521a1e8f7db54ce640a6ae4f9a8300495fe8de8b393c326125cbd919b4",
+      "size": 3497
+    },
+    {
+      "path": "PE_RK_BACKING_FLANGE_640.png",
+      "sha256": "42cf9e35cf194817b23769e0a87b670a928a8c9895249470bb5904e1ab36fc12",
+      "size": 44470
+    },
+    {
+      "path": "PE_RK_CAP.csv",
+      "sha256": "a95bc99a5a8df4bad73d8f2715179641688640c825d4a8d2a08fedfa8d8711d5",
+      "size": 190
+    },
+    {
+      "path": "PE_RK_CAP.py",
+      "sha256": "a8c6fec94e595180a3cf371bfd3777a52be0d4a7454faae0d9250b9f979339a4",
+      "size": 1615
+    },
+    {
+      "path": "PE_RK_CAP_200.png",
+      "sha256": "a047195311e189ecb7ae06b734411a1bb2a521bc5b2eb920e0b98c9ea9aff88f",
+      "size": 5689
+    },
+    {
+      "path": "PE_RK_CAP_32.png",
+      "sha256": "a1467547fdcd2e1bd50045a96c164227bd7f6dc1cfa7065df63a4ddfc7124ac7",
+      "size": 799
+    },
+    {
+      "path": "PE_RK_CAP_64.png",
+      "sha256": "dfd15742d69b78338b646c6c2dc01b4d33dd333dff2cfb5191122a284ac9207a",
+      "size": 2008
+    },
+    {
+      "path": "PE_RK_CAP_640.png",
+      "sha256": "00a8ab4481c0d05447e084ce38c18b84f2345f354277940025a96968e91deff8",
+      "size": 17688
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_PLASTIC.csv",
+      "sha256": "f451ee7646dc60a4bc0888f5f748e12f6c56bf38c4e6d73a3109a56bfe9a112a",
+      "size": 187
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_PLASTIC.py",
+      "sha256": "14c4641b0a8475bac2c756c57ee974448fa7565f0b5a6ac1ca36389a55634a1c",
+      "size": 1897
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_PLASTIC_200.png",
+      "sha256": "b54178ad3786e48220c014162b1b94cc7b2e06fabffc35618fedfc053908c9ab",
+      "size": 10974
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_PLASTIC_32.png",
+      "sha256": "6789874a7bace01c059562e095477bb8c1844cba0b695c591fe9ac41eec1749e",
+      "size": 1197
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_PLASTIC_64.png",
+      "sha256": "682801933d816961270dd35e376c63e13dad81a866c7df02a31ef0a390a6ea6a",
+      "size": 3222
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_PLASTIC_640.png",
+      "sha256": "a205b6969d7f63f2a562430b00fa536fd5243c3c98bfbdba6d36eb3e90bf44ad",
+      "size": 37060
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_SKELETON.csv",
+      "sha256": "e39f781b87d4ff964906b70f31627c354e1a92c4dec57c8325dc4336d6a00809",
+      "size": 446
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_SKELETON.py",
+      "sha256": "79e182e73b042150f5729aea7453df705d3e0d2f0b50532c3074260bd65e798b",
+      "size": 2111
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_SKELETON_200.png",
+      "sha256": "4c182f926ccae4802265fe5b6b26e110ffc7ebcf577320652809a3096e322534",
+      "size": 14994
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_SKELETON_32.png",
+      "sha256": "442d02647e54a9fda6593cdb6eeb809bf0a076668499f45542f7794fa3da7f46",
+      "size": 1323
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_SKELETON_64.png",
+      "sha256": "6b8fa025c792eaaea4762c700b7a4f6bae679ac1018b1eb1d5634295927f0a2b",
+      "size": 3970
+    },
+    {
+      "path": "PE_RK_EF_COUPLING_SKELETON_640.png",
+      "sha256": "46182a50b85157905aac7c1ab275d643b6f027762c40ad3928b9544d9494485c",
+      "size": 50383
+    },
+    {
+      "path": "PE_RK_EF_FLANGE.csv",
+      "sha256": "0cc8c23c0168ba1df0c75e8b2dcc116facc1580e3883aa6ec62cd97adc29aad6",
+      "size": 565
+    },
+    {
+      "path": "PE_RK_EF_FLANGE.py",
+      "sha256": "402ced1abf0c738e424b6cf639549cc1c1e83c2e282c7d65d9780e6aaac03ba2",
+      "size": 3362
+    },
+    {
+      "path": "PE_RK_EF_FLANGE_200.png",
+      "sha256": "ce9c66e77625de4f471c0429e5e8bd38aa87ef749f55eb0a90b9f39fda0d4bf0",
+      "size": 14576
+    },
+    {
+      "path": "PE_RK_EF_FLANGE_32.png",
+      "sha256": "c3011affef4795d9d7e96295ae88739e534736bdcd745b072399d790fad2cccf",
+      "size": 1287
+    },
+    {
+      "path": "PE_RK_EF_FLANGE_64.png",
+      "sha256": "b3dceecfd87005edeb2373ecc83cd2cabfc16413df4f5aafd0e757b6a0ee6020",
+      "size": 3817
+    },
+    {
+      "path": "PE_RK_EF_FLANGE_640.png",
+      "sha256": "d1ae3157a86872f6b5f1eb39028ba2aec6b76ccf4694d2ba000513a2f2fc2837",
+      "size": 48598
+    },
+    {
+      "path": "PE_RK_EF_RED_COUPLING.csv",
+      "sha256": "32d037d5b9746d7fa80768efb38623ba3de86d7043919b2ec3801e410e657b26",
+      "size": 242
+    },
+    {
+      "path": "PE_RK_EF_RED_COUPLING.py",
+      "sha256": "599eff71a89ecfcc7e6d431ce35b004c26d72769780486629a29b1021111d10e",
+      "size": 2609
+    },
+    {
+      "path": "PE_RK_EF_RED_COUPLING_200.png",
+      "sha256": "cc71ad1c3c5b7ec0aacc42a44db355ac4f4c31abb9498ed81025be2355bba7d0",
+      "size": 13812
+    },
+    {
+      "path": "PE_RK_EF_RED_COUPLING_32.png",
+      "sha256": "67ceb87449dc3729043493ee3cfcb592253e65d0eb3ac751d276f56cd1574254",
+      "size": 1327
+    },
+    {
+      "path": "PE_RK_EF_RED_COUPLING_64.png",
+      "sha256": "0641db01c96fdc4dd6f77836fa3ddf920f0f64c9db2e0819ca141e58daa188bf",
+      "size": 3837
+    },
+    {
+      "path": "PE_RK_EF_RED_COUPLING_640.png",
+      "sha256": "e47153b56f1b69212644dd01ecc1c32476eed5bfbc368b44de0124c3351c94b7",
+      "size": 45075
+    },
+    {
+      "path": "PE_RK_ELBOW1125.csv",
+      "sha256": "e6c5f4ee451d158f022a5a744766465585c7940eb24d06dd3d00c43a8e68e424",
+      "size": 133
+    },
+    {
+      "path": "PE_RK_ELBOW1125.py",
+      "sha256": "d7f262d4d69b8c66bdc70f9aed9e27e48dc2eb7039e1763fabc6c0625a087e04",
+      "size": 2854
+    },
+    {
+      "path": "PE_RK_ELBOW1125_200.png",
+      "sha256": "723a4fbc0027f7d0a061611c4d25669f51bfc5a2713afcf97ebe42961e73d3d5",
+      "size": 14638
+    },
+    {
+      "path": "PE_RK_ELBOW1125_32.png",
+      "sha256": "3b7564a4b0e45d97d8f232addd6c93dfc858d5962fc47885788042f734ede4c7",
+      "size": 1276
+    },
+    {
+      "path": "PE_RK_ELBOW1125_64.png",
+      "sha256": "eee50600799b37331dbdb965bbdf754cc6b9acfd4df1b91d8169d690c17ae46a",
+      "size": 3757
+    },
+    {
+      "path": "PE_RK_ELBOW1125_640.png",
+      "sha256": "992d7815c0389c2f8e5a3ae9fa554d530026c681db7e098f76c12037e4bbea35",
+      "size": 50957
+    },
+    {
+      "path": "PE_RK_ELBOW225.csv",
+      "sha256": "42b21d7e72fb4b2f1391912314ce5d57f8b9ab717ea9a10d231014e7948a8142",
+      "size": 235
+    },
+    {
+      "path": "PE_RK_ELBOW225.py",
+      "sha256": "ac869434a7d99fe0ca6fbd158c303a1dc8829fcf5953c6baf5e929f7978daf1d",
+      "size": 2849
+    },
+    {
+      "path": "PE_RK_ELBOW225_200.png",
+      "sha256": "a10b0de0d82407e166343f99a7d514863169a6aa849d54000a6970f8d303fb7e",
+      "size": 13884
+    },
+    {
+      "path": "PE_RK_ELBOW225_32.png",
+      "sha256": "1f574e99be5cdcecb4bbdff2a8f11dc8ee1dfa13fee459ad47116c9901866904",
+      "size": 1204
+    },
+    {
+      "path": "PE_RK_ELBOW225_64.png",
+      "sha256": "48819c32238b4b4e0599b9def961619399a8843366c3998145e57aaf20ceb9f5",
+      "size": 3550
+    },
+    {
+      "path": "PE_RK_ELBOW225_640.png",
+      "sha256": "2d901e61606cf40865e43e61e95fbe1c361a56e8e59e36e9f49b33a04109251a",
+      "size": 45769
+    },
+    {
+      "path": "PE_RK_ELBOW45.csv",
+      "sha256": "0d34fa223bdbfdbec73169c23a00a6ede340e98c4abf26ad0f4c920f1dcd2ba1",
+      "size": 468
+    },
+    {
+      "path": "PE_RK_ELBOW45.py",
+      "sha256": "2c664140d28f84e35dbefd94364e0dcaf8071d70b9dc4a85c5ee4f3c7fd7b878",
+      "size": 2839
+    },
+    {
+      "path": "PE_RK_ELBOW45_200.png",
+      "sha256": "5c04e96063c436f6d52c32a93357563a9a411ab8b9a81a127d943fd65951430e",
+      "size": 11867
+    },
+    {
+      "path": "PE_RK_ELBOW45_32.png",
+      "sha256": "3ce3039ea6e4091813de87cdb993dd50262c2fb92728dcf563274017fd6895e0",
+      "size": 1052
+    },
+    {
+      "path": "PE_RK_ELBOW45_64.png",
+      "sha256": "7c603816886c8dd101413ee901d0a42e487d66e6d8b505637b52d3c28f6e3580",
+      "size": 3006
+    },
+    {
+      "path": "PE_RK_ELBOW45_640.png",
+      "sha256": "3e44f3e75477f73bf2063b6ce89e24d5600e4c4410cfaf086dea1f644cec4fb2",
+      "size": 39276
+    },
+    {
+      "path": "PE_RK_ELBOW90.csv",
+      "sha256": "e88eaf92eeb6330f786d836a03da2d31ea7835da4f93834ca7d342c4508592c1",
+      "size": 340
+    },
+    {
+      "path": "PE_RK_ELBOW90.py",
+      "sha256": "cdc2ed9ae8c9322a955cd6cc2292c0c3eab1ff96608df46c872699c4543d8f80",
+      "size": 2548
+    },
+    {
+      "path": "PE_RK_ELBOW90_200.png",
+      "sha256": "6355e6943ec741c6f5288b0b89612dde23e1a12f7e6262643963299ce4b3ba8f",
+      "size": 12831
+    },
+    {
+      "path": "PE_RK_ELBOW90_32.png",
+      "sha256": "3ae77263d4346de4e0164a02c168ef239e4d907597939175845aa4e0f8dd736d",
+      "size": 1205
+    },
+    {
+      "path": "PE_RK_ELBOW90_64.png",
+      "sha256": "6f2393cda0cfab3634e5283a12a2212f646b76111548a64ba641d88226595b32",
+      "size": 3354
+    },
+    {
+      "path": "PE_RK_ELBOW90_640.png",
+      "sha256": "698c6d4e31bc00b6aa0bc0e31e4742f29013c341e40c82ba586da54b5b99ea2e",
+      "size": 42496
+    },
+    {
+      "path": "PE_RK_REDUCER.csv",
+      "sha256": "7cdd89afba8d0003ba4579d88224adcbe6b1399ec359dae458189a17ae3a7686",
+      "size": 1761
+    },
+    {
+      "path": "PE_RK_REDUCER.py",
+      "sha256": "d4caabe9985a43acd91cc56b80d224bbf792bde929d990ca89e2f776961f62e6",
+      "size": 3176
+    },
+    {
+      "path": "PE_RK_REDUCER_200.png",
+      "sha256": "e8694009069e6ee8d6917fa01a77b6fa9743967224afa09973c576b8d9a3c2ab",
+      "size": 9867
+    },
+    {
+      "path": "PE_RK_REDUCER_32.png",
+      "sha256": "247487e823e23b8e0ffa3ce9a528267567de1aafb6b730e5fecc50cf4fbc7270",
+      "size": 1004
+    },
+    {
+      "path": "PE_RK_REDUCER_64.png",
+      "sha256": "675c2cf88aca81d9772c430b0e9c1d8d776e252c9d30fb4d26bd5578e48625bd",
+      "size": 2804
+    },
+    {
+      "path": "PE_RK_REDUCER_640.png",
+      "sha256": "3a4216466c19fa877aa969f94587e4b593f66c578f8d30f1a4f9bc308cd606cc",
+      "size": 34812
+    },
+    {
+      "path": "PE_RK_RED_TEE.csv",
+      "sha256": "20b3d854264b83af9a457a50c550fcdfa4892d97da8eaf122b615455df8da8cd",
+      "size": 1607
+    },
+    {
+      "path": "PE_RK_RED_TEE.py",
+      "sha256": "b4d6b8b245dd578b7df51f3bab08cfeac90f5e4d07bfc8c0ba4aaeeae245d79c",
+      "size": 2988
+    },
+    {
+      "path": "PE_RK_RED_TEE_200.png",
+      "sha256": "db3fad118db276af9d9b3300df5635b077049cfb53ffb40889024d7bcfe65185",
+      "size": 9534
+    },
+    {
+      "path": "PE_RK_RED_TEE_32.png",
+      "sha256": "ca3c58e2b8443614318d335e9f7cd720f4e1499ae602e87b87aa22b3837f505b",
+      "size": 1056
+    },
+    {
+      "path": "PE_RK_RED_TEE_64.png",
+      "sha256": "3ef7e23f10bfefde3237fd6b2f474ae46a383a3dab1a82d4ccc1b4d11d2b4a25",
+      "size": 2762
+    },
+    {
+      "path": "PE_RK_RED_TEE_640.png",
+      "sha256": "abb1b1ba7198db7d18c8493956195e45a89f3858ce7e1e9cf2a70852b24ec9e8",
+      "size": 33376
+    },
+    {
+      "path": "PE_RK_TEE.csv",
+      "sha256": "b4415f0ab20b4fc17ca35fce08f38577506fddde3961615bb0900607eb0eb1c6",
+      "size": 500
+    },
+    {
+      "path": "PE_RK_TEE.py",
+      "sha256": "1dd513dd2ddcf32de9aad840c741a74c6915d6828c6665b822397b00a5e4f325",
+      "size": 2356
+    },
+    {
+      "path": "PE_RK_TEE_200.png",
+      "sha256": "e2cb3b1b3cc983e1096c7ba1bcb3da5ab2efb30e3550e6ddc9038704b664f676",
+      "size": 9209
+    },
+    {
+      "path": "PE_RK_TEE_32.png",
+      "sha256": "5ce8632274f39c0b246e9547e819a28bc4d5f51ff53c19d3e1ac7c3e6ffd93fd",
+      "size": 1049
+    },
+    {
+      "path": "PE_RK_TEE_64.png",
+      "sha256": "be2c8897b3e2fece90136dc27d979b0303f7e85327f0e6e613e861784a212713",
+      "size": 2744
+    },
+    {
+      "path": "PE_RK_TEE_640.png",
+      "sha256": "cbf833ac0e093c6ba8e1bb6811abe810a4cfb64daec5d5ad8665e2f564e73c81",
+      "size": 32483
+    }
+  ],
+  "test_commands": [
+    "python3 -m py_compile *.py",
+    "python3 -c \"import csv, glob; assert all(len(list(csv.reader(open(f, encoding='utf-8-sig'))))>1 for f in glob.glob('*.csv')); print('CSV OK')\""
+  ],
+  "verification": {
+    "command": "python3 build_02_pe_rack.py (manifold3d CSG execution across all CSV rows + static audit + 4-tier PNG render)",
+    "results": [
+      {
+        "script": "PE_RK_TEE.py",
+        "spec_rows": 14,
+        "verified_rows": 14,
+        "ports": 3,
+        "bbox_mm": [
+          300.0,
+          71.5,
+          185.75
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_ELBOW90.py",
+        "spec_rows": 10,
+        "verified_rows": 10,
+        "ports": 2,
+        "bbox_mm": [
+          185.75,
+          71.5,
+          185.75
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_ELBOW45.py",
+        "spec_rows": 14,
+        "verified_rows": 14,
+        "ports": 2,
+        "bbox_mm": [
+          213.06,
+          71.5,
+          138.81
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_ELBOW225.py",
+        "spec_rows": 6,
+        "verified_rows": 6,
+        "ports": 2,
+        "bbox_mm": [
+          398.68,
+          223.5,
+          285.79
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_ELBOW1125.py",
+        "spec_rows": 3,
+        "verified_rows": 3,
+        "ports": 2,
+        "bbox_mm": [
+          715.41,
+          430.0,
+          492.2
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_RED_TEE.py",
+        "spec_rows": 26,
+        "verified_rows": 26,
+        "ports": 3,
+        "bbox_mm": [
+          320.0,
+          86.5,
+          203.25
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_REDUCER.py",
+        "spec_rows": 32,
+        "verified_rows": 32,
+        "ports": 2,
+        "bbox_mm": [
+          300.0,
+          102.5,
+          102.5
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_EF_COUPLING_PLASTIC.py",
+        "spec_rows": 6,
+        "verified_rows": 6,
+        "ports": 2,
+        "bbox_mm": [
+          148.0,
+          100.5,
+          110.5
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_EF_COUPLING_SKELETON.py",
+        "spec_rows": 15,
+        "verified_rows": 15,
+        "ports": 2,
+        "bbox_mm": [
+          148.0,
+          107.3,
+          115.7
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_EF_RED_COUPLING.py",
+        "spec_rows": 5,
+        "verified_rows": 5,
+        "ports": 2,
+        "bbox_mm": [
+          148.0,
+          117.0,
+          117.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_EF_FLANGE.py",
+        "spec_rows": 11,
+        "verified_rows": 11,
+        "ports": 2,
+        "bbox_mm": [
+          154.0,
+          154.0,
+          78.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_BACKING_FLANGE.py",
+        "spec_rows": 30,
+        "verified_rows": 30,
+        "ports": 2,
+        "bbox_mm": [
+          160.0,
+          160.0,
+          18.0
+        ],
+        "status": "PASS"
+      },
+      {
+        "script": "PE_RK_CAP.py",
+        "spec_rows": 5,
+        "verified_rows": 5,
+        "ports": 1,
+        "bbox_mm": [
+          122.5,
+          122.5,
+          160.0
+        ],
+        "status": "PASS"
+      }
+    ],
+    "conclusion": "ALL_PASS"
+  },
+  "known_limits": [],
+  "catalog_spec_verification": {
+    "lib_name": "P3dPad_PE_RK",
+    "pcat": {
+      "integrity_check": "ok",
+      "repo_name": "P3dPad_PE_RK",
+      "ei_rows": 177,
+      "port_rows": 212,
+      "partport_rows": 212,
+      "relation_rows": 424,
+      "catalog_ids": []
+    },
+    "pspc": {
+      "integrity_check": "ok",
+      "repo_name": "P3dPad_PE_RK",
+      "ei_rows": 177,
+      "port_rows": 212,
+      "partport_rows": 212,
+      "relation_rows": 424,
+      "catalog_ids": [
+        "P3dPad_PE_RK"
+      ]
+    },
+    "pspx": "OK"
+  }
+}

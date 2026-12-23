@@ -1,7 +1,7 @@
 ﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
 ; 支持两种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad 切换):
 ; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.7.2.exe
-;            （一次装齐 Plant 3D 2019-2026 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
+;            （一次装齐 Plant 3D 2019-2027 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
 ; 2. pad:    Manifold 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.7.2.exe
 ;
 ; 可选代码签名宏（默认关闭）：
@@ -96,7 +96,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 #if PACKAGE_TYPE == "plugin"
 [Components]
-Name: "plugin"; Description: "AutoCAD Plant 3D 插件 (2019-2026 双框架自动适配)"; Types: full compact custom; Flags: fixed
+Name: "plugin"; Description: "AutoCAD Plant 3D 插件 (2019-2027 双框架自动适配)"; Types: full compact custom; Flags: fixed
 Name: "scripts"; Description: "内置通用扩展构件脚本库 pyscripts (安装后释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts)"; Types: full compact custom
 Name: "catalog"; Description: "通用自定义扩展元件库与等级库 (供插件【一键部署】自动导入当前项目)"; Types: full compact custom
 #endif
@@ -126,17 +126,17 @@ Name: "{app}"; Permissions: users-readexec
 
 [Files]
 #if PACKAGE_TYPE == "plugin"
-; 部署到 AutoCAD 2019-2026 全版本默认扫描且受 SECURELOAD 信任的 Program Files 插件目录
+; 部署到 AutoCAD 2019-2027 全版本默认扫描且受 SECURELOAD 信任的 Program Files 插件目录
 Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "PackageContents.xml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2019-2024\P3dPyPad.dll"; DestDir: "{app}\Contents\2019-2024"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2019-2024\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Contents\2019-2024"; Flags: ignoreversion
 Source: "{#ReleaseDir}\2019-2024\Resources\*"; DestDir: "{app}\Contents\2019-2024\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ReleaseDir}\2025-2026\P3dPyPad.dll"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion
-Source: "{#ReleaseDir}\2025-2026\P3dPyPad.deps.json"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "{#ReleaseDir}\2025-2026\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Contents\2025-2026"; Flags: ignoreversion
-Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\2025-2026\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ReleaseDir}\2025-2026\Resources\*"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ReleaseDir}\2025-2027\P3dPyPad.dll"; DestDir: "{app}\Contents\2025-2027"; Flags: ignoreversion
+Source: "{#ReleaseDir}\2025-2027\P3dPyPad.deps.json"; DestDir: "{app}\Contents\2025-2027"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#ReleaseDir}\2025-2027\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Contents\2025-2027"; Flags: ignoreversion
+Source: "{#ReleaseDir}\2025-2027\Resources\*"; DestDir: "{app}\Contents\2025-2027\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ReleaseDir}\2025-2027\Resources\*"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; 脚本库与扩展库母本先装入机级目录，安装收尾由 [Code] 同步至 %LOCALAPPDATA%\P3dPyPad\
 Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\Contents\pyscripts"; Excludes: "system_defaults,system_defaults\*,_benchmarks,_benchmarks\*,cad_renders,cad_renders\*,__pycache__,*\__pycache__\*,*.pyc"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: scripts
 Source: "output\catalog\*"; DestDir: "{app}\Contents\catalog"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: catalog
@@ -397,7 +397,7 @@ var
   DriveRoot, EnvContent, CPakCommon, SourceProxy: String;
   DriveType: UINT;
 begin
-  Years := ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
+  Years := ['2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
   SourceProxy := ExpandConstant('{#CanonicalBundleDir}\Contents\Resources\DEV_PROXY.py');
   if not FileExists(SourceProxy) then
     SourceProxy := ExpandConstant('{app}\Contents\Resources\DEV_PROXY.py');
@@ -509,7 +509,7 @@ var
   DriveRoot, EnvContent, CPakCommon: String;
   DriveType: UINT;
 begin
-  Years := ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
+  Years := ['2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
 
   EnvContent := Trim(GetEnv('PLANT3D_CONTENT_DIR'));
   if (EnvContent <> '') and DirExists(EnvContent) then
