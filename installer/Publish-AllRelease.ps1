@@ -247,7 +247,7 @@ zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.z
         & $pyExe -c $zipHelper
         if ($LASTEXITCODE -ne 0) { throw 'Skills 打包失败。' }
 
-        Write-Host "`n[扩展] 检查并打包通用自定义扩展元件库与等级库 (P3dPad_Custom)..." -ForegroundColor Cyan
+        Write-Host "`n[扩展] 检查并打包通用自定义扩展元件库与等级库 (P3dPyPadCustom)..." -ForegroundColor Cyan
         if ([string]::IsNullOrWhiteSpace($resolvedContent2026)) {
             Write-Host '  [跳过] 未探测到 Plant 3D 2026 CPak Common 目录（可通过 -Content2026 或环境变量 PLANT3D_CONTENT_DIR 指定）。' -ForegroundColor Yellow
         } else {
@@ -256,7 +256,7 @@ zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.z
                 $buildCatArgs += @('--spec-dir', $resolvedSpecDir2026)
             }
             & $pyExe @buildCatArgs
-            if ($LASTEXITCODE -ne 0) { throw 'P3dPad_Custom 元件库/等级库打包失败。' }
+            if ($LASTEXITCODE -ne 0) { throw 'P3dPyPadCustom 元件库/等级库打包失败。' }
         }
     }
 

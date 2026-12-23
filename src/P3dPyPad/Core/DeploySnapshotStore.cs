@@ -149,7 +149,7 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 登记明确属于 P3dPyPad 自有资产的目录（如 P3dPad_Custom、CustomScripts\custom_scripts、CustomScripts\supports）。
+        /// 登记明确属于 P3dPyPad 自有资产的目录（如 P3dPyPadCustom、CustomScripts\custom_scripts、CustomScripts\supports）。
         /// 即使是从旧版覆盖安装而来导致目录已存在，也记为 DIR_CREATED，以便还原/卸载时清理空目录。
         /// </summary>
         public void EnsureOwnedDirectory(string dirPath)
@@ -168,7 +168,7 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 写入明确属于 P3dPyPad 自有资产的文件（如 P3dPad_Custom.*、custom_scripts/**、supports/**、EQ_*.peqx 等）。
+        /// 写入明确属于 P3dPyPad 自有资产的文件（如 P3dPyPadCustom.*、custom_scripts/**、supports/**、EQ_*.peqx 等）。
         /// 即使覆盖安装时旧版 P3dPyPad 文件已存在，也直接登记为 FILE_CREATED，避免还原时倒退回旧版而非清理干净。
         /// </summary>
         public void PrepareOwnedFileWrite(string targetFilePath)
@@ -179,7 +179,7 @@ namespace P3dPyPad
             if (!string.IsNullOrEmpty(parent))
             {
                 EnsureDirectory(parent);
-                // 若父目录位于 P3dPyPad 自有子树（custom_scripts / supports / P3dPad_Custom）内，
+                // 若父目录位于 P3dPyPad 自有子树（custom_scripts / supports / P3dPyPadCustom）内，
                 // 即使是从旧版覆盖安装而来导致子目录已存在，也登记为 DIR_CREATED 以便回滚时彻底清理空目录。
                 if (IsInsideOwnedSubtree(parent))
                 {
@@ -233,12 +233,12 @@ namespace P3dPyPad
                 norm.EndsWith(@"\custom_scripts", StringComparison.OrdinalIgnoreCase) ||
                 norm.IndexOf(@"\supports\", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.EndsWith(@"\supports", StringComparison.OrdinalIgnoreCase) ||
-                norm.IndexOf(@"\P3dPad_Custom\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\P3dPad_Custom", StringComparison.OrdinalIgnoreCase) ||
-                norm.IndexOf(@"\P3dPad_Fittings\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\P3dPad_Fittings", StringComparison.OrdinalIgnoreCase) ||
-                norm.IndexOf(@"\P3dPad_Valves\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\P3dPad_Valves", StringComparison.OrdinalIgnoreCase))
+                norm.IndexOf(@"\P3dPyPadCustom\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\P3dPyPadCustom", StringComparison.OrdinalIgnoreCase) ||
+                norm.IndexOf(@"\P3dPyPad Pipes and Fittings Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\P3dPyPad Pipes and Fittings Catalog", StringComparison.OrdinalIgnoreCase) ||
+                norm.IndexOf(@"\P3dPyPad Valves Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.EndsWith(@"\P3dPyPad Valves Catalog", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

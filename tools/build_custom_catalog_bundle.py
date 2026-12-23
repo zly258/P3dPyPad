@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""构建通用自定义扩展元件库与等级库（P3dPad_Custom）发布包（Plant 3D 2019-2027）。"""
+"""构建通用自定义扩展元件库与等级库（P3dPyPadCustom）发布包（Plant 3D 2019-2027）。"""
 import argparse
 import os
 import re
@@ -113,14 +113,14 @@ def _generate_specs(src: Path, spec_out: Path):
     from plant3d_manifold.catalog.manager import add_catalog_item_to_spec, create_project_spec
 
     spec_out.mkdir(parents=True, exist_ok=True)
-    # 兼容旧源元件库名称（P3dPad_Custom.pcat 或 ChemicalPlant170.pcat）
-    pipe_cat = src / "P3dPad_Custom.pcat"
+    # 兼容旧源元件库名称（P3dPyPadCustom.pcat 或 ChemicalPlant170.pcat）
+    pipe_cat = src / "P3dPyPadCustom.pcat"
     if not pipe_cat.is_file():
         pipe_cat = src / "ChemicalPlant170.pcat"
     if not pipe_cat.is_file():
         return
 
-    base_name = "P3dPad_Custom"
+    base_name = "P3dPyPadCustom"
     dst = spec_out / f"{base_name}.pspc"
     dst_pspx = spec_out / f"{base_name}.pspx"
     for p in (dst, dst_pspx):
@@ -335,8 +335,8 @@ def _copy_boltsets_to_spec(cat_path: str, spec_path: str, catalog_id: str) -> in
     return added
 
 
-PIPES_CATALOG_NAME = "P3dPad_Fittings"
-VALVES_CATALOG_NAME = "P3dPad_Valves"
+PIPES_CATALOG_NAME = "P3dPyPad Pipes and Fittings Catalog"
+VALVES_CATALOG_NAME = "P3dPyPad Valves Catalog"
 
 
 def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_specs: Path):
@@ -420,7 +420,7 @@ def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_
     _copy_thumbs(out_cat / PIPES_CATALOG_NAME, pipes_fams)
     _copy_thumbs(out_cat / VALVES_CATALOG_NAME, valves_fams)
 
-    pspc = out_specs / "P3dPad_Custom.pspc"
+    pspc = out_specs / "P3dPyPadCustom.pspc"
     if pspc.is_file():
         con = sqlite3.connect(str(pspc))
         c_v = con.execute(
@@ -431,13 +431,13 @@ def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_
         c_p = con.execute(
             "UPDATE EngineeringItems SET CatalogId=? "
             "WHERE PnPID IN (SELECT PnPID FROM PnPBase WHERE PnPClassName!='Valve') "
-            "AND CatalogId IN ('P3dPad_Custom', ?)",
+            "AND CatalogId IN ('P3dPyPadCustom', ?)",
             (PIPES_CATALOG_NAME, PIPES_CATALOG_NAME),
         ).rowcount
         con.commit()
         dist = con.execute("SELECT CatalogId, COUNT(*) FROM EngineeringItems GROUP BY CatalogId").fetchall()
         con.close()
-        print(f"  Updated P3dPad_Custom.pspc CatalogId: valves={c_v}, pipes_fittings={c_p} | dist={dist}")
+        print(f"  Updated P3dPyPadCustom.pspc CatalogId: valves={c_v}, pipes_fittings={c_p} | dist={dist}")
 
 
 def validate_spec_catalog_links(spec_path: Path, cpak_dir: Path, extra_dirs=()):
@@ -528,7 +528,7 @@ def build(year: str, src: Path, spec_dir: Path | None):
     cpak = out_dir / "CPak Common"
     cpak.mkdir()
 
-    # 优先打包按原厂结构拆分的两套元件库（管道管件库 + 阀门库），不存在时回退单库 P3dPad_Custom.pcat
+    # 优先打包按原厂结构拆分的两套元件库（管道管件库 + 阀门库），不存在时回退单库 P3dPyPadCustom.pcat
     split_cats = [PIPES_CATALOG_NAME, VALVES_CATALOG_NAME]
     out_cat_repo = REPO / "installer" / "output" / "catalog"
     copied_split = 0
@@ -549,16 +549,16 @@ def build(year: str, src: Path, spec_dir: Path | None):
             print(f"  Copied {cname}: {count} files")
 
     if copied_split == 0:
-        for fname in ("P3dPad_Custom.pcat", "ChemicalPlant170.pcat"):
+        for fname in ("P3dPyPadCustom.pcat", "ChemicalPlant170.pcat"):
             fp = src / fname
             if fp.is_file():
-                shutil.copy2(fp, cpak / "P3dPad_Custom.pcat")
-                print("  Copied catalog: P3dPad_Custom.pcat")
+                shutil.copy2(fp, cpak / "P3dPyPadCustom.pcat")
+                print("  Copied catalog: P3dPyPadCustom.pcat")
                 break
-        for folder in ("P3dPad_Custom", "ChemicalPlant170"):
+        for folder in ("P3dPyPadCustom", "ChemicalPlant170"):
             src_folder = src / folder
             if src_folder.is_dir():
-                shutil.copytree(src_folder, cpak / "P3dPad_Custom", ignore=IGNORE, dirs_exist_ok=True)
+                shutil.copytree(src_folder, cpak / "P3dPyPadCustom", ignore=IGNORE, dirs_exist_ok=True)
                 break
 
     cs_folder = src / "CustomScripts"
@@ -577,9 +577,9 @@ def build(year: str, src: Path, spec_dir: Path | None):
 
     # 构建期门禁：拆库后若等级库的 CatalogId 仍指向旧单库 / 指向不存在的库，
     # Spec Editor 打开时阀门等整类零件会不显示。宁可在打包阶段直接失败，也不发这种包。
-    spec_candidate = specs_out / "P3dPad_Custom.pspc"
+    spec_candidate = specs_out / "P3dPyPadCustom.pspc"
     if spec_candidate.is_file():
-        # 仅当打包为双拆库时，不把开发机 src 里的旧单库 P3dPad_Custom.pcat 拿来兜底，
+        # 仅当打包为双拆库时，不把开发机 src 里的旧单库 P3dPyPadCustom.pcat 拿来兜底，
         # 否则会放行「CatalogId 仍指着旧单库」的半拆分等级库；内置库 CustomParts Metric Catalog 允许从 src 查。
         extra = [src] if copied_split == 0 else []
         problems = validate_spec_catalog_links(spec_candidate, cpak, extra_dirs=extra)
@@ -600,11 +600,11 @@ def build(year: str, src: Path, spec_dir: Path | None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build P3dPad_Custom catalog & spec bundle for AutoCAD Plant 3D.")
+    parser = argparse.ArgumentParser(description="Build P3dPyPadCustom catalog & spec bundle for AutoCAD Plant 3D.")
     parser.add_argument("--year", default="2026", choices=["2019", "2024", "2025", "2026", "2027"], help="Target Plant 3D version year")
     parser.add_argument("--src", type=Path, default=None, help="Path to CPak Common directory (or set P3D_CPAK_DIR)")
     parser.add_argument("--spec-dir", type=Path, default=None, help="Optional directory containing .pspc/.pspx files")
-    parser.add_argument("--split-only", action="store_true", help="Only split installer/output/catalog/P3dPad_Custom.pcat into 2 catalogs")
+    parser.add_argument("--split-only", action="store_true", help="Only split installer/output/catalog/P3dPyPadCustom.pcat into 2 catalogs")
     parser.add_argument(
         "--fix-valves",
         nargs="+",
@@ -630,7 +630,7 @@ def main():
     if args.split_only:
         out_cat = REPO / "installer" / "output" / "catalog"
         out_specs = REPO / "installer" / "output" / "specs"
-        split_catalog_into_two(out_cat / "P3dPad_Custom.pcat", out_cat / "P3dPad_Custom", out_cat, out_specs)
+        split_catalog_into_two(out_cat / "P3dPyPadCustom.pcat", out_cat / "P3dPyPadCustom", out_cat, out_specs)
         return
 
     src = args.src or _default_src(args.year)

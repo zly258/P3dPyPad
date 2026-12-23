@@ -123,7 +123,7 @@ P3dPyPad 在 [`pyscripts/`](./pyscripts/) 目录下共开源 **594** 个参数�
 | 你是谁 | 想做什么 | 直接打开 |
 |---|---|---|
 | **工程师**（第一次用 / 日常） | 装一个插件安装包 → 打开 Plant 3D 点【一键部署】→ 选等级库、放设备 | [工程师使用手册](./docs/工程师使用手册.md) |
-| **通用自定义扩展元件库 / 等级库** | `P3dPad_Custom` 元件库与等级库的安装与使用（Plant 3D 2019–2027） | [使用说明（AutoCAD Plant 3D 2026）](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) |
+| **通用自定义扩展元件库 / 等级库** | `P3dPyPadCustom` 元件库与等级库的安装与使用（Plant 3D 2019–2027） | [使用说明（AutoCAD Plant 3D 2026）](./docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E(AutoCAD%20Plant%203D%202026).md) |
 | **找构件 / 查规格** | 594 个参数化构件脚本的分类图集、文件索引与 CSV 规格表 | [SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
 | **查版本改动** | 每个版本的发布说明与用户反馈修复记录 | [release-notes](./docs/release-notes/README.md) |
 | **开发 / 回归** | Manifold → Plant 3D 2019 / 2026 三级自动回归流水线 | [自动回归测试](./docs/自动回归测试.md) |
@@ -418,13 +418,13 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 | **v1.6.5** | Spec Editor 打开等级表上部空白、元件库阀门缺失、右下角“缺少缩略图” | 补齐缺失的 `Valve_PNP` / `Support_PNP` 视图，清理 `BlindFlange_b'` 异常目录，补齐全部 290 个脚本的 640 HLR 标注图；经 Plant 3D 2026 原生 `PnP3dPartsRepository.dll` 实测全量正常加载 | 已修复 |
 | **v1.6.5** | Spec Editor「新建元件 → Plant 3D 参数化图形」找不到自定义 Python 脚本元件 | 一键部署新增 `RegisterCustomScriptsMetadata()`，自动生成 `<ScriptName>.xml`、`ScriptGroup.xml`、`variants.map` 与缩略图（合并保留用户自有脚本） | 已修复 |
 | **v1.6.5** | 覆盖安装旧版后点击 `PYROLLBACK` 还原回旧版文件而非清理干净 | 区分 P3dPyPad 自有资产与共享配置文件，覆盖升级后还原/卸载彻底清理自有目录与旧版残留，仅还原共享文件 | 已修复 |
-| **v1.6.5** | 建议按原厂结构将元件库拆分为「管道管件库 + 阀门库」，PyGUI 补全入库关键字段并支持点击图标查看大图 | 拆分为 `P3dPad_Fittings.pcat` 与 `P3dPad_Valves.pcat`（统一等级库分别引用）；PyGUI 补全 `FlangeThickness / FlangeStd / DesignStd / MaterialCode / PartCategory='Flanges'`；发布页支持点击图标弹出 640 大图预览 | 已实现 |
+| **v1.6.5** | 建议按原厂结构将元件库拆分为「管道管件库 + 阀门库」，PyGUI 补全入库关键字段并支持点击图标查看大图 | 拆分为 `P3dPyPad Pipes and Fittings Catalog.pcat` 与 `P3dPyPad Valves Catalog.pcat`（统一等级库分别引用）；PyGUI 补全 `FlangeThickness / FlangeStd / DesignStd / MaterialCode / PartCategory='Flanges'`；发布页支持点击图标弹出 640 大图预览 | 已实现 |
 | **v1.6.4** | 对夹阀门端点类型填写为 `WAF`，Plant 3D 2026 默认连接配置未定义 `WAF` 导致无法连接 | 将对夹蝶阀/气动对夹蝶阀/对夹止回阀 CSV 与库数据统一改为标准 `WF`，并在解析器增加 `WAF/WAFER -> WF` 自动归一化 | 已修复 |
-| **v1.6.4** | 使用 Plant 3D 2026 Spec Editor 打开 `P3dPad_Custom.pcat` 时，阀门显示不完整（仅显示 7 个仪表调节阀） | 对齐 `.pcat` 的 17 列 `Valve` 物理表与 `PnPProperties`（`.pspc` 保持 23 列），并补齐全部 417 行 `ValveAlignment / ValveDetail / ValveBodyType` | 已修复 |
+| **v1.6.4** | 使用 Plant 3D 2026 Spec Editor 打开 `P3dPyPadCustom.pcat` 时，阀门显示不完整（仅显示 7 个仪表调节阀） | 对齐 `.pcat` 的 17 列 `Valve` 物理表与 `PnPProperties`（`.pspc` 保持 23 列），并补齐全部 417 行 `ValveAlignment / ValveDetail / ValveBodyType` | 已修复 |
 | **v1.6.4** | Plant 3D 2026 布管连接法兰/阀门仍提示找不到 `BoltSet` 螺栓组 | 将 `BoltSet.IsLugSet` 由 `NULL` 修正为 `0` 并补齐对夹/双头螺柱组 `IsLugSet=1`（共 546 行），同时补齐 `PartCategory='Fasteners'` 与整型 `NumberInSet` | 已修复 |
 | **v1.6.4** | 独立 GUI 批量发布多个元件时 `_32 / _64 / _200` 缩略图全白（单个正常、多个失败、仅 `_640` 正常） | 离屏缩略图渲染默认改用纯 CPU 软件光栅器，消除无窗口子进程 OpenGL FBO 复用白屏；白屏检测增加外圈 6px 裁边防止 1px 黑边漏检 | 已修复 |
 | **v1.6.4** | 希望卸载后能恢复到安装之前的状态，试用新版本时不影响原有工作环境 | 新增部署快照机制（`deploy_backup\manifest.tsv`）：卸载时自动还原被覆盖文件（含 `variants.map`）并清理新增脚本/设备/元件库；插件内新增 `PYROLLBACK`（还原部署）一键撤回 | 已实现 |
-| **v1.6.3** | 工具选项板与 Spec Editor 中自定义元件缩略图不显示 | 随包附带并由一键部署自动拷贝 `P3dPad_Custom\32\|64\|200\|640` 全套缩略图 | 已修复 |
+| **v1.6.3** | 工具选项板与 Spec Editor 中自定义元件缩略图不显示 | 随包附带并由一键部署自动拷贝 `P3dPyPadCustom\32\|64\|200\|640` 全套缩略图 | 已修复 |
 | **v1.6.3** | 法兰与阀门连接提示缺少 `BoltSet`、Spec Editor 看不到自定义元件或残留旧库名 `ChemicalPlant170` | 等级库构建流程自动复制 `BoltSet`，清理 `ComponentDesignation='Custom'` 标记与旧库名残留，GUI 发布页默认优先选中 `.pcat` | 已修复 |
 | **v1.6.2** | 一键部署后项目管理器出现两个相同的等级库 | 修正一键部署等级库重复挂载检测，避免重复添加 | 已修复 |
 | **v1.6.2** | 独立 GUI 批量发布设备时 5 个脚本失败且日志中文乱码 | 为缺失基准端口的设备脚本补齐 `Ports="1"` 与 `setPoint`，并修正 `--publish-json` 子进程 UTF-8 日志编码 | 已修复 |

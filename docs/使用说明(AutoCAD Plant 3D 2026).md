@@ -10,8 +10,8 @@
 
 | 类型 | 仓库相对路径 | 包含文件 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **元件库 (Catalog)** | `installer/output/catalog/` | `P3dPad_Fittings.pcat`<br>`P3dPad_Valves.pcat`<br>`P3dPad_Tray.pcat`<br>`P3dPad_PVC.pcat` | 另含同名缩略图子目录（`32 / 64 / 200 / 640`） |
-| **等级库 (Spec)** | `installer/output/specs/` | `P3dPad_Custom.pspc/.pspx`<br>`P3dPad_Tray.pspc/.pspx`<br>`P3dPad_CPVC.pspc/.pspx`<br>`P3dPad_UPVC.pspc/.pspx` | 与元件库配套，均已通过 `PRAGMA integrity_check = ok` |
+| **元件库 (Catalog)** | `installer/output/catalog/` | `P3dPyPad Pipes and Fittings Catalog.pcat`<br>`P3dPyPad Valves Catalog.pcat`<br>`P3dPyPadCableTray.pcat`<br>`YOULI_GB_PVC.pcat` | 另含同名缩略图子目录（`32 / 64 / 200 / 640`） |
+| **等级库 (Spec)** | `installer/output/specs/` | `P3dPyPadCustom.pspc/.pspx`<br>`P3dPyPadCableTray.pspc/.pspx`<br>`YOULI_CPVC_PN16.pspc/.pspx`<br>`YOULI_UPVC_PN16.pspc/.pspx` | 与元件库配套，均已通过 `PRAGMA integrity_check = ok` |
 | **参数化脚本库** | `pyscripts/custom_scripts/` | `01_flanges` ~ `09_cable_tray` | 含 `.py`、规格 `.csv` 与四档缩略图 `_32/_64/_200/_640.png` |
 | **支吊架脚本库** | `pyscripts/supports/` | `cd_zd2010`、`hgt_21629` | 标准支吊架图集脚本 |
 | **离线索引页** | `pyscripts/index.html` | 静态检索页 | 浏览器双击即可检索全部构件、预览图与 CSV |
@@ -33,13 +33,13 @@
 
 | 库名 | 类型 | 数据规模与要点 |
 | :--- | :--- | :--- |
-| `P3dPad_Fittings.pcat` | 元件库 | 通用管道、法兰、管件、仪表、支吊架、SHXI-LOK 双拆库主库 |
-| `P3dPad_Valves.pcat` | 元件库 | 通用阀门双拆库 |
-| `P3dPad_Custom.pspc/.pspx` | 等级库 | 通用扩展等级库，关联上述双拆库 |
-| `P3dPad_Tray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，共 **362 条**）：含 `Pipe`（15 条，保证布管 ND 下拉正常）、`Nipple`（30 条直段，含 `SKEY=NIBW`）、`Coupling`（30 条工具面板直段，含 `SKEY=COBW`）、左/右弯通区分命名（`CT_ELBOW_H90`/`CT_ELBOW_H90_R`） |
-| `P3dPad_PVC.pcat` | 元件库 | 国标 PVC 管件/法兰/阀门/管卡元件库（**540 条**，对应 22 个 `YOULI_*` 脚本） |
-| `P3dPad_CPVC.pspc/.pspx` | 等级库 | YOULI CPVC PN16 等级库（**292 条**） |
-| `P3dPad_UPVC.pspc/.pspx` | 等级库 | YOULI UPVC PN16 等级库（**292 条**） |
+| `P3dPyPad Pipes and Fittings Catalog.pcat` | 元件库 | 通用管道、法兰、管件、仪表、支吊架、SHXI-LOK 双拆库主库 |
+| `P3dPyPad Valves Catalog.pcat` | 元件库 | 通用阀门双拆库 |
+| `P3dPyPadCustom.pspc/.pspx` | 等级库 | 通用扩展等级库，关联上述双拆库 |
+| `P3dPyPadCableTray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，共 **362 条**）：含 `Pipe`（15 条，保证布管 ND 下拉正常）、`Nipple`（30 条直段，含 `SKEY=NIBW`）、`Coupling`（30 条工具面板直段，含 `SKEY=COBW`）、左/右弯通区分命名（`CT_ELBOW_H90`/`CT_ELBOW_H90_R`） |
+| `YOULI_GB_PVC.pcat` | 元件库 | 国标 PVC 管件/法兰/阀门/管卡元件库（**540 条**，对应 22 个 `YOULI_*` 脚本） |
+| `YOULI_CPVC_PN16.pspc/.pspx` | 等级库 | YOULI CPVC PN16 等级库（**292 条**） |
+| `YOULI_UPVC_PN16.pspc/.pspx` | 等级库 | YOULI UPVC PN16 等级库（**292 条**） |
 
 ---
 
@@ -48,7 +48,7 @@
 ### 推荐：插件【一键部署】
 1. 安装 `P3dPyPad-Plugin-Setup-v<ver>.exe`。
 2. 打开 AutoCAD Plant 3D 及您的工程项目，点击顶部 **参数化构件 → 一键部署**（命令 `PYDEPLOY`）。
-3. 重启一次 Plant 3D 即可在当前项目中使用全部扩展元件库、等级库（含 `P3dPad_Custom`、`P3dPad_Tray`、`P3dPad_CPVC`、`P3dPad_UPVC`）与设备模板。
+3. 重启一次 Plant 3D 即可在当前项目中使用全部扩展元件库、等级库（含 `P3dPyPadCustom`、`P3dPyPadCableTray`、`YOULI_CPVC_PN16`、`YOULI_UPVC_PN16`）与设备模板。
 
 ### 手动部署
 1. 将 `installer/output/catalog/` 中的 `.pcat` 及同名缩略图目录拷贝至 `C:\AutoCAD Plant 3D <版本> Content\CPak Common\`。

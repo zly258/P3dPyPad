@@ -1211,10 +1211,6 @@ namespace P3dPyPad
                 sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• 已自动注册设备模板（.peqx）：{res.EquipmentRegistered} 台");
                 sb.AppendLine($"• 已拷贝扩展元件库（.pcat/.acat）：{res.CatalogsCopied} 个");
-                if (res.LegacyLibrariesRecycled > 0)
-                {
-                    sb.AppendLine($"• 已把旧版命名的库文件移入回收站（可恢复）：{res.LegacyLibrariesRecycled} 项，并把项目内的旧等级库引用改名为新库名");
-                }
                 if (!string.IsNullOrEmpty(res.ProjectSpecDir))
                 {
                     sb.AppendLine($"• 已拷贝扩展等级库（.pspc/.pspx）至当前项目：{res.SpecsCopied} 个");
@@ -1246,10 +1242,6 @@ namespace P3dPyPad
                 sb.AppendLine($"  Target: {res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• Registered equipment (.peqx): {res.EquipmentRegistered}");
                 sb.AppendLine($"• Copied catalog files (.pcat/.acat): {res.CatalogsCopied}");
-                if (res.LegacyLibrariesRecycled > 0)
-                {
-                    sb.AppendLine($"• Moved legacy-named library files to Recycle Bin (recoverable): {res.LegacyLibrariesRecycled} item(s); project spec references renamed to the new library names");
-                }
                 if (!string.IsNullOrEmpty(res.ProjectSpecDir))
                 {
                     sb.AppendLine($"• Copied spec files (.pspc/.pspx) to current project: {res.SpecsCopied}");

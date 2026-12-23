@@ -18,15 +18,15 @@ namespace P3dPyPad
 {
     /// <summary>
     /// 桥架直段手动转换命令 (PYTRAYCONV)：
-    /// 真正从 P3dPad_Tray.pspc 读取 Nipple (CT_STRAIGHT / CT_STRAIGHT_LONGSPAN) 原生 Plant 3D 构件并插入模型，
+    /// 真正从 P3dPyPadCableTray.pspc 读取 Nipple (CT_STRAIGHT / CT_STRAIGHT_LONGSPAN) 原生 Plant 3D 构件并插入模型，
     /// 绝不生成假 Solid3d 外壳。
     /// - 零编译期 Plant 3D DLL 依赖，复用 PlantSpecTest 反射通道兼容 2019–2027。
     /// - 默认保留原管（可选删除原管），无损可逆。
     /// </summary>
     public sealed class CableTrayConvertCommand
     {
-        private const string SpecFileName = "P3dPad_Tray.pspx";
-        private const string SpecFallbackFileName = "P3dPad_Tray.pspc";
+        private const string SpecFileName = "P3dPyPadCableTray.pspx";
+        private const string SpecFallbackFileName = "P3dPyPadCableTray.pspc";
 
         [CommandMethod("PYTRAYCONV")]
         public void ConvertPipesToCableTrayNipple()
@@ -45,7 +45,7 @@ namespace P3dPyPad
             var specPath = ResolveCableTraySpecPath(doc);
             if (string.IsNullOrEmpty(specPath) || !File.Exists(specPath))
             {
-                ed.WriteMessage("\n[PYTRAYCONV] 未找到 P3dPad_Tray.pspc（请先执行 PYDEPLOY 或检查当前项目等级库目录）。");
+                ed.WriteMessage("\n[PYTRAYCONV] 未找到 P3dPyPadCableTray.pspc（请先执行 PYDEPLOY 或检查当前项目等级库目录）。");
                 return;
             }
 
@@ -56,7 +56,7 @@ namespace P3dPyPad
             };
             var selRes = ed.GetSelection(selOpts);
 
-            // 2. 打开 P3dPad_Tray.pspx（兼容回退 .pspc）并读取 Nipple / Coupling 直段零件
+            // 2. 打开 P3dPyPadCableTray.pspx（兼容回退 .pspc）并读取 Nipple / Coupling 直段零件
             object repo = null;
             List<object> nippleParts;
             try
@@ -82,7 +82,7 @@ namespace P3dPyPad
 
             if (nippleParts == null || nippleParts.Count == 0)
             {
-                ed.WriteMessage("\n[PYTRAYCONV] P3dPad_Tray.pspc 中未找到 Nipple 类别零件。");
+                ed.WriteMessage("\n[PYTRAYCONV] P3dPyPadCableTray.pspc 中未找到 Nipple 类别零件。");
                 return;
             }
 
