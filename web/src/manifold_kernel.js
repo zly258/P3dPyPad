@@ -275,10 +275,12 @@ function mat4TransformDir(m, dir) {
 // 曲线细分与多截面放样算法（严格对齐桌面 manifold_backend.py）
 // ============================================================================
 
-function circleSegments(radius, minSeg = 32, maxSeg = 72) {
+function circleSegments(radius, minSeg = 32, maxSeg = 128) {
   const r = Math.max(0.1, Number(radius) || 1.0);
   const est = Math.round(Math.PI / Math.acos(Math.max(-1, Math.min(1, 1 - 0.12 / Math.max(r, 1.0)))));
-  const seg = Math.max(minSeg, Math.min(maxSeg, est));
+  // 大半径回转面（法兰/弯头/容器）强制更高下限，消除肉眼可见的多边形刻面；与桌面 adaptive_segments 对齐。
+  const floor = r > 100.0 ? Math.max(minSeg, 96) : minSeg;
+  const seg = Math.max(floor, Math.min(Math.max(maxSeg, floor), est));
   return Math.max(16, Math.ceil(seg / 4) * 4);
 }
 
@@ -1128,8 +1130,8 @@ export function ARC3D2(s, D = 25.0, D2 = 0.0, R = 100.0, A = 90.0, kw = {}) {
   const { cx, cy, p0, d0, p1, d1 } = _arc3dPorts(rMajor, angleDeg, rad);
   const startAng = (-90.0 - angleDeg) * (Math.PI / 180.0);
   const scope = s ? s.scope : null;
-  const segProfile = circleSegments(Math.max(r1, r2), 24, 48);
-  const steps = Math.max(12, Math.round((angleDeg / 90.0) * 24));
+  const segProfile = circleSegments(Math.max(r1, r2), 32, 96);
+  const steps = Math.max(24, Math.round((angleDeg / 90.0) * 48));
 
   // 对齐桌面 primitives/extended.py：startAng 对应端口 1（半径 r2），endAng=-90° 对应端口 0（半径 r1）
   const rings = [];

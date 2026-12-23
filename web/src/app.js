@@ -1176,7 +1176,9 @@ function renderGeometryToScene(meshData) {
   currentMesh = new THREE.Mesh(geometry, material);
   modelGroup.add(currentMesh);
 
-  const edgesGeometry = new THREE.EdgesGeometry(geometry, 24);
+  // 阈值提高：仅在真实棱线（端口翻边、相贯线等尖锐转折）出墨线，避免在平滑曲面上
+  // 把每个三角面边界都画成线格（旧值 24° 会让放样/回转面出现放射状扇形线）。
+  const edgesGeometry = new THREE.EdgesGeometry(geometry, 34);
   const edgesMaterial = new THREE.LineBasicMaterial({
     color: 0x0f172a, // 浅色视口下使用高对比度深碳墨线 (Slate-900)，轮廓锐利晶莹
     linewidth: 1.5,
