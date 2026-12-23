@@ -159,9 +159,20 @@ class TestCatalogModel(unittest.TestCase):
         self.assertGreater(publishable, 150, "可发布脚本数异常偏少")
 
     def test_baseline_script_is_skipped(self):
-        if not P3D_SCRIPTS:
-            self.skipTest("没有 P3D_ 基准脚本")
-        self.assertIsNotNone(inspect_script(P3D_SCRIPTS[0])["skip_reason"])
+        # P3D_ 前缀脚本必须被排除在元件库之外。原先依赖 pyscripts/_benchmarks 的
+        # 基准夹具（该夹具已按需移除），这里改为现场生成一份临时 P3D_ 脚本，
+        # 使该护栏不再依赖任何仓库内夹具文件。
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "P3D_BASELINE_FIXTURE.py")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(
+                    "from varmain.custom import *\n\n\n"
+                    "@activate(Group='Support')\n"
+                    "@group('MainDimensions')\n"
+                    "def P3D_BASELINE_FIXTURE(s, D=10.0, **kw):\n"
+                    "    return\n"
+                )
+            self.assertIsNotNone(inspect_script(path)["skip_reason"])
 
     def test_script_without_activate_is_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -56,10 +56,24 @@ def _build_numba_kernel():
 
     @_njit(cache=_NUMBA_CACHE)
     def _rasterize_tile(
-        px, py, pz, tris, tri_int, face_int, base_rgb,
+        px, py, pz, tris, tri_int, face_int, tri_nrm,
+        light1, light2, view_v, use_phong, base_rgb,
         zbuf, bg, order, valid, facing, cull_faces,
         hlr_col, hlr_mode, z_eps, x_lo, x_hi, y_lo, y_hi,
     ):
+        l1x = light1[0]
+        l1y = light1[1]
+        l1z = light1[2]
+        l2x = light2[0]
+        l2y = light2[1]
+        l2z = light2[2]
+        vx = view_v[0]
+        vy = view_v[1]
+        vz = view_v[2]
+        br0 = base_rgb[0]
+        br1 = base_rgb[1]
+        br2 = base_rgb[2]
+
         for oi in range(len(order)):
             idx = order[oi]
             if not valid[idx]:
@@ -82,9 +96,15 @@ def _build_numba_kernel():
             i0 = tri_int[idx, 0]
             i1 = tri_int[idx, 1]
             i2 = tri_int[idx, 2]
-            br0 = base_rgb[0]
-            br1 = base_rgb[1]
-            br2 = base_rgb[2]
+            n0x = tri_nrm[idx, 0, 0]
+            n0y = tri_nrm[idx, 0, 1]
+            n0z = tri_nrm[idx, 0, 2]
+            n1x = tri_nrm[idx, 1, 0]
+            n1y = tri_nrm[idx, 1, 1]
+            n1z = tri_nrm[idx, 1, 2]
+            n2x = tri_nrm[idx, 2, 0]
+            n2y = tri_nrm[idx, 2, 1]
+            n2z = tri_nrm[idx, 2, 2]
 
             ix_min = int(np.floor(min(u0, min(u1, u2))))
             if ix_min < x_lo:
@@ -195,7 +215,28 @@ def _build_numba_kernel():
                             bg[y, x, 1] = hlr_col[1]
                             bg[y, x, 2] = hlr_col[2]
                         else:
-                            g_int = b0 * i0 + b1 * i1 + w2 * i2
+                            if use_phong:
+                                nx = b0 * n0x + b1 * n1x + w2 * n2x
+                                ny = b0 * n0y + b1 * n1y + w2 * n2y
+                                nz = b0 * n0z + b1 * n1z + w2 * n2z
+                                n_len = math.sqrt(nx * nx + ny * ny + nz * nz)
+                                if n_len > 1e-12:
+                                    inv_nl = 1.0 / n_len
+                                    nx *= inv_nl
+                                    ny *= inv_nl
+                                    nz *= inv_nl
+                                    ndl1 = abs(nx * l1x + ny * l1y + nz * l1z)
+                                    ndl2 = abs(nx * l2x + ny * l2y + nz * l2z)
+                                    ndv = abs(nx * vx + ny * vy + nz * vz)
+                                    g_int = 0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv
+                                    if g_int < 0.22:
+                                        g_int = 0.22
+                                    elif g_int > 1.06:
+                                        g_int = 1.06
+                                else:
+                                    g_int = face_int[idx]
+                            else:
+                                g_int = b0 * i0 + b1 * i1 + w2 * i2
                             val = g_int * br0
                             if val < 0.0:
                                 val = 0.0
@@ -219,19 +260,22 @@ def _build_numba_kernel():
 
     @_njit(cache=_NUMBA_CACHE)
     def _rasterize_serial(
-        px, py, pz, tris, tri_int, face_int, base_rgb,
+        px, py, pz, tris, tri_int, face_int, tri_nrm,
+        light1, light2, view_v, use_phong, base_rgb,
         W, H, zbuf, bg, order, valid, facing, cull_faces,
         hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
     ):
         _NB_RASTER_TILE(
-            px, py, pz, tris, tri_int, face_int, base_rgb,
+            px, py, pz, tris, tri_int, face_int, tri_nrm,
+            light1, light2, view_v, use_phong, base_rgb,
             zbuf, bg, order, valid, facing, cull_faces,
             hlr_col, hlr_mode, z_eps, 0, W, 0, H,
         )
 
     @_njit(cache=_NUMBA_CACHE, parallel=True)
     def _rasterize_parallel(
-        px, py, pz, tris, tri_int, face_int, base_rgb,
+        px, py, pz, tris, tri_int, face_int, tri_nrm,
+        light1, light2, view_v, use_phong, base_rgb,
         W, H, zbuf, bg, order, valid, facing, cull_faces,
         hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
     ):
@@ -247,25 +291,29 @@ def _build_numba_kernel():
             if x_lo >= x_hi or y_lo >= y_hi:
                 continue
             _NB_RASTER_TILE(
-                px, py, pz, tris, tri_int, face_int, base_rgb,
+                px, py, pz, tris, tri_int, face_int, tri_nrm,
+                light1, light2, view_v, use_phong, base_rgb,
                 zbuf, bg, order, valid, facing, cull_faces,
                 hlr_col, hlr_mode, z_eps, x_lo, x_hi, y_lo, y_hi,
             )
 
     def _rasterize_triangles_numba(
-        px, py, pz, tris, tri_int, face_int, base_rgb,
+        px, py, pz, tris, tri_int, face_int, tri_nrm,
+        light1, light2, view_v, use_phong, base_rgb,
         W, H, zbuf, bg, order, valid, facing, cull_faces,
         hlr_col, hlr_mode, z_eps, tile_w=0, tile_h=0, tile_cols=1, n_tiles=1,
     ):
         if n_tiles > 1:
             _rasterize_parallel(
-                px, py, pz, tris, tri_int, face_int, base_rgb,
+                px, py, pz, tris, tri_int, face_int, tri_nrm,
+                light1, light2, view_v, use_phong, base_rgb,
                 W, H, zbuf, bg, order, valid, facing, cull_faces,
                 hlr_col, hlr_mode, z_eps, tile_w, tile_h, tile_cols, n_tiles,
             )
         else:
             _rasterize_serial(
-                px, py, pz, tris, tri_int, face_int, base_rgb,
+                px, py, pz, tris, tri_int, face_int, tri_nrm,
+                light1, light2, view_v, use_phong, base_rgb,
                 W, H, zbuf, bg, order, valid, facing, cull_faces,
                 hlr_col, hlr_mode, z_eps, 0, 0, 1, 1,
             )
@@ -446,6 +494,11 @@ def _build_numba_kernel():
         np.zeros((1, 3), dtype=np.int32),
         np.zeros((1, 3), dtype=np.float64),
         np.zeros(1, dtype=np.float64),
+        np.zeros((1, 3, 3), dtype=np.float64),
+        np.zeros(3, dtype=np.float64),
+        np.zeros(3, dtype=np.float64),
+        np.zeros(3, dtype=np.float64),
+        True,
         np.zeros(3, dtype=np.float64),
         np.zeros((2, 2), dtype=np.float64),
         np.zeros((2, 2, 3), dtype=np.uint8),
@@ -498,6 +551,8 @@ def _warmup_rasterizer() -> None:
         _RASTER_THREADS = max(1, int(_numba.get_num_threads()))
         kernel, edge_kernel, down_kernel = _build_numba_kernel()
         tris = np.array([[0, 1, 2]], dtype=np.int32)
+        dummy_nrm = np.array([[[0.0, 0.0, 1.0], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]], dtype=np.float64)
+        dummy_vec = np.array([0.0, 0.0, 1.0], dtype=np.float64)
         kernel(
             np.array([0.0, 4.0, 0.0], dtype=np.float64),
             np.array([0.0, 0.0, 4.0], dtype=np.float64),
@@ -505,6 +560,8 @@ def _warmup_rasterizer() -> None:
             tris,
             np.array([[1.0, 1.0, 1.0]], dtype=np.float64),
             np.array([1.0], dtype=np.float64),
+            dummy_nrm,
+            dummy_vec, dummy_vec, dummy_vec, True,
             np.array([1.0, 1.0, 1.0], dtype=np.float64),
             8, 8,
             np.full((8, 8), -1e18, dtype=np.float64),
@@ -529,6 +586,8 @@ def _warmup_rasterizer() -> None:
             tris,
             np.array([[1.0, 1.0, 1.0]], dtype=np.float64),
             np.array([1.0], dtype=np.float64),
+            dummy_nrm,
+            dummy_vec, dummy_vec, dummy_vec, True,
             np.array([1.0, 1.0, 1.0], dtype=np.float64),
             8, 8,
             np.full((8, 8), -1e18, dtype=np.float64),
@@ -1158,7 +1217,8 @@ class Viewer3d:
 
                 # Face normals, flat intensity and facing are view-dependent but
                 # geometry-static, so pan/zoom reuses them across frames.
-                shading_key = (v.tobytes(), self._mode)
+                view_v = np.ascontiguousarray(v, dtype=np.float64)
+                shading_key = (view_v.tobytes(), self._mode, self._fast_mode)
                 shading_cache = getattr(shape, "_face_shading_cache", None)
                 if shading_cache is None:
                     shading_cache = {}
@@ -1173,24 +1233,33 @@ class Viewer3d:
                     valid = (n_len[:, 0] > 1e-10)
                     normals[valid] /= n_len[valid]
 
-                    # |N.L| keeps back faces lit identically; smoothing is applied
-                    # per-vertex in the non-fast path below.
-                    ndv = np.abs(normals @ v)
+                    # |N.L| keeps back faces lit identically; per-pixel Phong
+                    # smoothing is applied in the non-fast path below.
+                    ndv = np.abs(normals @ view_v)
                     ndl1 = np.abs(normals @ light1)
                     ndl2 = np.abs(normals @ light2)
                     face_int = np.clip(
                         0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv, 0.22, 1.06
                     )
-                    facing = normals @ v
+                    facing = normals @ view_v
                     cull_faces = False
+                    flat_tri_nrm = (
+                        np.ascontiguousarray(
+                            np.repeat(normals[:, None, :], 3, axis=1), dtype=np.float64
+                        )
+                        if self._fast_mode
+                        else None
+                    )
                     if len(shading_cache) >= 8:
                         shading_cache.clear()
-                    shading = (normals, face_int, facing, cull_faces, valid)
+                    shading = (normals, face_int, facing, cull_faces, valid, flat_tri_nrm)
                     shading_cache[shading_key] = shading
-                normals, face_int, facing, cull_faces, valid = shading
+                normals, face_int, facing, cull_faces, valid, flat_tri_nrm = shading
 
                 if self._fast_mode:
                     tri_v_int = np.repeat(face_int[:, None], 3, axis=1)
+                    tri_nrm = flat_tri_nrm
+                    use_phong = False
                 else:
                     smooth_cache = getattr(shape, "_smooth_shading_cache", None)
                     if smooth_cache is None:
@@ -1219,8 +1288,9 @@ class Viewer3d:
                         vn_ok = vn_len[:, 0] > 1e-10
                         v_norm_sum[vn_ok] /= vn_len[vn_ok]
 
-                        # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else sharp face normal
+                        # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else crease-gated smooth / sharp face normal
                         blend_n = np.empty((len(tris), 3, 3), dtype=np.float64)
+                        unresolved = np.zeros((len(tris), 3), dtype=np.bool_)
                         for k_c in range(3):
                             vi = tris[:, k_c]
                             qi = q_inv[vi]
@@ -1229,6 +1299,39 @@ class Viewer3d:
                             use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > 0.80)
                             use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > 0.80)
                             blend_n[:, k_c, :] = np.where(use_q[:, None], sn_q, np.where(use_i[:, None], sn_i, normals))
+                            unresolved[:, k_c] = ~(use_q | use_i)
+
+                        # 3) On watertight meshes (e.g. manifold3d cylinders/cones), sharp cap rims share
+                        #    vertices with smooth side walls so global coherence drops below 0.88.
+                        #    For those corners, average only incident faces within the same 0.80 crease gate
+                        #    so curved walls stay smooth while sharp creases remain crisp.
+                        if np.any(unresolved):
+                            n_tris = len(tris)
+                            corner_q = q_inv[tris].ravel()
+                            corner_t = np.repeat(np.arange(n_tris, dtype=np.int32), 3)
+                            corner_k = np.tile(np.arange(3, dtype=np.int32), n_tris)
+                            c_order = np.argsort(corner_q, kind="mergesort")
+                            sq = corner_q[c_order]
+                            st = corner_t[c_order]
+                            sk = corner_k[c_order]
+                            uniq_q, idx_start, counts = np.unique(sq, return_index=True, return_counts=True)
+                            unres_q = set(q_inv[tris[unresolved]].tolist())
+                            for q_id, s0, cnt in zip(uniq_q.tolist(), idx_start.tolist(), counts.tolist()):
+                                if cnt <= 1 or q_id not in unres_q:
+                                    continue
+                                ts = st[s0 : s0 + cnt]
+                                ks = sk[s0 : s0 + cnt]
+                                sub_n = normals[ts]
+                                mask = (sub_n @ sub_n.T) > 0.80
+                                avg = mask.astype(np.float64) @ sub_n
+                                alen = np.linalg.norm(avg, axis=1, keepdims=True)
+                                ok = alen[:, 0] > 1e-10
+                                avg[ok] /= alen[ok]
+                                for j in range(cnt):
+                                    if unresolved[ts[j], ks[j]] and ok[j]:
+                                        blend_n[ts[j], ks[j]] = avg[j]
+
+                        blend_n = np.ascontiguousarray(blend_n, dtype=np.float64)
                         base_int = (
                             0.36
                             + 0.46 * np.abs(blend_n @ light1)
@@ -1237,7 +1340,9 @@ class Viewer3d:
                         smooth_cache = (blend_n, base_int)
                         shape._smooth_shading_cache = smooth_cache
                     blend_n, base_int = smooth_cache
-                    tri_v_int = np.clip(base_int + 0.08 * np.abs(blend_n @ v), 0.22, 1.06)
+                    tri_v_int = np.clip(base_int + 0.08 * np.abs(blend_n @ view_v), 0.22, 1.06)
+                    tri_nrm = blend_n
+                    use_phong = True
 
                 base_rgb_arr = np.array(base_rgb, dtype=np.float64) * 255.0
                 hlr_col = np.array([bg_top[0], bg_top[1], bg_top[2]], dtype=np.uint8)
@@ -1250,7 +1355,8 @@ class Viewer3d:
                     _rasterize_triangles_numba(
                         px, py, pz,
                         np.ascontiguousarray(tris, dtype=np.int32),
-                        tri_v_int, face_int, base_rgb_arr,
+                        tri_v_int, face_int, tri_nrm,
+                        light1, light2, view_v, use_phong, base_rgb_arr,
                         W, H, zbuf, bg, order, valid, facing, cull_faces,
                         hlr_col, self._mode == "hlr", 1e-4 * z_span,
                         tile_w, tile_h, tile_cols, n_tiles,
@@ -1304,6 +1410,34 @@ class Viewer3d:
                         sub_img = bg[iy_min:iy_max + 1, ix_min:ix_max + 1]
                         if self._mode == "hlr":
                             sub_img[vis] = hlr_col
+                        elif use_phong:
+                            w0_v = w0[vis]
+                            w1_v = w1[vis]
+                            w2_v = w2[vis]
+                            n0 = tri_nrm[idx, 0]
+                            n1 = tri_nrm[idx, 1]
+                            n2 = tri_nrm[idx, 2]
+                            nx = w0_v * n0[0] + w1_v * n1[0] + w2_v * n2[0]
+                            ny = w0_v * n0[1] + w1_v * n1[1] + w2_v * n2[1]
+                            nz = w0_v * n0[2] + w1_v * n1[2] + w2_v * n2[2]
+                            n_len = np.sqrt(nx * nx + ny * ny + nz * nz)
+                            good = n_len > 1e-12
+                            inv_nl = np.where(good, 1.0 / np.where(good, n_len, 1.0), 0.0)
+                            nx = nx * inv_nl
+                            ny = ny * inv_nl
+                            nz = nz * inv_nl
+                            ndl1 = np.abs(nx * light1[0] + ny * light1[1] + nz * light1[2])
+                            ndl2 = np.abs(nx * light2[0] + ny * light2[1] + nz * light2[2])
+                            ndv = np.abs(nx * view_v[0] + ny * view_v[1] + nz * view_v[2])
+                            g_int = np.clip(
+                                0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv,
+                                0.22,
+                                1.06,
+                            )
+                            g_int = np.where(good, g_int, face_int[idx])
+                            sub_img[vis] = np.clip(
+                                g_int[:, None] * base_rgb_arr[None, :], 0, 255
+                            ).astype(np.uint8)
                         else:
                             i0, i1, i2 = tri_v_int[idx]
                             g_int = w0[vis] * i0 + w1[vis] * i1 + w2[vis] * i2
