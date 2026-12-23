@@ -552,7 +552,15 @@ def _validate_csv_table(header, rows, csv_path="<memory>"):
 
 def _synthesize_default_rows(stem, params, defaults):
     """Synthesizes multi-size preset rows from function signature defaults."""
-    header = ["预设名", "DN"] + [name for name, _ in params if name != "DN"]
+    # 多函数脚本（如 CSGH007 + CSGH007sub）会把两个 @param 组的参数合并，出现同名
+    # 重复项；rows 以 dict 键去重天然折叠，但 header 若保留重复列会被 _validate_csv_table
+    # 判为「表头存在重复列」而拒发。这里对 header 做保序去重（单函数脚本无影响）。
+    header = ["预设名", "DN"]
+    _seen_hdr = set(header)
+    for name, _ in params:
+        if name != "DN" and name not in _seen_hdr:
+            header.append(name)
+            _seen_hdr.add(name)
     rows = []
     has_d = any(name == "D" for name, _ in params)
     if has_d:
