@@ -13,6 +13,7 @@
 | `v1.4.0.md` | v1.4.0 Release 正文（与线上 Release 一致） |
 | `v1.6.7.md` | v1.6.7 Release 正文（与线上 Release 一致） |
 | `v1.7.0.md` | v1.7.0 Release 正文（与线上 Release 一致） |
+| `v1.8.0.md` | v1.8.0 Release 正文（与线上 Release 一致） |
 
 ## 强制风格约定
 

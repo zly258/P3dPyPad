@@ -23,7 +23,7 @@ def FRP_GRE_ELBOW90(s, DN=25.0, L=25.0, T=5.0, ID="FRP_GRE_ELBOW90", **kw):
     if length < r_bend:
         length = r_bend
     t_len = length - r_bend
-    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     if t_len > 0.2:
         l1o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).rotateY(90.0).translate((-length, 0.0, 0.0))
         l2o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).translate((0.0, 0.0, r_bend - 0.2))
@@ -31,7 +31,7 @@ def FRP_GRE_ELBOW90(s, DN=25.0, L=25.0, T=5.0, ID="FRP_GRE_ELBOW90", **kw):
         l1o.erase()
         arc_o.uniteWith(l2o)
         l2o.erase()
-    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     c1 = CYLINDER(s, R=r_in, H=t_len + 1.0, O=0.0).rotateY(90.0).translate((-length - 0.5, 0.0, 0.0))
     c2 = CYLINDER(s, R=r_in, H=t_len + 1.0, O=0.0).translate((0.0, 0.0, r_bend - 0.5))
     arc_i.uniteWith(c1)

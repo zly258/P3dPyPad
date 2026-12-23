@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     P3dPyPad 全量一键发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
@@ -58,7 +58,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.7.2',
+    [string]$Version = '1.8.0',
     [string]$PythonExe = '',
     [string]$IsccPath = '',
     [string]$SevenZipPath = '',

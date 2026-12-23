@@ -32,14 +32,14 @@ def PE_RK_ELBOW90(s, DN=50.0, ID_D=50.0, WT=11.0, OD=71.5, L1=150.0, ID="PE_RK_E
     if r_bend > l1 - 1.0:
         l1 = r_bend + 1.0
     t_len = max(1.0, l1 - r_bend)
-    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     leg1_o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).rotateY(90.0).translate((-l1, 0.0, 0.0))
     leg2_o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).translate((0.0, 0.0, r_bend - 0.2))
     arc_o.uniteWith(leg1_o)
     leg1_o.erase()
     arc_o.uniteWith(leg2_o)
     leg2_o.erase()
-    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     leg1_i = CYLINDER(s, R=r_in, H=t_len + 0.3, O=0.0).rotateY(90.0).translate((-l1 - 0.1, 0.0, 0.0))
     leg2_i = CYLINDER(s, R=r_in, H=t_len + 0.3, O=0.0).translate((0.0, 0.0, r_bend - 0.2))
     arc_i.uniteWith(leg1_i)

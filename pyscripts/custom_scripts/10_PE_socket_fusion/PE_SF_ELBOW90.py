@@ -33,14 +33,14 @@ def PE_SF_ELBOW90(s, DN=20.0, DN1=20.0, H=24.0, ID="PE_SF_ELBOW90", **kw):
     # Wait: rotateX(90) maps (x,y,z)->(x,-z,y), so (R,0,0)->(R,0,0) and (0,R,0)->(0,0,R)
     # Better: center at (-r_bend, 0, r_bend) -> arc from (-r_bend, 0, 0) to (0, 0, r_bend):
     # Start in XY at (R,0,0), sweep 90 to (0,R,0), rotateZ(-90) -> (0,-R,0) to (R,0,0), rotateX(90) -> (0,0,-R) to (R,0,0), translate(-r_bend,0,r_bend) -> (-r_bend,0,0) to (0,0,r_bend)!
-    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     leg1_o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).rotateY(90.0).translate((-h, 0.0, 0.0))
     leg2_o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).translate((0.0, 0.0, r_bend - 0.2))
     arc_o.uniteWith(leg1_o)
     leg1_o.erase()
     arc_o.uniteWith(leg2_o)
     leg2_o.erase()
-    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     leg1_i = CYLINDER(s, R=r_in, H=t_len + 0.3, O=0.0).rotateY(90.0).translate((-h - 0.1, 0.0, 0.0))
     leg2_i = CYLINDER(s, R=r_in, H=t_len + 0.3, O=0.0).translate((0.0, 0.0, r_bend - 0.2))
     arc_i.uniteWith(leg1_i)

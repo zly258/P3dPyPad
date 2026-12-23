@@ -26,7 +26,7 @@ def _app_version() -> str:
 
         return __version__
     except Exception:  # noqa: BLE001
-        return "1.7.0"
+        return "1.8.0"
 
 
 def _link(url: str, text: str = "") -> QtWidgets.QLabel:

@@ -21,8 +21,8 @@ def FRP_GRUP_ELBOW90(s, DN=25.0, R=37.5, T=3.5, ID="FRP_GRUP_ELBOW90", **kw):
     r_out = r_in + thk
     if r_bend <= r_out + 1.0:
         r_bend = r_out + 1.0
-    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
-    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(-90.0).rotateX(90.0).translate((-r_bend, 0.0, r_bend))
+    arc_o = ARC3D(s, D=r_out, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
+    arc_i = ARC3D(s, D=r_in, R=r_bend, A=90.0).rotateZ(180.0).rotateX(-90.0)
     cap1 = CYLINDER(s, R=r_in, H=1.0, O=0.0).rotateY(90.0).translate((-r_bend - 0.5, 0.0, 0.0))
     cap2 = CYLINDER(s, R=r_in, H=1.0, O=0.0).translate((0.0, 0.0, r_bend - 0.5))
     arc_i.uniteWith(cap1)

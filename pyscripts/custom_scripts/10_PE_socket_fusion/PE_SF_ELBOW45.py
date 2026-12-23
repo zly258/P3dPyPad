@@ -43,14 +43,14 @@ def PE_SF_ELBOW45(s, DN=20.0, DN1=20.0, H=22.0, ID="PE_SF_ELBOW45", **kw):
     p2z = h * s45
     e2x = -t_arc + r_bend * s45
     e2z = r_bend * (1.0 - c45)
-    arc_o = ARC3D(s, D=r_out, R=r_bend, A=45.0).rotateZ(-90.0).rotateX(90.0).translate((-t_arc, 0.0, r_bend))
+    arc_o = ARC3D(s, D=r_out, R=r_bend, A=45.0).rotateZ(180.0).rotateX(-90.0)
     leg1_o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).rotateY(90.0).translate((-h, 0.0, 0.0))
     leg2_o = CYLINDER(s, R=r_out, H=t_len + 0.2, O=0.0).rotateY(45.0).translate((e2x - 0.2 * c45, 0.0, e2z - 0.2 * s45))
     arc_o.uniteWith(leg1_o)
     leg1_o.erase()
     arc_o.uniteWith(leg2_o)
     leg2_o.erase()
-    arc_i = ARC3D(s, D=r_in, R=r_bend, A=45.0).rotateZ(-90.0).rotateX(90.0).translate((-t_arc, 0.0, r_bend))
+    arc_i = ARC3D(s, D=r_in, R=r_bend, A=45.0).rotateZ(180.0).rotateX(-90.0)
     leg1_i = CYLINDER(s, R=r_in, H=t_len + 0.3, O=0.0).rotateY(90.0).translate((-h - 0.1, 0.0, 0.0))
     leg2_i = CYLINDER(s, R=r_in, H=t_len + 0.3, O=0.0).rotateY(45.0).translate((e2x - 0.15 * c45, 0.0, e2z - 0.15 * s45))
     arc_i.uniteWith(leg1_i)
