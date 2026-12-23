@@ -20,13 +20,13 @@ from .geometry_backend import GeometryBackend, ManifoldShape
 
 # Default chordal tolerance (mm): <= 0.25 mm so large-radius flanges/blinds show
 # smooth rims without visible faceting and inscribed-polygon volume error stays < 0.7%.
-DEFAULT_CHORD_TOL_MM = 0.20
+DEFAULT_CHORD_TOL_MM = 0.12
 
 
 def adaptive_segments(
     radius: float,
     chord_tol: float = DEFAULT_CHORD_TOL_MM,
-    min_seg: int = 32,
+    min_seg: int = 48,
     max_seg: int = 128,
 ) -> int:
     """Adaptive circular segment count rounded up to a multiple of 4.
@@ -791,14 +791,23 @@ class ManifoldShapeBackend(GeometryBackend):
         if max_span <= 1e-6:
             return False
         tol = max(1e-3, 1e-4 * max_span)
+        # 包含判据（条件 3）用独立、网格无关的宽松容差：加密弦高公差后，镗孔工具的
+        # 圆弧外缘会略微超出主体包围盒（如 cpvk axis1 溢出 ~0.05mm > 旧 tol 0.046mm），
+        # 旧值把「基本被吃掉」误判为「不包含」而提前 return，令退化镗孔漏拦。真正的
+        # 包含强度由上方 removed/b_vol>=0.99 保证；这里只放宽 bbox 粗筛，flush 对齐
+        # 判别（条件 4/5/6）仍用窄 tol，不受影响。
+        contain_tol = max(0.5, 0.01 * max_span)
         # Condition 3: b_bb inside a_bb
         for i in range(3):
-            if b_bb[i] < a_bb[i] - tol or b_bb[i + 3] > a_bb[i + 3] + tol:
+            if b_bb[i] < a_bb[i] - contain_tol or b_bb[i + 3] > a_bb[i + 3] + contain_tol:
                 return False
-        # Condition 4: exactly one flush boundary collapses
+        # Condition 4: exactly one flush boundary collapses. 阈值改为「网格无关」：
+        # 只要 res 在该轴向内缩明显超过包围盒离散噪声（tol）即算开口；旧值 max(20,15%) 依赖
+        # 粗网格下端口塌陷量，加密后塌陷量变小（如 cpvk 由 41mm→5mm）会漏判，导致退化镗孔
+        # 未被拦截。真正的误判防护由条件 2(genus 不增)+3(整段包含且移除≥45%)+5/6 共同兜底。
         collapsed_axes = []
         for i in range(3):
-            thresh = max(20.0, 0.15 * a_spans[i])
+            thresh = max(1.0, 0.005 * a_spans[i])
             if abs(b_bb[i] - a_bb[i]) <= tol and (r_bb[i] - a_bb[i]) >= thresh:
                 collapsed_axes.append(i)
             if abs(b_bb[i + 3] - a_bb[i + 3]) <= tol and (a_bb[i + 3] - r_bb[i + 3]) >= thresh:
@@ -832,7 +841,14 @@ class ManifoldShapeBackend(GeometryBackend):
         # where raw Manifold.genus() can be offset by component count):
         a_parts = a_mf.decompose()
         r_parts = res_mf.decompose()
-        if len(r_parts) > len(a_parts):
+        # 拆分片数本身不能否决：合法切分（如 cpns 空心箍被对称切成 2 个实心耳片）
+        # 各片体积都实打实；退化全 OD 镗孔（cpvk）的布尔结果里含近零体积的退化
+        # 碎片（1→[主体, ~0]），这正是本守卫要拦的病态标志。故仅当「片数增多且所有
+        # 片均为健康实心体」时判为合法切分放行；只要出现近零退化片就按病态处理。
+        r_vols = [float(p.volume()) for p in r_parts]
+        degenerate_eps = max(1.0, 1e-6 * a_vol)
+        all_healthy = all(v > degenerate_eps for v in r_vols)
+        if len(r_parts) > len(a_parts) and all_healthy:
             return False
         if sum(p.genus() for p in r_parts) > sum(p.genus() for p in a_parts):
             return False
