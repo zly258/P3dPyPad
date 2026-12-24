@@ -1,7 +1,7 @@
 # legacy/ — OpenCASCADE (cadquery-ocp / OCP) 离线几何内核与旧版 Skill
 
 本目录保留基于 OpenCASCADE B-Rep 的离线几何内核与旧版 skill（已从原 `pythonocc-core` 迁移至
-`cadquery-ocp` / `OCP` API，可在标准 Python 3.12 环境通过 `pip install cadquery-ocp` 直接运行），
+`cadquery-ocp-novtk` / `OCP` API——**不使用 VTK**，安装 `pip install cadquery-ocp-novtk==8.0.1.1.0` 即可；完整包 `cadquery-ocp` 亦可运行），
 用于 B-Rep 精度对照、回归取证与 OCC-vs-Manifold 复核，**不参与活跃构建**：
 
 - `plant3d_occ/`：基于 `cadquery-ocp (OCP)` 的离线 B-Rep 建模内核、原生 OCP OpenGL 桌面视口
@@ -13,8 +13,17 @@
 
 ## 环境安装与运行方式
 ```bash
-pip install cadquery-ocp numpy Pillow numba PySide6
+pip install cadquery-ocp-novtk==8.0.1.1.0 numpy Pillow numba PySide6
 ```
+
+> **为什么用 `cadquery-ocp-novtk`**：legacy 只用到 OCCT 原生建模/HLR/OpenGL 视口（`OpenGl/AIS/V3d/Graphic3d/HLRBRep`），
+> 完全不需要 VTK。完整包 `cadquery-ocp` 强制依赖 `vtk==9.6.2`（安装后 `vtkmodules` 48.5MB + `vtk.libs` 264.3MB），
+> 且 `import OCP` 会立刻加载 **47 个 VTK DLL = 128.8MB**，`OCP.pyd` 的 PE 导入表硬链接这些 DLL，
+> 打包（PyInstaller 等）时会被自动带入，既增大包体也毫无用途。
+> `cadquery-ocp-novtk` 与 `cadquery-ocp` 同为 OCP 8.0.1.1.0（wheel 47.7MB，解压后 `OCP` 103.0MB + `libs` 64.0MB），
+> 不含 `OCP.IVtk*`/`vtk.libs`，但**保留** `OpenGl/AIS/V3d/Graphic3d/HLRBRep/BRepMesh`；
+> 已实测：`verify_primitives.py` 19/19 通过、`--check-native-viewer` 输出 `ok=true, triedron=true` 且运行期 VTK DLL 数为 0。
+> 两者安装后都占用 `OCP` 包名，切换前请先 `pip uninstall -y cadquery-ocp vtk`（`cadquery-ocp-proxy` 保留）。
 
 - 原生 OCP OpenGL 视口自检（验证 `OcpQtViewer3d`、左下角坐标轴与 `View.Dump` 出图）：
   ```bash
@@ -42,8 +51,14 @@ pip install cadquery-ocp numpy Pillow numba PySide6
 
 ## 与活跃代码的关系
 - 活跃桌面/CLI/web 内核是仓库根的 `plant3d_manifold/` 与 `web/`。
-- 本目录的 `plant3d_occ` 是**独立可运行副本**（安装 `cadquery-ocp` 后可单独通过 `PYTHONPATH=legacy` 导入运行），
+- 本目录的 `plant3d_occ` 是**独立可运行副本**（安装 `cadquery-ocp-novtk` 后可单独通过 `PYTHONPATH=legacy` 导入运行），
   与 `plant3d_manifold` 互不引用。
+
+## 体积参考（2026-12-24 实测）
+- 源码包：`legacy/plant3d_occ` 69 个文件约 **1.26MB**（zip 约 0.41MB）；加上 `vendor_libs/vendor_py311.zip`（3.50MB）后约 **4.8MB**（zip 约 3.9MB）。`legacy/skills` 约 0.42MB。
+- 运行依赖（解压后）：`cadquery-ocp-novtk` = `OCP.pyd` 103.4MB + `cadquery_ocp_novtk.libs` 64.0MB ≈ **167MB**（无 VTK）。
+- 若误用完整 `cadquery-ocp`：OCP 167.7MB + VTK 已加载 DLL **128.8MB**（站点总占用 312.9MB），打包会多出约 **129MB+** 的 VTK 运行库。
+- 仓库现有 `installer/P3dPyPad.spec` 构建的是活跃内核 `plant3d_manifold`，不打包 `legacy/plant3d_occ`；如需单独冻结 legacy，请基于 `cadquery-ocp-novtk` 并排除 `vtk*`。
 
 ## 注意
 - 本目录代码为历史快照，**不要**在这里继续开发新特性；新特性一律进 `plant3d_manifold/` / `web/`。

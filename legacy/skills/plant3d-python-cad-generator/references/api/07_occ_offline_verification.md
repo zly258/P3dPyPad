@@ -3,7 +3,7 @@
 本分册是**判定口径的唯一权威**。`skills/` 里的规范、模板、铁律都按这里的实现口径写；
 文档与代码冲突时，以 `plant3d_occ/` 的源码为准。
 
-适用范围：**不需要 AutoCAD**。装了 `cadquery-ocp`（`pip install cadquery-ocp`）+ `numpy` + `Pillow` 就能跑几何与校验；
+适用范围：**不需要 AutoCAD**。装了 `cadquery-ocp-novtk==8.0.1.1.0`（`pip install cadquery-ocp-novtk`，无 VTK；完整 `cadquery-ocp` 亦可）+ `numpy` + `Pillow` 就能跑几何与校验；
 装了 `PySide6` 才能跑 GUI（`main.py` 的界面）。
 
 ```

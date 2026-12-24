@@ -301,7 +301,7 @@ if R <= (D / 2.0):
 
 ## 四、用 OCC 离线引擎做建模与外形核验
 
-> **依赖声明**：几何核验统一使用 `plant3d_occ`（基于 `cadquery-ocp` / `OCP` 的 OpenCASCADE B-Rep 绑定，安装：`pip install cadquery-ocp`），**没有纯 Python 兜底内核**；缺少 `cadquery-ocp` 会直接抛 `ImportError`（旧版 `pythonocc-core` 依赖已归档替代）。
+> **依赖声明**：几何核验统一使用 `plant3d_occ`（基于 `OCP` 的 OpenCASCADE B-Rep 绑定；**推荐安装 `pip install cadquery-ocp-novtk==8.0.1.1.0`**——与 `cadquery-ocp` 同源同版本且保留 `OpenGl/AIS/V3d/HLRBRep`，但不依赖 VTK；完整包 `cadquery-ocp` 会强制带入 `vtk==9.6.2`，`import OCP` 即加载约 129MB 的 VTK DLL，打包会误入增大体积），**没有纯 Python 兜底内核**；缺少 OCP 会直接抛 `ImportError`（旧版 `pythonocc-core` 依赖已归档替代）。
 > - `skills/` 提供规范与判定口径；
 > - `plant3d_occ/` 提供可执行语义：`primitives/`（与 Plant 3D 对齐的 15 个体素与 `varmain.var_basic` 子函数）、`runner/sandbox.py`、`catalog/validate.py`、`catalog/preview.py`、`catalog/publish.py`。
 > - 文档与代码冲突时以 `plant3d_occ/` 源码为准（`CYLINDER` 的 `O`、`ARC3D` 的 `D`、`BOX` 轴向都在 `primitives/native.py` 有唯一权威定义）。
