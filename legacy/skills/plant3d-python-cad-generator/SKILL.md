@@ -30,7 +30,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
 | `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 | `10_catalog_and_spec_generation.md` | 元件库（`.pcat`）与等级库（`.pspc/.pspx`）生成规范、SQLite 表与字段字典、`<Class>_PNP` 视图、CSV Schema 与真机发布踩坑 |
-| `11_modeling_rules.md` | 建模与元数据 29 条防错铁律汇总（含真机批测导入归属、大小写冲突参数与极薄空心圆柱防错）（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
+| `11_modeling_rules.md` | 建模与元数据 30 条防错铁律汇总（含真机批测导入归属、大小写冲突参数、非正半径/极薄空心环与 `tuple(mPoint)` 防错）（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
 | `12_deployment_checks.md` | 部署目录结构（`p3d_*` 纯 ASCII）、`variants.map`/`variants.xml` 注册表核对、四档缩略图完整性与离线/真机验收清单 |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
@@ -291,9 +291,13 @@ if R <= (D / 2.0):
 - C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建字典，同脚本出现 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 会导致真机串值（60 个支吊架如 `HG_A5.py` 命中）。
 - 必须改用语义后缀（如 `d_rod`/`d_bolt`/`H_total`），交付前用 `07_occ_offline_verification.md` §六.6 的扫描脚本清零。
 
-### 铁律 29：禁止极薄空心圆柱 `CYLINDER(O>0, H<3~5mm)`（2026-12-24 真机批测 A2）
-- 大径极薄空心环（如 `GF_StubEnd_BackingFlange.py` 中 `R≈76.03, O≈46.75, H=2.5`）在离线 OCP 可过，但 Plant 3D 2019 ACIS 抛 `RuntimeError: eInvalidInput`。
-- 规避：改为实心圆柱 `O=0` + 贯穿内孔布尔挖孔（并 `.erase()`）、把 `H` 加厚到与壁厚同量级、或改用 `BOX` 拼接。
+### 铁律 29：禁止向 `CYLINDER` 传入非正半径或极薄空心环 `CYLINDER(O>0, H<3~5mm)`（2026-12-24 双版本真机批测 A2）
+- `GF_StubEnd_BackingFlange.py` 首行小规格派生出负半径 `R=-0.672, H=2.5, O=6.8`，在 Plant 3D 2019/2026 均抛 `RuntimeError: eInvalidInput`；大径极薄空心环（`H < 3mm, R/H >= 25`）亦易触发 ACIS 退化。
+- 规避：派生半径加正下限保护，薄环改用实心 `O=0` + 贯穿内孔布尔挖孔（并 `.erase()`）；`plant3d_occ`/`validate.py` 与 `check_scripts.py` 已在离线阶段拦截。
+
+### 铁律 30：严禁对 `pointAt()` / `directionAt()` 返回的 `mPoint` 调用 `tuple(...)`（2026-12-24 双版本真机实证）
+- 真机 `aqa.math.mPoint` **不可迭代**，`ELBOW_REDUCING_GBT12459.py` 中 `try: tuple(o_main.pointAt(1)) ... except: pass` 静默触发 `TypeError` 导致 Port 2 飞到 `(-76, 152, 0)` 并污染 `Entity.Bounds`。
+- 规避：直接把 `o.pointAt(i)` 传给 `s.setPoint(...)` 或显式取 `(p.x(), p.y(), p.z())`，并用 `check_scripts.py` 清零 `MPOINT_TUPLE` 告警。
 
 ## 四、用 OCC 离线引擎做建模与外形核验
 
@@ -311,8 +315,9 @@ PYTHONPATH=legacy python -m plant3d_occ --render-preview pyscripts/custom_script
 PYTHONPATH=legacy python -m plant3d_occ.catalog.validate pyscripts/custom_scripts/03_valves/VALVE_BALL.py
 PYTHONPATH=legacy python -m plant3d_occ.catalog.validate <目录> --json
 
-# ③ 原语契约校验（19 项）与全库外形体检
+# ③ 原语契约校验（19 项）、静态预检与全库外形体检
 python legacy/skills/plant3d-python-cad-generator/scripts/verify_primitives.py
+python legacy/skills/plant3d-python-cad-generator/scripts/check_scripts.py pyscripts/custom_scripts --json
 python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root pyscripts/custom_scripts --json
 
 # ④ 直接取用原厂构件（从 vendor_py311.zip 读源码，无需磁盘散文件）
@@ -376,6 +381,8 @@ render_occt_viewer(shapes, output_png_path="cad_renders/ELBOW_90_views.png",
 
 ```bash
 python <skill_dir>/scripts/unattended_runner.py --scripts-dir pyscripts/custom_scripts --output-dir pyscripts/cad_renders --close-after
+# 双版本（2019/2026）真机批测后与离线 OCP 自动归类对拍：
+python <skill_dir>/scripts/compare_real_machine.py --p3d batch_report.json --ocp ocp_report.json --tol 0.08 --out diff_report.json
 ```
 
 > ⚠️ 安全提示：该脚本会修改当前用户的 AutoCAD 注册表（`SECURELOAD=0`、向 `TRUSTEDPATHS` 注入工程目录），仅用于本地无人值守测试；共享机器请先确认。

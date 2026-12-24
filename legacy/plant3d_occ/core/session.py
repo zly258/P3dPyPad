@@ -78,6 +78,16 @@ class OccSession:
         self.grips = []
         self.linear_dimensions = self.grips
         self._call_depth = 0
+        self.acis_errors = []
+        self.acis_warnings = []
+
+    def record_acis_error(self, message):
+        if message and message not in self.acis_errors:
+            self.acis_errors.append(message)
+
+    def record_acis_warning(self, message):
+        if message and message not in self.acis_warnings:
+            self.acis_warnings.append(message)
 
     def add_body(self, body):
         self.bodies.append(body)

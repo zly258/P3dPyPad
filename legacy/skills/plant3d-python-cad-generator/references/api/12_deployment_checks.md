@@ -61,7 +61,12 @@
 
 9. **验收清单**
    - 离线可验证：全部 .py 执行 py_compile；离线 OCC (`plant3d_occ` / `cadquery-ocp`) 跑全部部署脚本；按库参数逐行跑库中引用的脚本；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
-   - 离线防错专项扫描（2026-12-24 真机批测新增）：① 全库 `@param` 大小写冲突扫描（严禁 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 同脚本共存）；② `varmain.primitiv` 导入审计（凡用 `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` 必带 `from varmain.var_basic import *`，离线沙箱已按真机口径拦截）；③ 排查 `CYLINDER(O>0, H<3~5mm)` 极薄空心环。
-   - 真机批量建模与包围盒对拍：`python tools/auto_validate/plant3d_suite.py --year <2019|2026> --scripts-dir <dir> --output-dir <out>` 生成 `batch_report.json`，与离线 OCP 按同一首行 CSV 预设比对（因 Plant 3D `Entity.Bounds` 包含原点 `(0,0,0)`，统一比较 **`bbox ∪ {(0,0,0)}`** 或三边排序尺寸，容差 **8%**，同时核对端口数与位置）。
+   - 离线防错专项扫描（一键运行 `check_scripts.py`）：
+     `python legacy/skills/plant3d-python-cad-generator/scripts/check_scripts.py <CustomScripts> --json`
+     覆盖：语法与元数据/CSV 一致性、`@param` 大小写冲突（`D/d` 等）、`varmain.primitiv` vs `varmain.var_basic` 导入归属、极薄空心 `CYLINDER`、`.clone()` 禁令、`tuple(*.pointAt/directionAt)` 告警、`from __future__ import` 与 XML 非法字符。
+   - 真机批量建模与自动对比流水线：
+     1) `python tools/auto_validate/plant3d_suite.py --year <2019|2026> --scripts-dir <dir> --output-dir <out>` 生成 `batch_report.json`；
+     2) `python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root <dir> --json > ocp_report.json` 采集离线 OCP 首行预设结果；
+     3) `python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.py --p3d <out>/batch_report.json --ocp ocp_report.json --tol 0.08 --out diff_report.json` 自动归类 `exact` / `origin-bounds`（并入 `(0,0,0)`） / `loose-rotated-bounds`（2026 旋转宿主松包络） / `dim-diff` / `host-fail` / `ocp-fail`，仅当存在真实几何差异或失败时返回非零退出码。
    - 只能在 Plant 3D 界面验证：「创建新元件 → Plant 3D 参数化图形」是否列出全部自定义脚本及缩略图、放置到管线后的外形、Spec Editor 能否编辑、等级库插入、2019 的注册命令。离线通过不能写成这些项已通过。
 

@@ -192,6 +192,10 @@ def validate_script(path, params=None, lib=None):
         return result
 
     result["entry"] = entry or result["entry"]
+    for acis_err in list(getattr(session, "acis_errors", []) or []):
+        result["issues"].append(acis_err)
+    for acis_warn in list(getattr(session, "acis_warnings", []) or []):
+        result["warnings"].append(acis_warn)
     if not shapes:
         result["issues"].append(u"没有产出任何实体")
         return result

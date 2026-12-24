@@ -292,8 +292,10 @@ preview/<name>.png                   200×200 参数示意图（可缺）
 ## 六、核验工具（仓库内，可直接对任意脚本库跑）
 
 ```bash
-python tools/shape_verify/verify_primitives.py     # 19 条原语契约自检（BOX 轴向、O、D 半径…）
-python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全库外形体检
+python legacy/skills/plant3d-python-cad-generator/scripts/verify_primitives.py            # 19 条原语契约自检
+python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root <脚本目录> --json   # 全库外形体检
+python legacy/skills/plant3d-python-cad-generator/scripts/check_scripts.py <脚本目录> --json          # 离线静态预检（导入/大小写冲突/薄空心环/tuple(mPoint)）
+python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.py --p3d batch_report.json --ocp ocp_report.json --out diff.json
 ```
 
 `verify_primitives.py` 覆盖的契约（全部应 PASS，任何一条 FAIL 说明语义层被改坏）：
@@ -349,27 +351,35 @@ python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全�
    - **根因**：Plant 3D 的 `varmain.primitiv` 仅导出 15 个原生体素，`SPHERE` / `ARC3DS` / `ELLIPSE` / `LOFT` / `CORNERBOX` 均定义/导出在 `varmain.var_basic`。
    - **正确写法**：凡用到 `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` 或 `var_basic` 子函数的脚本，文件头必须显式包含 `from varmain.var_basic import *`。
 
-5. **极薄空心圆柱 `CYLINDER(O>0, H<3~5mm)` 在 Plant 3D 2019 ACIS 报 `eInvalidInput`（2026-12-24 真机批测 A2）**
-   - **错误症状**：`custom_scripts/13_GF_Hershey/GF_StubEnd_BackingFlange.py` 中 `CYLINDER(s, R=76.03, H=2.5, O=46.75)` 在离线 OCP 正常通过，但 Plant 3D 2019 真机抛 `RuntimeError: eInvalidInput`。
-   - **根因**：大径极薄空心环（`O > 0` 且 `H < 3~5 mm`）在 Plant 3D 2019 ACIS 内核下容易触发退化校验异常。
-   - **正确写法**：避免 `CYLINDER(O>0, H<3~5mm)`；需要薄环/垫片时改为：① 实心圆柱 `CYLINDER(s, R=R, H=H, O=0.0)` 减去贯穿内孔圆柱 `CYLINDER(s, R=O, H=H+2.0, O=0.0).translate((0,0,-1.0))` 并 `.erase()`；② 或把 `H` 加厚到与壁厚同量级（`≥ 5 mm`）；③ 或改用 `BOX` 拼接。
+5. **非正半径与极薄空心圆柱 `CYLINDER` 在 Plant 3D 2019/2026 双版本 ACIS 报 `eInvalidInput`（2026-12-24 真机批测 A2）**
+   - **错误症状**：`custom_scripts/13_GF_Hershey/GF_StubEnd_BackingFlange.py` 在 Plant 3D 2019 与 2026 真机均抛 `RuntimeError: eInvalidInput`。
+   - **根因**：CSV 首行小规格（`GF-8007: D=16, PCD=16, DB=15`）下脚本计算 `r_collar = min(r_pipe*1.44, PCD/2 - DB*0.58) = -0.7 < 0`，向第 45 行传入 `CYLINDER(s, R=-0.672, H=2.5, O=6.8)`（负半径 + 极薄空心环）。旧版 OCP 静默用 `abs(R)` 兜底而漏报。
+   - **离线拦截与正确写法**：`plant3d_occ/primitives/native.py` 现对 `CYLINDER` 非正 `R`/`H` 记录 `acis_error`（`validate.py` 直接判失败），对大径极薄空心环（`1e-4 < O < R`, `H < 3.0`, `R/H >= 25`）记录 `acis_warning`；`check_scripts.py` 同时对字面量 `CYLINDER(O>0, H<3.0)` 静态报 `THIN_HOLLOW_CYLINDER`。脚本中所有派生半径必须加正下限保护，薄环改用实心 `O=0` + 布尔挖孔或加厚 `H`。
 
-6. **严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B，60 个支吊架命中）**
-   - **错误症状**：`HG_A5.py` 等 60 个 `supports` 脚本在离线 OCP 正常，但真机包围盒完全失真（如 `HG_A5` OCP `[33.6, 218.3, 196.85]` vs 真机 `[320.04, 1131.57, 708.66]`，`d` 拿到了 `D=114.3` 的值，`2.8 * 114.3 = 320.04`）。
-   - **根因**：P3dPyPad 的 C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建参数字典（同名忽略大小写冲突时保留先出现的列），导致 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 发生串值。
-   - **正确写法**：禁止在同一脚本声明仅大小写不同的参数名，改用语义后缀（如 `d` → `d_rod`/`d_bolt`，`h` → `h_sub`/`H_total`，`l` → `l_sub`）。交付前运行以下扫描命令（输出为空方可通过）：
+6. **严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B，2019 60 个支吊架命中 / 2026 插件已修）**
+   - **错误症状**：`HG_A5.py` 等 60 个 `supports` 脚本在 2019 真机包围盒完全失真（如 `HG_A5` `d` 拿到了 `D=114.3` 的值，`2.8 * 114.3 = 320.04`）。
+   - **根因**：旧版 C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建参数字典，导致 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 串值；Plant 3D 2026 插件修复后这 60 个脚本全部归零（其中 5 个支吊架转入 `origin-bounds` 口径）。
+   - **正确写法**：为兼容 2019/2026 双版本，仍严禁同脚本声明仅大小写不同的参数名，一律改用语义后缀（`d_rod`/`d_bolt`/`H_total`）。交付前直接运行静态预检脚本清零：
      ```bash
-     python -c "import glob, re, sys; hits=[(p, [v for v in {k.lower():[x for x in ps if x.lower()==k.lower()] for k in ps}.values() if len(v)>1]) for p in glob.glob('**/*.py', recursive=True) for ps in [re.findall(r'@param\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*=', open(p, encoding='utf-8', errors='ignore').read())]]; bad=[(p,v) for p,v in hits if v]; print('\n'.join(f'{p}: {v}' for p,v in bad) or 'OK: 0 case-collision params'); sys.exit(1 if bad else 0)"
+     python legacy/skills/plant3d-python-cad-generator/scripts/check_scripts.py <脚本目录>
      ```
 
-7. **真机批测命令与包围盒对比口径（2026-12-24 真机批测 C & D）**
-   - **真机批测入口**：
+7. **2019 + 2026 双版本真机批测结论与自动对比流程（650 脚本全量）**
+   - **三步标准流水线**：
      ```bash
-     python tools/auto_validate/plant3d_suite.py --year 2019 --scripts-dir <dir> --output-dir <out>
-     # 生成 batch_report.json（支持 --year 2019 / 2026）
+     # ① 真机批测（生成 batch_report.json，支持 --year 2019 / 2026）
+     python tools/auto_validate/plant3d_suite.py --year 2026 --scripts-dir <dir> --output-dir <out>
+     # ② 离线 OCP 批测（同首行 CSV 预设生成 ocp_report.json）
+     python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root <dir> --json > ocp_report.json
+     # ③ 自动归类对比（exact / origin-bounds / loose-rotated-bounds / dim-diff / host-fail / ocp-fail）
+     python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.py --p3d <out>/batch_report.json --ocp ocp_report.json --tol 0.08 --out diff_report.json
+     # 也支持直接分析已合并的 flagged JSON：compare_real_machine.py --merged flagged_2026.json
      ```
-   - **包围盒对比口径（29 个支吊架如 `HG_P1`/`HG_Y1`）**：Plant 3D 真机 `Entity.Bounds`（`ScriptRunner.CalculateBounds`）会自动并入脚本插入原点 `(0, 0, 0)`，而离线 OCP 计算的是纯几何包围盒；因此悬在 `Z < 0` 或偏移原点的支吊架在真机 Z 跨度会多出 `|z_min|`。自动比对必须采用 **`bbox ∪ {(0, 0, 0)}`**（或比较旋转/平移不变的**三边排序尺寸**）并在 **8% 容差**内连同端口一并核对，切勿把此口径差异误判为几何错误。
-   - **变径弯头 `ELBOW_REDUCING_GBT12459.py`（`DN50x40: D1=60.3, D2=48.3, R=76, A=90, OF=-1`）差异说明**：同批 `ELBOW_RED_90_BW.py`（`ARC3D2(s, D=r1, D2=r2, R=114, A=90.0)`）真机与 OCP 吻合度 `rel=0.2%`，说明 `legacy/plant3d_occ` 的 `ARC3D2` 基础语义准确；而 `ELBOW_REDUCING_GBT12459.py` 真机 `Entity.Bounds` 膨胀至 `[-76, -30.225, -30.187, 76.001, 152, 30.19]`（OCP 为精确 90° 变径弯头 `[-24.22, -30.15, -30.15, 76, 76, 30.15]`），属 Plant 3D 2019 ACIS 对变径 `ARC3D2` + `OF=-1` 共面内腔差集/放样控制包络行为。规避写法：变径弯头默认 `OF=0`（实心，对齐原厂 `PnP3dACPAdapterIgnoreWallThickness=True`），确需空心流道时内腔切刀两端微延出端面避开共面并真机实测。
+   - **双版本 650 脚本实测结果**：2019 与 2026 均通过 **648/650**（仅 2 个真机硬失败：`YOULI_VALVE_BALL_Q61F_16S` 缺 `var_basic` 导入、`GF_StubEnd_BackingFlange` 负半径+极薄空心环）。2026 标出 41 个差异中：
+     - **`origin-bounds`（34 个，2019 为 29 + 5 个修复大小写后的支吊架）**：Plant 3D `Entity.Bounds` 自动并入原点 `(0,0,0)`；`compare_real_machine.py` 按 `bbox ∪ {(0,0,0)}` 自动归类放行。
+     - **`loose-rotated-bounds`（4 个，仅 2026 出现：`HG_F19` / `INST_FLAME_DETECTOR` / `OLET_LATROLET_45` / `YOULI_ELBOW_45_SW_GB`）**：2019 与 OCP 精确到 `0.0000 mm`；2026 中当首个旋转后的宿主实体继续接收布尔并/差集时，`Entity.Bounds` 返回的是**宿主未旋转局部系 AABB 的 8 个角点再旋转回世界系后的松包络**（已用 OCP 实体逐项复算，6 坐标最大偏差 `0.0000~0.0010 mm`，证明 `plant3d_occ` 几何完全精确）。
+     - **`dim-diff`（1 个：`ELBOW_REDUCING_GBT12459.py`）**：2019 与 2026 完全一致地膨胀到 `[-76.0, -30.225, -30.187, 76.001, 152.0, 30.19]`。实测根因是脚本第 76~79 行在 `try...except Exception: pass` 内调用了 `tuple(o_main.pointAt(1))`；真机 `aqa.math.mPoint` **不可迭代**抛 `TypeError` 被吞掉，Port 2 退回错误公式 `(-76, 152, 0)` 并被 `Entity.Bounds` 并入包围盒！改用 `o_main.pointAt(1)` 直接传给 `s.setPoint(...)` 或 `(p.x(), p.y(), p.z())` 即可消除（`check_scripts.py` 已内置 `MPOINT_TUPLE` 告警）。
+     - 其余 **609/650** 构件在 2026 真机与离线 OCP 精确吻合。
 
 ---
 
@@ -382,4 +392,5 @@ python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全�
 | `SetFuzzyValue(1e-4)` 反而产出无效壳 | 容差把相邻面糊在一起 | 引擎按"精确→校验→fuzzy 重试→取最后有效"三态处理 |
 | `ShapeUpgrade_UnifySameDomain` 把输入改坏 | 该 API **原地改写**拓扑 | 引擎在副本上合并，且只在结果有效时采用 |
 | 支吊架真机 `Entity.Bounds` 比 OCP 大出 `|z_min|` | Plant 3D `ScriptRunner.CalculateBounds` 会包含原点 `(0,0,0)` | 对比口径统一用 `bbox ∪ {(0,0,0)}` 或三边排序尺寸（8% 容差）+ 端口核对 |
-| `ELBOW_REDUCING_GBT12459` 变径弯头真机 bbox 膨胀至 `[-R,+R]×[-r1,2R]` | Plant 3D 2019 ACIS 对变径 `ARC3D2` + `OF=-1` 共面内腔差集/放样包络行为（同批 `ELBOW_RED_90_BW` `rel=0.2%` 吻合） | 变径弯头默认 `OF=0`（实心）；需挖孔时内腔切刀微延出端面并在真机复核 |
+| Plant 3D 2026 旋转宿主实体布尔后 `Entity.Bounds` 变宽（`HG_F19`/`INST_FLAME_DETECTOR`/`OLET_LATROLET_45`/`YOULI_ELBOW_45_SW_GB`） | 2026 `Entity.Bounds` 返回宿主旋转局部系 AABB 再旋转后的松包络（2019 与 OCP `0.0000 mm` 吻合） | `compare_real_machine.py` 自动归类为 `loose-rotated-bounds`，非几何错误 |
+| `ELBOW_REDUCING_GBT12459` 真机 bbox 膨胀至 `[-76, -30.225, -30.187, 76.001, 152, 30.19]` | 脚本 `tuple(o_main.pointAt(1))` 在真机对不可迭代的 `mPoint` 抛 `TypeError` 被 `except` 吞掉，Port 2 退回错误坐标 `(-76, 152, 0)` 并计入 `Entity.Bounds` | 严禁 `tuple(o.pointAt(i))`，改直接传 `o.pointAt(i)` 或 `(p.x(), p.y(), p.z())`（`check_scripts.py` 已告警） |

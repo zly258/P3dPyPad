@@ -152,7 +152,12 @@ if R <= (D / 2.0):
 - **根因**：P3dPyPad 的 C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 构造参数表，忽略大小写重名时保留先出现的列，导致 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 串值。
 - **正确写法**：同一脚本与同名 CSV 严禁出现仅大小写不同的参数名，一律改用语义后缀（如 `d_rod`、`d_bolt`、`H_total`、`h_plate`、`l_arm`、`t_wall`），并在交付前执行大小写冲突扫描（见 `07_occ_offline_verification.md` §六.6）。
 
-### 铁律 29：禁止在 Plant 3D 使用极薄空心圆柱 `CYLINDER(O>0, H<3~5mm)`（2026-12-24 真机批测 A2）
-- **错误症状**：`GF_StubEnd_BackingFlange.py` 中 `CYLINDER(s, R=76.03, H=2.5, O=46.75)` 在离线 OCP 正常，但在 Plant 3D 2019 真机 ACIS 抛 `RuntimeError: eInvalidInput`。
-- **根因**：大径极薄空心环（`O > 0` 且 `H < 3~5 mm`）易触发 Plant 3D 2019 ACIS 退化/非法输入校验失败。
-- **正确写法**：禁止调用 `CYLINDER(O>0, H<3~5mm)`；需要薄环/垫片时改为：① 实心圆柱 `O=0` + 贯穿内孔圆柱布尔 `subtractFrom` + `.erase()`；② 将 `H` 加厚到与壁厚同量级（`≥ 5 mm`）；③ 或改用 `BOX` 拼接。
+### 铁律 29：禁止向 `CYLINDER` 传入非正半径或极薄空心环 `CYLINDER(O>0, H<3~5mm)`（2026-12-24 双版本真机批测 A2）
+- **错误症状**：`GF_StubEnd_BackingFlange.py` 在 Plant 3D 2019 与 2026 真机均抛 `RuntimeError: eInvalidInput`。
+- **根因**：① 小规格 CSV 首行（`GF-8007: D=16, PCD=16, DB=15`）下派生半径 `r_collar = min(r_pipe*1.44, PCD/2 - DB*0.58) = -0.7`，传入 `CYLINDER(s, R=-0.672, H=2.5, O=6.8)` 必崩；② 大径极薄空心环（`O > 0` 且 `H < 3~5 mm`、`R/H >= 25`）在 ACIS 下易退化。
+- **正确写法**：所有派生半径/高度必须加正下限保护（`max(r_min, ...)`）；薄环/垫片改用实心圆柱 `O=0` + 贯穿内孔圆柱布尔 `subtractFrom` + `.erase()`，或加厚 `H` / 改 `BOX` 拼接。`plant3d_occ` + `validate.py` 与 `check_scripts.py` 已在离线阶段自动拦截。
+
+### 铁律 30：严禁对 `pointAt()` / `directionAt()` 返回的 `mPoint` 调用 `tuple(...)`（2026-12-24 双版本真机实证）
+- **错误症状**：`ELBOW_REDUCING_GBT12459.py` 在 Plant 3D 2019 与 2026 真机包围盒均异常膨胀到 `Y_max = 152`、`X_min = -76`，端口 2 飞到 `(-76, 152, 0)`，但离线 OCP 未报错。
+- **根因**：真机 `aqa.math.mPoint` C++ 对象**不可迭代**，脚本中 `try: p2 = tuple(o_main.pointAt(1)) ... except Exception: pass` 在真机触发 `TypeError` 并被静默吞掉，端口退回错误兜底坐标并被 `Entity.Bounds` 计入包围盒。
+- **正确写法**：直接将 `o.pointAt(i)` / `o.directionAt(i)` 传给 `s.setPoint(...)`，或显式取属性 `(p.x(), p.y(), p.z())`；不要用 `except Exception: pass` 吞掉端口提取异常，并在提交前用 `check_scripts.py` 清除 `MPOINT_TUPLE` 告警。

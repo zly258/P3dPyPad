@@ -71,10 +71,26 @@ def CYLINDER(s, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
     R = float(R or 0.0)
     R1 = float(R1 or 0.0)
     R2 = float(R2 or 0.0)
-    H = max(1e-3, float(H or 0.0))
+    raw_H = float(H or 0.0)
     O = float(O or 0.0)
 
     is_elliptical = (R1 > 0.0 and R2 > 0.0 and abs(R1 - R2) > 1e-5)
+    raw_R = R1 if (R1 > 0.0 and R <= 0.0) else R
+    if s is not None and hasattr(s, "record_acis_error"):
+        if (not is_elliptical and raw_R <= 0.0) or raw_H <= 0.0:
+            s.record_acis_error(
+                u"CYLINDER 收到非正几何参数 (R=%.4g, H=%.4g, O=%.4g)：Plant 3D ACIS 会直接抛 RuntimeError: eInvalidInput，"
+                u"请检查参数下限保护（例如 r_collar = max(..., 1.0)）或避免负半径"
+                % (raw_R, raw_H, O)
+            )
+        elif 1e-4 < O < raw_R - 1e-4 and raw_H < 3.0 and (raw_R / raw_H) >= 25.0:
+            s.record_acis_warning(
+                u"CYLINDER 出现大径极薄空心环 (R=%.4g, H=%.4g, O=%.4g, R/H=%.1f)：Plant 3D 2019/2026 ACIS 可能报 eInvalidInput，"
+                u"建议改为实心圆柱(O=0) + 布尔差集挖孔、加厚 H 或改用 BOX 拼接"
+                % (raw_R, raw_H, O, raw_R / raw_H)
+            )
+
+    H = max(1e-3, raw_H)
     if R1 > 0.0 and R <= 0.0:
         R = R1
     R = max(1e-3, R)

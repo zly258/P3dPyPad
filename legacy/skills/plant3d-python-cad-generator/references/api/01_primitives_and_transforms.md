@@ -107,7 +107,9 @@ defaultTolerance = 0.001
   - `R`：外半径（必须 `> 0`）。
   - `H`：沿 `+Z` 轴的拉伸高度（必须 `> 0`）。
   - `O`：同心内孔半径（Hole Radius）。当 `O=0.0`（或省略）时为实心圆柱；当 `0 < O < R` 时，底层 ACIS 内核直接生成带通孔的空心圆管，**无需再创建内圆柱做 `.subtractFrom()`**！
-  - **极薄空心环真机限制（Plant 3D 2019 ACIS）**：当 `O > 0` 且高度极薄（`H < 3~5 mm`，如 `GF_StubEnd_BackingFlange.py` 中 `R≈76.03, O≈46.75, H=2.5`）时，Plant 3D 2019 ACIS 会抛 `RuntimeError: eInvalidInput`（离线 OCP 不会报错）。薄垫片/薄环请改用**实心圆柱 `O=0` + 布尔差集挖孔**、把 `H` 加厚到与壁厚同量级、或改用 `BOX` 拼接。
+  - **非正半径与极薄空心环真机限制（Plant 3D 2019/2026 双版本 ACIS）**：
+    1. **非正 `R`/`H` 必崩**：如 `GF_StubEnd_BackingFlange.py` 在首行小规格（`D=16, PCD=16, DB=15`）下算得 `r_collar = min(11.52, PCD/2 - DB*0.58) = -0.7`，进而调用 `CYLINDER(s, R=-0.672, H=2.5, O=6.8)`，Plant 3D 2019/2026 均抛 `RuntimeError: eInvalidInput`。`legacy/plant3d_occ` 现已在 `CYLINDER` 内记录 `acis_error` 并由 `validate.py` 离线直接拦截。
+    2. **极薄空心环风险**：`O > 0` 且 `H < 3.0 mm`、大径厚比（`R/H >= 25`）时在 ACIS 下易退化；`validate.py` 会输出 `warning`，静态检查脚本 `check_scripts.py` 也会标出字面量 `CYLINDER(O>0, H<3.0)`。薄垫片/薄环请改用**实心圆柱 `O=0` + 布尔差集挖孔**、加厚 `H`、或 `BOX` 拼接，并对所有派生半径加 `max(r_min, ...)` 下限保护。
 - **椭圆截面圆柱（Elliptical Cylinder）**：
   ```python
   o2 = CYLINDER(s, R1=a, R2=b, H=L, O=0.0)
@@ -138,7 +140,7 @@ defaultTolerance = 0.001
   3. **局部坐标系与基准点**：
      - 原点 `(0, 0, 0)` 位于弯头两端接口中心延长线的交点（Tangent Intersection Point，当 `A=180°` 时特殊处理）。
      - 弯头自带两个隐藏特征点，可直接通过 `o0.pointAt(0)` / `o0.directionAt(0)` 和 `o0.pointAt(1)` / `o0.directionAt(1)` 获取两端端口的精确坐标与外法向向量（详见第四节内省接口）！
-  4. **变径弯头 `ARC3D2` + `OF=-1` 真机包围盒差异（已知行为）**：同批真机测试中 `ELBOW_RED_90_BW.py`（`ARC3D2(s, D=r1, D2=r2, R=114, A=90.0)`）与 OCP 偏差仅 `0.2%`，证明 `ARC3D2` 语义一致；但 `ELBOW_REDUCING_GBT12459.py`（`DN50x40: D1=60.3, D2=48.3, R=76, A=90, OF=-1`）在 Plant 3D 2019 真机 `Entity.Bounds` 呈 `[-76, -30.225, -30.187, 76.001, 152, 30.19]`（X/Y 膨胀至 `[-R, +R] × [-r1, 2R]`），属 Plant 3D 2019 ACIS 对变径 `ARC3D2` 共面内腔差集（`OF=-1`）/放样控制包络行为。规避方式：变径弯头默认 `OF=0`（实心，对齐原厂 `PnP3dACPAdapterIgnoreWallThickness=True`）；确需内腔挖孔时，将内腔切刀两端微延出端口避开共面并在真机复核包围盒。
+  4. **`pointAt()` / `directionAt()` 返回的 `mPoint` 在真机不可迭代（`ELBOW_REDUCING_GBT12459` 实证）**：`legacy/plant3d_occ` 的 `ARC3D2` 几何与 Plant 3D 2019/2026 完全一致（`ELBOW_RED_90_BW` 与其余弯头均精确吻合）。`ELBOW_REDUCING_GBT12459.py` 在双版本真机包围盒均膨胀为 `[-76.0, -30.225, -30.187, 76.001, 152.0, 30.19]`（OCP 为 `[-24.22, -30.15, -30.15, 76.0, 76.0, 30.15]`），实测根因是脚本写了 `try: p2 = tuple(o_main.pointAt(1)) ... except Exception: pass`——在真实 Plant 3D 中 `aqa.math.mPoint` **不是可迭代对象**，`tuple(...)` 抛 `TypeError` 被静默吞掉，导致 Port 2 退回错误公式 `(-76.0, 152.0, 0.0)`，而被 `Entity.Bounds` 并入包围盒！**正确写法**：直接把 `o_main.pointAt(i)` 传给 `s.setPoint(...)`，或显式用 `(p.x(), p.y(), p.z())`，**严禁**写 `tuple(o.pointAt(i))` / `tuple(o.directionAt(i))`。
 
 #### （5）容器封头家族（`ELLIPSOIDHEAD`, `TORISPHERICHEAD`, `HALFSPHERE`, `SPHERESEGMENT`, `ELLIPSOIDSEGMENT`）
 1. **`ELLIPSOIDHEAD(s, R)` 与 `ELLIPSOIDHEAD2(s, R, SF=...)`**：
