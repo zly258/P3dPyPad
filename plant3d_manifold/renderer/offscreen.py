@@ -55,7 +55,9 @@ def render_manifold_viewer(shapes, output_png_path=None, show_gui=True, title="P
 
     steel_gray = _make_steel_color()
     for shape in valid_shapes:
-        display.DisplayShape(shape, color=steel_gray, transparency=0.0, update=False)
+        rgb = getattr(shape, "color", None)
+        shape_color = tuple(float(c) for c in rgb) if rgb is not None else steel_gray
+        display.DisplayShape(shape, color=shape_color, transparency=0.0, update=False)
 
     display.View_Iso()
     display.FitAll()

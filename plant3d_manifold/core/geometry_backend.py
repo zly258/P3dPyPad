@@ -69,12 +69,22 @@ class ManifoldShape:
     ``renderer/mesher.py``, ``catalog/validate.py``, and ``Viewer3d``.
     """
 
-    __slots__ = ("_manifold", "_cached_bbox", "_recipe")
+    __slots__ = ("_manifold", "_cached_bbox", "_recipe", "_p3d_color")
 
-    def __init__(self, manifold_obj: Any, recipe: Any = None):
+    def __init__(self, manifold_obj: Any, recipe: Any = None, color: Any = None):
         self._manifold = manifold_obj
         self._cached_bbox: Optional[Tuple[float, float, float, float, float, float]] = None
         self._recipe: Any = recipe
+        self._p3d_color: Any = color
+
+    @property
+    def color(self):
+        """脚本 ``setColor`` 指定的归一化 RGB（0..1 浮点元组），未设置时为 None。"""
+        return self._p3d_color
+
+    @color.setter
+    def color(self, value) -> None:
+        self._p3d_color = value
 
     @property
     def manifold(self) -> Any:

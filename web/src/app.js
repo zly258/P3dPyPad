@@ -28,8 +28,8 @@ import {
 let scene, camera, renderer, controls;
 let modelGroup = null;
 let currentShape = null;
-let currentMesh = null;
-let currentEdges = null;
+let currentMeshes = [];
+let currentEdgesList = [];
 let currentSession = null;
 let currentMetadata = null;
 let currentParams = {};
@@ -798,8 +798,11 @@ function bindUIEvents() {
 
   els.colorSelect.addEventListener('change', () => {
     modelColor = els.colorSelect.value;
-    if (currentMesh && currentMesh.material) {
-      currentMesh.material.color.set(modelColor);
+    // 脚本 setColor 显式着色的实体保持脚本颜色，仅更新未指定颜色的默认实体
+    for (const mesh of currentMeshes) {
+      if (mesh.material && !mesh.userData.scriptColor) {
+        mesh.material.color.set(modelColor);
+      }
     }
   });
 
@@ -1064,6 +1067,7 @@ async function executeCurrentCode(customLoadingMsg) {
     const pyCode = els.codeEditor.value;
     let res;
     let meshData;
+    let meshes = [];
 
     if (kernel.getActiveKernel && kernel.getActiveKernel() === 'manifold' && typeof Worker !== 'undefined') {
       try {
@@ -1071,6 +1075,9 @@ async function executeCurrentCode(customLoadingMsg) {
           if (els.loadingText) els.loadingText.textContent = msg;
         }, 0.5);
         meshData = res.meshData;
+        meshes = (Array.isArray(res.meshes) && res.meshes.length > 0)
+          ? res.meshes
+          : (meshData ? [{ color: res.session ? res.session.color : null, meshData }] : []);
         currentShape = null;
         currentSession = res.session;
         currentMetadata = res.meta;
@@ -1109,7 +1116,18 @@ async function executeCurrentCode(customLoadingMsg) {
       updateStatus(t('loading_meshing'), 'info');
       await new Promise(r => setTimeout(r, 10));
 
-      meshData = kernel.meshShape(res.shape, 0.5);
+      // 按脚本 setColor 分组提取网格（不同颜色分别着色，未指定颜色回退默认材质色）
+      const groups = (Array.isArray(res.coloredShapes) && res.coloredShapes.length > 0)
+        ? res.coloredShapes
+        : [{ color: res.session ? res.session.color : null, shape: res.shape }];
+      for (const g of groups) {
+        if (!g.shape) continue;
+        const md = kernel.meshShape(g.shape, 0.5);
+        if (md) {
+          meshes.push({ color: g.color || null, meshData: md });
+          if (!meshData) meshData = md;
+        }
+      }
       if (res.session && typeof res.session.dispose === 'function') {
         res.session.dispose();
         // session 释放后 res.shape 的 WASM 句柄随之失效；currentShape 下游不再读取，
@@ -1122,7 +1140,7 @@ async function executeCurrentCode(customLoadingMsg) {
       throw new Error(isEn ? 'Mesh tessellation returned no valid triangles!' : '网格剖分未提取到有效三角面片！');
     }
 
-    renderGeometryToScene(meshData);
+    renderGeometryToScene(meshes.length > 0 ? meshes : meshData);
 
     // 计算三维轴测尺寸标注并添加到场景
     const bounds = new THREE.Box3().setFromObject(modelGroup);
@@ -1201,9 +1219,11 @@ function weldMeshVertices(positions, indices, tolerance = 1e-4) {
 }
 
 /**
- * 将剖分网格数据加载至 Three.js 视口
+ * 将剖分网格数据加载至 Three.js 视口。
+ * 支持单网格（旧调用方式）以及按颜色分组的网格列表 `[{ color, meshData }]`：
+ * 脚本 setColor 指定的颜色逐实体着色，未指定颜色的实体使用工具栏材质色。
  */
-function renderGeometryToScene(meshData) {
+function renderGeometryToScene(meshInput) {
   while (modelGroup.children.length > 0) {
     const obj = modelGroup.children[0];
     if (obj.geometry) obj.geometry.dispose();
@@ -1214,45 +1234,60 @@ function renderGeometryToScene(meshData) {
     modelGroup.remove(obj);
   }
 
-  const geometry = new THREE.BufferGeometry();
-  const hasPrecomputedNormals = Boolean(
-    meshData.normals &&
-    meshData.positions &&
-    meshData.normals.length === meshData.positions.length &&
-    meshData.normals.length > 0
-  );
-  if (hasPrecomputedNormals) {
-    geometry.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(meshData.normals, 3));
-    geometry.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-  } else {
-    const welded = weldMeshVertices(meshData.positions, meshData.indices, 1e-4);
-    geometry.setAttribute('position', new THREE.BufferAttribute(welded.positions, 3));
-    geometry.setIndex(new THREE.BufferAttribute(welded.indices, 1));
-    geometry.computeVertexNormals();
+  const items = Array.isArray(meshInput)
+    ? meshInput
+    : (meshInput ? [{ color: null, meshData: meshInput }] : []);
+  currentMeshes = [];
+  currentEdgesList = [];
+
+  for (const entry of items) {
+    const meshData = entry && entry.meshData ? entry.meshData : entry;
+    if (!meshData || !meshData.positions || !meshData.indices) continue;
+    const scriptColor = (entry && entry.color) || null;
+
+    const geometry = new THREE.BufferGeometry();
+    const hasPrecomputedNormals = Boolean(
+      meshData.normals &&
+      meshData.positions &&
+      meshData.normals.length === meshData.positions.length &&
+      meshData.normals.length > 0
+    );
+    if (hasPrecomputedNormals) {
+      geometry.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(meshData.normals, 3));
+      geometry.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
+    } else {
+      const welded = weldMeshVertices(meshData.positions, meshData.indices, 1e-4);
+      geometry.setAttribute('position', new THREE.BufferAttribute(welded.positions, 3));
+      geometry.setIndex(new THREE.BufferAttribute(welded.indices, 1));
+      geometry.computeVertexNormals();
+    }
+
+    const material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(scriptColor || modelColor),
+      metalness: 0.05,
+      roughness: 0.55,
+      side: THREE.DoubleSide
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.userData.scriptColor = scriptColor;
+    modelGroup.add(mesh);
+    currentMeshes.push(mesh);
+
+    // 阈值提高：仅在真实棱线（端口翻边、相贯线等尖锐转折）出墨线，避免在平滑曲面上
+    // 把每个三角面边界都画成线格（旧值 24° 会让放样/回转面出现放射状扇形线）。
+    const edgesGeometry = new THREE.EdgesGeometry(geometry, 34);
+    const edgesMaterial = new THREE.LineBasicMaterial({
+      color: 0x0f172a, // 浅色视口下使用高对比度深碳墨线 (Slate-900)，轮廓锐利晶莹
+      linewidth: 1.5,
+      transparent: true,
+      opacity: 0.85
+    });
+    const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+    modelGroup.add(edges);
+    currentEdgesList.push(edges);
   }
-
-  const material = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(modelColor),
-    metalness: 0.05,
-    roughness: 0.55,
-    side: THREE.DoubleSide
-  });
-
-  currentMesh = new THREE.Mesh(geometry, material);
-  modelGroup.add(currentMesh);
-
-  // 阈值提高：仅在真实棱线（端口翻边、相贯线等尖锐转折）出墨线，避免在平滑曲面上
-  // 把每个三角面边界都画成线格（旧值 24° 会让放样/回转面出现放射状扇形线）。
-  const edgesGeometry = new THREE.EdgesGeometry(geometry, 34);
-  const edgesMaterial = new THREE.LineBasicMaterial({
-    color: 0x0f172a, // 浅色视口下使用高对比度深碳墨线 (Slate-900)，轮廓锐利晶莹
-    linewidth: 1.5,
-    transparent: true,
-    opacity: 0.85
-  });
-  currentEdges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
-  modelGroup.add(currentEdges);
 
   if (currentSession && currentSession.ports) {
     for (let p of currentSession.ports) {
@@ -1267,18 +1302,15 @@ function renderGeometryToScene(meshData) {
 }
 
 function updateModelRenderMode() {
-  if (!currentMesh || !currentEdges) return;
-  if (renderMode === 'shaded_edges') {
-    currentMesh.visible = true;
-    currentMesh.material.wireframe = false;
-    currentEdges.visible = true;
-  } else if (renderMode === 'shaded') {
-    currentMesh.visible = true;
-    currentMesh.material.wireframe = false;
-    currentEdges.visible = false;
-  } else if (renderMode === 'wireframe') {
-    currentMesh.visible = false;
-    currentEdges.visible = true;
+  if (currentMeshes.length === 0 && currentEdgesList.length === 0) return;
+  const showMesh = renderMode === 'shaded_edges' || renderMode === 'shaded';
+  const showEdges = renderMode === 'shaded_edges' || renderMode === 'wireframe';
+  for (const mesh of currentMeshes) {
+    mesh.visible = showMesh;
+    if (mesh.material) mesh.material.wireframe = false;
+  }
+  for (const edges of currentEdgesList) {
+    edges.visible = showEdges;
   }
 }
 
@@ -1406,7 +1438,7 @@ async function composeSnapshotWithAxisGizmo(dataURL, cam) {
  * 生成高清预览图 (纯实体标准轴测图 + 带尺寸标注轴测图双出图)
  */
 async function generatePreviewSnapshot() {
-  if (!currentMesh) {
+  if (currentMeshes.length === 0) {
     alert(t('alert_no_model'));
     return;
   }
@@ -1424,8 +1456,8 @@ async function generatePreviewSnapshot() {
     scene.background = new THREE.Color(0xffffff);
 
     // 出图模式下边线临时切换为深色 0x0f172a (白底黑线，高对比度出图)
-    if (currentEdges && currentEdges.material) {
-      currentEdges.material.color.set(0x0f172a);
+    for (const edges of currentEdgesList) {
+      if (edges.material) edges.material.color.set(0x0f172a);
     }
 
     // 1. 生成纯实体标准轴测出图 (无标注)，离屏 2D Canvas 叠加左下角 XYZ 坐标轴指示器
@@ -1446,8 +1478,8 @@ async function generatePreviewSnapshot() {
 
     // 恢复视口场景状态 (视口内不显示尺寸标注，边线保持深色墨线)
     if (dimGroup) dimGroup.visible = false;
-    if (currentEdges && currentEdges.material) {
-      currentEdges.material.color.set(0x0f172a);
+    for (const edges of currentEdgesList) {
+      if (edges.material) edges.material.color.set(0x0f172a);
     }
     scene.background = oldBg;
     if (axes) axes.visible = oldAxesVis;

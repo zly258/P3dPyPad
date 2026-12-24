@@ -8,6 +8,8 @@
  * - SessionScope 统一托管 WASM 句柄生命周期，脚本结束后集中释放，零堆泄漏
  */
 
+import { normalizePlantColor } from './color.js';
+
 let wasmModule = null;
 let wasmPromise = null;
 
@@ -684,7 +686,9 @@ export class ManifoldSession {
   }
 
   setColor(color) {
-    this.color = color;
+    const hex = normalizePlantColor(color);
+    if (hex) this.color = hex;
+    return this;
   }
 
   getActiveBodies() {
@@ -700,6 +704,35 @@ export class ManifoldSession {
     return finalizeShape(merged, this.scope);
   }
 
+  /**
+   * 按颜色分组返回最终实体：同色实体布尔合并为一个形状，不同颜色保持独立，
+   * 供 Web 渲染器按脚本 setColor 指定的颜色分别着色。
+   * 返回 `[{ color: '#rrggbb'|null, shape }]`。
+   */
+  getColoredShapes() {
+    const active = this.getActiveBodies();
+    if (active.length === 0) return [];
+    const groups = new Map();
+    for (const b of active) {
+      const color = b.color || this.color || null;
+      const key = color || '__default__';
+      if (!groups.has(key)) groups.set(key, { color, shapes: [] });
+      groups.get(key).shapes.push(b.shape);
+    }
+    if (groups.size === 1) {
+      const g = groups.values().next().value;
+      return [{ color: g.color, shape: this.getMergedShape() }];
+    }
+    const out = [];
+    for (const g of groups.values()) {
+      const merged = g.shapes.length === 1
+        ? g.shapes[0]
+        : fuseManyShapes(g.shapes, this.scope);
+      out.push({ color: g.color, shape: finalizeShape(merged, this.scope) });
+    }
+    return out;
+  }
+
   dispose() {
     return this.scope ? this.scope.dispose() : 0;
   }
@@ -713,7 +746,8 @@ export class ManifoldBody {
     this._flushingUnions = false;
     this.params = { ...params };
     this.erased = false;
-    this.color = '#388bfd';
+    // 脚本 setColor 显式指定的颜色（null 表示未指定，渲染时回退默认材质色）
+    this.color = null;
     // 双端口分离（与桌面 core/body.py 严格一致）：
     // _local_points: 图元自身端口，保持局部坐标，不随几何变换修改；inECS=1 时经 _mat 变换
     // _comp_points:  构件 ECS 端口，随几何一起变换
@@ -960,8 +994,9 @@ export class ManifoldBody {
     return this;
   }
 
-  setColor(hex) {
-    this.color = hex;
+  setColor(...args) {
+    const hex = normalizePlantColor(...args);
+    if (hex) this.color = hex;
     return this;
   }
 }

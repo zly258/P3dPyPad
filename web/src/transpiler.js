@@ -867,7 +867,22 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
   );
 
   const retBody = fnFactory(...Object.values(sandboxContext));
-  const finalShape = session.getMergedShape() || (retBody && retBody.shape);
+  // 按脚本 setColor 分组提取着色实体；无显式颜色时与旧逻辑一致（合并为单一实体）
+  let coloredShapes = [];
+  if (typeof session.getColoredShapes === 'function') {
+    try {
+      coloredShapes = session.getColoredShapes();
+    } catch (_e) {
+      coloredShapes = [];
+    }
+  }
+  const mergedAll = coloredShapes.length === 1 ? coloredShapes[0].shape : null;
+  const finalShape = mergedAll || session.getMergedShape() || (retBody && retBody.shape);
+  if (coloredShapes.length === 0 && finalShape) {
+    coloredShapes = [{ color: session.color || null, shape: finalShape }];
+  } else if (coloredShapes.length === 1 && !coloredShapes[0].shape) {
+    coloredShapes[0].shape = finalShape;
+  }
 
   const executionTimeMs = Math.round(performance.now() - startTime);
 
@@ -875,6 +890,7 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
     success: finalShape && !finalShape.IsNull(),
     session,
     shape: finalShape,
+    coloredShapes,
     meta,
     finalParams,
     executionTimeMs

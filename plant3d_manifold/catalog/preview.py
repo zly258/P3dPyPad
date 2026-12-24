@@ -1824,7 +1824,9 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
         shape = item.shape if hasattr(item, "shape") else item
         if shape is None or shape.IsNull():
             continue
-        ais_list = display.DisplayShape(shape, update=False, color=color, transparency=0.0)
+        rgb = getattr(shape, "color", None)
+        shape_color = _make_color(*rgb) if rgb is not None else color
+        ais_list = display.DisplayShape(shape, update=False, color=shape_color, transparency=0.0)
         if draw_edges and ais_list and edge_color is not None:
             for ais in ais_list:
                 try:
