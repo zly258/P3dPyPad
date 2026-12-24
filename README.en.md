@@ -213,6 +213,8 @@ After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
 | `PYBATCH` | Open the interactive batch test runner for recursive script verification. |
 | `PYBATCH_RUN` | Run unattended batch verification from the command line or LISP. |
 | `PYLANG` | Toggle plugin UI language between Chinese and English. |
+| `PYTRAYCONV` / `PYTRAYFLIP` | Convert routed pipes into `Sleeve(Custom)` cable tray straights / flip symmetric tray elbows 180° in place. |
+| `PYDUCTCONV` / `PYDUCTFLIP` | HVAC ductwork (`14_hvac` / `HVAC` library): convert routed pipes to rectangular ducts & fittings / flip elbows and eccentric reducers in place. |
 | `PYABOUT` | Display plugin version and environment information. |
 
 ### CLI, Web & Test Commands
@@ -319,6 +321,13 @@ Issues and Pull Requests are welcome. Before submitting changes:
 - Live Web Demo: [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
 - Author: [zly258](https://github.com/zly258) / [Gitee](https://gitee.com/zhangly258)
 - Sponsor: [Afdian](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
+
+## Startup Notices, Updates & Sponsorship
+
+- **Downloads**: [GitHub Releases](https://github.com/zly258/P3dPyPad/releases) (primary) | [Gitee mirror](https://gitee.com/zhangly1403/P3dPyPad) | [Baidu Netdisk (code: dnwm)](https://pan.baidu.com/s/{1iJSH0z4QNAA484NPdoNZqA}?pwd=dnwm)
+- **Feedback**: [zhangly1403@qq.com](mailto:zhangly1403@qq.com)
+- **Sponsor**: Alipay QR code (shown in the in-app About window) | [Afdian](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
+- **Startup notice rules**: The sponsor prompt appears on first launch and at most once every 7 days. The "Don't show sponsor prompt again" checkbox only hides sponsor prompts; update notices still appear. You can re-enable prompts or click "Check now" in the About window. Offline/timeout failures are silent; only the GitHub Release API is requested, with no telemetry.
 
 ## License
 

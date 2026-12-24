@@ -239,6 +239,8 @@ python plant3d_manifold/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GB
 | `PYBATCH` | 打开交互式批量测试器，递归校验目录下全部脚本。 |
 | `PYBATCH_RUN` | 命令行与 LISP 无人值守批量测试入口。 |
 | `PYLANG` | 切换插件界面语言（中文 / 英文）。 |
+| `PYTRAYCONV` / `PYTRAYFLIP` | 桥架圆管一键转 `Sleeve(Custom)` 直段并重连端口 / 对称桥架弯通原地翻转 180°。 |
+| `PYDUCTCONV` / `PYDUCTFLIP` | 通风风管库（`14_hvac` / `HVAC`）：圆管路径一键转矩形风管直段与管件 / 矩形弯头与偏心件原地翻转重连。 |
 | `PYABOUT` | 查看插件版本与运行环境信息。 |
 
 ### 命令行、Web 与测试命令
@@ -454,6 +456,13 @@ s.setLinearDimension("L", (0.0, 0.0, -r_flange), (L, 0.0, -r_flange))
 - 在线演示：[https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
 - 作者：[zly258](https://github.com/zly258) / [Gitee](https://gitee.com/zhangly258)
 - 赞助支持：[爱发电 (Afdian)](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
+
+## 启动提示、更新与赞助
+
+- **下载渠道**：[GitHub Releases](https://github.com/zly258/P3dPyPad/releases)（主）｜ [Gitee 镜像](https://gitee.com/zhangly1403/P3dPyPad) ｜ [百度网盘（提取码 dnwm）](https://pan.baidu.com/s/{1iJSH0z4QNAA484NPdoNZqA}?pwd=dnwm)
+- **问题反馈**：[zhangly1403@qq.com](mailto:zhangly1403@qq.com)
+- **赞助支持**：支付宝扫码赞助（程序内「关于」窗口展示二维码）｜ [爱发电](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
+- **启动提示规则**：首次启动显示赞助提示，之后每 7 天最多一次；勾选「不再显示赞助提示」仅关闭赞助提示，更新提示仍会正常显示；可在「关于」窗口中重新开启自动提示，或点击「立即检查更新」手动检查；断网/超时静默跳过，仅请求 GitHub Release API，无遥测。
 
 ## 许可证
 

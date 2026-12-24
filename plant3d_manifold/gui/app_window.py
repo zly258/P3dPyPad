@@ -2049,7 +2049,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         """打开"关于"对话框（项目地址 / 许可证 / 作者 / 邮箱 / 打赏）。"""
         from .about_dialog import AboutDialog
 
-        AboutDialog(self).exec()
+        AboutDialog(self, controller=getattr(self, "_notice_controller", None)).exec()
 
     def _on_show_preview(self):
         """异步调用真实 OCCT 离屏视口生成当前构件的高清着色+边线轴测 PNG。"""

@@ -500,6 +500,17 @@ def main():
     win = Plant3dPadAppWindow(default_path=default_target)
     win.show()
 
+    # 启动提示（GitHub Release 更新检查 + 每周赞助提示，异步不阻塞）
+    try:
+        from plant3d_manifold.gui.about_dialog import make_notice_config
+        from plant3d_manifold.gui.startup_notice import StartupNoticeController
+
+        notice_controller = StartupNoticeController(make_notice_config(), win)
+        notice_controller.schedule_startup_check(1800, parent=win)
+        win._notice_controller = notice_controller
+    except Exception:
+        pass
+
     sys.exit(app.exec())
 
 if __name__ == "__main__":
