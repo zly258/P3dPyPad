@@ -1897,7 +1897,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             for sp in shapes:
                 shape = sp.shape if hasattr(sp, 'shape') else sp
                 if shape and not shape.IsNull():
-                    rgb = getattr(shape, "color", None)
+                    rgb = getattr(sp, "color", None) or getattr(shape, "color", None)
                     shape_color = _solid_color(rgb) if rgb is not None else steel_gray
                     ais_list = self.display.DisplayShape(
                         shape, update=False,

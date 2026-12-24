@@ -1394,7 +1394,9 @@ def render_plant3d_hlr_image(
             _draw_rotated_cad_text(canvas, item["label"], (float(c[0]), float(c[1])), item["text_angle"], font_size=item["font_size"])
 
         resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
-        return canvas.resize((int(output_size), int(output_size)), resample)
+        result = canvas.resize((int(output_size), int(output_size)), resample)
+        result.info["dimension_count"] = len(label_items)
+        return result
     except Exception as exc:
         print("[HLR] Plant 3D 640 标注图生成失败:", exc)
         return None
@@ -1763,6 +1765,8 @@ def grab_family_pngs(
             call_values=call_values,
             output_size=640,
         )
+        if hlr_img is None:
+            raise RuntimeError("640 HLR 生成失败，不能用着色图替代")
 
     resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
 
@@ -1775,9 +1779,15 @@ def grab_family_pngs(
             out_img = hlr_img if hlr_img.size == (sz, sz) else hlr_img.resize((sz, sz), resample)
         else:
             out_img = shaded_img.resize((sz, sz), resample)
-        if draw_gizmo:
+        if draw_gizmo and sz < 600:
             out_img = draw_axis_gizmo(out_img, basis, sz)
-        out_img.save(path, "PNG")
+        from PIL.PngImagePlugin import PngInfo
+        meta = PngInfo()
+        is_hlr = sz >= 600 and hlr_img is not None
+        meta.add_text("RenderMode", "HLR" if is_hlr else "ShadedWithEdges")
+        if is_hlr:
+            meta.add_text("DimensionCount", str(hlr_img.info.get("dimension_count", 0)))
+        out_img.save(path, "PNG", pnginfo=meta)
 
     if clean_path:
         folder = os.path.dirname(clean_path)
@@ -1982,8 +1992,7 @@ def render_custom_script_previews(
     draw_edges: bool = True,
 ) -> Dict[int, str]:
     """生成 `<stem>_640.png`、`<stem>_200.png`、`<stem>_64.png` 与
-    `<stem>_32.png` 到 `CustomScripts/` 目录。四档都来自同一张轴测着色带边图，
-    不再生成轴测尺寸标注图。
+    `<stem>_32.png` 到 `CustomScripts/` 目录。小图为轴测着色带边图，默认 640 为带标注的 HLR。
     """
     os.makedirs(custom_scripts_dir, exist_ok=True)
     paths = {

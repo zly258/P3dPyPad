@@ -29,6 +29,88 @@ from PIL import Image
 _NUMBA_CACHE = not getattr(sys, "frozen", False)
 
 
+def _smooth_corner_normals(verts, tris, normals):
+    """Weight incident faces by corner angle so splitting a quad cannot bias lighting."""
+    points = verts[tris]
+    edges = np.roll(points, -1, axis=1) - points
+    other = -np.roll(edges, 1, axis=1)
+    angles = np.arctan2(np.linalg.norm(np.cross(edges, other), axis=2),
+                        np.sum(edges * other, axis=2))
+    angles[~np.any(normals, axis=1)] = 0.0
+    weighted = normals[:, None, :] * angles[:, :, None]
+    del points, edges, other
+    # 1) Average normals by topological vertex index (where caps and walls are already separated)
+    idx_norm_sum = np.zeros((len(verts), 3), dtype=np.float64)
+    idx_count = np.zeros(len(verts), dtype=np.float64)
+    for k_c in range(3):
+        np.add.at(idx_norm_sum, tris[:, k_c], weighted[:, k_c])
+        np.add.at(idx_count, tris[:, k_c], angles[:, k_c])
+    idx_len = np.linalg.norm(idx_norm_sum, axis=1, keepdims=True)
+    idx_coh = (idx_len[:, 0] / np.maximum(idx_count, 1e-12)) > 0.88
+    idx_ok = idx_len[:, 0] > 1e-10
+    idx_norm_sum[idx_ok] /= idx_len[idx_ok]
+
+    # 2) Also weld quantized 3D positions ONLY at coherent smooth interior vertices (coherence > 0.90)
+    q_pos = np.rint(verts * 1e6).astype(np.int64)
+    _, q_inv = np.unique(q_pos, axis=0, return_inverse=True)
+    n_uniq = int(np.max(q_inv)) + 1 if len(q_inv) > 0 else 0
+    v_norm_sum = np.zeros((n_uniq, 3), dtype=np.float64)
+    v_count = np.zeros(n_uniq, dtype=np.float64)
+    for k_c in range(3):
+        np.add.at(v_norm_sum, q_inv[tris[:, k_c]], weighted[:, k_c])
+        np.add.at(v_count, q_inv[tris[:, k_c]], angles[:, k_c])
+    vn_len = np.linalg.norm(v_norm_sum, axis=1, keepdims=True)
+    vn_coh = (vn_len[:, 0] / np.maximum(v_count, 1e-12)) > 0.90
+    vn_ok = vn_len[:, 0] > 1e-10
+    v_norm_sum[vn_ok] /= vn_len[vn_ok]
+
+    # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else crease-gated smooth / sharp face normal
+    blend_n = np.empty((len(tris), 3, 3), dtype=np.float64)
+    unresolved = np.zeros((len(tris), 3), dtype=np.bool_)
+    for k_c in range(3):
+        vi = tris[:, k_c]
+        qi = q_inv[vi]
+        sn_q = v_norm_sum[qi]
+        sn_i = idx_norm_sum[vi]
+        use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > 0.80)
+        use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > 0.80)
+        blend_n[:, k_c, :] = np.where(use_q[:, None], sn_q, np.where(use_i[:, None], sn_i, normals))
+        unresolved[:, k_c] = ~(use_q | use_i)
+
+    # 3) On watertight meshes (e.g. manifold3d cylinders/cones), sharp cap rims share
+    #    vertices with smooth side walls so global coherence drops below 0.90.
+    #    For those corners, average only incident faces within the same 0.80 crease gate
+    #    so curved walls stay smooth while sharp creases remain crisp.
+    if np.any(unresolved):
+        n_tris = len(tris)
+        corner_q = q_inv[tris].ravel()
+        corner_t = np.repeat(np.arange(n_tris, dtype=np.int32), 3)
+        corner_k = np.tile(np.arange(3, dtype=np.int32), n_tris)
+        c_order = np.argsort(corner_q, kind="mergesort")
+        sq = corner_q[c_order]
+        st = corner_t[c_order]
+        sk = corner_k[c_order]
+        uniq_q, idx_start, counts = np.unique(sq, return_index=True, return_counts=True)
+        unres_q = set(q_inv[tris[unresolved]].tolist())
+        for q_id, s0, cnt in zip(uniq_q.tolist(), idx_start.tolist(), counts.tolist()):
+            if cnt <= 1 or q_id not in unres_q:
+                continue
+            ts = st[s0 : s0 + cnt]
+            ks = sk[s0 : s0 + cnt]
+            sub_n = normals[ts]
+            mask = (sub_n @ sub_n.T) > 0.80
+            avg = mask.astype(np.float64) @ weighted[ts, ks]
+            alen = np.linalg.norm(avg, axis=1, keepdims=True)
+            ok = alen[:, 0] > 1e-10
+            avg[ok] /= alen[ok]
+            for j in range(cnt):
+                if unresolved[ts[j], ks[j]] and ok[j]:
+                    blend_n[ts[j], ks[j]] = avg[j]
+
+    blend_n = np.ascontiguousarray(blend_n, dtype=np.float64)
+    return blend_n
+
+
 def _build_numba_kernel():
     """Import numba lazily and JIT-compile the rasterizer (never on the GUI thread)."""
     global _NB_PRANGE, _NB_SPAN_BOUND, _NB_RASTER_TILE
@@ -939,8 +1021,7 @@ class Viewer3d:
 
     def DisplayShape(self, shape, color=None, update: bool = False, **kwargs):
         rgb = _as_rgb(color) if color is not None else None
-        if rgb is None:
-            rgb = MODEL_FACE_RGB
+
 
         ais_objects = []
         items = shape if isinstance(shape, (list, tuple)) else [shape]
@@ -954,8 +1035,9 @@ class Viewer3d:
             except Exception:
                 continue
             mesh = _mesh_from_shape(mf_shape)
-            self._shapes.append((mesh, rgb))
-            ais_objects.append(_AIS_Shape(self, mesh, rgb))
+            item_rgb = rgb or _as_rgb(getattr(item, "color", None)) or _as_rgb(getattr(mf_shape, "color", None)) or MODEL_FACE_RGB
+            self._shapes.append((mesh, item_rgb))
+            ais_objects.append(_AIS_Shape(self, mesh, item_rgb))
         return ais_objects
 
     def FitAll(self) -> None:
@@ -1256,82 +1338,14 @@ class Viewer3d:
                     shading_cache[shading_key] = shading
                 normals, face_int, facing, cull_faces, valid, flat_tri_nrm = shading
 
-                if self._fast_mode:
+                if self._fast_mode and getattr(shape, "_smooth_shading_cache", None) is None:
                     tri_v_int = np.repeat(face_int[:, None], 3, axis=1)
                     tri_nrm = flat_tri_nrm
                     use_phong = False
                 else:
                     smooth_cache = getattr(shape, "_smooth_shading_cache", None)
                     if smooth_cache is None:
-                        # 1) Average normals by topological vertex index (where caps and walls are already separated)
-                        idx_norm_sum = np.zeros((len(verts), 3), dtype=np.float64)
-                        idx_count = np.zeros(len(verts), dtype=np.float64)
-                        for k_c in range(3):
-                            np.add.at(idx_norm_sum, tris[:, k_c], normals)
-                            np.add.at(idx_count, tris[:, k_c], 1.0)
-                        idx_len = np.linalg.norm(idx_norm_sum, axis=1, keepdims=True)
-                        idx_coh = (idx_len[:, 0] / np.maximum(idx_count, 1.0)) > 0.88
-                        idx_ok = idx_len[:, 0] > 1e-10
-                        idx_norm_sum[idx_ok] /= idx_len[idx_ok]
-
-                        # 2) Also weld quantized 3D positions ONLY at coherent smooth interior vertices (coherence > 0.90)
-                        q_pos = np.rint(verts * 20.0).astype(np.int64)
-                        _, q_inv = np.unique(q_pos, axis=0, return_inverse=True)
-                        n_uniq = int(np.max(q_inv)) + 1 if len(q_inv) > 0 else 0
-                        v_norm_sum = np.zeros((n_uniq, 3), dtype=np.float64)
-                        v_count = np.zeros(n_uniq, dtype=np.float64)
-                        for k_c in range(3):
-                            np.add.at(v_norm_sum, q_inv[tris[:, k_c]], normals)
-                            np.add.at(v_count, q_inv[tris[:, k_c]], 1.0)
-                        vn_len = np.linalg.norm(v_norm_sum, axis=1, keepdims=True)
-                        vn_coh = (vn_len[:, 0] / np.maximum(v_count, 1.0)) > 0.90
-                        vn_ok = vn_len[:, 0] > 1e-10
-                        v_norm_sum[vn_ok] /= vn_len[vn_ok]
-
-                        # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else crease-gated smooth / sharp face normal
-                        blend_n = np.empty((len(tris), 3, 3), dtype=np.float64)
-                        unresolved = np.zeros((len(tris), 3), dtype=np.bool_)
-                        for k_c in range(3):
-                            vi = tris[:, k_c]
-                            qi = q_inv[vi]
-                            sn_q = v_norm_sum[qi]
-                            sn_i = idx_norm_sum[vi]
-                            use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > 0.80)
-                            use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > 0.80)
-                            blend_n[:, k_c, :] = np.where(use_q[:, None], sn_q, np.where(use_i[:, None], sn_i, normals))
-                            unresolved[:, k_c] = ~(use_q | use_i)
-
-                        # 3) On watertight meshes (e.g. manifold3d cylinders/cones), sharp cap rims share
-                        #    vertices with smooth side walls so global coherence drops below 0.88.
-                        #    For those corners, average only incident faces within the same 0.80 crease gate
-                        #    so curved walls stay smooth while sharp creases remain crisp.
-                        if np.any(unresolved):
-                            n_tris = len(tris)
-                            corner_q = q_inv[tris].ravel()
-                            corner_t = np.repeat(np.arange(n_tris, dtype=np.int32), 3)
-                            corner_k = np.tile(np.arange(3, dtype=np.int32), n_tris)
-                            c_order = np.argsort(corner_q, kind="mergesort")
-                            sq = corner_q[c_order]
-                            st = corner_t[c_order]
-                            sk = corner_k[c_order]
-                            uniq_q, idx_start, counts = np.unique(sq, return_index=True, return_counts=True)
-                            unres_q = set(q_inv[tris[unresolved]].tolist())
-                            for q_id, s0, cnt in zip(uniq_q.tolist(), idx_start.tolist(), counts.tolist()):
-                                if cnt <= 1 or q_id not in unres_q:
-                                    continue
-                                ts = st[s0 : s0 + cnt]
-                                ks = sk[s0 : s0 + cnt]
-                                sub_n = normals[ts]
-                                mask = (sub_n @ sub_n.T) > 0.80
-                                avg = mask.astype(np.float64) @ sub_n
-                                alen = np.linalg.norm(avg, axis=1, keepdims=True)
-                                ok = alen[:, 0] > 1e-10
-                                avg[ok] /= alen[ok]
-                                for j in range(cnt):
-                                    if unresolved[ts[j], ks[j]] and ok[j]:
-                                        blend_n[ts[j], ks[j]] = avg[j]
-
-                        blend_n = np.ascontiguousarray(blend_n, dtype=np.float64)
+                        blend_n = _smooth_corner_normals(verts, tris, normals)
                         base_int = (
                             0.36
                             + 0.46 * np.abs(blend_n @ light1)
@@ -1342,7 +1356,7 @@ class Viewer3d:
                     blend_n, base_int = smooth_cache
                     tri_v_int = np.clip(base_int + 0.08 * np.abs(blend_n @ view_v), 0.22, 1.06)
                     tri_nrm = blend_n
-                    use_phong = True
+                    use_phong = not self._fast_mode
 
                 base_rgb_arr = np.array(base_rgb, dtype=np.float64) * 255.0
                 hlr_col = np.array([bg_top[0], bg_top[1], bg_top[2]], dtype=np.uint8)

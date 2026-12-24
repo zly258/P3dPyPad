@@ -480,10 +480,7 @@ def main(argv=None):
                 pass
         generated = paths
     else:
-        for px in sizes:
-            path = os.path.join(out_dir, "%s_%d.png" % (stem, px))
-            _render_png(shapes, path, px)
-            generated[px] = path
+        raise RuntimeError("需要项目 plant3d_manifold 渲染器才能生成带标注的 HLR 四档图")
     report["images"] = generated
 
     if args.json:

@@ -3,6 +3,12 @@
 本分册是**判定口径的唯一权威**。`skills/` 里的规范、模板、铁律都按这里的实现口径写；
 文档与代码冲突时，以 `plant3d_manifold/` 的源码为准。
 
+### 预览异常排查
+
+- 先用同一规格对比拖动、静止和离屏着色图。仅拖动时出现明暗条纹，检查快速模式和法线缓存。轮廓平滑但内部有折纹，检查三角面角点法线和锐边分组。
+- 若放大后外轮廓呈多边形，检查 `core/manifold_backend.py` 的 `adaptive_segments` 及具体造型函数的分段数。渲染器平滑法线无法修复轮廓。修改分段后复核外径、体积、孔及布尔结果。
+- 用 `python -m pytest tests/test_smooth_normals.py tests/test_gui_and_render.py tests/test_primitives_geometry.py -q` 回归。发布前仍需在目标 Plant 3D 版本核验关键规格、端口和握点。
+
 适用范围：**不需要 AutoCAD**。装了 `manifold3d` + `numpy` + `Pillow` 就能跑几何与校验；
 装了 `PySide6` 才能跑 GUI（`main.py` 的界面）。
 
@@ -91,7 +97,7 @@ result["entry"]     # 入口函数名
 
 ```bash
 # 命令行
-python -m plant3d_manifold --render-preview <脚本> --output-dir out/
+python -m plant3d_manifold --render-preview <脚本>
 # stdout 输出 JSON：{"ok": true, "paths": {"640": "...", "200": "...", ...}}
 ```
 
@@ -114,7 +120,7 @@ preview.close_display(display)
 | 输出 | 内容 | 用途 |
 | :--- | :--- | :--- |
 | `<stem>_640.png` | **640×640 HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样） | 发布主图 / 尺寸核对 |
-| `<stem>_200.png` | 200×200 **着色带边线**（白底、灰面、黑边、RGB 无 alpha） | 元件库缩略图 |
+| `<stem>_200.png` | 200×200 **着色带边线**（白底、按实体 ACI 着色、未指定时灰面、黑边、RGB 无 alpha） | 元件库缩略图 |
 | `<stem>_64.png` / `<stem>_32.png` | 64 / 32 着色带边线缩略图 | 发布缩略图 |
 
 **四档命名是硬规范**：与脚本同目录、后缀就是尺寸（`_32/_64/_200/_640`），固定 4 张；
@@ -131,14 +137,9 @@ preview.close_display(display)
 标注标签只显示真实参数名，不显示具体数值。**文字字体中文优先**（微软雅黑/黑体/宋体），
 Arial 没有中文字形会把中文标签渲染成方框。
 
-### 离屏渲染白屏防御（源自 `adb3ff4` / `efd4d7f`）
+### 离屏出图检查
 
-- **错误症状**：独立 GUI 无窗口子进程批量发布多个构件时，`_32` / `_64` / `_200` 缩略图输出纯白或仅带 1px 窗口黑边（单件发布正常、批量失败、`_640` 正常）。
-- **根因**：无窗口子进程复用原生 OCCT OpenGL `Viewer3d` 时 FBO 未激活导致抓图全白；原空白检测未裁掉外圈边框，1px 窗口黑边导致误判为“非空白”而逃逸回退。
-- **正确做法**：
-  1. **默认纯 CPU 软件光栅器**：`open_offscreen_display(style="manifold_shaded", prefer_native=False)` 默认脱离 OpenGL 驱动与窗口句柄；仅在显式传 `prefer_native=True` 或设置环境变量 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时才启用原生 `Viewer3d`；
-  2. **空白检测裁掉外圈 6px 边框**：`_is_blank_preview_image()` 在 `h >= 24 and w >= 24` 时先裁掉 `margin = min(6, h // 8, w // 8)` 边框，再以非白像素占比 `< 0.002` 或标准差 `< 1.5` 判空；若原生视口抓出空白图，自动由 `_open_software_offscreen_display()` 回退软件光栅器重绘；
-  3. **单张与批量同管线**：单张出图与批量发布统一走 `open_offscreen_display` + `grab_family_pngs`，避免两套渲染路径行为漂移。
+单件和批量统一使用项目软件渲染器。交付工具会校验四档像素、渲染模式和 640 的标注数量。仍须目视检查标注位置和遮挡。独立环境缺少项目渲染器时报告缺项，禁止以普通着色图代替消隐图。
 
 ---
 

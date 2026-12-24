@@ -26,8 +26,8 @@ DEFAULT_CHORD_TOL_MM = 0.12
 def adaptive_segments(
     radius: float,
     chord_tol: float = DEFAULT_CHORD_TOL_MM,
-    min_seg: int = 48,
-    max_seg: int = 128,
+    min_seg: int = 64,
+    max_seg: int = 256,
 ) -> int:
     """Adaptive circular segment count rounded up to a multiple of 4.
 

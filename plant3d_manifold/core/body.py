@@ -342,6 +342,8 @@ class ManifoldBody(object):
         other_shape = other.shape
         if other_shape is None or (hasattr(other_shape, "IsNull") and other_shape.IsNull()):
             return self
+        if self.color is None:
+            self.color = getattr(other, "color", None)
         if self._shape is None and not self._pending_unions:
             self._shape = get_geometry_backend("manifold").copy(other_shape)
             self._shape_box = None
@@ -382,8 +384,7 @@ class ManifoldBody(object):
     def setColor(self, *args, **kw):
         """Plant 3D 兼容：仅接受单个 ACI 颜色索引整数（1..255），其余形式抛 TypeError。"""
         rgb = parse_aci_call(args, kw)
-        if rgb is not None:
-            self.color = rgb
+        self.color = rgb
         return self
 
     def SetColor(self, *args, **kw):

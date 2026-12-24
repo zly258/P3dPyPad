@@ -172,7 +172,6 @@ def _run_cli(argv):
                 pass
         session, _entry, shapes = run_script_in_sandbox(script_path, params)
         out_dir = args.output_dir or os.path.dirname(script_path)
-        hd_path = os.path.join(out_dir, f"{job['stem']}_hd.png")
         disp = open_offscreen_display()
         try:
             # 直接按 Plant 3D 官方四档命名输出：<STEM>_640.png (HLR 消隐线+参数名标注)
@@ -185,12 +184,11 @@ def _run_cli(argv):
                 session=session,
                 params_meta=job.get("params_meta") or job.get("params"),
                 call_values=params,
-                clean_path=hd_path,
             )
             payload = {
                 "ok": True,
                 "paths": {str(k): v for k, v in paths.items()},
-                "hd": hd_path if os.path.isfile(hd_path) else paths.get(200, ""),
+                "hd": paths.get(200, ""),
             }
             print(json.dumps(payload, ensure_ascii=False))
         finally:

@@ -130,7 +130,10 @@ def _wrap_activated_function(fn, meta=None):
                 result_body = ret
             elif ret is None:
                 result_body = new_bodies[0] if new_bodies else None
-                if result_body is not None:
+                # A top-level multicolour assembly has no parent needing one CSG operand.
+                # Fusing here destroys the material boundaries before the GUI sees them.
+                separate = s._call_depth == 1 and len({b.color for b in new_bodies}) > 1
+                if result_body is not None and not separate:
                     for extra_b in new_bodies[1:]:
                         result_body.uniteWith(extra_b)
                         extra_b.erase()
