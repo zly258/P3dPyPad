@@ -271,18 +271,28 @@ namespace P3dPyPad
             }
         }
 
-        /// <summary>校验 .pspc/.pspx 是否是可用的 SQLite 等级库（跳过 0 字节或损坏的残留副本）。</summary>
+        /// <summary>
+        /// 校验等级库副本是否可用（跳过 0 字节或损坏的残留文件）：
+        /// - .pspc 必须是 SQLite 数据库（"SQLite format 3\0" 文件头）；
+        /// - .pspx 是 OPC/ZIP 包（"PK" 文件头），OpenSpecification 优先读取它。
+        /// </summary>
         private static bool IsUsableSpecFile(string path)
         {
             try
             {
                 var fi = new FileInfo(path);
-                if (!fi.Exists || fi.Length < 1024) return false;
+                if (!fi.Exists || fi.Length < 512) return false;
                 var header = new byte[16];
                 using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
-                    if (fs.Read(header, 0, header.Length) < 16) return false;
+                    if (fs.Read(header, 0, header.Length) < 4) return false;
                 }
+                if (path.EndsWith(".pspx", StringComparison.OrdinalIgnoreCase))
+                {
+                    // OPC/ZIP 规格包：PK\x03\x04
+                    return header[0] == 0x50 && header[1] == 0x4B && header[2] == 0x03 && header[3] == 0x04;
+                }
+                if (fi.Length < 1024) return false;
                 const string magic = "SQLite format 3\0";
                 for (int i = 0; i < magic.Length; i++)
                 {
@@ -298,35 +308,27 @@ namespace P3dPyPad
 
         private static string ResolveCableTraySpecPath(Document doc)
         {
+            // 优先使用 .pspx 规格包（PipePartSpecification.OpenSpecification 按规格包加载最稳定），
+            // 全部目录都没有可用 .pspx 时才退回直接读 .pspc。
             var names = new[] { SpecFileName, SpecFallbackFileName };
+            var dirs = new List<string>();
             object pipingPart;
             var projSpecDir = OneClickDeployService.ResolveCurrentProjectSpecDir(doc, out pipingPart);
-            if (!string.IsNullOrEmpty(projSpecDir))
-            {
-                foreach (var n in names)
-                {
-                    var p = Path.Combine(projSpecDir, n);
-                    if (IsUsableSpecFile(p)) return p;
-                }
-            }
+            if (!string.IsNullOrEmpty(projSpecDir)) dirs.Add(projSpecDir);
 
             var cpak = OneClickDeployService.ResolveTargetCpakDir();
-            if (!string.IsNullOrEmpty(cpak))
-            {
-                foreach (var n in names)
-                {
-                    var p = Path.Combine(cpak, n);
-                    if (IsUsableSpecFile(p)) return p;
-                }
-            }
+            if (!string.IsNullOrEmpty(cpak)) dirs.Add(cpak);
 
             var asmDir = Path.GetDirectoryName(typeof(CableTrayConvertCommand).Assembly.Location) ?? string.Empty;
             var bundleParent = Directory.GetParent(asmDir)?.FullName ?? string.Empty;
-            if (!string.IsNullOrEmpty(bundleParent))
+            if (!string.IsNullOrEmpty(bundleParent)) dirs.Add(Path.Combine(bundleParent, "specs"));
+
+            foreach (var n in names)
             {
-                foreach (var n in names)
+                foreach (var dir in dirs)
                 {
-                    var p = Path.Combine(bundleParent, "specs", n);
+                    if (string.IsNullOrEmpty(dir)) continue;
+                    var p = Path.Combine(dir, n);
                     if (IsUsableSpecFile(p)) return p;
                 }
             }
