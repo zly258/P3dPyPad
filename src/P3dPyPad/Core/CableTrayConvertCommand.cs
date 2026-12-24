@@ -271,6 +271,31 @@ namespace P3dPyPad
             }
         }
 
+        /// <summary>校验 .pspc/.pspx 是否是可用的 SQLite 等级库（跳过 0 字节或损坏的残留副本）。</summary>
+        private static bool IsUsableSpecFile(string path)
+        {
+            try
+            {
+                var fi = new FileInfo(path);
+                if (!fi.Exists || fi.Length < 1024) return false;
+                var header = new byte[16];
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    if (fs.Read(header, 0, header.Length) < 16) return false;
+                }
+                const string magic = "SQLite format 3\0";
+                for (int i = 0; i < magic.Length; i++)
+                {
+                    if (header[i] != (byte)magic[i]) return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static string ResolveCableTraySpecPath(Document doc)
         {
             var names = new[] { SpecFileName, SpecFallbackFileName };
@@ -281,7 +306,7 @@ namespace P3dPyPad
                 foreach (var n in names)
                 {
                     var p = Path.Combine(projSpecDir, n);
-                    if (File.Exists(p)) return p;
+                    if (IsUsableSpecFile(p)) return p;
                 }
             }
 
@@ -291,7 +316,7 @@ namespace P3dPyPad
                 foreach (var n in names)
                 {
                     var p = Path.Combine(cpak, n);
-                    if (File.Exists(p)) return p;
+                    if (IsUsableSpecFile(p)) return p;
                 }
             }
 
@@ -302,7 +327,7 @@ namespace P3dPyPad
                 foreach (var n in names)
                 {
                     var p = Path.Combine(bundleParent, "specs", n);
-                    if (File.Exists(p)) return p;
+                    if (IsUsableSpecFile(p)) return p;
                 }
             }
             return string.Empty;
