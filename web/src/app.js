@@ -37,7 +37,7 @@ let currentFramingPoints = [];
 let currentSnapshots = { clean: '', annotated: '', activeTab: 'clean', compName: '' };
 let isRendering = false;
 let renderMode = 'shaded_edges'; // 'shaded_edges' | 'shaded' | 'wireframe'
-let modelColor = '#388bfd';
+let modelColor = '#64748b'; // 未显式 setColor 的实体默认工业灰（脚本颜色优先）
 let allScriptCatalog = []; // 存储 pyscripts 全库构件索引 (已彻底排除系统脚本)
 let currentScriptItem = null;
 let currentMode = 'preview'; // 'preview' (案例预览模式) | 'editor' (代码测试模式)
@@ -140,7 +140,6 @@ function cacheDOMElements() {
   els.btnFront = document.getElementById('btn-front');
   els.btnSide = document.getElementById('btn-side');
   els.renderModeSelect = document.getElementById('render-mode-select');
-  els.colorSelect = document.getElementById('color-select');
   els.paramContainer = document.getElementById('param-container');
   els.statusIndicator = document.getElementById('status-indicator');
   els.statusQuick = document.getElementById('status-quick');
@@ -796,16 +795,6 @@ function bindUIEvents() {
     updateModelRenderMode();
   });
 
-  els.colorSelect.addEventListener('change', () => {
-    modelColor = els.colorSelect.value;
-    // 脚本 setColor 显式着色的实体保持脚本颜色，仅更新未指定颜色的默认实体
-    for (const mesh of currentMeshes) {
-      if (mesh.material && !mesh.userData.scriptColor) {
-        mesh.material.color.set(modelColor);
-      }
-    }
-  });
-
   if (els.btnGridToggle) {
     els.btnGridToggle.addEventListener('click', () => {
       const grid = scene.getObjectByName('CAD_GRID');
@@ -943,19 +932,6 @@ function applyLanguage(lang) {
       opts[0].textContent = t('render_shaded_edges');
       opts[1].textContent = t('render_shaded');
       opts[2].textContent = t('render_wireframe');
-    }
-  }
-
-  // 颜色下拉
-  if (els.colorSelect) {
-    els.colorSelect.title = t('color_select_tip');
-    const opts = els.colorSelect.options;
-    if (opts.length >= 5) {
-      opts[0].textContent = t('color_blue');
-      opts[1].textContent = t('color_gray');
-      opts[2].textContent = t('color_teal');
-      opts[3].textContent = t('color_orange');
-      opts[4].textContent = t('color_green');
     }
   }
 
@@ -1221,7 +1197,7 @@ function weldMeshVertices(positions, indices, tolerance = 1e-4) {
 /**
  * 将剖分网格数据加载至 Three.js 视口。
  * 支持单网格（旧调用方式）以及按颜色分组的网格列表 `[{ color, meshData }]`：
- * 脚本 setColor 指定的颜色逐实体着色，未指定颜色的实体使用工具栏材质色。
+ * 脚本 setColor 指定的颜色逐实体着色，未指定颜色的实体使用默认工业灰。
  */
 function renderGeometryToScene(meshInput) {
   while (modelGroup.children.length > 0) {

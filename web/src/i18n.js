@@ -149,14 +149,6 @@ export const DICTIONARY = {
   render_wireframe: { zh: '线框模式', en: 'Wireframe' },
   render_mode_tip: { zh: '切换渲染模式', en: 'Switch Render Mode' },
 
-  // 材质颜色
-  color_blue: { zh: '工程蓝', en: 'Engineering Blue' },
-  color_gray: { zh: '工业灰', en: 'Industrial Gray' },
-  color_teal: { zh: '钢青色', en: 'Steel Cyan' },
-  color_orange: { zh: '机械橙', en: 'Safety Orange' },
-  color_green: { zh: '设备绿', en: 'Equipment Green' },
-  color_select_tip: { zh: '构件材质颜色', en: 'Component Material Color' },
-
   // 预览按钮
   btn_snapshot: { zh: '生成预览图', en: 'Generate Snapshot' },
   btn_snapshot_tip: {
