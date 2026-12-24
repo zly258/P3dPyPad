@@ -277,10 +277,10 @@ function mat4TransformDir(m, dir) {
 // 曲线细分与多截面放样算法（严格对齐桌面 manifold_backend.py）
 // ============================================================================
 
-function circleSegments(radius, minSeg = 48, maxSeg = 128) {
+function circleSegments(radius, minSeg = 64, maxSeg = 256) {
   const r = Math.max(0.1, Number(radius) || 1.0);
   const est = Math.ceil(Math.PI / Math.acos(Math.max(-1, Math.min(1, 1 - 0.12 / Math.max(r, 1.0)))));
-  // 大半径回转面（法兰/弯头/容器）强制更高下限，消除肉眼可见的多边形刻面；与桌面 adaptive_segments 对齐（min 48 / ceil）。
+  // 大半径回转面（法兰/弯头/容器）强制更高下限，消除肉眼可见的多边形刻面；与桌面 adaptive_segments 对齐（min 64 / ceil）。
   const floor = r > 100.0 ? Math.max(minSeg, 96) : minSeg;
   const seg = Math.max(floor, Math.min(Math.max(maxSeg, floor), est));
   return Math.max(16, Math.ceil(seg / 4) * 4);
@@ -989,7 +989,7 @@ export class ManifoldBody {
 
   setColor(...args) {
     const hex = normalizePlantColor(...args);
-    if (hex) this.color = hex;
+    this.color = hex;
     return this;
   }
 }

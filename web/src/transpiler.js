@@ -787,6 +787,7 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
   const session = new kernel.ManifoldSession();
 
   const sandboxContext = {
+    hasattr: (obj, name) => obj != null && name in Object(obj),
     s: session,
     BOX: (s, ...a) => kernel.BOX(s, ...a),
     CYLINDER: (s, ...a) => kernel.CYLINDER(s, ...a),

@@ -250,7 +250,16 @@ def _render_mesh_hlr_canvas(
     hlr_display.SetModeHLR()
     hlr_display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
 
-    for sh in valid_shapes:
+    # Extract intersections for the line drawing on a temporary union only.
+    # The shaded view and the original model keep all material boundaries.
+    draw_shapes = valid_shapes
+    if len(valid_shapes) > 1:
+        from ..core.geometry_backend import get_geometry_backend, is_manifold_shape
+        if all(is_manifold_shape(sh) for sh in valid_shapes):
+            joined = get_geometry_backend("manifold").fuse_many(valid_shapes[0], valid_shapes[1:])
+            if joined is not None and not joined.IsNull():
+                draw_shapes = [joined]
+    for sh in draw_shapes:
         hlr_display.DisplayShape(sh, update=False)
 
     if framing_pts is not None and len(framing_pts) > 0:
@@ -271,9 +280,9 @@ def _render_mesh_hlr_canvas(
         bold_arr = np.full_like(arr, 255)
         bold_arr[edge_mask] = (0, 0, 0)
         bold_img = Image.fromarray(bold_arr, mode="RGB")
-        # 1280 超采样画布用 5x5 MinFilter（缩放到 640 为 ~2.5px 清晰工程实线），
+        # 1280 画布上加粗至 3px，避免小孔堵塞。
         # 640 画布用 3x3 MinFilter，确保缩放与缩略检查时线条仍饱满锐利。
-        ksize = 5 if int(size_px) >= 1000 else 3
+        ksize = 3
         canvas = bold_img.filter(ImageFilter.MinFilter(size=ksize))
     return canvas, hlr_display
 
@@ -304,6 +313,13 @@ def _project_3d_points(
                 pass
         return out
     return np.zeros((len(pts_arr), 2), dtype=np.float64)
+
+
+def _safe_length(value):
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return float("nan")
 
 
 def build_3d_dimension_specs(
@@ -360,6 +376,14 @@ def build_3d_dimension_specs(
             if k not in param_names:
                 param_names.append(str(k))
     param_names = [p for p in param_names if p not in ("ID", "s", "kw")]
+
+    # Dimension face-to-face length only for two ports whose actual span matches L.
+    ports = getattr(session, "ports", ())
+    if len(ports) == 2 and call_values and "L" in param_names and "L" not in used_labels:
+        p0, p1 = (np.asarray(port["point"], dtype=float) for port in ports)
+        if np.isclose(np.linalg.norm(p1 - p0), _safe_length(call_values.get("L")), atol=0.01):
+            dims.append({"label": "L", "p1": p0, "p2": p1, "kind": "linear"})
+            used_labels.add("L")
 
     # 2. If the script didn't explicitly register D, add pipe diameter D at port 0
     for d_name in ("D", "D_VESSEL", "D_CASE"):
@@ -766,7 +790,7 @@ def _rect_overlap(a, b) -> float:
     return dx * dy
 
 
-def _place_label(item: dict, placed_rects: Sequence[tuple], width: int, height: int):
+def _place_label(item: dict, placed_rects: Sequence[tuple], width: int, height: int, ink_map=None):
     """Greedy 2D label placement: keep the preferred spot unless it overlaps another label."""
     base = item["base_center"]
     off = item["offset_dir"]
@@ -795,6 +819,9 @@ def _place_label(item: dict, placed_rects: Sequence[tuple], width: int, height: 
         if rect[0] < margin or rect[1] < margin or rect[2] > width - margin or rect[3] > height - margin:
             continue
         overlap = sum(_rect_overlap(rect, other) for other in placed_rects)
+        if ink_map is not None:
+            x0, y0, x1, y1 = map(int, rect)
+            overlap += 4 * np.count_nonzero(ink_map[y0:y1, x0:x1])
         if overlap <= 0.0:
             return center, rect
         if best_overlap is None or overlap < best_overlap:
@@ -1385,8 +1412,9 @@ def render_plant3d_hlr_image(
             })
 
         placed_rects: List[tuple] = []
+        ink_map = np.asarray(canvas.convert("L")) < 200
         for item in label_items:
-            center, rect = _place_label(item, placed_rects, S, S)
+            center, rect = _place_label(item, placed_rects, S, S, ink_map)
             item["center"] = center
             placed_rects.append(rect)
         for item in label_items:

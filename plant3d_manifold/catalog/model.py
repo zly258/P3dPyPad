@@ -784,13 +784,14 @@ def _read_text(path):
 
 def _read_csv(path):
     text = _read_text(path)
-    lines = [line.strip("\r\n") for line in text.split("\n") if line.strip() != "" and not line.lstrip().startswith("#")]
-    if not lines:
-        return [], []
-    header = [cell.strip() for cell in lines[0].split(",")]
+    import csv
+    import io
+    records = (r for r in csv.reader(io.StringIO(text, newline=""))
+               if r and any(c.strip() for c in r) and not r[0].lstrip().startswith("#"))
+    header = [cell.strip() for cell in next(records, [])]
     rows = []
-    for line in lines[1:]:
-        cells = [cell.strip() for cell in line.split(",")]
+    for record in records:
+        cells = [cell.strip() for cell in record]
         if len(cells) < len(header):
             cells = cells + [""] * (len(header) - len(cells))
         elif len(cells) > len(header):

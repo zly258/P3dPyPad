@@ -1044,6 +1044,7 @@ async function executeCurrentCode(customLoadingMsg) {
     let res;
     let meshData;
     let meshes = [];
+    let workerFallbackErr;
 
     if (kernel.getActiveKernel && kernel.getActiveKernel() === 'manifold' && typeof Worker !== 'undefined') {
       try {
@@ -1064,7 +1065,7 @@ async function executeCurrentCode(customLoadingMsg) {
         // 回退前必须先初始化主线程内核，否则 runPlant3dScript 必抛「内核尚未初始化」
         // 并吞掉 workerErr 里的真实脚本报错。
         try { await kernel.initOpenCascade(null, { disableWorker: true }); } catch (e) { /* 保留 workerErr 语义 */ }
-        this._workerFallbackErr = workerErr;
+        workerFallbackErr = workerErr;
       }
     }
 
@@ -1073,7 +1074,7 @@ async function executeCurrentCode(customLoadingMsg) {
         res = await runPlant3dScript(pyCode, currentParams, kernel);
       } catch (mainErr) {
         // 主线程回退也失败时，优先抛 Worker 原始错误（更贴近脚本真实问题）。
-        if (this._workerFallbackErr) { const w = this._workerFallbackErr; this._workerFallbackErr = null; throw w; }
+        if (workerFallbackErr) throw workerFallbackErr;
         throw mainErr;
       }
 

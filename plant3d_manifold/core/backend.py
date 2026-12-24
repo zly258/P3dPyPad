@@ -1465,6 +1465,17 @@ class Viewer3d:
         if edges_enabled and mode_edges:
             mode_edge_rgb = np.array([235, 240, 248], dtype=np.uint8) if sum(bg_top) < 380 else np.array([20, 24, 30], dtype=np.uint8)
 
+        if edges_enabled and self._mode == "hlr":
+            # A foreground/background transition is a visible outline even if
+            # the source mesh has split seam vertices or grazing triangles.
+            covered = zbuf > -1e17
+            inside = covered.copy()
+            inside[1:] &= covered[:-1]
+            inside[:-1] &= covered[1:]
+            inside[:, 1:] &= covered[:, :-1]
+            inside[:, :-1] &= covered[:, 1:]
+            bg[covered & ~inside] = mode_edge_rgb
+
         if edges_enabled:
             z_bias = max(0.35, 0.0022 * z_span)
             for shape, _ in self._shapes:
@@ -1546,7 +1557,7 @@ class Viewer3d:
                     cz0, cz1 = z0[c0:c1], z1[c0:c1]
 
                     dist_px = np.ceil(np.hypot(cu1 - cu0, cv1 - cv0))
-                    counts = np.clip(dist_px.astype(np.int64) + 1, 2, 2000)
+                    counts = np.clip((dist_px * 2).astype(np.int64) + 1, 2, 8192)
                     total = int(counts.sum())
                     if total <= 0:
                         continue
