@@ -30,7 +30,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
 | `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 | `10_catalog_and_spec_generation.md` | 元件库（`.pcat`）与等级库（`.pspc/.pspx`）生成规范、SQLite 表与字段字典、`<Class>_PNP` 视图、CSV Schema 与真机发布踩坑 |
-| `11_modeling_rules.md` | 建模与元数据 30 条防错铁律汇总（含真机批测导入归属、大小写冲突参数、非正半径/极薄空心环与 `tuple(mPoint)` 防错）（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
+| `11_modeling_rules.md` | 建模与元数据 31 条防错铁律汇总（含真机批测导入归属、大小写冲突参数、非正半径/极薄空心环、`tuple(mPoint)` 与 `setColor(ACI)` 着色规范）（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
 | `12_deployment_checks.md` | 部署目录结构（`p3d_*` 纯 ASCII）、`variants.map`/`variants.xml` 注册表核对、四档缩略图完整性与离线/真机验收清单 |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
@@ -299,6 +299,11 @@ if R <= (D / 2.0):
 - 真机 `aqa.math.mPoint` **不可迭代**，`ELBOW_REDUCING_GBT12459.py` 中 `try: tuple(o_main.pointAt(1)) ... except: pass` 静默触发 `TypeError` 导致 Port 2 飞到 `(-76, 152, 0)` 并污染 `Entity.Bounds`。
 - 规避：直接把 `o.pointAt(i)` 传给 `s.setPoint(...)` 或显式取 `(p.x(), p.y(), p.z())`，并用 `check_scripts.py` 清零 `MPOINT_TUPLE` 告警。
 
+### 铁律 31：`setColor(ACI)` 只接受单个整数索引 `1..255`，多色构件须保留独立实体
+- Plant 3D 真机 `body.setColor(aci)` **仅接受单个整数 ACI 索引**（`1..255` 转 RGB；`0`/`256` 为 ByBlock/ByLayer 忽略；传 `(255,0,0)` / `"red"` / `setColor(255,0,0)` / `setColor()` 均抛 `TypeError`；会话对象 `s.setColor(...)` 非合法 API）。
+- 需要多色区分部件（如阀门本体与电动执行机构）时，各色部件应保留为**独立实体**（不要 `uniteWith` 合并成单实体，合并后整体沿用宿主颜色，宿主无色时才继承 `other.color`）。
+- 离线 GUI（原生 OpenGL 与软件回退）、预览 `_32/_64/_200.png`、离屏四视图及 `standalone_occ_preview.py` 均自动按实体 ACI 着色（未设色保持默认灰），`_640.png` HLR 标注图始终保持白底黑线。
+
 ## 四、用 OCC 离线引擎做建模与外形核验
 
 > **依赖声明**：几何核验统一使用 `plant3d_occ`（基于 `OCP` 的 OpenCASCADE B-Rep 绑定；**推荐安装 `pip install cadquery-ocp-novtk==8.0.1.1.0`**——与 `cadquery-ocp` 同源同版本且保留 `OpenGl/AIS/V3d/HLRBRep`，但不依赖 VTK；完整包 `cadquery-ocp` 会强制带入 `vtk==9.6.2`，`import OCP` 即加载约 129MB 的 VTK DLL，打包会误入增大体积），**没有纯 Python 兜底内核**；缺少 OCP 会直接抛 `ImportError`（旧版 `pythonocc-core` 依赖已归档替代）。
@@ -347,7 +352,7 @@ session, entry, shapes = store.run("cpbd")   # 直接执行
 - 必须**执行真实脚本**、由真实 B-Rep 生成等轴测着色带黑边图，**严禁**用手写近似网格或纯线框示意替代。
 - 输出固定 4 张、与脚本同目录、**文件后缀就是尺寸**：`<stem>_32.png` / `<stem>_64.png` / `<stem>_200.png` / `<stem>_640.png`。
   - `_640.png` = **HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样抗锯齿，发布主图）；
-  - `_32 / _64 / _200` = **着色带边线**轴测图（白底、灰面、黑边、**RGB 无 alpha 透明**、2× 超采样抗锯齿）；
+  - `_32 / _64 / _200` = **着色带边线**轴测图（白底、默认灰面或按 `setColor(ACI)` 逐体着色、黑边、**RGB 无 alpha 透明**、2× 超采样抗锯齿）；
   - 禁止 `_iso.png` / `_hd.png` 旧命名，禁止把图放 `previews/` 子目录。
   桌面交互视口（`gui/ocp_viewer.py`）默认走原生 OCP OpenGL（普通 `QWidget` + `Aspect_NeutralWindow` + 左下角 `TriedronDisplay` + `QTimer(0)` 合帧防卡顿；可用 `PYTHONPATH=legacy python -m plant3d_occ --check-native-viewer --output-dir out/` 自检），OpenGL 不可用时自动切回带左下角 XYZ 坐标轴的软件回退视口。批量离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_occ_offline_verification.md`）。
 - 脱离本仓库（只装了 skill）时，用自包含脚本 `scripts/standalone_occ_preview.py`：

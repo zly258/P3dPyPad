@@ -161,3 +161,10 @@ if R <= (D / 2.0):
 - **错误症状**：`ELBOW_REDUCING_GBT12459.py` 在 Plant 3D 2019 与 2026 真机包围盒均异常膨胀到 `Y_max = 152`、`X_min = -76`，端口 2 飞到 `(-76, 152, 0)`，但离线 OCP 未报错。
 - **根因**：真机 `aqa.math.mPoint` C++ 对象**不可迭代**，脚本中 `try: p2 = tuple(o_main.pointAt(1)) ... except Exception: pass` 在真机触发 `TypeError` 并被静默吞掉，端口退回错误兜底坐标并被 `Entity.Bounds` 计入包围盒。
 - **正确写法**：直接将 `o.pointAt(i)` / `o.directionAt(i)` 传给 `s.setPoint(...)`，或显式取属性 `(p.x(), p.y(), p.z())`；不要用 `except Exception: pass` 吞掉端口提取异常，并在提交前用 `check_scripts.py` 清除 `MPOINT_TUPLE` 告警。
+### 铁律 31：`setColor(ACI)` 仅接受单个整数索引 `1..255`，多色构件须保留独立实体
+- **错误症状**：脚本调用 `b.setColor(255, 0, 0)`、`b.setColor((255, 0, 0))` 或 `b.setColor("red")` 在 Plant 3D 真机直接抛 `TypeError`；或把不同颜色的子件 `uniteWith` 合并后整件变成单一颜色。
+- **根因**：Plant 3D 真机 `setColor` 仅接受单个整数 ACI（AutoCAD Color Index，`1..255` 有效，`0`/`256` 为 ByBlock/ByLayer 忽略），不支持 RGB 元组/字符串/多参，会话对象 `s` 也不支持 `setColor`；布尔并集后只剩单一实体，无法保留多色分区。
+- **正确写法**：
+  1. 仅传单个整数 ACI（如 `o_body.setColor(1)` 红、`o_act.setColor(5)` 蓝、`o_cap.setColor(8)` 深灰）；
+  2. 多色构件保持各色部件为独立实体（互不 `uniteWith`，且两两贴合间距 `≤ 2 mm` 以通过无悬空校验）；若合并，`uniteWith(other)` 保留宿主色（仅宿主未设色时继承 `other.color`）；
+  3. 离线 GUI（原生 OpenGL 与软件回退）、四档预览的 `_32/_64/_200.png`、离屏四视图与 `standalone_occ_preview.py` 均按实体 ACI 着色，未设色实体保持默认钢灰；`_640.png` HLR 标注图保持白底黑线。

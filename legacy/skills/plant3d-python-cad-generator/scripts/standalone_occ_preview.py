@@ -130,12 +130,109 @@ def _make_compound(shapes):
     return comp
 
 
+_ACI_BASIC = {
+    1: (255, 0, 0),
+    2: (255, 255, 0),
+    3: (0, 255, 0),
+    4: (0, 255, 255),
+    5: (0, 0, 255),
+    6: (255, 0, 255),
+    7: (255, 255, 255),
+    8: (128, 128, 128),
+    9: (192, 192, 192),
+}
+
+_ACI_GRAY = {
+    250: (51, 51, 51),
+    251: (91, 91, 91),
+    252: (132, 132, 132),
+    253: (173, 173, 173),
+    254: (214, 214, 214),
+    255: (255, 255, 255),
+}
+
+_SHADE_LEVELS = (
+    (255, 1.00), (255, 0.50), (204, 1.00), (204, 0.50), (153, 1.00),
+    (153, 0.50), (127, 1.00), (127, 0.50), (76, 1.00), (76, 0.50),
+)
+
+
+def _hsv_to_rgb(h, s, v):
+    i = int(h * 6.0) % 6
+    f = h * 6.0 - int(h * 6.0)
+    q_p = v * (1.0 - s)
+    q = v * (1.0 - f * s)
+    t = v * (1.0 - (1.0 - f) * s)
+    if i == 0:
+        r, g, b = v, t, q_p
+    elif i == 1:
+        r, g, b = q, v, q_p
+    elif i == 2:
+        r, g, b = q_p, v, t
+    elif i == 3:
+        r, g, b = q_p, q, v
+    elif i == 4:
+        r, g, b = t, q_p, v
+    else:
+        r, g, b = v, q_p, q
+    return int(round(r * 255)), int(round(g * 255)), int(round(b * 255))
+
+
+def _aci_to_rgb255(index):
+    try:
+        n = int(index)
+    except (TypeError, ValueError):
+        return None
+    if n in _ACI_BASIC:
+        return _ACI_BASIC[n]
+    if n in _ACI_GRAY:
+        return _ACI_GRAY[n]
+    if 10 <= n <= 249:
+        hue_idx = (n - 10) // 10
+        shade_idx = (n - 10) % 10
+        val, sat = _SHADE_LEVELS[shade_idx]
+        return _hsv_to_rgb(hue_idx / 24.0, sat, val / 255.0)
+    return None
+
+
+def _parse_aci_call(args, kwargs=None):
+    kwargs = kwargs or {}
+    if not args:
+        if "color" in kwargs:
+            args = (kwargs["color"],)
+        elif "colour" in kwargs:
+            args = (kwargs["colour"],)
+        else:
+            raise TypeError("setColor() takes exactly 1 argument (0 given)")
+    if len(args) != 1:
+        raise TypeError("setColor() takes exactly 1 argument (%d given)" % len(args))
+    c = args[0]
+    if isinstance(c, bool) or not isinstance(c, int):
+        raise TypeError("'%s' object cannot be interpreted as an integer" % type(c).__name__)
+    if c <= 0 or c >= 256:
+        return None
+    rgb255 = _aci_to_rgb255(c)
+    return tuple(v / 255.0 for v in rgb255) if rgb255 else None
+
+
+class _ColoredShape(object):
+    __slots__ = ("shape", "color")
+
+    def __init__(self, shape, color=None):
+        self.shape = shape
+        self.color = color
+
+    def __getattr__(self, name):
+        return getattr(self.shape, name)
+
+
 class _Body(object):
     def __init__(self, session, shape, params=None):
         self.session = session
         self.shape = shape
         self.params = dict(params) if params else {}
         self._erased = False
+        self.color = None
         self._local_points = []
         self._comp_points = []
         self._trsf = _occ_import("gp", "gp_Trsf")[0]()
@@ -254,6 +351,7 @@ class _Body(object):
         b = _Body(self.session, copy_class(self.shape).Shape(), dict(self.params))
         b._local_points = list(self._local_points)
         b._comp_points = list(self._comp_points)
+        b.color = self.color
         return b
 
     def _boolean(self, other, op_name):
@@ -281,7 +379,18 @@ class _Body(object):
         return self
 
     def uniteWith(self, other):
+        if self.color is None and other is not None and getattr(other, "color", None) is not None:
+            self.color = other.color
         return self._boolean(other, "fuse")
+
+    def setColor(self, *args, **kwargs):
+        self.color = _parse_aci_call(args, kwargs)
+        return self
+
+    SetColor = setColor
+
+    def getColor(self):
+        return self.color
 
     def subtractFrom(self, other):
         return self._boolean(other, "cut")
@@ -962,15 +1071,16 @@ def _validate(shapes):
     boxes = []
     all_valid = True
     for shape in shapes:
-        if shape is None or (hasattr(shape, "IsNull") and shape.IsNull()):
+        raw = getattr(shape, "shape", shape)
+        if raw is None or (hasattr(raw, "IsNull") and raw.IsNull()):
             continue
-        if not analyzer(shape).IsValid():
+        if not analyzer(raw).IsValid():
             all_valid = False
         box = bnd_box()
         try:
-            bnd_lib_cls.AddOptimal_s(shape, box, False, False)
+            bnd_lib_cls.AddOptimal_s(raw, box, False, False)
         except (AttributeError, TypeError):
-            bnd_lib_cls.Add_s(shape, box, False)
+            bnd_lib_cls.Add_s(raw, box, False)
         if not box.IsVoid():
             boxes.append((
                 box.GetXMin(), box.GetYMin(), box.GetZMin(),
@@ -994,6 +1104,7 @@ def _validate(shapes):
 
 
 def _triangles(shape):
+    shape = getattr(shape, "shape", shape)
     mesh_class = _occ_import("BRepMesh", "BRepMesh_IncrementalMesh")[0]
     bnd_tool = _occ_import("BRep", "BRep_Tool")[0]
     explorer_class = _occ_import("TopExp", "TopExp_Explorer")[0]
@@ -1256,12 +1367,18 @@ def draw_axis_gizmo(image, project_fn, size_px=None, margin_frac=0.10, len_frac=
 
 def _render_png(shapes, path, size, edge_rgb=(20, 24, 30), face_rgb=(176, 184, 194)):
     from PIL import Image, ImageDraw
-    tris, edges = [], []
+    colored_tris, edges = [], []
     for shape in shapes:
+        item_color = getattr(shape, "color", None)
+        if item_color is not None and len(item_color) >= 3:
+            body_rgb = tuple(max(0, min(255, int(round(float(c) * 255.0)))) for c in item_color[:3])
+        else:
+            body_rgb = face_rgb
         t, e = _triangles(shape)
-        tris.extend(t)
+        for tri in t:
+            colored_tris.append((tri, body_rgb))
         edges.extend(e)
-    if not tris:
+    if not colored_tris:
         raise RuntimeError("没有可渲染的三角网格")
 
     def project(point):
@@ -1269,7 +1386,7 @@ def _render_png(shapes, path, size, edge_rgb=(20, 24, 30), face_rgb=(176, 184, 1
         return ((x - y) * math.cos(math.radians(30.0)),
                 (x + y) * math.sin(math.radians(30.0)) - z)
 
-    projected = [project(point) for tri in tris for point in tri]
+    projected = [project(point) for tri, _rgb in colored_tris for point in tri]
     xs = [p[0] for p in projected]
     ys = [p[1] for p in projected]
     min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
@@ -1286,14 +1403,14 @@ def _render_png(shapes, path, size, edge_rgb=(20, 24, 30), face_rgb=(176, 184, 1
     draw = ImageDraw.Draw(image)
     light = (-0.35, -0.45, 0.82)
     order = []
-    for tri in tris:
+    for tri, body_rgb in colored_tris:
         p0, p1, p2 = tri
         ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
         vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
         nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
         norm = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
         shade = abs((nx * light[0] + ny * light[1] + nz * light[2]) / norm)
-        color = tuple(int(c * (0.55 + 0.45 * shade)) for c in face_rgb)
+        color = tuple(int(c * (0.55 + 0.45 * shade)) for c in body_rgb)
         depth = sum(point[0] + point[1] + point[2] for point in tri) / 3.0
         order.append((depth, [to_pixel(point) for point in tri], color))
     order.sort(key=lambda item: item[0])
@@ -1342,10 +1459,16 @@ def main(argv=None):
             print("错误：脚本里没有找到入口函数。", file=sys.stderr)
             return 2
         entry(session)
-        shapes = [body.shape for body in session.solids if not body._erased]
+        shapes = [_ColoredShape(body.shape, body.color) for body in session.solids if not body._erased]
 
     report = {"backend": backend, "script": script, "shapes": len(shapes)}
     report.update(_validate(shapes))
+    shape_colors = [
+        [round(float(c), 4) for c in col[:3]] if col is not None else None
+        for col in (getattr(sh, "color", None) for sh in shapes)
+    ]
+    if any(c is not None for c in shape_colors):
+        report["colors"] = shape_colors
 
     if not args.no_csv:
         csv_path = os.path.splitext(script)[0] + ".csv"

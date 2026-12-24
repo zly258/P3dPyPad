@@ -11,6 +11,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform, BRepBuilderAPI_Copy
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut, BRepAlgoAPI_Common
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopAbs import TopAbs_FACE, TopAbs_EDGE
+from .color import parse_aci_call
 from .math3d import mPoint, mVector
 from .session import OccSession
 
@@ -61,6 +62,7 @@ class OccBody(object):
         self._pending_unions = []
         self._flushing_unions = False
         self.erased = False
+        self.color = None
         self._params = dict(params) if params else {}
         # 两套连接点（原厂语义不同，必须分开存）：
         #   _local_points —— 图元自带端口（如 ARC3D2/CYLINDER 的 addPoint），
@@ -201,9 +203,20 @@ class OccBody(object):
                 trsf.SetValues(sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0)
             return self._apply_trsf(trsf)
 
+    def setColor(self, *args, **kwargs):
+        """按 Plant 3D 语义设置实体 ACI 颜色（仅接受单个整数 1..255；0/256 为无色）。"""
+        self.color = parse_aci_call(args, kwargs)
+        return self
+
+    SetColor = setColor
+
+    def getColor(self):
+        return self.color
+
     def clone(self):
         copied_shape = BRepBuilderAPI_Copy(self.shape).Shape() if self.shape is not None else None
         b = OccBody(None, copied_shape, self._params)
+        b.color = self.color
         b._local_points = list(self._local_points)
         b._comp_points = list(self._comp_points)
         return b
@@ -570,6 +583,8 @@ class OccBody(object):
         other_shape = other.shape
         if other_shape is None or (hasattr(other_shape, "IsNull") and other_shape.IsNull()):
             return self
+        if self.color is None and getattr(other, "color", None) is not None:
+            self.color = other.color
         if self._shape is None and not self._pending_unions:
             # 自身还没实体时，直接接管对方
             self._shape = BRepBuilderAPI_Copy(other_shape).Shape()
@@ -623,9 +638,6 @@ class OccBody(object):
         return self
 
     def setEndpoints(self, *args, **kw):
-        return self
-
-    def setColor(self, *args, **kw):
         return self
 
     def parameters(self):

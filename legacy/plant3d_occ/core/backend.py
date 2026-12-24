@@ -928,9 +928,7 @@ class Viewer3d:
         self._shapes.clear()
 
     def DisplayShape(self, shape, color=None, update: bool = False, **kwargs):
-        rgb = _as_rgb(color) if color is not None else None
-        if rgb is None:
-            rgb = MODEL_FACE_RGB
+        explicit_rgb = _as_rgb(color) if color is not None else None
 
         ais_objects = []
         items = shape if isinstance(shape, (list, tuple)) else [shape]
@@ -943,9 +941,15 @@ class Viewer3d:
                     continue
             except Exception:
                 continue
+            item_rgb = explicit_rgb
+            if item_rgb is None:
+                raw_col = getattr(item, "color", None)
+                item_rgb = _as_rgb(raw_col) if raw_col is not None else None
+            if item_rgb is None:
+                item_rgb = MODEL_FACE_RGB
             mesh = _mesh_from_shape(occ_shape)
-            self._shapes.append((mesh, rgb))
-            ais_objects.append(_AIS_Shape(self, mesh, rgb))
+            self._shapes.append((mesh, item_rgb))
+            ais_objects.append(_AIS_Shape(self, mesh, item_rgb))
         return ais_objects
 
     def FitAll(self) -> None:

@@ -39,7 +39,7 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
     for s in shapes:
         shape = s.shape if hasattr(s, "shape") else s
         if shape is not None and not shape.IsNull():
-            valid_shapes.append(shape)
+            valid_shapes.append((shape, getattr(s, "color", None)))
 
     if not valid_shapes:
         print("[Render] 警告: 未找到任何有效 3D 实体！")
@@ -79,8 +79,8 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
 
     try:
         steel_gray = (0.55, 0.58, 0.62)
-        for shape in valid_shapes:
-            display.DisplayShape(shape, color=steel_gray, transparency=0.0, update=False)
+        for shape, col in valid_shapes:
+            display.DisplayShape(shape, color=(col if col is not None else steel_gray), transparency=0.0, update=False)
 
         display.View_Iso()
         display.FitAll()

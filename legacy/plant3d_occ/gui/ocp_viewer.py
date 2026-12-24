@@ -448,7 +448,7 @@ class OcpViewer3d:
         from OCP.AIS import AIS_Shaded, AIS_Shape, AIS_WireFrame
         from OCP.Graphic3d import Graphic3d_MaterialAspect, Graphic3d_NOM_PLASTIC
 
-        qcol = _to_quantity_color(color)
+        explicit_qcol = _to_quantity_color(color) if color is not None else None
         ais_list: List[Any] = []
         items = shape if isinstance(shape, (list, tuple)) else [shape]
         display_mode = AIS_WireFrame if self._mode == "wireframe" else AIS_Shaded
@@ -463,22 +463,25 @@ class OcpViewer3d:
             except Exception:
                 continue
 
+            item_qcol = explicit_qcol
+            if item_qcol is None:
+                item_qcol = _to_quantity_color(getattr(item, "color", None))
             ais = AIS_Shape(occ_shape)
-            ais.SetColor(qcol)
+            ais.SetColor(item_qcol)
             if material is not None:
                 try:
                     if isinstance(material, Graphic3d_MaterialAspect):
                         mat_obj = material
                     else:
                         mat_obj = Graphic3d_MaterialAspect(material)
-                    mat_obj.SetColor(qcol)
+                    mat_obj.SetColor(item_qcol)
                     ais.SetMaterial(mat_obj)
                 except Exception:
                     pass
             else:
                 try:
                     mat_obj = Graphic3d_MaterialAspect(Graphic3d_NOM_PLASTIC)
-                    mat_obj.SetColor(qcol)
+                    mat_obj.SetColor(item_qcol)
                     ais.SetMaterial(mat_obj)
                 except Exception:
                     pass

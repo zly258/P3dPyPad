@@ -63,11 +63,15 @@ def _wrap_activated_function(fn, meta=None):
             if isinstance(ret, OccBody):
                 result_body = ret
             elif ret is None:
-                result_body = new_bodies[0] if new_bodies else None
-                if result_body is not None:
-                    for extra_b in new_bodies[1:]:
-                        result_body.uniteWith(extra_b)
-                        extra_b.erase()
+                distinct_colors = {getattr(b, "color", None) for b in new_bodies}
+                if s._call_depth == 1 and len(distinct_colors) > 1:
+                    result_body = None
+                else:
+                    result_body = new_bodies[0] if new_bodies else None
+                    if result_body is not None:
+                        for extra_b in new_bodies[1:]:
+                            result_body.uniteWith(extra_b)
+                            extra_b.erase()
             else:
                 # The function returned something that is not a solid, e.g. the
                 # ``(body, port, direction, ...)`` tuples vendor helpers hand

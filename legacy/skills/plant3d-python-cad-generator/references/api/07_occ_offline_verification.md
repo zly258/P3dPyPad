@@ -34,7 +34,7 @@ session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
 #   kwargs：覆盖脚本默认值的参数字典，如 {"D": 168.3, "H": 1200.0}
 ```
 
-- 返回的 `shapes` 是 `OccBody` 列表（不是裸 `TopoDS_Shape`）。取裸形状：`body.shape` 或 `session.get_final_shapes()`。
+- 返回的 `shapes` 是 `ColoredShape` 列表（`session.get_final_shapes()` 为每个裸 `TopoDS_Shape` 附加 `.color` 属性并代理其他属性访问；取裸形状用 `getattr(sh, "shape", sh)`）。
 - 沙箱会做三件兼容处理，所以**同一份脚本能同时跑在 Plant 3D（Python 2.7）和这里的 Python 3**：
   1. `reload(sys)` / `sys.setdefaultencoding('utf-8')` 被安全改写为 no-op；
   2. `varmain.primitiv` / `varmain.custom` / `varmain.var_basic` / `varmain.divsub.*` / `aqa.math` / `pyvariant` 按真机口径严格拆分导出：
@@ -116,7 +116,7 @@ preview.close_display(display)
 | 输出 | 内容 | 用途 |
 | :--- | :--- | :--- |
 | `<stem>_640.png` | **640×640 HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样） | 发布主图 / 尺寸核对 |
-| `<stem>_200.png` | 200×200 **着色带边线**（白底、灰面、黑边、RGB 无 alpha） | 元件库缩略图 |
+| `<stem>_200.png` | 200×200 **着色带边线**（白底、默认灰面或按 `setColor(ACI)` 逐体着色、黑边、RGB 无 alpha） | 元件库缩略图 |
 | `<stem>_64.png` / `<stem>_32.png` | 64 / 32 着色带边线缩略图 | 发布缩略图 |
 
 **四档命名是硬规范**：与脚本同目录、后缀就是尺寸（`_32/_64/_200/_640`），固定 4 张；
@@ -143,6 +143,14 @@ Arial 没有中文字形会把中文标签渲染成方框。
      - 批量离屏出图 `open_offscreen_display(prefer_native=False)` 默认保持纯 CPU 软件光栅器（`core.backend.Viewer3d`）与 `OCP.HLRBRep` 消隐线以保无窗口子进程稳定；传入 `prefer_native=True` 或设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时优先走原生 OCP OpenGL 离屏视口，失败自动回退；
   2. **空白检测裁掉外圈 6px 边框**：`_is_blank_preview_image()` 在 `h >= 24 and w >= 24` 时先裁掉 `margin = min(6, h // 8, w // 8)` 边框，再以非白像素占比 `< 0.002` 或标准差 `< 1.5` 判空；若原生视口抓出空白图，自动由 `_open_software_offscreen_display()` 回退软件光栅器重绘；
   3. **单张与批量同管线**：单张出图与批量发布统一走 `open_offscreen_display` + `grab_family_pngs`，避免两套渲染路径行为漂移。
+
+### 实体着色 `setColor(ACI)` 语义与渲染口径
+
+- **API 语义（`core/color.py` + `core/body.py`）**：严格对齐 Plant 3D 真机——`body.setColor(aci)` / `SetColor(aci)` 仅接受单个整数 ACI 索引（`1..255` 转换为归一化 `(r, g, b)`；`0`/`256` 或越界表示 ByBlock/ByLayer，返回 `None` 不着色）；传入 `float`/`str`/`tuple`/`bool`、多参数或 0 参数一律抛 `TypeError`。`clone()` 保留颜色；`uniteWith(other)` 在自身无色时继承 `other.color`。
+- **多色构件建议**：每个独立实体独立着色；若需多色外观（如阀体 + 执行机构），请保留各色部件为独立实体（两两间距 `≤ 2 mm` 满足焊合口径），避免 `uniteWith` 吞并颜色。
+- **渲染一致性**：
+  - GUI 原生 OpenGL 视口（`gui/ocp_viewer.py`）、软件回退视口（`core/backend.py`）、预览 `_32/_64/_200.png`（`catalog/preview.py`）、四视图离屏渲染（`renderer/offscreen.py`）与独立脚本 `standalone_occ_preview.py` 均按实体 `color` 逐体着色，未设色实体保持默认钢灰；
+  - `_640.png` 为 HLR 工程消隐线 + 参数标注图，始终保持白底黑线，不填充实体颜色。
 
 ---
 

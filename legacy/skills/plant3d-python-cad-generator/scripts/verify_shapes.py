@@ -52,8 +52,9 @@ def shape_bounds(shapes):
 
     box = Bnd_Box()
     for sh in shapes:
+        raw = getattr(sh, "shape", sh)
         # AddOptimal_s 才是精确解算；BRepBndLib.Add_s 对回转体会按容差放大
-        BRepBndLib.AddOptimal_s(sh, box, False, False)
+        BRepBndLib.AddOptimal_s(raw, box, False, False)
     if box.IsVoid():
         return None
     return (
@@ -72,8 +73,9 @@ def invalid_shapes(shapes):
 
     bad = 0
     for sh in shapes:
+        raw = getattr(sh, "shape", sh)
         try:
-            if not BRepCheck_Analyzer(sh).IsValid():
+            if not BRepCheck_Analyzer(raw).IsValid():
                 bad += 1
         except Exception:
             bad += 1

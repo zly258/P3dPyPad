@@ -42,12 +42,13 @@ pip install cadquery-ocp-novtk==8.0.1.1.0 numpy Pillow numba PySide6
   python legacy/skills/plant3d-python-cad-generator/scripts/standalone_occ_preview.py <脚本.py> --out-dir out/
   ```
 
-## 原生 OpenGL 视口与软件回退
+## 原生 OpenGL 视口、软件回退与 `setColor(ACI)` 全链路着色
 - 桌面 GUI（`SafeQtViewer3d`）默认优先启用原生 OCP OpenGL 视口（`OcpQtViewer3d`），支持 HiDPI 物理像素同步、
   正交投影、MSAA、左下角 XYZ 坐标轴（`V3d_ZBUFFER`，不显示 ViewCube）、左/中键旋转、Shift+中键/右键平移、
   光标锚定缩放与 `QTimer(0)` 合帧刷新。
 - 若无可用 OpenGL 上下文（或设置 `P3DPYPAD_FORCE_SOFTWARE_VIEWER=1`），自动切回 `FallbackQtViewer3d` 软件光栅器，
   并在左下角绘制同步视角投影的 XYZ 坐标轴指示器。
+- **ACI 实体着色**：`OccBody.setColor(aci)` / `SetColor(aci)` 严格对齐 Plant 3D 真机语义——仅接受单个整数 ACI 索引（`1..255` 映射为渲染 RGB，`0`/`256` 表示 ByBlock/ByLayer 忽略，非整数/多参/无参抛 `TypeError`）。着色贯穿 GUI 原生/软件视口、四档预览（`_32/_64/_200` 着色，`_640` HLR 保持白底黑线）、离屏四视图与 `standalone_occ_preview.py`；未设色实体保持默认钢灰。多色构件应保留独立实体而不要 `uniteWith` 合并为单实体。
 
 ## 与活跃代码的关系
 - 活跃桌面/CLI/web 内核是仓库根的 `plant3d_manifold/` 与 `web/`。

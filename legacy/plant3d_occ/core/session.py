@@ -150,10 +150,16 @@ class OccSession:
         2. `_unify_if_valid`：共面/共线合并；若结果被 BRepCheck 判为无效就退回原实体——
            宁可多几条内部棱线，也不能交付坏几何。
         """
-        valid_shapes = [b.shape for b in self.bodies if not b.erased and b.shape is not None and (not hasattr(b.shape, "IsNull") or not b.shape.IsNull())]
+        from .color import ColoredShape
         cleaned = []
-        for sh in valid_shapes:
-            cleaned.append(self._unify_if_valid(self._merge_solids(sh)))
+        for b in self.bodies:
+            if b.erased or b.shape is None:
+                continue
+            sh = b.shape
+            if hasattr(sh, "IsNull") and sh.IsNull():
+                continue
+            final_sh = self._unify_if_valid(self._merge_solids(sh))
+            cleaned.append(ColoredShape(final_sh, getattr(b, "color", None)))
         return cleaned
 
     @staticmethod

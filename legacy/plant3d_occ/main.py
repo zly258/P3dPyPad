@@ -322,7 +322,8 @@ def _run_check_native_viewer(output_dir: str = "") -> int:
             shapes = [solid]
 
         for shp in shapes:
-            disp.DisplayShape(shp, color=(0.55, 0.58, 0.62), update=False)
+            shp_col = getattr(shp, "color", None) or (0.55, 0.58, 0.62)
+            disp.DisplayShape(shp, color=shp_col, update=False)
 
         viewer_widget.sync_size()
         disp.View_Iso()
