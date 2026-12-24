@@ -530,17 +530,22 @@ def build(year: str, src: Path, spec_dir: Path | None):
 
     # 优先打包按原厂结构拆分的两套元件库（管道管件库 + 阀门库），不存在时回退单库 P3dPyPadCustom.pcat
     split_cats = [PIPES_CATALOG_NAME, VALVES_CATALOG_NAME]
+    libs_repo = REPO / "pyscripts" / "_libs"
     out_cat_repo = REPO / "installer" / "output" / "catalog"
     copied_split = 0
     for cname in split_cats:
-        pcat_fp = out_cat_repo / f"{cname}.pcat"
+        pcat_fp = libs_repo / f"{cname}.pcat"
+        if not pcat_fp.is_file():
+            pcat_fp = out_cat_repo / f"{cname}.pcat"
         if not pcat_fp.is_file():
             pcat_fp = src / f"{cname}.pcat"
         if pcat_fp.is_file():
             shutil.copy2(pcat_fp, cpak / f"{cname}.pcat")
             print(f"  Copied catalog: {cname}.pcat")
             copied_split += 1
-        thumb_dir = out_cat_repo / cname
+        thumb_dir = libs_repo / cname
+        if not thumb_dir.is_dir():
+            thumb_dir = out_cat_repo / cname
         if not thumb_dir.is_dir():
             thumb_dir = src / cname
         if thumb_dir.is_dir():
@@ -587,6 +592,18 @@ def build(year: str, src: Path, spec_dir: Path | None):
             problems = [p for p in problems if "'CustomParts Metric Catalog'" not in p]
         if problems:
             raise RuntimeError("等级库与元件库引用不一致，已中止打包：\n  " + "\n  ".join(problems))
+
+    # 统一库文件暂存回仓库唯一源头 pyscripts/_libs，避免 installer/output/catalog|specs 成为第二份副本
+    libs_repo.mkdir(parents=True, exist_ok=True)
+    for f in cpak.glob("*.pcat"):
+        shutil.copy2(f, libs_repo / f.name)
+    for cname in split_cats:
+        src_dir = cpak / cname
+        if src_dir.is_dir():
+            shutil.copytree(src_dir, libs_repo / cname, ignore=IGNORE, dirs_exist_ok=True)
+    for f in sorted(specs_out.glob("*.psp*")):
+        shutil.copy2(f, libs_repo / f.name)
+    print(f"  Synced catalogs/specs -> {libs_repo}")
 
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     if zip_path.exists():

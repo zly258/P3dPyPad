@@ -10,9 +10,8 @@
 
 | 类型 | 仓库相对路径 | 包含文件 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **元件库 (Catalog)** | `installer/output/catalog/` | `P3dPyPad Pipes and Fittings Catalog.pcat`<br>`P3dPyPad Valves Catalog.pcat`<br>`P3dPyPadSHXI.pcat`<br>`P3dPyPadCableTray.pcat`<br>`YOULI_GB_PVC.pcat` | 另含同名缩略图子目录（`32 / 64 / 200 / 640`） |
-| **等级库 (Spec)** | `installer/output/specs/` | `P3dPyPadCustom.pspc/.pspx`<br>`P3dPyPadSHXI.pspc/.pspx`<br>`P3dPyPadCableTray.pspc/.pspx`<br>`YOULI_CPVC_PN16.pspc/.pspx`<br>`YOULI_UPVC_PN16.pspc/.pspx` | 与元件库配套，均已通过 `PRAGMA integrity_check = ok` |
-| **参数化脚本库** | `pyscripts/custom_scripts/` | `01_flanges` ~ `09_cable_tray` | 含 `.py`、规格 `.csv` 与四档缩略图 `_32/_64/_200/_640.png` |
+| **元件库与等级库（唯一源头）** | `pyscripts/_libs/` | 全部 `.pcat/.acat`、`.pspc/.pspx`、同名缩略图子目录（`32 / 64 / 200 / 640`）、`*.manifest.json` | **所有库文件只放在这一处**（`.gitignore` 忽略）；含 `P3dPyPad Pipes and Fittings Catalog.pcat`、`P3dPyPad Valves Catalog.pcat`、`P3dPyPadCustom.pspc/.pspx`、`P3dPyPadSHXI.*`、`P3dPyPadPESF/PERK/FRP.*`、`P3dPyPadCableTray.*`、`YOULI_*`；打包/部署时临时暂存到 `installer/output/catalog` 与 `installer/output/specs`（构建产物，不是源头） |
+| **参数化脚本库** | `pyscripts/custom_scripts/` | `01_flanges` ~ `12_FRP_HGT21633` | 含 `.py`、规格 `.csv` 与四档缩略图 `_32/_64/_200/_640.png` |
 | **支吊架脚本库** | `pyscripts/supports/` | `cd_zd2010`、`hgt_21629` | 标准支吊架图集脚本 |
 | **离线索引页** | `pyscripts/index.html` | 静态检索页 | 浏览器双击即可检索全部构件、预览图与 CSV |
 
@@ -52,7 +51,7 @@
 3. 重启一次 Plant 3D 即可在当前项目中使用全部扩展元件库、等级库（含 `P3dPyPadCustom`、`P3dPyPadCableTray`、`YOULI_CPVC_PN16`、`YOULI_UPVC_PN16`）与设备模板。
 
 ### 手动部署
-1. 将 `installer/output/catalog/` 中的 `.pcat` 及同名缩略图目录拷贝至 `C:\AutoCAD Plant 3D <版本> Content\CPak Common\`。
-2. 将 `installer/output/specs/` 中的 `.pspc/.pspx` 拷贝至 `CPak Common\` 及当前项目的 `等级库工作表\`（或 `Spec Sheets\`）。
+1. 将 `pyscripts/_libs/` 中的 `.pcat`/`.acat` 及同名缩略图目录拷贝至 `C:\AutoCAD Plant 3D <版本> Content\CPak Common\`。
+2. 将 `pyscripts/_libs/` 中的 `.pspc/.pspx` 拷贝至 `CPak Common\` 及当前项目的 `等级库工作表\`（或 `Spec Sheets\`）。
 3. 将 `pyscripts/custom_scripts/` 中的脚本按纯 ASCII `p3d_*` 分类放入 `CPak Common\CustomScripts\`。
 4. 在 Plant 3D 中执行 `PLANTREGISTERCUSTOMSCRIPTS`，完成后重启 Plant 3D。

@@ -62,29 +62,35 @@ try {
     $iscc = Resolve-Iscc -ExplicitPath $IsccPath
 
     # 准备元件库与等级库暂存目录，使其一并打入 Plugin-Setup.exe
+    # 唯一源头：pyscripts\_libs（含全部 .pcat/.acat、.pspc/.pspx、同名缩略图目录与 manifest）
     $stageCat = Join-Path $outputDir 'catalog'
     $stageSpec = Join-Path $outputDir 'specs'
     New-Item -ItemType Directory -Path $stageCat -Force | Out-Null
     New-Item -ItemType Directory -Path $stageSpec -Force | Out-Null
 
-    $distBundle = Get-ChildItem -Path (Join-Path $repoRoot 'dist') -Filter 'P3dPyPad-CustomCatalog-*' -Directory -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    if ($distBundle) {
-        $cpakSrc = Join-Path $distBundle.FullName 'CPak Common'
-        if (Test-Path -LiteralPath $cpakSrc) {
-            Get-ChildItem -LiteralPath $cpakSrc -File | Where-Object { $_.Extension -in '.pcat', '.acat' } | ForEach-Object {
-                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageCat $_.Name) -Force
-            }
-        }
-        $specSrc = Join-Path $distBundle.FullName 'Spec Sheets (等级库工作表)'
-        if (Test-Path -LiteralPath $specSrc) {
-            Get-ChildItem -LiteralPath $specSrc -Filter '*.psp*' -File | ForEach-Object {
-                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageSpec $_.Name) -Force
-            }
-        }
-        Write-Host "[准备] 已将通用扩展元件库与等级库放入打包暂存区 ($($distBundle.Name))"
+    $libsSrc = Join-Path $repoRoot 'pyscripts\_libs'
+    if (-not (Test-Path -LiteralPath $libsSrc)) {
+        throw "未找到统一库文件目录: $libsSrc"
     }
+    # 清空上次打包留下的暂存内容，避免陈旧库混入安装包
+    Get-ChildItem -LiteralPath $stageCat -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath $stageSpec -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+    $catCount = 0
+    Get-ChildItem -LiteralPath $libsSrc -File | Where-Object { $_.Extension -in '.pcat', '.acat' } | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageCat $_.Name) -Force
+        $catCount++
+    }
+    # 同名缩略图目录（32/64/200/640）；backup_split 为拆分前备份，不进入安装包
+    Get-ChildItem -LiteralPath $libsSrc -Directory | Where-Object { $_.Name -ne 'backup_split' } | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageCat $_.Name) -Recurse -Force
+    }
+    $specCount = 0
+    Get-ChildItem -LiteralPath $libsSrc -File | Where-Object { $_.Extension -in '.pspc', '.pspx' } | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageSpec $_.Name) -Force
+        $specCount++
+    }
+    Write-Host "[准备] 已从 pyscripts\_libs 暂存元件库 $catCount 个、等级库 $specCount 个"
 
     Write-Host "[2/2] 使用 Inno Setup 打包一站式插件安装程序 (含插件+脚本+元件库+等级库): $iscc"
     & $iscc '/DPACKAGE_TYPE=plugin' $issPath
