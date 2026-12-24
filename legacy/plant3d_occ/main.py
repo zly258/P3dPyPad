@@ -23,6 +23,8 @@ def _run_cli(argv):
     parser = argparse.ArgumentParser(description="Plant 3D CLI & Desktop Workbench")
     parser.add_argument("--check-gui", action="store_true",
                         help="验证冻结环境能否正常导入 PySide6 QtCore/QtGui/QtWidgets")
+    parser.add_argument("--check-native-viewer", action="store_true",
+                        help="验证原生 OCP OpenGL 视口初始化、Triedron 坐标轴与离屏 Dump 出图")
     parser.add_argument("--render-preview", metavar="SCRIPT",
                         help="使用 OpenCASCADE 渲染指定脚本的轴测着色预览图")
     parser.add_argument("--vendor-component", metavar="STEM",
@@ -71,6 +73,9 @@ def _run_cli(argv):
             print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
             sys.stderr.write(traceback.format_exc())
             return 1
+
+    if args.check_native_viewer:
+        return _run_check_native_viewer(args.output_dir)
 
     if args.publish_json:
         return _run_publish_job(args.publish_json)
@@ -254,6 +259,112 @@ def _run_cli(argv):
         return 0
 
     return None
+
+
+
+
+def _run_check_native_viewer(output_dir: str = "") -> int:
+    """自检原生 OCP OpenGL 视口：创建 OcpQtViewer3d、渲染真实 B-Rep 实体并 Dump PNG。"""
+    import traceback
+    import numpy as np
+    from PIL import Image
+    from PySide6 import QtCore, QtWidgets
+
+    out_dir = os.path.abspath(output_dir) if output_dir else tempfile.mkdtemp(prefix="p3d_native_chk_")
+    os.makedirs(out_dir, exist_ok=True)
+    out_png = os.path.join(out_dir, "native_viewer.png")
+
+    viewer_widget = None
+    try:
+        from plant3d_occ.gui.ocp_viewer import OcpQtViewer3d
+
+        app = QtWidgets.QApplication.instance()
+        if app is None:
+            app = QtWidgets.QApplication(sys.argv[:1])
+
+        viewer_widget = OcpQtViewer3d()
+        viewer_widget.setAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        viewer_widget.setWindowFlags(
+            QtCore.Qt.WindowType.Tool | QtCore.Qt.WindowType.FramelessWindowHint
+        )
+        viewer_widget.resize(640, 480)
+        viewer_widget.show()
+        app.processEvents()
+
+        viewer_widget.InitDriver()
+        disp = viewer_widget._display
+        if disp is None or not getattr(viewer_widget, "_inited", False):
+            raise RuntimeError("OcpQtViewer3d did not initialize")
+
+        # 优先加载仓库盲板样例；若不在仓库根目录则用 OCP 原语构建带孔法兰实体
+        shapes = []
+        repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        sample_blind = os.path.join(repo_root, "pyscripts", "custom_scripts", "01_flanges", "BLIND_B1647_AB.py")
+        if os.path.isfile(sample_blind):
+            try:
+                from plant3d_occ.catalog.model import inspect_script
+                from plant3d_occ.runner.sandbox import run_script_in_sandbox
+
+                job = inspect_script(sample_blind, auto_generate_sizes=True)
+                params = dict(job["sizes"][len(job["sizes"]) // 2].get("call") or {}) if job.get("sizes") else dict(job.get("defaults") or {})
+                _sess, _entry, shapes = run_script_in_sandbox(sample_blind, params)
+            except Exception:
+                shapes = []
+
+        if not shapes:
+            from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+            from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut
+            from OCP.gp import gp_Ax2, gp_Pnt, gp_Dir
+
+            ax = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0.0, 0.0, 1.0))
+            flange = BRepPrimAPI_MakeCylinder(ax, 120.0, 28.0).Shape()
+            neck = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 28.0), gp_Dir(0.0, 0.0, 1.0)), 65.0, 80.0).Shape()
+            bore = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, -1.0), gp_Dir(0.0, 0.0, 1.0)), 45.0, 110.0).Shape()
+            solid = BRepAlgoAPI_Cut(BRepAlgoAPI_Fuse(flange, neck).Shape(), bore).Shape()
+            shapes = [solid]
+
+        for shp in shapes:
+            disp.DisplayShape(shp, color=(0.55, 0.58, 0.62), update=False)
+
+        viewer_widget.sync_size()
+        disp.View_Iso()
+        disp.FitAll()
+        disp.Repaint()
+        app.processEvents()
+
+        ok_dump = bool(disp.View.Dump(out_png))
+        if not ok_dump or not os.path.isfile(out_png) or os.path.getsize(out_png) < 200:
+            raise RuntimeError("View.Dump failed or produced empty file")
+
+        img = Image.open(out_png).convert("RGB")
+        arr = np.asarray(img, dtype=np.float32)
+        # 背景是冷灰渐变 (0.88..0.98)，统计明显低于背景或有色彩饱和度的像素（实体 + 坐标轴）
+        non_bg = int(np.sum((arr.mean(axis=2) < 205.0) | (np.ptp(arr, axis=2) > 25.0)))
+        if non_bg < 200:
+            raise RuntimeError(f"Native viewer image appears blank (non_bg={non_bg})")
+
+        payload = {
+            "ok": True,
+            "backend": "ocp-opengl",
+            "image": out_png,
+            "triedron": bool(getattr(disp, "_triedron_enabled", False)),
+            "size": [int(img.width), int(img.height)],
+            "non_bg_pixels": non_bg,
+        }
+        print(json.dumps(payload, ensure_ascii=False))
+        return 0
+    except Exception as exc:
+        print(json.dumps({"ok": False, "backend": "ocp-opengl", "error": str(exc)}, ensure_ascii=False))
+        sys.stderr.write(traceback.format_exc())
+        return 1
+    finally:
+        if viewer_widget is not None:
+            try:
+                if viewer_widget._display is not None:
+                    viewer_widget._display.EraseAll()
+                viewer_widget.close()
+            except Exception:
+                pass
 
 
 def _run_publish_job(job_file):
@@ -453,8 +564,9 @@ def main():
     except Exception:
         pass
 
-    cli_flags = ("--check-gui", "--render-preview", "--publish", "--publish-json",
-                 "--update-previews-json", "--add-to-spec", "--remove-from-spec")
+    cli_flags = ("--check-gui", "--check-native-viewer", "--render-preview", "--publish",
+                 "--publish-json", "--update-previews-json", "--add-to-spec",
+                 "--remove-from-spec", "--delete-published", "--vendor-component")
     if any(f in sys.argv[1:] for f in cli_flags):
         code = _run_cli(sys.argv[1:])
         if code is not None:

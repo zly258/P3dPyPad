@@ -157,6 +157,59 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         painter.fillRect(self.rect(), QtGui.QColor(245, 247, 250))
         if self._pixmap is not None and not self._pixmap.isNull():
             painter.drawPixmap(self.rect(), self._pixmap)
+        self._paint_axis_gizmo(painter)
+
+    def _paint_axis_gizmo(self, painter):
+        """Draw bottom-left XYZ triad (Z up; X red, Y green, Z blue with white outline)."""
+        if self._viewer is None or self.width() < 80 or self.height() < 80:
+            return
+        try:
+            r_vec, u_vec, v_vec = self._viewer.get_projection_basis()
+        except Exception:
+            return
+        painter.save()
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+        arm = max(24.0, min(42.0, min(self.width(), self.height()) * 0.075))
+        ox = 20.0 + arm
+        oy = float(self.height()) - 20.0 - arm
+        axes = [
+            ("X", (1.0, 0.0, 0.0), QtGui.QColor(214, 69, 69)),
+            ("Y", (0.0, 1.0, 0.0), QtGui.QColor(58, 157, 58)),
+            ("Z", (0.0, 0.0, 1.0), QtGui.QColor(58, 111, 214)),
+        ]
+        # Painter's algorithm: draw furthest axis first
+        ordered = sorted(
+            axes,
+            key=lambda item: float(item[1][0] * v_vec[0] + item[1][1] * v_vec[1] + item[1][2] * v_vec[2]),
+        )
+        font = painter.font()
+        font.setBold(True)
+        font.setPixelSize(11)
+        painter.setFont(font)
+        for label, vec, col in ordered:
+            sx = float(vec[0] * r_vec[0] + vec[1] * r_vec[1] + vec[2] * r_vec[2])
+            sy = float(vec[0] * u_vec[0] + vec[1] * u_vec[1] + vec[2] * u_vec[2])
+            ex = ox + sx * arm
+            ey = oy - sy * arm
+            # White halo outline for legibility on any background
+            halo_pen = QtGui.QPen(QtGui.QColor(255, 255, 255, 220), 4.0, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap)
+            painter.setPen(halo_pen)
+            painter.drawLine(QtCore.QPointF(ox, oy), QtCore.QPointF(ex, ey))
+            axis_pen = QtGui.QPen(col, 2.0, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap)
+            painter.setPen(axis_pen)
+            painter.drawLine(QtCore.QPointF(ox, oy), QtCore.QPointF(ex, ey))
+            lx = ox + sx * (arm + 11.0)
+            ly = oy - sy * (arm + 11.0)
+            rect = QtCore.QRectF(lx - 8.0, ly - 8.0, 16.0, 16.0)
+            painter.setPen(QtGui.QColor(255, 255, 255, 230))
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                painter.drawText(rect.translated(dx, dy), QtCore.Qt.AlignmentFlag.AlignCenter, label)
+            painter.setPen(col)
+            painter.drawText(rect, QtCore.Qt.AlignmentFlag.AlignCenter, label)
+        painter.setBrush(QtGui.QColor(255, 255, 255))
+        painter.setPen(QtGui.QPen(QtGui.QColor(60, 70, 85), 1.2))
+        painter.drawEllipse(QtCore.QPointF(ox, oy), 2.8, 2.8)
+        painter.restore()
 
     def resizeEvent(self, event):
         super(FallbackQtViewer3d, self).resizeEvent(event)

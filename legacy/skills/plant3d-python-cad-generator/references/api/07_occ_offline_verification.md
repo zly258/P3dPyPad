@@ -135,7 +135,9 @@ Arial 没有中文字形会把中文标签渲染成方框。
 - **错误症状**：独立 GUI 无窗口子进程批量发布多个构件时，`_32` / `_64` / `_200` 缩略图输出纯白或仅带 1px 窗口黑边（单件发布正常、批量失败、`_640` 正常）。
 - **根因**：无窗口子进程复用原生 OCCT OpenGL `Viewer3d` 时 FBO 未激活导致抓图全白；原空白检测未裁掉外圈边框，1px 窗口黑边导致误判为“非空白”而逃逸回退。
 - **正确做法**：
-  1. **纯 CPU 软件光栅器**：迁移到 `cadquery-ocp (OCP)` 后，`open_offscreen_display()` 统一使用内置软件光栅器（`core.backend.Viewer3d`）与 `OCP.HLRBRep` 消隐线，彻底脱离 OpenGL 驱动与窗口句柄；
+  1. **原生 OCP OpenGL 视口 + 软件光栅器双路径**：
+     - 桌面 GUI（`gui/ocp_viewer.py`）使用普通 `QWidget`（禁止 `QOpenGLWidget`）+ `Aspect_NeutralWindow` + `PyCapsule(int(winId()))`（Linux X11 自动回退 `int`）+ `OpenGl_GraphicDriver`，默认启用正交投影、MSAA、左下角 `TriedronDisplay(..., V3d_ZBUFFER)`（无 ViewCube）与 `QTimer(0)` 合帧调度，解决软件光栅拖动卡顿；OpenGL 不可用或设 `P3DPYPAD_FORCE_SOFTWARE_VIEWER=1` 时自动切回带左下角 XYZ 指示器的 `FallbackQtViewer3d`。可用 `PYTHONPATH=legacy python -m plant3d_occ --check-native-viewer --output-dir out/` 自检原生视口出图。
+     - 批量离屏出图 `open_offscreen_display(prefer_native=False)` 默认保持纯 CPU 软件光栅器（`core.backend.Viewer3d`）与 `OCP.HLRBRep` 消隐线以保无窗口子进程稳定；传入 `prefer_native=True` 或设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时优先走原生 OCP OpenGL 离屏视口，失败自动回退；
   2. **空白检测裁掉外圈 6px 边框**：`_is_blank_preview_image()` 在 `h >= 24 and w >= 24` 时先裁掉 `margin = min(6, h // 8, w // 8)` 边框，再以非白像素占比 `< 0.002` 或标准差 `< 1.5` 判空；若原生视口抓出空白图，自动由 `_open_software_offscreen_display()` 回退软件光栅器重绘；
   3. **单张与批量同管线**：单张出图与批量发布统一走 `open_offscreen_display` + `grab_family_pngs`，避免两套渲染路径行为漂移。
 
@@ -329,6 +331,15 @@ python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全�
      o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
      o_out.subtractFrom(o_in); o_in.erase()
      ```
+
+---
+
+
+3. **独立预览脚本 `standalone_occ_preview.py` 纯 OCP 迷你会话防错清单（Round 2 实测沉淀）**
+   - **`CYLINDER` 椭圆重载与圆锥的区别**：Plant 3D 的 `CYLINDER(s, R1, R2, H, O)` 是**椭圆截面柱体**（`gp_Elips` + `BRepPrimAPI_MakePrism`），**不是**圆锥；圆锥由 `CONE(s, R1, R2, H, E)` 生成。
+   - **`CONE` 偏心参数 `E`**：`abs(E) > 1e-4` 时必须使用 `BRepOffsetAPI_ThruSections(True, True)` 在 `(0,0,0)` 与 `(E,0,H)` 两圆间放样，不可忽略 `E`。
+   - **`ARC3D` / `ARC3D2` / `ARC3DS` 与端口 `pointAt()`**：必须按 `mX = R * tan(A/2)`、圆心 `(mX, R, 0)` 放样，且 `pointAt(idx)` / `directionAt(idx)` 需返回同时支持 `.x()/.y()/.z()` 与元组下标的对象（如 `BEND_3D_5D_SHT3408` 会直接调用 `pointAt(0).x()`）。
+   - **未支持原语禁止静默降级**：迷你会话对未实现的原语或 `varmain.*` 子函数（如 `EXTRUSION`、`ROTATIONBODY`、`CAM` 等）统一抛出 `NotImplementedError("本独立预览不支持 ...")`，绝不静默产出错形；遇到此类构件请改用完整 `plant3d_occ` 内核或真机 Plant 3D。
 
 ---
 

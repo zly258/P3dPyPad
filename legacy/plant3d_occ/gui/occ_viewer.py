@@ -1,18 +1,27 @@
 # -*- coding: utf-8 -*-
-"""Right-hand viewport: Qt software raster viewport backed by OCP + core.backend."""
+"""Right-hand viewport: native OCP OpenGL viewport with automatic software fallback."""
 
+import os
 from PySide6 import QtWidgets
 
 from .fallback_viewer import FallbackQtViewer3d
 
 
 def _load_native_viewer_class():
-    """cadquery-ocp does not ship a Qt display wrapper; use FallbackQtViewer3d."""
-    return None
+    """Return OcpQtViewer3d when cadquery-ocp OpenGL viewport is available."""
+    if os.environ.get("P3DPYPAD_FORCE_SOFTWARE_VIEWER", "").strip().lower() in ("1", "true", "yes"):
+        return None
+    try:
+        import OCP.OpenGl  # noqa: F401
+        import OCP.V3d  # noqa: F401
+        from .ocp_viewer import OcpQtViewer3d
+        return OcpQtViewer3d
+    except Exception:
+        return None
 
 
 class SafeQtViewer3d(QtWidgets.QWidget):
-    """Viewport container using FallbackQtViewer3d (OCP software rasterizer)."""
+    """Viewport container: tries native OcpQtViewer3d first, falls back to FallbackQtViewer3d."""
 
     def __init__(self, parent=None):
         super(SafeQtViewer3d, self).__init__(parent)

@@ -46,31 +46,57 @@ def render_occt_viewer(shapes, output_png_path=None, show_gui=True, title="Plant
         return False
 
     is_native = False
-    from ..core.backend import Viewer3d, wait_for_rasterizer
+    display = None
+    if os.environ.get("P3DPYPAD_FORCE_SOFTWARE_VIEWER", "").strip().lower() not in ("1", "true", "yes"):
+        try:
+            from ..gui.ocp_viewer import open_native_offscreen_display
+
+            display = open_native_offscreen_display(1200, 900, show_triedron=False)
+            display.SetModeShaded()
+            display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+            is_native = True
+        except Exception:
+            if display is not None:
+                try:
+                    display.close()
+                except Exception:
+                    pass
+                display = None
+
+    if display is None:
+        from ..core.backend import Viewer3d, wait_for_rasterizer
+
+        try:
+            wait_for_rasterizer(5.0)
+        except Exception:
+            pass
+
+        display = Viewer3d()
+        display.Create()
+        display.SetSize(1200, 900)
+        display.SetModeShaded()
+        display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
 
     try:
-        wait_for_rasterizer(5.0)
-    except Exception:
-        pass
+        steel_gray = (0.55, 0.58, 0.62)
+        for shape in valid_shapes:
+            display.DisplayShape(shape, color=steel_gray, transparency=0.0, update=False)
 
-    display = Viewer3d()
-    display.Create()
-    display.SetSize(1200, 900)
-    display.SetModeShaded()
-    display.set_bg_gradient_color([255, 255, 255], [255, 255, 255])
+        display.View_Iso()
+        display.FitAll()
+        display.Repaint()
 
-    steel_gray = (0.55, 0.58, 0.62)
-    for shape in valid_shapes:
-        display.DisplayShape(shape, color=steel_gray, transparency=0.0)
-
-    display.View_Iso()
-    display.FitAll()
-
-    if output_png_path:
-        os.makedirs(os.path.dirname(os.path.abspath(output_png_path)), exist_ok=True)
-        export_multiview_composite(display, output_png_path, title, render_mode)
-        backend_tag = "OCCT OpenGL" if is_native else "软件光栅"
-        print(f"[Render] 标准四视图合成检验大图已生成 ({backend_tag}): {output_png_path}")
+        if output_png_path:
+            os.makedirs(os.path.dirname(os.path.abspath(output_png_path)), exist_ok=True)
+            export_multiview_composite(display, output_png_path, title, render_mode)
+            backend_tag = "OCCT OpenGL" if is_native else "软件光栅"
+            print(f"[Render] 标准四视图合成检验大图已生成 ({backend_tag}): {output_png_path}")
+    finally:
+        if hasattr(display, "close"):
+            try:
+                display.close()
+            except Exception:
+                pass
 
     if show_gui:
         print("[Render] 当前为离屏渲染；交互式三维视口请使用桌面工作台。")

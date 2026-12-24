@@ -136,7 +136,22 @@ def _configure_native_occt_display(display, size: int = PREVIEW_RENDER_SIZE) -> 
 
 
 def open_offscreen_display(style: str = "pyocc_shaded", prefer_native: bool = False):
-    """创建高清离屏 3D 视口：使用纯 CPU 软件光栅器（OCP + core.backend.Viewer3d），彻底避免无窗口子进程批量发布时 OpenGL FBO 白屏/黑边。"""
+    """创建高清离屏 3D 视口：默认走纯 CPU 软件光栅器以保批量发布稳定；
+    当 prefer_native=True 或环境变量 P3DPYPAD_NATIVE_OFFSCREEN=1 时优先走原生 OCP OpenGL 视口，失败自动回退。"""
+    use_native = bool(prefer_native) or (
+        os.environ.get("P3DPYPAD_NATIVE_OFFSCREEN", "").strip().lower() in ("1", "true", "yes")
+    )
+    if use_native:
+        try:
+            from ..gui.ocp_viewer import open_native_offscreen_display
+
+            display = open_native_offscreen_display(
+                PREVIEW_RENDER_SIZE, PREVIEW_RENDER_SIZE, show_triedron=False
+            )
+            _configure_native_occt_display(display, size=PREVIEW_RENDER_SIZE)
+            return display
+        except Exception:
+            pass
 
     from ..core.backend import Viewer3d, wait_for_rasterizer
 
@@ -189,6 +204,11 @@ def close_display(display):
         display.EraseAll()
     except Exception:
         pass
+    if hasattr(display, "close"):
+        try:
+            display.close()
+        except Exception:
+            pass
 
 
 def _dump_view(display, path: str) -> None:

@@ -332,12 +332,12 @@ session, entry, shapes = store.run("cpbd")   # 直接执行
   - `_640.png` = **HLR 消隐线 + 参数名标注**（白底黑线，2× 超采样抗锯齿，发布主图）；
   - `_32 / _64 / _200` = **着色带边线**轴测图（白底、灰面、黑边、**RGB 无 alpha 透明**、2× 超采样抗锯齿）；
   - 禁止 `_iso.png` / `_hd.png` 旧命名，禁止把图放 `previews/` 子目录。
-  离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，仅设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_occ_offline_verification.md`）。
+  桌面交互视口（`gui/ocp_viewer.py`）默认走原生 OCP OpenGL（普通 `QWidget` + `Aspect_NeutralWindow` + 左下角 `TriedronDisplay` + `QTimer(0)` 合帧防卡顿；可用 `PYTHONPATH=legacy python -m plant3d_occ --check-native-viewer --output-dir out/` 自检），OpenGL 不可用时自动切回带左下角 XYZ 坐标轴的软件回退视口。批量离屏预览默认走**纯 CPU 软件光栅器**（`open_offscreen_display(prefer_native=False)`，设 `P3DPYPAD_NATIVE_OFFSCREEN=1` 时启用原生 OpenGL），避免无窗口子进程批量发布时 FBO 抓图白屏/黑边（细则见 `references/api/07_occ_offline_verification.md`）。
 - 脱离本仓库（只装了 skill）时，用自包含脚本 `scripts/standalone_occ_preview.py`：
   ```bash
   python <skill_dir>/scripts/standalone_occ_preview.py <脚本.py> --out-dir out/
   ```
-  它依次探测 `plant3d_occ` → `cadquery-ocp (OCP)`，跑真实布尔、`BRepCheck_Analyzer`、`>2 mm` 悬空判定，并按 CSV 全量规格回归。
+  它依次探测 `plant3d_occ` → `cadquery-ocp (OCP)`，纯 OCP 迷你会话原语语义与 Plant 3D 真机严格对齐（含椭圆 `CYLINDER`、偏心 `CONE`、放样 `ARC3D/PYRAMID/ROUNDRECT`、`CORNERBOX`、`ELLIPSOIDHEAD/SEGMENT`、`pointAt().x()` 及 `var_basic`/`divsub` 常用件；未支持原语直接抛 `NotImplementedError` 绝不静默产出错形），并跑真实布尔、`BRepCheck_Analyzer`、`>2 mm` 悬空判定与 CSV 全量规格回归。
 
 ### 3. 核验指标（顺序不可颠倒）
 1. **能跑通**：沙箱不抛异常且 `shapes` 非空；

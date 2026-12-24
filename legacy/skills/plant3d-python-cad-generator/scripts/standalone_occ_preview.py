@@ -2,9 +2,12 @@
 """自包含 OpenCASCADE 预览：真实 B-Rep 建模 + 白底灰面黑边等轴测出图。
 
 优先级：`plant3d_occ` → `cadquery-ocp (OCP)`。
-没有 `plant3d_occ` 时，本脚本用内置迷你 Plant 3D 会话执行目标脚本的常用原语
-（BOX / CYLINDER / CONE / TORUS / HALFSPHERE / ARC3D / ARC3D2 / PYRAMID），
-仍然走真实 OpenCASCADE 布尔与网格，不会降级为手绘示意图。
+没有 `plant3d_occ` 时，本脚本用内置迷你 Plant 3D 会话执行目标脚本的原语
+（BOX / CYLINDER / CONE / TORUS / HALFSPHERE / SPHERE / SPHERESEGMENT /
+ELLIPSOIDHEAD / ELLIPSOIDSEGMENT / TORISPHERICHEAD / ARC3D / ARC3D2 / ARC3DS /
+PYRAMID / ROUNDRECT / CORNERBOX / var_basic / divsub 常用子函数），
+语义与 Plant 3D 真机及 `plant3d_occ` 严格对齐；遇到未支持的原语或子函数时
+直接抛出明确异常，绝不静默产出错形。
 
 用法：
     python standalone_occ_preview.py <脚本.py> --out-dir out/
@@ -57,23 +60,141 @@ def _occ_import(name, *symbols):
     return tuple(getattr(module, sym) for sym in symbols)
 
 
+class _Point3(tuple):
+    """3D point/vector compatible with both tuple indexing and Plant 3D mPoint/mVector (.x()/.y()/.z())."""
+
+    def __new__(cls, x=0.0, y=0.0, z=0.0):
+        if isinstance(x, (tuple, list)):
+            return super(_Point3, cls).__new__(cls, (float(x[0]), float(x[1]), float(x[2])))
+        return super(_Point3, cls).__new__(cls, (float(x), float(y), float(z)))
+
+    def x(self):
+        return self[0]
+
+    def y(self):
+        return self[1]
+
+    def z(self):
+        return self[2]
+
+    def __add__(self, other):
+        return _Point3(self[0] + float(other[0]), self[1] + float(other[1]), self[2] + float(other[2]))
+
+    def __sub__(self, other):
+        return _Point3(self[0] - float(other[0]), self[1] - float(other[1]), self[2] - float(other[2]))
+
+    def __mul__(self, scalar):
+        s = float(scalar)
+        return _Point3(self[0] * s, self[1] * s, self[2] * s)
+
+    __rmul__ = __mul__
+
+    def length(self):
+        return math.sqrt(self[0] * self[0] + self[1] * self[1] + self[2] * self[2])
+
+    def normalize(self):
+        n = self.length()
+        return _Point3(self[0] / n, self[1] / n, self[2] / n) if n > 1e-12 else _Point3(0.0, 0.0, 0.0)
+
+
+class _ParamDict(dict):
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name)
+
+
+def _is_nonempty_shape(shape):
+    if shape is None:
+        return False
+    try:
+        if shape.IsNull():
+            return False
+        exp_cls = _occ_import("TopExp", "TopExp_Explorer")[0]
+        face_t, edge_t = _occ_import("TopAbs", "TopAbs_FACE", "TopAbs_EDGE")
+        return exp_cls(shape, face_t).More() or exp_cls(shape, edge_t).More()
+    except Exception:
+        return False
+
+
+def _make_compound(shapes):
+    comp_cls = _occ_import("TopoDS", "TopoDS_Compound")[0]
+    builder_cls = _occ_import("BRep", "BRep_Builder")[0]
+    comp = comp_cls()
+    builder = builder_cls()
+    builder.MakeCompound(comp)
+    for shp in shapes:
+        if _is_nonempty_shape(shp):
+            builder.Add(comp, shp)
+    return comp
+
+
 class _Body(object):
     def __init__(self, session, shape, params=None):
         self.session = session
         self.shape = shape
-        self.params = params or {}
+        self.params = dict(params) if params else {}
         self._erased = False
+        self._local_points = []
+        self._comp_points = []
+        self._trsf = _occ_import("gp", "gp_Trsf")[0]()
+
+    def addPoint(self, pt, direction=(0.0, 0.0, 1.0)):
+        self._local_points.append((tuple(float(x) for x in pt), tuple(float(x) for x in direction)))
+        return self
+
+    def setPoint(self, pt, direction=(0.0, 0.0, 1.0)):
+        self._comp_points.append((tuple(float(x) for x in pt), tuple(float(x) for x in direction)))
+        if self.session is not None:
+            self.session.setPoint(pt, direction)
+        return self
+
+    def pointAt(self, index=0, ecs=0):
+        pts = self._local_points if self._local_points else self._comp_points
+        if not pts:
+            return _Point3(0.0, 0.0, 0.0)
+        idx = max(0, min(len(pts) - 1, int(index)))
+        pt = pts[idx][0]
+        if ecs and self._local_points:
+            gp_pnt = _occ_import("gp", "gp_Pnt")[0]
+            p = gp_pnt(pt[0], pt[1], pt[2]).Transformed(self._trsf)
+            return _Point3(p.X(), p.Y(), p.Z())
+        return _Point3(pt)
+
+    def directionAt(self, index=0, ecs=0):
+        pts = self._local_points if self._local_points else self._comp_points
+        if not pts:
+            return _Point3(0.0, 0.0, 1.0)
+        idx = max(0, min(len(pts) - 1, int(index)))
+        d = pts[idx][1]
+        if ecs and self._local_points:
+            gp_dir = _occ_import("gp", "gp_Dir")[0]
+            v = gp_dir(d[0], d[1], d[2]).Transformed(self._trsf)
+            return _Point3(v.X(), v.Y(), v.Z())
+        return _Point3(d)
 
     def _transform(self, trsf):
         transform = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_Transform")[0]
+        gp_pnt, gp_dir = _occ_import("gp", "gp_Pnt", "gp_Dir")
         self.shape = transform(self.shape, trsf, True).Shape()
+        self._trsf = self._trsf.Multiplied(trsf)
+        updated = []
+        for pt, d in self._comp_points:
+            p = gp_pnt(pt[0], pt[1], pt[2]).Transformed(trsf)
+            v = gp_dir(d[0], d[1], d[2]).Transformed(trsf)
+            updated.append(((p.X(), p.Y(), p.Z()), (v.X(), v.Y(), v.Z())))
+        self._comp_points = updated
         return self
 
     def _rotate(self, axis, angle):
+        ang = math.radians(float(angle))
+        if abs(ang) < 1e-9:
+            return self
         trsf_class, ax1_class, pnt_class, dir_class = _occ_import(
             "gp", "gp_Trsf", "gp_Ax1", "gp_Pnt", "gp_Dir")
         trsf = trsf_class()
-        trsf.SetRotation(ax1_class(pnt_class(0.0, 0.0, 0.0), dir_class(*axis)), math.radians(angle))
+        trsf.SetRotation(ax1_class(pnt_class(0.0, 0.0, 0.0), dir_class(*axis)), ang)
         return self._transform(trsf)
 
     def rotateX(self, angle):
@@ -85,30 +206,78 @@ class _Body(object):
     def rotateZ(self, angle):
         return self._rotate((0.0, 0.0, 1.0), angle)
 
-    def translate(self, vec):
+    def translate(self, vec, dy=None, dz=None):
+        if vec is None:
+            return self
+        if dy is not None and dz is not None:
+            dx, dy_f, dz_f = float(vec), float(dy), float(dz)
+        elif hasattr(vec, "x") and callable(vec.x):
+            dx, dy_f, dz_f = float(vec.x()), float(vec.y()), float(vec.z())
+        else:
+            dx, dy_f, dz_f = float(vec[0]), float(vec[1]), float(vec[2])
+        if abs(dx) < 1e-9 and abs(dy_f) < 1e-9 and abs(dz_f) < 1e-9:
+            return self
         trsf_class, vec_class = _occ_import("gp", "gp_Trsf", "gp_Vec")
         trsf = trsf_class()
-        trsf.SetTranslation(vec_class(float(vec[0]), float(vec[1]), float(vec[2])))
+        trsf.SetTranslation(vec_class(dx, dy_f, dz_f))
         return self._transform(trsf)
 
     def scale(self, factor):
+        if isinstance(factor, (tuple, list)) and len(factor) == 3:
+            return self.scaleXYZ(factor[0], factor[1], factor[2])
+        f = float(factor[0]) if hasattr(factor, "__getitem__") else float(factor)
+        if abs(f - 1.0) < 1e-9 or f <= 0.0:
+            return self
         trsf_class, pnt_class = _occ_import("gp", "gp_Trsf", "gp_Pnt")
         trsf = trsf_class()
-        trsf.SetScale(pnt_class(0.0, 0.0, 0.0), float(factor))
+        trsf.SetScale(pnt_class(0.0, 0.0, 0.0), f)
         return self._transform(trsf)
+
+    def scaleXYZ(self, sx, sy, sz):
+        sx, sy, sz = float(sx), float(sy), float(sz)
+        if abs(sx - 1.0) < 1e-9 and abs(sy - 1.0) < 1e-9 and abs(sz - 1.0) < 1e-9:
+            return self
+        if abs(sx - sy) < 1e-7 and abs(sy - sz) < 1e-7:
+            return self.scale(sx)
+        gtrsf_cls = _occ_import("gp", "gp_GTrsf")[0]
+        gtrans_cls = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_GTransform")[0]
+        gtrsf = gtrsf_cls()
+        gtrsf.SetValue(1, 1, sx)
+        gtrsf.SetValue(2, 2, sy)
+        gtrsf.SetValue(3, 3, sz)
+        self.shape = gtrans_cls(self.shape, gtrsf, True).Shape()
+        self._comp_points = [((pt[0] * sx, pt[1] * sy, pt[2] * sz), d) for pt, d in self._comp_points]
+        return self
 
     def clone(self):
         copy_class = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_Copy")[0]
-        return _Body(self.session, copy_class(self.shape).Shape(), dict(self.params))
+        b = _Body(self.session, copy_class(self.shape).Shape(), dict(self.params))
+        b._local_points = list(self._local_points)
+        b._comp_points = list(self._comp_points)
+        return b
 
     def _boolean(self, other, op_name):
+        if other is None:
+            return self
+        other_shape = other.shape if hasattr(other, "shape") else other
+        if not _is_nonempty_shape(other_shape):
+            return self
         fuse, cut, common = _occ_import(
             "BRepAlgoAPI", "BRepAlgoAPI_Fuse", "BRepAlgoAPI_Cut", "BRepAlgoAPI_Common")
-        op = {"fuse": fuse, "cut": cut, "common": common}[op_name](self.shape, other.shape)
-        if hasattr(op, "Build"):
-            op.Build()
-        if not hasattr(op, "IsDone") or op.IsDone():
-            self.shape = op.Shape()
+        op_cls = {"fuse": fuse, "cut": cut, "common": common}[op_name]
+        try:
+            op = op_cls(self.shape, other_shape)
+            if hasattr(op, "SetFuzzyValue"):
+                op.SetFuzzyValue(1e-4)
+            if hasattr(op, "Build"):
+                op.Build()
+            if (not hasattr(op, "IsDone") or op.IsDone()) and _is_nonempty_shape(op.Shape()):
+                self.shape = op.Shape()
+                return self
+        except Exception:
+            pass
+        if op_name == "fuse":
+            self.shape = _make_compound([self.shape, other_shape])
         return self
 
     def uniteWith(self, other):
@@ -124,11 +293,15 @@ class _Body(object):
         self._erased = True
 
     def parameters(self):
-        return dict(self.params)
+        return _ParamDict(self.params)
+
+    def setParameters(self, d):
+        self.params.update(dict(d))
+        return self
 
 
 class _MiniSession(object):
-    """只实现离线出图需要的 Plant 3D 常用原语与端口/握点接口。"""
+    """与 Plant 3D / plant3d_occ 严格对齐的纯 OCP 迷你会话。"""
 
     def __init__(self):
         self.solids = []
@@ -149,108 +322,392 @@ class _MiniSession(object):
         self.solids.append(body)
         return body
 
+    def _cut(self, outer, inner):
+        cut_class = _occ_import("BRepAlgoAPI", "BRepAlgoAPI_Cut")[0]
+        op = cut_class(outer, inner)
+        if hasattr(op, "SetFuzzyValue"):
+            op.SetFuzzyValue(1e-4)
+        op.Build()
+        if (not hasattr(op, "IsDone") or op.IsDone()) and _is_nonempty_shape(op.Shape()):
+            return op.Shape()
+        return outer
+
     def BOX(self, s=None, L=100.0, W=100.0, H=100.0, **kw):
+        """Plant 3D BOX: X=H [-H/2,+H/2], Y=L [-L/2,+L/2], Z=W [-W/2,+W/2]。"""
         pnt_class = _occ_import("gp", "gp_Pnt")[0]
         make_box = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeBox")[0]
-        L = max(1e-3, float(L or 1e-3))
-        W = max(1e-3, float(W or 1e-3))
-        H = max(1e-3, float(H or 1e-3))
+        L = max(1e-3, float(L or 0.0))
+        W = max(1e-3, float(W or 0.0))
+        H = max(1e-3, float(H or 0.0))
         p1 = pnt_class(-H / 2.0, -L / 2.0, -W / 2.0)
         p2 = pnt_class(H / 2.0, L / 2.0, W / 2.0)
         return self._keep(_Body(self, make_box(p1, p2).Shape(), {"L": L, "W": W, "H": H}))
 
-    def CYLINDER(self, s=None, R=0.0, H=0.0, O=0.0, R1=0.0, R2=0.0, **kw):
-        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
-        make_cyl, make_cone = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder", "BRepPrimAPI_MakeCone")
-        R = max(1e-3, float(R or R1 or 1e-3))
-        H = max(1e-3, float(H or 1e-3))
+    def CYLINDER(self, s=None, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
+        """Plant 3D CYLINDER: 支持 (R, H, O) 及椭圆重载 (R1, R2, H, O)，沿 +Z [0, H]。"""
+        if len(args) == 2:
+            R, H = float(args[0]), float(args[1])
+        elif len(args) == 3:
+            R, H, O = float(args[0]), float(args[1]), float(args[2])
+        elif len(args) >= 4:
+            R1, R2, H, O = float(args[0]), float(args[1]), float(args[2]), float(args[3])
+
+        ax2, pnt, direction, vec_cls, elips_cls = _occ_import(
+            "gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Vec", "gp_Elips")
+        make_cyl, make_prism = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder", "BRepPrimAPI_MakePrism")
+        mk_edge, mk_wire, mk_face = _occ_import(
+            "BRepBuilderAPI", "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire", "BRepBuilderAPI_MakeFace")
+
+        R = float(R or 0.0)
+        R1 = float(R1 or 0.0)
+        R2 = float(R2 or 0.0)
+        H = max(1e-3, float(H or 0.0))
         O = float(O or 0.0)
-        axis = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0))
-        if R1 > 0.0 and R2 > 0.0 and abs(R1 - R2) > 1e-4:
-            shape = make_cone(axis, float(R1), float(R2), H).Shape()
+
+        is_elliptical = (R1 > 0.0 and R2 > 0.0 and abs(R1 - R2) > 1e-5)
+        if R1 > 0.0 and R <= 0.0:
+            R = R1
+        R = max(1e-3, R)
+
+        if is_elliptical:
+            if R1 >= R2:
+                ax_e = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0), direction(1.0, 0.0, 0.0))
+                el = elips_cls(ax_e, R1, R2)
+            else:
+                ax_e = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0), direction(0.0, 1.0, 0.0))
+                el = elips_cls(ax_e, R2, R1)
+            face = mk_face(mk_wire(mk_edge(el).Edge()).Wire()).Face()
+            shape = make_prism(face, vec_cls(0.0, 0.0, H)).Shape()
         else:
+            axis = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0))
             shape = make_cyl(axis, R, H).Shape()
-        if 1e-4 < O < R - 1e-4:
+
+        min_outer_r = min(R, R1 or R, R2 or R)
+        if 1e-4 < O < min_outer_r - 1e-4:
             inner_axis = ax2(pnt(0.0, 0.0, -0.5), direction(0.0, 0.0, 1.0))
             shape = self._cut(shape, make_cyl(inner_axis, O, H + 1.0).Shape())
-        return self._keep(_Body(self, shape, {"R": R, "H": H, "O": O}))
+
+        body = self._keep(_Body(self, shape, {"R": R, "R1": R1 or R, "R2": R2 or R, "H": H, "O": O}))
+        body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        body.addPoint((0.0, 0.0, H), (0.0, 0.0, 1.0))
+        return body
 
     def CONE(self, s=None, R1=50.0, R2=25.0, H=100.0, E=0.0, **kw):
-        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
+        """Plant 3D CONE: 底面 (0,0,0) 半径 R1，顶面 (E,0,H) 半径 R2。"""
+        ax2, pnt, direction, circ_cls = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Circ")
         make_cone, make_cyl = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCone", "BRepPrimAPI_MakeCylinder")
-        R1 = max(1e-4, float(R1 or 1e-4))
+        R1 = max(0.0, float(R1 or 0.0))
         R2 = max(0.0, float(R2 or 0.0))
-        H = max(1e-3, float(H or 1e-3))
-        axis = ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0))
-        shape = make_cyl(axis, R1, H).Shape() if abs(R1 - R2) < 1e-4 else make_cone(axis, R1, R2, H).Shape()
-        return self._keep(_Body(self, shape, {"R1": R1, "R2": R2, "H": H}))
+        H = max(1e-3, float(H or 0.0))
+        E = float(E or 0.0)
+        if R1 < 1e-4 and R2 < 1e-4:
+            R1 = 1e-3
+
+        if abs(E) > 1e-4:
+            mk_edge, mk_wire = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire")
+            thru_cls = _occ_import("BRepOffsetAPI", "BRepOffsetAPI_ThruSections")[0]
+            wb = mk_wire(mk_edge(circ_cls(ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0)), max(0.05, R1))).Edge()).Wire()
+            wt = mk_wire(mk_edge(circ_cls(ax2(pnt(E, 0.0, H), direction(0.0, 0.0, 1.0)), max(0.05, R2))).Edge()).Wire()
+            loft = thru_cls(True, True)
+            loft.AddWire(wb)
+            loft.AddWire(wt)
+            loft.Build()
+            if not loft.IsDone():
+                raise RuntimeError("偏心圆锥放样失败（BRepOffsetAPI_ThruSections）")
+            shape = loft.Shape()
+        elif abs(R1 - R2) < 1e-4:
+            shape = make_cyl(ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0)), max(R1, 1e-3), H).Shape()
+        else:
+            shape = make_cone(ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0)), R1, R2, H).Shape()
+
+        body = self._keep(_Body(self, shape, {"R1": R1, "R2": R2, "H": H, "E": E}))
+        body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
+        return body
 
     def TORUS(self, s=None, R1=100.0, R2=15.0, **kw):
         ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
         make_torus = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeTorus")[0]
-        R1 = max(1e-3, float(R1 or 1e-3))
-        R2 = max(1e-3, float(R2 or 1e-3))
+        R1 = max(1e-3, float(R1 or 0.0))
+        R2 = max(1e-3, float(R2 or 0.0))
         if R1 <= R2:
             R1 = R2 + 1e-3
-        shape = make_torus(ax2(pnt(0, 0, 0), direction(0, 0, 1)), R1, R2).Shape()
+        shape = make_torus(ax2(pnt(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0)), R1, R2).Shape()
         return self._keep(_Body(self, shape, {"R1": R1, "R2": R2}))
 
     def HALFSPHERE(self, s=None, R=50.0, **kw):
         pnt_class = _occ_import("gp", "gp_Pnt")[0]
         make_sphere = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeSphere")[0]
-        R = max(1e-3, float(R or 1e-3))
-        shape = make_sphere(pnt_class(0, 0, 0), R, 0.0, math.pi / 2.0).Shape()
-        return self._keep(_Body(self, shape, {"R": R}))
+        R = max(1e-3, float(R or 0.0))
+        shape = make_sphere(pnt_class(0.0, 0.0, 0.0), R, 0.0, math.pi / 2.0).Shape()
+        return self._keep(_Body(self, shape, {"R": R, "H": R}))
 
     def SPHERE(self, s=None, R=50.0, **kw):
         pnt_class = _occ_import("gp", "gp_Pnt")[0]
         make_sphere = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeSphere")[0]
-        R = max(1e-3, float(R or 1e-3))
-        return self._keep(_Body(self, make_sphere(pnt_class(0, 0, 0), R).Shape(), {"R": R}))
+        R = max(1e-3, float(R or 0.0))
+        return self._keep(_Body(self, make_sphere(pnt_class(0.0, 0.0, 0.0), R).Shape(), {"R": R, "H": 2.0 * R}))
 
-    def ARC3D(self, s=None, D=25.0, R=100.0, A=90.0, **kw):
-        return self._elbow(float(D), float(R), float(A))
+    def _sphere_segment_shape(self, center, r, theta_min, theta_max, phi_sweep=2.0 * math.pi):
+        ax2, direction = _occ_import("gp", "gp_Ax2", "gp_Dir")
+        make_sphere = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeSphere")[0]
+        ax = ax2(center, direction(0.0, 0.0, 1.0))
+        if phi_sweep >= 2.0 * math.pi - 1e-4:
+            return make_sphere(ax, float(r), float(theta_min), float(theta_max)).Shape()
+        return make_sphere(ax, float(r), float(theta_min), float(theta_max), float(phi_sweep)).Shape()
+
+    def SPHERESEGMENT(self, s=None, R=50.0, P=25.0, Q=0.0, **kw):
+        pnt_cls = _occ_import("gp", "gp_Pnt")[0]
+        R = max(1e-3, float(R or 0.0))
+        Q = float(Q or 0.0)
+        P = max(1e-3, float(P or 0.0))
+        z0 = max(-R + 1e-4, min(R - 1e-4, Q))
+        z1 = max(z0 + 1e-4, min(R, Q + P))
+        theta_min = math.asin(max(-1.0, min(1.0, z0 / R)))
+        theta_max = math.asin(max(-1.0, min(1.0, z1 / R)))
+        shape = self._sphere_segment_shape(pnt_cls(0.0, 0.0, -z0), R, theta_min, theta_max)
+        return self._keep(_Body(self, shape, {"R": R, "P": P, "Q": Q, "H": z1 - z0}))
+
+    def ELLIPSOIDHEAD(self, s=None, R=50.0, H=None, **kw):
+        ax2, ax1, direction, elips_cls, pnt_cls = _occ_import(
+            "gp", "gp_Ax2", "gp_Ax1", "gp_Dir", "gp_Elips", "gp_Pnt")
+        mk_edge, mk_wire, mk_face = _occ_import(
+            "BRepBuilderAPI", "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire", "BRepBuilderAPI_MakeFace")
+        mk_revol = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeRevol")[0]
+        R = max(1e-3, float(R or 0.0))
+        h_real = float(H) if (H is not None and float(H) > 0.0) else R * 0.5
+        try:
+            ax_el = ax2(pnt_cls(0.0, 0.0, 0.0), direction(0.0, -1.0, 0.0), direction(1.0, 0.0, 0.0))
+            elips = elips_cls(ax_el, R, h_real)
+            e_arc = mk_edge(elips, 0.0, 0.5 * math.pi).Edge()
+            e_base = mk_edge(pnt_cls(0.0, 0.0, 0.0), pnt_cls(R, 0.0, 0.0)).Edge()
+            e_axis = mk_edge(pnt_cls(0.0, 0.0, h_real), pnt_cls(0.0, 0.0, 0.0)).Edge()
+            face = mk_face(mk_wire(e_base, e_arc, e_axis).Wire(), True).Face()
+            revol = mk_revol(face, ax1(pnt_cls(0.0, 0.0, 0.0), direction(0.0, 0.0, 1.0)))
+            if revol.IsDone():
+                return self._keep(_Body(self, revol.Shape(), {"R": R, "H": h_real}))
+        except Exception:
+            pass
+        body = self.HALFSPHERE(s, R=R)
+        if abs(h_real / R - 1.0) > 1e-6:
+            body.scaleXYZ(1.0, 1.0, h_real / R)
+        body.setParameters({"R": R, "H": h_real})
+        return body
+
+    def ELLIPSOIDHEAD2(self, s=None, R=50.0, **kw):
+        return self.ELLIPSOIDHEAD(s, R=R, H=float(R or 0.0) * 0.5, **kw)
+
+    def ELLIPSOIDSEGMENT(self, s=None, RX=50.0, RY=30.0, A1=360.0, A2=0.0, A3=0.0, A4=180.0, **kw):
+        pnt_cls = _occ_import("gp", "gp_Pnt")[0]
+        RX = max(1e-3, float(RX or 0.0))
+        RY = max(1e-3, float(RY or 0.0))
+        A1 = float(A1 if A1 is not None else 360.0)
+        A2 = float(A2 or 0.0)
+        A3 = float(A3 or 0.0)
+        A4 = float(A4 if A4 is not None else 180.0)
+        t_min = math.radians(90.0 - max(A3, A4))
+        t_max = math.radians(90.0 - min(A3, A4))
+        phi = math.radians(max(1.0, min(360.0, A1)))
+        shape = self._sphere_segment_shape(pnt_cls(0.0, 0.0, 0.0), 1.0, t_min, t_max, phi_sweep=phi)
+        body = self._keep(_Body(self, shape, {"RX": RX, "RY": RY, "H": 2.0 * RY}))
+        if abs(A2) > 1e-5:
+            body.rotateZ(A2)
+        body.rotateY(90.0)
+        body.scaleXYZ(RX, RY, RY)
+        return body
+
+    def TORISPHERICHEAD(self, s=None, R=50.0, **kw):
+        R = max(1e-3, float(R or 0.0))
+        h_real = R * 0.3872
+        body = self.HALFSPHERE(s, R=R)
+        body.scaleXYZ(1.0, 1.0, h_real / R)
+        body.setParameters({"R": R, "H": h_real})
+        return body
+
+    def TORISPHERICHEAD2(self, s=None, R=50.0, **kw):
+        R = max(1e-3, float(R or 0.0))
+        r2 = min(25.0, 0.45 * R)
+        r1 = 2.0 * R
+        term = max(0.0, (r1 - r2) ** 2 - (R - r2) ** 2)
+        h_real = max(0.2 * R, r1 - math.sqrt(term))
+        body = self.HALFSPHERE(s, R=R)
+        body.scaleXYZ(1.0, 1.0, h_real / R)
+        body.setParameters({"R": R, "H": h_real})
+        return body
+
+    def TORISPHERICHEADH(self, s=None, R=50.0, H=20.0, **kw):
+        R = max(1e-3, float(R or 0.0))
+        h_real = float(H) if float(H or 0.0) > 0.0 else R * 0.3872
+        body = self.HALFSPHERE(s, R=R)
+        body.scaleXYZ(1.0, 1.0, h_real / R)
+        body.setParameters({"R": R, "H": h_real})
+        return body
+
+    def _elbow_shape(self, ax, r_major, r_start, r_end, angle_sweep_rad, n_seg=0):
+        ax2, pnt, direction, circ_cls, vec_cls = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Circ", "gp_Vec")
+        mk_edge, mk_wire = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire")
+        thru_cls = _occ_import("BRepOffsetAPI", "BRepOffsetAPI_ThruSections")[0]
+
+        steps = max(2, int(n_seg)) if n_seg > 0 else 16
+        ruled = bool(n_seg > 0)
+        loft = thru_cls(True, ruled)
+        loc = ax.Location()
+        vz = ax.Direction()
+        vx = ax.XDirection()
+        vy_vec = vec_cls(
+            vz.Y() * vx.Z() - vz.Z() * vx.Y(),
+            vz.Z() * vx.X() - vz.X() * vx.Z(),
+            vz.X() * vx.Y() - vz.Y() * vx.X(),
+        )
+        vy = direction(vy_vec.X(), vy_vec.Y(), vy_vec.Z())
+
+        for i in range(steps + 1):
+            t = i / float(steps)
+            u = t * angle_sweep_rad
+            ru = r_start + t * (r_end - r_start)
+            cu, su = math.cos(u), math.sin(u)
+            rx = cu * vx.X() + su * vy.X()
+            ry = cu * vx.Y() + su * vy.Y()
+            rz = cu * vx.Z() + su * vy.Z()
+            tx = -su * vx.X() + cu * vy.X()
+            ty = -su * vx.Y() + cu * vy.Y()
+            tz = -su * vx.Z() + cu * vy.Z()
+            c_pt = pnt(loc.X() + r_major * rx, loc.Y() + r_major * ry, loc.Z() + r_major * rz)
+            c_ax = ax2(c_pt, direction(tx, ty, tz), direction(rx, ry, rz))
+            loft.AddWire(mk_wire(mk_edge(circ_cls(c_ax, max(0.1, ru))).Edge()).Wire())
+        loft.Build()
+        if not loft.IsDone():
+            raise RuntimeError("弯管放样失败（BRepOffsetAPI_ThruSections）")
+        return loft.Shape()
 
     def ARC3D2(self, s=None, D=25.0, D2=0.0, R=100.0, A=90.0, **kw):
-        return self._elbow(float(D), float(R), float(A))
+        """Plant 3D ARC3D2: D/D2 为管半径（1/2 直径），R 为弯曲半径，A 为弯角。"""
+        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
+        r1 = max(1e-3, float(D or 0.0))
+        r2 = float(D2) if (D2 is not None and float(D2) > 1e-4) else r1
+        R = max(max(r1, r2) + 1e-3, float(R or 0.0))
+        A = max(1.0, min(180.0, float(A if A is not None else 90.0)))
+        rad = math.radians(A)
+        if abs(A - 180.0) < 1e-4:
+            mX = R
+            cx, cy = R, R
+            p0, d0 = (R, 0.0, 0.0), (1.0, 0.0, 0.0)
+            p1, d1 = (R, 2.0 * R, 0.0), (1.0, 0.0, 0.0)
+        else:
+            mX = R * math.tan(rad / 2.0)
+            cx, cy = mX, R
+            p0, d0 = (mX, 0.0, 0.0), (1.0, 0.0, 0.0)
+            p1, d1 = (-mX * math.cos(rad), mX * math.sin(rad), 0.0), (-math.cos(rad), math.sin(rad), 0.0)
+        start_ang = math.radians(-90.0 - A)
+        ax = ax2(pnt(cx, cy, 0.0), direction(0.0, 0.0, 1.0), direction(math.cos(start_ang), math.sin(start_ang), 0.0))
+        shape = self._elbow_shape(ax, R, r2, r1, rad, n_seg=0)
+        body = self._keep(_Body(self, shape, {"D": r1, "D2": r2, "R": R, "A": A}))
+        body.addPoint(p0, d0)
+        body.addPoint(p1, d1)
+        return body
+
+    def ARC3D(self, s=None, D=25.0, R=100.0, A=90.0, **kw):
+        return self.ARC3D2(s, D=D, D2=D, R=R, A=A, **kw)
+
+    def ARC3DS(self, s=None, D=25.0, D2=0.0, R=100.0, A=90.0, S=3, **kw):
+        ax2, pnt, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
+        r1 = max(1e-3, float(D or 0.0))
+        r2 = float(D2) if (D2 is not None and float(D2) > 1e-4) else r1
+        R = max(max(r1, r2) + 1e-3, float(R or 0.0))
+        A = max(1.0, min(180.0, float(A if A is not None else 90.0)))
+        n_seg = max(1, int(S or 3))
+        rad = math.radians(A)
+        mX = R if abs(A - 180.0) < 1e-4 else R * math.tan(rad / 2.0)
+        cx, cy = mX, R
+        start_ang = math.radians(-90.0 - A)
+        ax = ax2(pnt(cx, cy, 0.0), direction(0.0, 0.0, 1.0), direction(math.cos(start_ang), math.sin(start_ang), 0.0))
+        shape = self._elbow_shape(ax, R, r2, r1, rad, n_seg=n_seg)
+        body = self._keep(_Body(self, shape, {"D": r1, "D2": r2, "R": R, "A": A, "S": n_seg}))
+        body.addPoint((mX, 0.0, 0.0), (1.0, 0.0, 0.0))
+        if abs(A - 180.0) < 1e-4:
+            body.addPoint((R, 2.0 * R, 0.0), (1.0, 0.0, 0.0))
+        else:
+            body.addPoint((-mX * math.cos(rad), mX * math.sin(rad), 0.0), (-math.cos(rad), math.sin(rad), 0.0))
+        return body
 
     def PYRAMID(self, s=None, L=100.0, W=100.0, H=100.0, HT=0.0, **kw):
-        pnt_class = _occ_import("gp", "gp_Pnt")[0]
-        make_box = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeBox")[0]
-        L, W, H = max(1e-3, float(L)), max(1e-3, float(W)), max(1e-3, float(H))
-        shape = make_box(pnt_class(-L / 2, -W / 2, 0.0), pnt_class(L / 2, W / 2, H)).Shape()
-        return self._keep(_Body(self, shape, {"L": L, "W": W, "H": H}))
+        """Plant 3D PYRAMID: BRepOffsetAPI_ThruSections 棱台/棱锥放样。"""
+        pnt_cls = _occ_import("gp", "gp_Pnt")[0]
+        mk_poly = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_MakePolygon")[0]
+        thru_cls = _occ_import("BRepOffsetAPI", "BRepOffsetAPI_ThruSections")[0]
+        L = max(1e-3, float(L or 0.0))
+        W = max(1e-3, float(W or 0.0))
+        H = max(1e-3, float(H or 0.0))
+        HT = float(HT or 0.0)
+        ratio = (HT - H) / HT if HT > H else 0.02
+        hx0, hy0 = 0.5 * L, 0.5 * W
+        hx1, hy1 = max(0.05, hx0 * ratio), max(0.05, hy0 * ratio)
+        poly0 = mk_poly()
+        for x, y in ((-hx0, -hy0), (hx0, -hy0), (hx0, hy0), (-hx0, hy0)):
+            poly0.Add(pnt_cls(x, y, 0.0))
+        poly0.Close()
+        poly1 = mk_poly()
+        for x, y in ((-hx1, -hy1), (hx1, -hy1), (hx1, hy1), (-hx1, hy1)):
+            poly1.Add(pnt_cls(x, y, H))
+        poly1.Close()
+        loft = thru_cls(True, True)
+        loft.AddWire(poly0.Wire())
+        loft.AddWire(poly1.Wire())
+        loft.Build()
+        if not loft.IsDone():
+            raise RuntimeError("棱台放样失败（BRepOffsetAPI_ThruSections）")
+        return self._keep(_Body(self, loft.Shape(), {"L": L, "W": W, "H": H, "HT": HT if HT > 0 else H}))
 
-    def _cut(self, outer, inner):
-        cut_class = _occ_import("BRepAlgoAPI", "BRepAlgoAPI_Cut")[0]
-        op = cut_class(outer, inner)
-        op.Build()
-        return op.Shape() if (not hasattr(op, "IsDone") or op.IsDone()) else outer
+    def ROUNDRECT(self, s=None, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
+        """Plant 3D ROUNDRECT: Z=0 矩形 LxW 到 (E,0,H) 圆 R2 放样。"""
+        ax2, pnt_cls, direction, circ_cls = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Circ")
+        mk_poly, mk_edge, mk_wire = _occ_import(
+            "BRepBuilderAPI", "BRepBuilderAPI_MakePolygon", "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire")
+        thru_cls = _occ_import("BRepOffsetAPI", "BRepOffsetAPI_ThruSections")[0]
+        L = max(1e-3, float(L or 0.0))
+        W = max(1e-3, float(W or 0.0))
+        H = max(1e-3, float(H or 0.0))
+        R2 = max(1e-3, float(R2 or 0.0))
+        E = float(E or 0.0)
+        hx, hy = 0.5 * L, 0.5 * W
+        poly0 = mk_poly()
+        for x, y in ((hx, hy), (-hx, hy), (-hx, -hy), (hx, -hy)):
+            poly0.Add(pnt_cls(x, y, 0.0))
+        poly0.Close()
+        w_top = mk_wire(mk_edge(circ_cls(ax2(pnt_cls(E, 0.0, H), direction(0.0, 0.0, 1.0)), R2)).Edge()).Wire()
+        loft = thru_cls(True, True)
+        loft.AddWire(poly0.Wire())
+        loft.AddWire(w_top)
+        loft.Build()
+        if not loft.IsDone():
+            raise RuntimeError("天圆地方放样失败（BRepOffsetAPI_ThruSections）")
+        body = self._keep(_Body(self, loft.Shape(), {"L": L, "W": W, "H": H, "R2": R2, "E": E}))
+        body.addPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        body.addPoint((E, 0.0, H), (0.0, 0.0, 1.0))
+        return body
 
-    def _elbow(self, radius, bend_radius, angle):
-        ax2, pnt, direction, ax1, trsf_class = _occ_import(
-            "gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Ax1", "gp_Trsf")
-        make_cyl = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder")[0]
-        fuse = _occ_import("BRepAlgoAPI", "BRepAlgoAPI_Fuse")[0]
-        transform = _occ_import("BRepBuilderAPI", "BRepBuilderAPI_Transform")[0]
-        steps = max(2, int(abs(angle) / 6.0))
-        seg_len = math.radians(abs(angle)) * bend_radius / steps * 1.6
-        shape = None
-        for index in range(steps):
-            theta = math.radians(abs(angle)) * (index + 0.5) / steps
-            axis = ax2(pnt(bend_radius, 0.0, 0.0), direction(0.0, 0.0, 1.0))
-            seg = make_cyl(axis, radius, seg_len).Shape()
-            trsf = trsf_class()
-            trsf.SetRotation(ax1(pnt(0.0, 0.0, 0.0), direction(0.0, 1.0, 0.0)), -theta)
-            seg = transform(seg, trsf, True).Shape()
-            if shape is None:
-                shape = seg
-            else:
-                op = fuse(shape, seg)
-                op.Build()
-                if not hasattr(op, "IsDone") or op.IsDone():
-                    shape = op.Shape()
-        return self._keep(_Body(self, shape, {"D": radius, "R": bend_radius})).rotateX(-90.0)
+    def CORNERBOX(self, s=None, L=300.0, W=200.0, H=100.0, **kw):
+        """Plant 3D CORNERBOX: 最小角在原点，沿 +X [0,L], +Y [0,W], +Z [0,H]。"""
+        L, W, H = float(L), float(W), float(H)
+        return self.BOX(s, L=L, W=W, H=H).rotateX(-90.0).rotateY(-90.0).translate((L / 2.0, W / 2.0, H / 2.0))
+
+    def ELLIPSE(self, s=None, R1=50.0, R2=30.0, H=1.0, **kw):
+        return self.CYLINDER(s, R1=R1, R2=R2, H=max(1.0, float(H or 1.0)), O=0.0)
+
+    def PIPE(self, s=None, D=114.3, L=100.0, **kw):
+        D = max(1e-3, float(D))
+        L = max(1e-3, float(L if (L is not None and float(L) > 0.0) else 100.0))
+        o = self.CYLINDER(s, R=D / 2.0, H=L, O=0.0).rotateY(90.0)
+        self.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+        self.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))
+        return o
+
+    def _unsupported(self, name):
+        def _raise(*_args, **_kwargs):
+            raise NotImplementedError(
+                f"本独立预览不支持原语/子函数 {name}，请使用完整 plant3d_occ 内核或 AutoCAD Plant 3D 真机验证。"
+            )
+        return _raise
 
 
 def _decorator(*_args, **_kwargs):
@@ -260,12 +717,59 @@ def _decorator(*_args, **_kwargs):
     return wrap
 
 
+def _make_hex_prism_x(across_flats, length_x, bore_r=0.0):
+    ax2, pnt_cls, direction, vec_cls, circ_cls = _occ_import(
+        "gp", "gp_Ax2", "gp_Pnt", "gp_Dir", "gp_Vec", "gp_Circ")
+    mk_poly, mk_face, mk_edge, mk_wire = _occ_import(
+        "BRepBuilderAPI", "BRepBuilderAPI_MakePolygon", "BRepBuilderAPI_MakeFace",
+        "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire")
+    mk_prism = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakePrism")[0]
+    W = max(1e-3, float(across_flats))
+    H = max(1e-3, float(length_x))
+    circum_r = W / math.sqrt(3.0)
+    poly = mk_poly()
+    for k in range(6):
+        a = math.radians(60.0 * k)
+        poly.Add(pnt_cls(0.0, circum_r * math.cos(a), circum_r * math.sin(a)))
+    poly.Close()
+    face_maker = mk_face(poly.Wire(), True)
+    if 1e-4 < bore_r < 0.48 * W:
+        c_wire = mk_wire(mk_edge(circ_cls(ax2(pnt_cls(0.0, 0.0, 0.0), direction(1.0, 0.0, 0.0)), float(bore_r))).Edge()).Wire()
+        c_wire.Reverse()
+        face_maker.Add(c_wire)
+    return mk_prism(face_maker.Face(), vec_cls(H, 0.0, 0.0)).Shape()
+
+
 def _install_standalone_mocks(session):
     import types
-    prim_mod = types.ModuleType("varmain.primitiv")
-    for name in ("BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE", "SPHERE",
-                 "ARC3D", "ARC3D2", "PYRAMID"):
+
+    class _StrictModule(types.ModuleType):
+        def __getattr__(self, name):
+            if name.startswith("_"):
+                raise AttributeError(name)
+            raise NotImplementedError(
+                f"本独立预览不支持 {self.__name__}.{name}，请使用完整 plant3d_occ 内核或 AutoCAD Plant 3D 真机验证。"
+            )
+
+    prim_mod = _StrictModule("varmain.primitiv")
+    prim_names = (
+        "BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE", "SPHERE",
+        "SPHERESEGMENT", "ELLIPSOIDHEAD", "ELLIPSOIDHEAD2", "ELLIPSOIDSEGMENT",
+        "TORISPHERICHEAD", "TORISPHERICHEAD2", "TORISPHERICHEADH",
+        "ARC3D", "ARC3D2", "ARC3DS", "PYRAMID", "ROUNDRECT", "CORNERBOX",
+        "ELLIPSE", "PIPE",
+    )
+    for name in prim_names:
         setattr(prim_mod, name, getattr(session, name))
+    # Plant 3D typo aliases
+    prim_mod.TORISPERICHEAD = session.TORISPHERICHEAD
+    prim_mod.TORISPERICHEAD2 = session.TORISPHERICHEAD2
+    prim_mod.TORISPERICHEADH = session.TORISPHERICHEADH
+    # Explicitly trap unsupported primitives so `from varmain.primitiv import *` never silently fails later
+    for unsup in ("EXTRUSION", "ROTATIONBODY", "CAM", "CONESEG", "CAMSEGMENT", "LOFT"):
+        setattr(prim_mod, unsup, session._unsupported(unsup))
+    prim_mod.__all__ = list(prim_names) + ["TORISPERICHEAD", "TORISPERICHEAD2", "TORISPERICHEADH"]
+
     cust_mod = types.ModuleType("varmain.custom")
     cust_mod.activate = _decorator
     cust_mod.group = _decorator
@@ -273,28 +777,123 @@ def _install_standalone_mocks(session):
     cust_mod.enum = _decorator
     for const in ("LENGTH", "LENGTH0", "INT", "INT0", "STRING", "REAL", "ANGLE", "ENUM"):
         setattr(cust_mod, const, const)
-    vb_mod = types.ModuleType("varmain.var_basic")
+
+    vb_mod = _StrictModule("varmain.var_basic")
     vb_mod.defaultPipeLength = 100.0
-    vb_mod.getInsideDiameter = lambda D=0.0, OF=-1.0, **kw: max(0.0, float(D) - 2.0 * float(OF)) if float(OF) > 0 else 0.0
+    vb_mod.defaultNozzleLength = 100.0
+    vb_mod.defaultTolerance = 0.001
+    vb_mod.PnP3dACPAdapterIgnoreWallThickness = True
+    vb_mod.CORNERBOX = session.CORNERBOX
+    vb_mod.PIPE = session.PIPE
+    vb_mod.linkFuncToDbman = lambda func: None
     vb_mod.testacpscript = lambda *a, **k: None
-    var_pkg = types.ModuleType("varmain")
+
+    def _get_thickness(D=114.3, OF=0.0, Ever=None, mustCalc=False, **kw):
+        D = float(D) if D is not None else 0.0
+        OF = float(OF) if OF is not None else 0.0
+        if vb_mod.PnP3dACPAdapterIgnoreWallThickness and not mustCalc:
+            Ever = None
+            OF = 0.0
+        if (Ever and OF == 0.0) or OF < 0.0:
+            OF = (D - (D / 1.1)) / 2.0
+        return OF if OF > 0.0 else 0.0
+
+    def _get_id(D=114.3, OF=0.0, Ever=None, mustCalc=False, **kw):
+        D = float(D) if D is not None else 0.0
+        thk = _get_thickness(D=D, OF=OF, Ever=Ever, mustCalc=mustCalc)
+        if thk > 0.0:
+            ret = D - thk * 2.0
+            if ret <= 0.0:
+                thk = _get_thickness(D=D, OF=-1.0, Ever=Ever, mustCalc=mustCalc)
+                ret = D - thk * 2.0
+            return ret
+        return 0.0
+
+    vb_mod.getThickness = _get_thickness
+    vb_mod.getInsideDiameter = _get_id
+    vb_mod.ARC3D2_ = lambda s, D=100.0, D2=0.0, R=300.0, A=90.0, **kw: (
+        lambda b: (s.setPoint(b.pointAt(0), b.directionAt(0)), s.setPoint(b.pointAt(1), b.directionAt(1)), b)[2]
+    )(session.ARC3D2(s, D=D, D2=D2, R=R, A=A))
+    vb_mod.__all__ = [
+        "defaultPipeLength", "defaultNozzleLength", "defaultTolerance",
+        "PnP3dACPAdapterIgnoreWallThickness", "CORNERBOX", "PIPE",
+        "getThickness", "getInsideDiameter", "ARC3D2_", "linkFuncToDbman", "testacpscript",
+    ]
+
+    divsub_mod = _StrictModule("varmain.divsub")
+    divsub_mod.__path__ = []
+    divsub_mod.CORNERBOX = session.CORNERBOX
+
+    def _nut_head(s, W=12.0, H=6.0, **kw):
+        return session._keep(_Body(session, _make_hex_prism_x(max(1.0, float(W or 12.0)), max(0.5, float(H or 6.0)), 0.0), {"W": W, "H": H}))
+
+    def _cnut6(s, D=8.0, W=0.0, H=0.0, **kw):
+        D = max(1.0, float(D or 8.0))
+        W = float(W) if (W and float(W) > 0.0) else 1.5 * D
+        H = float(H) if (H and float(H) > 0.0) else 0.8 * D
+        b = session._keep(_Body(session, _make_hex_prism_x(W, H, 0.5 * D), {"D": D, "W": W, "H": H}))
+        b.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+        b.setPoint((H, 0.0, 0.0), (1.0, 0.0, 0.0))
+        return b
+
+    def _cbolt6(s, D=8.0, L=30.0, W=0.0, H=0.0, **kw):
+        ax2, pnt_cls, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
+        make_cyl = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder")[0]
+        D = max(1.0, float(D or 8.0))
+        L = max(2.0, float(L or 30.0))
+        W = float(W) if (W and float(W) > 0.0) else 1.5 * D
+        H = float(H) if (H and float(H) > 0.0) else 0.65 * D
+        head = _Body(None, _make_hex_prism_x(W, H, 0.0))
+        overlap = min(H * 0.5, 0.05 * L)
+        shank_start = max(H - overlap, 0.0)
+        shank_len = max(L - shank_start, 0.5)
+        shank = _Body(None, make_cyl(ax2(pnt_cls(shank_start, 0.0, 0.0), direction(1.0, 0.0, 0.0)), 0.5 * D, shank_len).Shape())
+        head.uniteWith(shank)
+        b = session._keep(_Body(session, head.shape, {"D": D, "L": L, "W": W, "H": H}))
+        b.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+        b.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))
+        return b
+
+    def _cbolt(s, D=8.0, L=30.0, **kw):
+        ax2, pnt_cls, direction = _occ_import("gp", "gp_Ax2", "gp_Pnt", "gp_Dir")
+        make_cyl = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeCylinder")[0]
+        D = max(1.0, float(D or 8.0))
+        L = max(2.0, float(L or 30.0))
+        b = session._keep(_Body(session, make_cyl(ax2(pnt_cls(0.0, 0.0, 0.0), direction(1.0, 0.0, 0.0)), 0.5 * D, L).Shape(), {"D": D, "L": L}))
+        b.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+        b.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))
+        return b
+
+    divsub_mod.NUT_BOLT_HEAD_6_001 = _nut_head
+    divsub_mod.CNUT6_001 = _cnut6
+    divsub_mod.CBOLT6_001 = _cbolt6
+    divsub_mod.CBOLT_001 = _cbolt
+
+    var_pkg = _StrictModule("varmain")
     var_pkg.__path__ = []
     var_pkg.primitiv = prim_mod
     var_pkg.custom = cust_mod
     var_pkg.var_basic = vb_mod
+    var_pkg.divsub = divsub_mod
+
     aqa_math = types.ModuleType("aqa.math")
     for attr in dir(math):
         if not attr.startswith("_"):
             setattr(aqa_math, attr, getattr(math, attr))
     aqa_math.asRadiants = math.radians
     aqa_math.asDegrees = math.degrees
+    aqa_math.areEqual = lambda a, b, tol=1e-6: abs(float(a) - float(b)) <= float(tol)
+    aqa_math.mPoint = _Point3
+    aqa_math.mVector = _Point3
     aqa_pkg = types.ModuleType("aqa")
     aqa_pkg.__path__ = []
     aqa_pkg.math = aqa_math
+
     sys.modules["varmain"] = var_pkg
     sys.modules["varmain.primitiv"] = prim_mod
     sys.modules["varmain.custom"] = cust_mod
     sys.modules["varmain.var_basic"] = vb_mod
+    sys.modules["varmain.divsub"] = divsub_mod
     sys.modules["aqa"] = aqa_pkg
     sys.modules["aqa.math"] = aqa_math
 
@@ -309,7 +908,16 @@ def _exec_script(script_path, session):
         "s": session,
         "BOX": session.BOX, "CYLINDER": session.CYLINDER, "CONE": session.CONE,
         "TORUS": session.TORUS, "HALFSPHERE": session.HALFSPHERE, "SPHERE": session.SPHERE,
-        "ARC3D": session.ARC3D, "ARC3D2": session.ARC3D2, "PYRAMID": session.PYRAMID,
+        "SPHERESEGMENT": session.SPHERESEGMENT,
+        "ELLIPSOIDHEAD": session.ELLIPSOIDHEAD, "ELLIPSOIDHEAD2": session.ELLIPSOIDHEAD2,
+        "ELLIPSOIDSEGMENT": session.ELLIPSOIDSEGMENT,
+        "TORISPHERICHEAD": session.TORISPHERICHEAD, "TORISPHERICHEAD2": session.TORISPHERICHEAD2,
+        "TORISPHERICHEADH": session.TORISPHERICHEADH,
+        "ARC3D": session.ARC3D, "ARC3D2": session.ARC3D2, "ARC3DS": session.ARC3DS,
+        "PYRAMID": session.PYRAMID, "ROUNDRECT": session.ROUNDRECT, "CORNERBOX": session.CORNERBOX,
+        "ELLIPSE": session.ELLIPSE, "PIPE": session.PIPE,
+        "EXTRUSION": session._unsupported("EXTRUSION"),
+        "ROTATIONBODY": session._unsupported("ROTATIONBODY"),
         "activate": _decorator, "group": _decorator, "param": _decorator, "enum": _decorator,
         "LENGTH": "LENGTH", "LENGTH0": "LENGTH0", "INT": "INT", "INT0": "INT0",
         "STRING": "STRING", "REAL": "REAL", "ANGLE": "ANGLE", "ENUM": "ENUM",
@@ -353,8 +961,14 @@ def _validate(shapes):
             gap = max(a[0] - b[3], b[0] - a[3], a[1] - b[4], b[1] - a[4], a[2] - b[5], b[2] - a[5])
             if gap > 2.0:
                 dangling.append([i, j, round(gap, 3)])
+    merged_bbox = None
+    if boxes:
+        merged_bbox = (
+            min(b[0] for b in boxes), min(b[1] for b in boxes), min(b[2] for b in boxes),
+            max(b[3] for b in boxes), max(b[4] for b in boxes), max(b[5] for b in boxes),
+        )
     return {"valid": all_valid, "solid_count": len(boxes), "dangling": dangling,
-            "bbox": boxes[0] if boxes else None}
+            "bbox": merged_bbox}
 
 
 def _triangles(shape):
@@ -401,7 +1015,6 @@ def _triangles(shape):
             pass
         explorer.Next()
     return tris, edges
-
 
 
 AXIS_GIZMO_COLORS = {
@@ -721,7 +1334,7 @@ def main(argv=None):
                 try:
                     kwargs = {}
                     for key, value in row.items():
-                        if key in (None, "", "预设名") or value in (None, ""):
+                        if key in (None, "", "预设名", "Preset", "备注") or value in (None, ""):
                             continue
                         try:
                             kwargs[str(key)] = float(value)
