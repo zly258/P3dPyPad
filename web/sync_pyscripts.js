@@ -15,16 +15,25 @@ const srcDir = path.resolve(__dirname, '../pyscripts');
 const dstDir = path.resolve(__dirname, 'public/pyscripts');
 const manifestPath = path.resolve(__dirname, 'public/pyscripts_manifest.json');
 
+const OTHER_CATEGORY = '99 其他构件 (Others)';
+
+// 分类命名规范：两位序号 + 中文名 + (English Name)；序号与 pyscripts 目录对应，
+// 支吊架标准库顺延编号，避免与 08~12 新增构件库重号。
 const CATEGORY_MAP = {
-  'custom_scripts/01_flanges': '01 法兰垫片 (Flanges & Gaskets)',
+  'custom_scripts/01_flanges': '01 法兰与垫片 (Flanges & Gaskets)',
   'custom_scripts/02_pipe_fittings': '02 管道管件 (Pipe Fittings)',
-  'custom_scripts/03_valves': '03 阀门类 (Valves)',
-  'custom_scripts/04_instruments': '04 仪表构件 (Instruments)',
+  'custom_scripts/03_valves': '03 阀门与执行机构 (Valves & Actuators)',
+  'custom_scripts/04_instruments': '04 仪表与取源 (Instruments)',
   'custom_scripts/05_supports': '05 定制支吊架 (Custom Supports)',
   'custom_scripts/06_equipment': '06 工艺设备 (Equipment)',
   'custom_scripts/07_specialty': '07 特种管件 (Specialty)',
-  'supports/cd_zd2010': '08 电力标准 CD/ZD 2010 支吊架',
-  'supports/hgt_21629': '09 化工标准 HG/T 21629 支架'
+  'custom_scripts/08_shxi_lok': '08 SHXI-LOK 卡套件 (SHXI-LOK Fittings & Valves)',
+  'custom_scripts/09_cable_tray': '09 电缆桥架 (Cable Trays)',
+  'custom_scripts/10_PE_socket_fusion': '10 PE 承插热熔管件 (PE Socket Fusion)',
+  'custom_scripts/11_PE_pipe_rack': '11 管骨架 PE 管件 (PE Electrofusion)',
+  'custom_scripts/12_FRP_HGT21633': '12 玻璃钢管件 HG/T 21633 (FRP Fittings)',
+  'supports/cd_zd2010': '13 电力标准 CD/ZD 2010 支吊架 (Power Supports)',
+  'supports/hgt_21629': '14 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)'
 };
 
 function copyRecursive(src, dst) {
@@ -78,7 +87,7 @@ function scanAndBuildManifest(dir, rel = '') {
 
       const normRel = subRel.replace(/\\/g, '/');
       const dirKey = Object.keys(CATEGORY_MAP).find(k => normRel.startsWith(k));
-      const catName = dirKey ? CATEGORY_MAP[dirKey] : '其他构件';
+      const catName = dirKey ? CATEGORY_MAP[dirKey] : OTHER_CATEGORY;
 
       list.push({
         id: normRel,

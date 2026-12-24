@@ -239,13 +239,21 @@ export const DICTIONARY = {
  * 分类名称双语对照表
  */
 export const CATEGORY_NAMES_EN = {
-  '01 管道管件 (Pipe Fittings)': '01 Pipe Fittings',
-  '02 法兰垫片 (Flanges & Gaskets)': '02 Flanges & Gaskets',
-  '03 阀门类 (Valves)': '03 Valves & Actuators',
-  '04 仪器仪表 (Instruments)': '04 Instruments',
-  '05 支吊架 (Supports & Hangers)': '05 Supports & Hangers',
-  '06 工艺设备与泵 (Equipment & Pumps)': '06 Equipment & Pumps',
-  '07 系统内置原厂构件 (System Defaults)': '07 System Defaults',
+  '01 法兰与垫片 (Flanges & Gaskets)': '01 Flanges & Gaskets',
+  '02 管道管件 (Pipe Fittings)': '02 Pipe Fittings',
+  '03 阀门与执行机构 (Valves & Actuators)': '03 Valves & Actuators',
+  '04 仪表与取源 (Instruments)': '04 Instruments',
+  '05 定制支吊架 (Custom Supports)': '05 Custom Supports',
+  '06 工艺设备 (Equipment)': '06 Equipment',
+  '07 特种管件 (Specialty)': '07 Specialty',
+  '08 SHXI-LOK 卡套件 (SHXI-LOK Fittings & Valves)': '08 SHXI-LOK Fittings & Valves',
+  '09 电缆桥架 (Cable Trays)': '09 Cable Trays',
+  '10 PE 承插热熔管件 (PE Socket Fusion)': '10 PE Socket Fusion Fittings',
+  '11 管骨架 PE 管件 (PE Electrofusion)': '11 PE Electrofusion Fittings',
+  '12 玻璃钢管件 HG/T 21633 (FRP Fittings)': '12 FRP Fittings (HG/T 21633)',
+  '13 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '13 Power Supports (CD/ZD 2010)',
+  '14 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '14 HG/T 21629 Supports',
+  '99 其他构件 (Others)': '99 Others',
   '通用构件': 'General Components'
 };
 

@@ -21,12 +21,14 @@ OUT_HTML = PYSCRIPTS / "index.html"
 
 CATEGORY_LABELS = {
     "01_flanges": "01 法兰与垫片",
-    "02_pipe_fittings": "02 管件与支管座",
+    "02_pipe_fittings": "02 管道管件",
     "03_valves": "03 阀门与执行机构",
     "04_instruments": "04 仪表与取源",
-    "05_supports": "05 支吊架",
-    "06_equipment": "06 化工与公用设备",
-    "07_specialty": "07 特种管道附件",
+    "05_supports": "05 定制支吊架",
+    "06_equipment": "06 工艺设备",
+    "07_specialty": "07 特种管件",
+    "08_shxi_lok": "08 SHXI-LOK 卡套件",
+    "09_cable_tray": "09 电缆桥架",
     "10_PE_socket_fusion": "10 PE 承插热熔管件",
     "11_PE_pipe_rack": "11 管骨架 PE 管件",
     "12_FRP_HGT21633": "12 玻璃钢管件 (HG/T 21633)",

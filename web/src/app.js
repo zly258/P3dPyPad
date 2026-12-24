@@ -256,7 +256,7 @@ function switchMode(mode) {
  */
 async function initScriptCatalog() {
   try {
-    const resp = await fetch('./public/pyscripts_manifest.json?v=20261124_02');
+    const resp = await fetch('./public/pyscripts_manifest.json?v=20261224_01');
     if (resp.ok) {
       const rawList = await resp.json();
       // 彻底排除原厂系统脚本 (system_defaults)
@@ -316,12 +316,12 @@ function renderScriptTree(filterText = '') {
   // 按分类分组
   const groups = {};
   for (let item of filtered) {
-    let cat = item.category || '通用构件';
+    let cat = item.category || '99 其他构件 (Others)';
     if (!groups[cat]) groups[cat] = [];
     groups[cat].push(item);
   }
 
-  const categoryKeys = Object.keys(groups);
+  const categoryKeys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true }));
 
   categoryKeys.forEach((cat, index) => {
     const items = groups[cat];
@@ -463,7 +463,7 @@ function renderScriptDropdown(filterText = '') {
   // 按类别分组
   const groups = {};
   for (let item of filtered) {
-    let cat = item.category || '通用构件';
+    let cat = item.category || '99 其他构件 (Others)';
     if (isEn && CATEGORY_NAMES_EN[cat]) {
       cat = CATEGORY_NAMES_EN[cat];
     }
@@ -471,7 +471,7 @@ function renderScriptDropdown(filterText = '') {
     groups[cat].push(item);
   }
 
-  for (let cat of Object.keys(groups)) {
+  for (let cat of Object.keys(groups).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true }))) {
     const grp = document.createElement('optgroup');
     grp.label = `${cat} (${groups[cat].length})`;
     for (let item of groups[cat]) {
