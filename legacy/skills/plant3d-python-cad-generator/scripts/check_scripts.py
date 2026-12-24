@@ -5,7 +5,7 @@
 1. Python 语法错误（compile）；
 2. 元数据缺失（缺 @activate、缺入口函数、缺同名 CSV，可选 --no-csv-check）；
 3. 大小写冲突 @param 参数名（如 D/d、H/h、L/l —— Plant 3D 2019 C# PresetReader 大小写不敏感导致串值）；
-4. 原语导入归属错误（调用 SPHERE/LOFT/CORNERBOX 但未从 varmain.var_basic 导入）及非真机体素（EXTRUSION/HEXPRISM）；
+4. 原语导入归属错误（调用 SPHERE/CORNERBOX 但未从 varmain.var_basic 导入）及非真机体素（EXTRUSION/HEXPRISM）；
 5. 极薄空心 CYLINDER 字面量（CYLINDER(..., H<3.0, O>0) —— Plant 3D ACIS 易抛 eInvalidInput）；
 6. 宿主机不支持的方法调用（.clone()）；
 7. 告警项：tuple(*.pointAt(...))/tuple(*.directionAt(...))（真机 mPoint 不可迭代）、
@@ -44,7 +44,7 @@ SKIP_BASENAMES = {
     "dev_core.py",
 }
 
-VAR_BASIC_ONLY_SYMBOLS = ("SPHERE", "LOFT", "CORNERBOX")
+VAR_BASIC_ONLY_SYMBOLS = ("SPHERE", "CORNERBOX")
 NON_HOST_PRIMITIVES = ("EXTRUSION", "HEXPRISM")
 THIN_HOLLOW_H_LIMIT = 3.0
 

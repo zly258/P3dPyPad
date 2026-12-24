@@ -10,7 +10,7 @@
 
 在 AutoCAD Plant 3D 中，参数化脚本由内嵌的 Python 2.7/3.x 解释器通过 `PnP3dACPAdapter.arx` 执行。所有底层三维几何体素均由 C++ 扩展模块 `pyvariant` 导出，并在 `varmain/primitiv.py` 中通过 `from pyvariant import *` 暴露给上层脚本。
 
-> **模块归属铁律（2026-12-24 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 导出表 + 650 脚本真机实证）**：`varmain.primitiv`（`from pyvariant import *`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION` / `ROTATIONBODY` / `HEXPRISM`**；**`SPHERE`、`CORNERBOX`、`LOFT` 仅属于 `varmain.var_basic`**。脚本若只写 `from varmain.primitiv import *` 而调用 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 真机与离线沙箱都会直接抛 `NameError`。`plant3d_occ.primitives` 提供的 `HEXPRISM`/`EXTRUSION` 为 **legacy 离线专用**，绝不注入沙箱，真机脚本不可调用。
+> **模块归属铁律（2026-12-24 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 导出表 + 650 脚本真机实证）**：`varmain.primitiv`（`from pyvariant import *`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION` / `ROTATIONBODY` / `HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生，primitiv 与 var_basic 均可用）。脚本若只写 `from varmain.primitiv import *` 而调用 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 真机与离线沙箱都会直接抛 `NameError`。`plant3d_occ.primitives` 提供的 `HEXPRISM`/`EXTRUSION` 为 **legacy 离线专用**，绝不注入沙箱，真机脚本不可调用。
 
 ### 1.1 `varmain/primitiv.py` 原厂反编译源码
 ```python

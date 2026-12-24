@@ -887,9 +887,9 @@ def _install_standalone_mocks(session):
     aqa_pkg.__path__ = []
     aqa_pkg.math = aqa_math
 
-    # 真机 Plant 3D 口径（PnP3dACPUtilsRX.arx PyInit_pyvariant 原生导出表）：
-    # varmain.primitiv 导出原生体素（含 ARC3DS/ELLIPSE/CUBE/ROUNDRECTA），不含 EXTRUSION/ROTATIONBODY；
-    # SPHERE / CORNERBOX / LOFT 仅属于 varmain.var_basic。
+    # 真机 Plant 3D 口径（PnP3dACPUtilsRX.arx PyInit_pyvariant + 真机 dir() 实测）：
+    # varmain.primitiv 导出原生体素（含 ARC3DS/ELLIPSE/LOFT/CUBE/ROUNDRECTA），不含 EXTRUSION/ROTATIONBODY；
+    # SPHERE / CORNERBOX 仅属于 varmain.var_basic。
     prim_mod = _StrictModule("varmain.primitiv")
     prim_names = (
         "BOX", "CUBE", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
@@ -899,6 +899,7 @@ def _install_standalone_mocks(session):
     )
     for name in prim_names:
         setattr(prim_mod, name, getattr(session, name))
+    prim_mod.LOFT = session._unsupported("LOFT")
     # Plant 3D typo aliases & primitiv.py constants
     prim_mod.TORISPERICHEAD = session.TORISPHERICHEAD
     prim_mod.TORISPERICHEAD2 = session.TORISPHERICHEAD2

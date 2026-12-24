@@ -38,8 +38,8 @@ session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
 - 沙箱会做三件兼容处理，所以**同一份脚本能同时跑在 Plant 3D（Python 2.7）和这里的 Python 3**：
   1. `reload(sys)` / `sys.setdefaultencoding('utf-8')` 被安全改写为 no-op；
   2. `varmain.primitiv` / `varmain.custom` / `varmain.var_basic` / `varmain.divsub.*` / `aqa.math` / `pyvariant` 按真机口径严格拆分导出：
-     - `varmain.primitiv` 与 `pyvariant` 按 `PnP3dACPUtilsRX.arx` 原生导出表导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**不含** `SPHERE`/`CORNERBOX`/`LOFT` 与 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`；
-     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`CORNERBOX`/`LOFT` + `var_basic` 子函数 + `aqa.math`（离线专用 `HEXPRISM`/`EXTRUSION` 绝不注入沙箱）；
+     - `varmain.primitiv` 与 `pyvariant` 按 `PnP3dACPUtilsRX.arx` 原生导出表导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**不含** `SPHERE`/`CORNERBOX` 与 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`；
+     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`CORNERBOX`（`LOFT` 已在 primitiv 原生表）+ `var_basic` 子函数 + `aqa.math`（离线专用 `HEXPRISM`/`EXTRUSION` 绝不注入沙箱）；
      - 独立预览脚本 `standalone_occ_preview.py` 同样遵循此拆分且不再向全局命名空间预注入体素，确保缺少 `from varmain.var_basic import *` 的脚本（如 `YOULI_VALVE_BALL_Q61F_16S.py`）在离线阶段就能提前暴露 `NameError`；
   3. `@activate` / `@group` / `@param` / `@enum` 的逆序栈语义被复刻，所以装饰器顺序与空行规则照旧生效。
 - 脚本里出现未实现的系统模块时会抛 `ImportError`——这是**脚本依赖了本机没有的原厂子模块**的信号，不是几何错误。
@@ -365,10 +365,10 @@ python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.p
    - **`ARC3D` / `ARC3D2` / `ARC3DS` 与端口 `pointAt()`**：必须按 `mX = R * tan(A/2)`、圆心 `(mX, R, 0)` 放样，且 `pointAt(idx)` / `directionAt(idx)` 需返回同时支持 `.x()/.y()/.z()` 与元组下标的对象（如 `BEND_3D_5D_SHT3408` 会直接调用 `pointAt(0).x()`）。
    - **未支持原语禁止静默降级**：迷你会话对未实现的原语或 `varmain.*` 子函数（如 `EXTRUSION`、`ROTATIONBODY`、`CAM` 等）统一抛出 `NotImplementedError("本独立预览不支持 ...")`，绝不静默产出错形；遇到此类构件请改用完整 `plant3d_occ` 内核或真机 Plant 3D。
 
-4. **原语导入归属：`SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT` 属于 `varmain.var_basic`（2026-12-24 真机批测 A1）**
+4. **原语导入归属：仅 `SPHERE`/`CORNERBOX` 属于 `varmain.var_basic`（2026-12-24 真机 dir(pyvariant) 实测；`ARC3DS`/`ELLIPSE`/`LOFT` 为原生）**
    - **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `custom_scripts/03_valves/YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019 真机直接报 `NameError: global name 'SPHERE' is not defined`。
-   - **根因**：Plant 3D 的 `varmain.primitiv` 仅导出 15 个原生体素，`SPHERE` / `ARC3DS` / `ELLIPSE` / `LOFT` / `CORNERBOX` 均定义/导出在 `varmain.var_basic`。
-   - **正确写法**：凡用到 `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` 或 `var_basic` 子函数的脚本，文件头必须显式包含 `from varmain.var_basic import *`。
+   - **根因**：Plant 3D 的 `varmain.primitiv` 仅导出 15 个原生体素，`SPHERE` / `CORNERBOX` 仅导出在 `varmain.var_basic`；`ARC3DS` / `ELLIPSE` / `LOFT` 是 pyvariant 原生（`varmain.primitiv` 也有）。
+   - **正确写法**：凡用到 `SPHERE`/`CORNERBOX` 或 `var_basic` 子函数的脚本，文件头必须显式包含 `from varmain.var_basic import *`。
 
 5. **非正半径与极薄空心圆柱 `CYLINDER` 在 Plant 3D 2019/2026 双版本 ACIS 报 `eInvalidInput`（2026-12-24 真机批测 A2）**
    - **错误症状**：`custom_scripts/13_GF_Hershey/GF_StubEnd_BackingFlange.py` 在 Plant 3D 2019 与 2026 真机均抛 `RuntimeError: eInvalidInput`。

@@ -284,8 +284,8 @@ if R <= (D / 2.0):
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 
 ### 铁律 27：原语导入归属区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 `pyvariant` 实证）
-- `varmain.primitiv`（及 `pyvariant`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX`、`LOFT` 仅属于 `varmain.var_basic`**。
-- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用 `SPHERE`/`CORNERBOX`/`LOFT` 必须显式 `from varmain.var_basic import *`；`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用，禁止写入真机脚本。
+- `varmain.primitiv`（及 `pyvariant`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生，primitiv 与 var_basic 均可用）。
+- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用 `SPHERE`/`CORNERBOX` 必须显式 `from varmain.var_basic import *`；`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用，禁止写入真机脚本。
 
 ### 铁律 28：严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B）
 - C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建字典，同脚本出现 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 会导致真机串值（60 个支吊架如 `HG_A5.py` 命中）。

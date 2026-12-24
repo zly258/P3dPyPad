@@ -144,8 +144,8 @@ if R <= (D / 2.0):
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 ### 铁律 27：原语导入归属严格区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 `pyvariant` 实证）
 - **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019/2026 真机直接抛 `NameError: global name 'SPHERE' is not defined`。
-- **根因**：依据 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 实测导出表，`varmain.primitiv` 原生包含 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX`、`LOFT` 仅属于 `varmain.var_basic`**。
-- **正确写法**：凡使用 `SPHERE`/`CORNERBOX`/`LOFT` 或 `var_basic` 子函数的脚本，必须显式写 `from varmain.var_basic import *`；离线沙箱与 `standalone_occ_preview.py` 已按真机口径拆分导出，`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用、绝不注入沙箱。
+- **根因**：依据 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 实测导出表，`varmain.primitiv` 原生包含 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生）。
+- **正确写法**：凡使用 `SPHERE`/`CORNERBOX` 或 `var_basic` 子函数的脚本，必须显式写 `from varmain.var_basic import *`；离线沙箱与 `standalone_occ_preview.py` 已按真机口径拆分导出，`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用、绝不注入沙箱。
 
 ### 铁律 28：严禁同一脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B，60 个支吊架命中）
 - **错误症状**：`HG_A5.py` 等 60 个 `supports` 脚本在离线 OCP 正常，但真机加载 CSV 预设时尺寸严重错乱（如 `d` 被赋了 `D=114.3` 的值，导致 X 跨度从 `33.6 mm` 涨到 `320.04 mm`）。
