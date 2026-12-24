@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2027"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Manifold--3D-3776AB?style=flat-square" alt="Python 3.10+ Manifold-3D"> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a> <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2026-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2027"> <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 and 8.0"> <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Manifold--3D-3776AB?style=flat-square" alt="Python 3.10+ Manifold-3D"> <a href="https://github.com/zly258/P3dPyPad"><img src="https://img.shields.io/badge/GitHub-P3dPyPad-181717?style=flat-square&logo=github" alt="GitHub repository"></a> <a href="https://gitee.com/zhangly258/P3dPyPad"><img src="https://img.shields.io/badge/Gitee-P3dPyPad-C71D23?style=flat-square&logo=gitee" alt="Gitee repository"></a> <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo on GitHub Pages"></a>
 </p>
 
 P3dPyPad is an engineering toolkit for AutoCAD Plant 3D parametric Python component development. It brings together an in-process AutoCAD Plant 3D C#/WPF plugin, a standalone Manifold-3D desktop workbench, a zero-dependency WebAssembly 3D browser studio, and a curated library of 594 parametric component scripts.
@@ -121,9 +121,15 @@ Press `F5` inside AutoCAD Plant 3D to regenerate 3D solids live, or inspect mode
 Clone the repository first:
 
 ```bash
+# GitHub
 git clone https://github.com/zly258/P3dPyPad.git
+# Gitee (mirror for mainland China)
+git clone https://gitee.com/zhangly258/P3dPyPad.git
 cd P3dPyPad
 ```
+
+- GitHub repository: [https://github.com/zly258/P3dPyPad](https://github.com/zly258/P3dPyPad)
+- Gitee repository: [https://gitee.com/zhangly258/P3dPyPad](https://gitee.com/zhangly258/P3dPyPad)
 
 Choose the environment you need:
 
@@ -307,8 +313,11 @@ Issues and Pull Requests are welcome. Before submitting changes:
 ## Community & Support
 
 - GitHub Issues & Pull Requests: [https://github.com/zly258/P3dPyPad/issues](https://github.com/zly258/P3dPyPad/issues)
+- Gitee Issues & Pull Requests: [https://gitee.com/zhangly258/P3dPyPad/issues](https://gitee.com/zhangly258/P3dPyPad/issues)
+- GitHub repository: [https://github.com/zly258/P3dPyPad](https://github.com/zly258/P3dPyPad)
+- Gitee repository: [https://gitee.com/zhangly258/P3dPyPad](https://gitee.com/zhangly258/P3dPyPad)
 - Live Web Demo: [https://zly258.github.io/P3dPyPad/](https://zly258.github.io/P3dPyPad/)
-- Author: [zly258](https://github.com/zly258)
+- Author: [zly258](https://github.com/zly258) / [Gitee](https://gitee.com/zhangly258)
 - Sponsor: [Afdian](https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377)
 
 ## License
