@@ -48,6 +48,7 @@ namespace P3dPyPad
                 ed.WriteMessage("\n[PYTRAYCONV] 未找到 P3dPyPadCableTray.pspc（请先执行 PYDEPLOY 或检查当前项目等级库目录）。");
                 return;
             }
+            var specName = Path.GetFileNameWithoutExtension(specPath);
 
             // 1. 选择要替换的圆管或指定放置位置
             var selOpts = new PromptSelectionOptions
@@ -131,7 +132,7 @@ namespace P3dPyPad
                     var length = p1.DistanceTo(p2);
                     var dir = (p2 - p1).GetNormal();
                     var err = string.Empty;
-                    if (TryPlaceNativeNipple(db, tr, matched, p1, dir, length, out err))
+                    if (TryPlaceNativeNipple(db, tr, matched, specName, p1, dir, length, out err))
                     {
                         try { ent.Erase(); } catch { }
                         placedCount++;
@@ -162,62 +163,77 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 使用 Plant 3D 自身 SpecPart + PipePart/PipeInlineAsset 反射在指定位置创建真实 Nipple 实体
+        /// 直接调用 Plant 3D 原生导出 DropSpecPartToModel 在指定点创建零件（无交互），
+        /// 随后按原管方向旋转零件（局部 +X → 管道方向，槽口 +Z 朝上）。
         /// </summary>
         private static bool TryPlaceNativeNipple(
-            Database db, Transaction tr, object repoPart, Point3d startPt, Vector3d dir, double length, out string error)
+            Database db, Transaction tr, object repoPart, string specName,
+            Point3d startPt, Vector3d dir, double length, out string error)
         {
             error = null;
             try
             {
-                var specPart = PlantSpecTest.MakeSpecPart(repoPart);
-                if (specPart == null)
+                var partType = GetStringProp(repoPart, "PartType");
+                if (string.IsNullOrEmpty(partType)) partType = GetStringProp(repoPart, "PnPClassName");
+                if (string.IsNullOrEmpty(partType)) partType = "Nipple";
+                var familyId = GetStringProp(repoPart, "PartFamilyID");
+                if (string.IsNullOrEmpty(familyId)) familyId = GetStringProp(repoPart, "PartFamilyId");
+                var size = GetStringProp(repoPart, "Size");
+                if (string.IsNullOrEmpty(size)) size = GetStringProp(repoPart, "PartSizeLongDesc");
+                var guid = GetStringProp(repoPart, "PartGuid");
+
+                var ms = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
+                var before = new HashSet<ObjectId>();
+                foreach (ObjectId id in ms) before.Add(id);
+
+                if (!PlantSpecTest.DropSpecPartToModel(
+                        specName, partType, familyId, size, guid, startPt, out error))
                 {
-                    error = "MakeSpecPart 返回空";
+                    if (string.IsNullOrEmpty(error)) error = "DropSpecPartToModel 失败";
+                    error += string.Format(CultureInfo.InvariantCulture,
+                        " [spec={0}, type={1}, family={2}, size={3}, guid={4}]",
+                        specName, partType, familyId, size, guid);
                     return false;
                 }
 
-                // 尝试使用 PlantSpecTest.CreatePipe 相同的 SpecPart -> PipeInlineAsset 通道
-                var objectsAsm = AppDomain.CurrentDomain.GetAssemblies()
-                    .FirstOrDefault(a => string.Equals(a.GetName().Name, "PnP3dObjectsMgd", StringComparison.OrdinalIgnoreCase));
-                var partAdderType = objectsAsm?.GetType("Autodesk.ProcessPower.PnP3dObjects.PipingObjectAdder", false);
-                if (partAdderType != null)
+                // 找到刚创建的实体并按管道方向调整朝向
+                ObjectId newId = ObjectId.Null;
+                foreach (ObjectId id in ms)
                 {
-                    // 优先尝试 Add(SpecPart, Point3d, Vector3d) 等常见公开重载
-                    var ctor = partAdderType.GetConstructor(new[] { typeof(Database) })
-                        ?? partAdderType.GetConstructor(Type.EmptyTypes);
-                    if (ctor != null)
+                    if (!id.IsNull && !id.IsErased && !before.Contains(id))
                     {
-                        var adder = ctor.GetParameters().Length == 1
-                            ? ctor.Invoke(new object[] { db })
-                            : ctor.Invoke(null);
-                        var addMethod = partAdderType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                            .FirstOrDefault(m => m.Name == "Add" &&
-                                m.GetParameters().Length >= 2 &&
-                                m.GetParameters()[0].ParameterType.Name == "SpecPart");
-                        if (addMethod != null)
+                        newId = id;
+                        break;
+                    }
+                }
+                if (!newId.IsNull)
+                {
+                    try
+                    {
+                        var ent = tr.GetObject(newId, OpenMode.ForWrite) as Entity;
+                        if (ent != null && dir.Length > 1e-9)
                         {
-                            var ps = addMethod.GetParameters();
-                            object result;
-                            if (ps.Length == 2)
-                                result = addMethod.Invoke(adder, new[] { specPart, (object)startPt });
-                            else if (ps.Length == 3 && ps[2].ParameterType == typeof(Vector3d))
-                                result = addMethod.Invoke(adder, new[] { specPart, (object)startPt, (object)dir });
-                            else
+                            var xAxis = dir.GetNormal();
+                            var zAxis = Vector3d.ZAxis;
+                            if (Math.Abs(xAxis.DotProduct(Vector3d.ZAxis)) > 0.98)
+                                zAxis = Vector3d.YAxis;
+                            var yAxis = zAxis.CrossProduct(xAxis);
+                            if (yAxis.Length > 1e-9)
                             {
-                                error = "Add 重载参数不匹配 (" + ps.Length + ")";
-                                return false;
-                            }
-                            if (result is ObjectId oid && !oid.IsNull)
-                            {
-                                return true;
+                                yAxis = yAxis.GetNormal();
+                                zAxis = xAxis.CrossProduct(yAxis).GetNormal();
+                                var rot = Matrix3d.AlignCoordinateSystem(
+                                    Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                                    Point3d.Origin, xAxis, yAxis, zAxis);
+                                ent.TransformBy(Matrix3d.Displacement(startPt.GetAsVector().Negate()));
+                                ent.TransformBy(rot);
+                                ent.TransformBy(Matrix3d.Displacement(startPt.GetAsVector()));
                             }
                         }
                     }
+                    catch { /* 朝向调整失败不影响零件已放置 */ }
                 }
-
-                error = "未命中可用的 PipingObjectAdder.Add 重载";
-                return false;
+                return true;
             }
             catch (TargetInvocationException ex) when (ex.InnerException != null)
             {
@@ -304,23 +320,50 @@ namespace P3dPyPad
                 .First();
         }
 
+        private static object GetPartValue(object part, string name)
+        {
+            if (part == null) return null;
+            try
+            {
+                var t = part.GetType();
+                var prop = t.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+                if (prop != null)
+                {
+                    var v = prop.GetValue(part, null);
+                    if (v != null) return v;
+                }
+                // PartsRepository.Part 的数据主要在索引器 part["列名"] 中
+                var item = t.GetProperty("Item", new[] { typeof(string) });
+                if (item != null)
+                {
+                    var v = item.GetValue(part, new object[] { name });
+                    if (v != null && !(v is DBNull)) return v;
+                }
+                var m = t.GetMethod("GetPropertyValue", new[] { typeof(string) });
+                if (m != null)
+                {
+                    var v = m.Invoke(part, new object[] { name });
+                    if (v != null && !(v is DBNull)) return v;
+                }
+            }
+            catch { }
+            return null;
+        }
+
         private static double GetNominalDiameter(object part)
         {
             if (part == null) return 0;
             try
             {
-                var prop = part.GetType().GetProperty("NominalDiameter");
-                if (prop != null)
-                {
-                    var v = prop.GetValue(part, null);
-                    if (v != null) return Convert.ToDouble(v, CultureInfo.InvariantCulture);
-                }
-                var m = part.GetType().GetMethod("GetPropertyValue", new[] { typeof(string) });
-                if (m != null)
-                {
-                    var v = m.Invoke(part, new object[] { "NominalDiameter" });
-                    if (v != null) return Convert.ToDouble(v, CultureInfo.InvariantCulture);
-                }
+                var v = GetPartValue(part, "NominalDiameter");
+                if (v == null) return 0;
+                if (v is double d) return d;
+                if (v is float f) return f;
+                if (v is int i) return i;
+                // PartsRepository.NominalDiameter 结构体：数值在 .Value（单位 mm）
+                var vp = v.GetType().GetProperty("Value");
+                if (vp != null) return Convert.ToDouble(vp.GetValue(v, null), CultureInfo.InvariantCulture);
+                return Convert.ToDouble(v, CultureInfo.InvariantCulture);
             }
             catch { }
             return 0;
@@ -331,10 +374,9 @@ namespace P3dPyPad
             if (part == null) return string.Empty;
             try
             {
-                var prop = part.GetType().GetProperty(name);
-                if (prop != null) return Convert.ToString(prop.GetValue(part, null), CultureInfo.InvariantCulture) ?? string.Empty;
-                var m = part.GetType().GetMethod("GetPropertyValue", new[] { typeof(string) });
-                if (m != null) return Convert.ToString(m.Invoke(part, new object[] { name }), CultureInfo.InvariantCulture) ?? string.Empty;
+                var v = GetPartValue(part, name);
+                if (v == null || v is DBNull) return string.Empty;
+                return Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty;
             }
             catch { }
             return string.Empty;

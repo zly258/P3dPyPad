@@ -152,28 +152,17 @@ namespace P3dPyPad
         public static object MakeSpecPart(object repositoryPart)
         {
             if (!EnsureLoaded()) throw new InvalidOperationException(_loadError);
-            Type module = null;
-            MethodInfo method = null;
-            foreach (var t in _pipeUiAsm.GetTypes())
-            {
-                var candidate = t.GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
-                    .FirstOrDefault(m => m.Name.EndsWith("makePart3dPart", StringComparison.Ordinal));
-                if (candidate != null)
-                {
-                    module = t;
-                    method = candidate;
-                    break;
-                }
-            }
-            if (method == null) throw new InvalidOperationException("未找到 makePart3dPart");
-
+            // Plant 3D 2019–2027 的原生入口是 PnP3dSpecManager.dll 导出的 C++ 函数
+            //   ?makePart3dPart@AcPp3dSpecManager@@SAPEAVAcPp3dSpecPart@@PEAX@Z
+            // ILSpy 反编译可见 _Module_.AcPp3dSpecManager.makePart3dPart 为 extern，不是托管方法。
             var handle = GCHandle.Alloc(repositoryPart);
             try
             {
-                var ptr = method.Invoke(null, new object[] { GCHandle.ToIntPtr(handle) });
-                if (ptr == null || (ptr is IntPtr && (IntPtr)ptr == IntPtr.Zero))
+                var ptr = NativeMakePart3dPart(GCHandle.ToIntPtr(handle));
+                if (ptr == IntPtr.Zero)
                     throw new InvalidOperationException("makePart3dPart 返回空指针");
                 var specType = SpecPartType;
+                if (specType == null) throw new InvalidOperationException("未找到 SpecPart 类型");
                 var ctor = specType.GetConstructor(
                     BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
                     null, new[] { typeof(IntPtr), typeof(bool) }, null);
@@ -183,6 +172,40 @@ namespace P3dPyPad
             finally
             {
                 handle.Free();
+            }
+        }
+
+        [DllImport("PnP3dSpecManager.dll", EntryPoint = "?makePart3dPart@AcPp3dSpecManager@@SAPEAVAcPp3dSpecPart@@PEAX@Z", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr NativeMakePart3dPart(IntPtr gcHandlePtr);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint3d { public double X; public double Y; public double Z; }
+
+        [DllImport("PnP3dPipeUI.dll",
+            EntryPoint = "?DropSpecPartToModel@@YA_NPEB_W0000AEAVAcGePoint3d@@@Z",
+            CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+        private static extern bool NativeDropSpecPartToModel(
+            string specName, string partType, string partFamilyId, string size, string guid,
+            ref NativePoint3d point);
+
+        /// <summary>按规格名/零件类型/族/规格/记录 GUID 直接放置一个 Plant 3D 零件到模型指定点（无交互）。</summary>
+        public static bool DropSpecPartToModel(string specName, string partType, string partFamilyId,
+            string size, string guid, Point3d point, out string error)
+        {
+            error = null;
+            try
+            {
+                var pt = new NativePoint3d { X = point.X, Y = point.Y, Z = point.Z };
+                var ok = NativeDropSpecPartToModel(
+                    specName ?? string.Empty, partType ?? string.Empty, partFamilyId ?? string.Empty,
+                    size ?? string.Empty, guid ?? string.Empty, ref pt);
+                if (!ok) error = "DropSpecPartToModel 返回 false";
+                return ok;
+            }
+            catch (Exception ex)
+            {
+                error = ex.GetType().Name + ": " + ex.Message;
+                return false;
             }
         }
 
