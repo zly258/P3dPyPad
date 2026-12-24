@@ -437,22 +437,19 @@ class _PreviewIndex(object):
 
 def _resolve_preview_image(content_dir: str, catalog_file: str, script_name: str,
                            part_family_id_blob=None, preview_index=None) -> str:
-    """智能检索构件的带标注工程图或普通预览图。
+    """智能检索构件的标准四档预览图（<stem>_640 / _200 / _64 / _32.png）。
 
-    策略：优先显示带尺寸标注的大图（_iso_dim / 640 / 600 / 400 / 200 等）；
-    若没有标注图，则自动使用普通 3D 轴测预览图（_iso / _views / 200 / 400 / 600 / .png 等）进行坚实兜底。
+    策略：优先显示 640 标注/大图，其次 200 / 64 / 32 着色预览图；已废弃的旧命名
+    （_iso.png / _hd.png / _views.png / _preview.png 等）不再参与检索。
     """
     index = preview_index or _PreviewIndex(_preview_search_dirs(content_dir))
 
-    # 1. 第一梯队：优先检索带尺寸标注的大图 (iso_dim, 640, 600, 400, 200, dim)
+    # 1. 第一梯队：标准四档预览图（640 优先，其次 200 / 64 / 32）
     found = index.find([
-        f"{script_name}_iso_dim.png",
         f"{script_name}_640.png",
-        f"{script_name}_600.png",
-        f"{script_name}_400.png",
         f"{script_name}_200.png",
-        f"{script_name}_dim.png",
-        f"{script_name}_annotated.png",
+        f"{script_name}_64.png",
+        f"{script_name}_32.png",
     ])
     if found:
         return found
@@ -464,25 +461,14 @@ def _resolve_preview_image(content_dir: str, catalog_file: str, script_name: str
             import uuid
             u = uuid.UUID(bytes_le=bytes(part_family_id_blob))
             g_txt = guid_text(u)
-            for sz in (640, 600, 400, 200, 64, 32):
+            for sz in (640, 200, 64, 32):
                 cand = os.path.join(content_dir, stem, str(sz), f"{script_name}_{g_txt}_{sz}.png")
                 if os.path.isfile(cand) and os.path.getsize(cand) > 0:
                     return cand
         except Exception:
             pass
 
-    # 2. 第二梯队：若没有标注图，使用普通 3D 预览图兜底
-    found = index.find([
-        f"{script_name}_iso.png",
-        f"{script_name}_views.png",
-        f"{script_name}_360.png",
-        f"{script_name}.png",
-        f"{script_name}_preview.png",
-    ])
-    if found:
-        return found
-
-    # 3. 第三梯队：模糊匹配任何以 script_name 开头的有效 png 兜底
+    # 2. 第二梯队：模糊匹配任何以 script_name 开头的有效 png 兜底（仅标准四档同名图）
     return index.find_prefix(script_name)
 
 
