@@ -10,7 +10,7 @@
 
 在 AutoCAD Plant 3D 中，参数化脚本由内嵌的 Python 2.7/3.x 解释器通过 `PnP3dACPAdapter.arx` 执行。所有底层三维几何体素均由 C++ 扩展模块 `pyvariant` 导出，并在 `varmain/primitiv.py` 中通过 `from pyvariant import *` 暴露给上层脚本。
 
-> **模块归属铁律（2026-12-24 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 导出表 + 650 脚本真机实证）**：`varmain.primitiv`（`from pyvariant import *`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION` / `ROTATIONBODY` / `HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生，primitiv 与 var_basic 均可用）。脚本若只写 `from varmain.primitiv import *` 而调用 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 真机与离线沙箱都会直接抛 `NameError`。`plant3d_occ.primitives` 提供的 `HEXPRISM`/`EXTRUSION` 为 **legacy 离线专用**，绝不注入沙箱，真机脚本不可调用。
+> **模块归属铁律（2026-12-24 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 导出表 + 650 脚本真机实证）**：`varmain.primitiv`（`from pyvariant import *`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION` / `ROTATIONBODY` / `HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生，primitiv 与 var_basic 均可用）。脚本若只写 `from varmain.primitiv import *` 而调用 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 真机与离线沙箱都会直接抛 `NameError`。`legacy` 严格以真机为准，不提供也不导出 `EXTRUSION`/`HEXPRISM` 等真机不存在的体素。
 
 ### 1.1 `varmain/primitiv.py` 原厂反编译源码
 ```python
@@ -74,7 +74,7 @@ defaultTolerance = 0.001
 | 16 | **`PYRAMID`** | `PYRAMID(s, L, W, H, HT=0.0)` | **底面矩形中心 (Center of Bottom Rectangle)** `(0, 0, 0)` | 高度 `H` 沿 **`+Z` 轴** `[0, H]`；若省略 `HT` 或 `HT=0` 则为尖顶四棱锥，若 `HT > H` 则为平顶四棱台（截头锥） |
 | 17 | **`ROUNDRECT`** | `ROUNDRECT(s, L, W, H, R2, E=0.0)` | **底面矩形中心 (Center of Rectangle)** `(0, 0, 0)` | 天圆地方过渡件，沿 **`+Z` 轴** `[0, H]`；底面为 `L × W` 矩形 (`Z=0`)，顶面为半径 `R2` 的圆 (`Z=H`)，圆心沿 `+X` 偏心 `E` |
 | 18 | **`ELLIPSE` + `LOFT`** | `e = ELLIPSE(s, R1, R2, A1=0, A2=2*pi)`<br>`o = LOFT(s, e1, e2)` | `ELLIPSE` 圆心在 `(0, 0, 0)`，位于 XY 平面 | 空间双截面放样（见 `var_basic.ARC3DS2` 变径虾米腰弯头）；放样后必须调用 `e1.erase()` 和 `e2.erase()` |
-| 19 | **`EXTRUSION` / `HEXPRISM`**（**仅 legacy 离线专用**） | `plant3d_occ.primitives.EXTRUSION(s, points, H)` / `HEXPRISM(s, AF, H)` | 底面在 `Z=0`，沿 `+Z [0, H]` 拉伸 | **Plant 3D 真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**（不可写入真机脚本，不注入沙箱）；真机正六棱柱须用 3×`BOX` + 2 次 `intersectWith`（见 `00_templates_index.md`），型钢复用 `CSTE_*` |
+| 19 | **正六棱柱（无专用体素）** | 3×`BOX` + 2 次 `intersectWith`（见 `00_templates_index.md`） | 对边宽、高沿 `+Z [0, H]` | **Plant 3D 真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**，`legacy` 亦不提供任何非真机原语；型钢复用 `CSTE_*` |
 
 ---
 

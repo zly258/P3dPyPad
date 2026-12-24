@@ -145,7 +145,7 @@ if R <= (D / 2.0):
 ### 铁律 27：原语导入归属严格区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 `pyvariant` 实证）
 - **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019/2026 真机直接抛 `NameError: global name 'SPHERE' is not defined`。
 - **根因**：依据 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 实测导出表，`varmain.primitiv` 原生包含 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生）。
-- **正确写法**：凡使用 `SPHERE`/`CORNERBOX` 或 `var_basic` 子函数的脚本，必须显式写 `from varmain.var_basic import *`；离线沙箱与 `standalone_occ_preview.py` 已按真机口径拆分导出，`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用、绝不注入沙箱。
+- **正确写法**：凡使用 `SPHERE`/`CORNERBOX` 或 `var_basic` 子函数的脚本，必须显式写 `from varmain.var_basic import *`；离线沙箱与 `standalone_occ_preview.py` 已按真机口径拆分导出，`legacy` 不提供真机不存在的 `HEXPRISM`/`EXTRUSION`。
 
 ### 铁律 28：严禁同一脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B，60 个支吊架命中）
 - **错误症状**：`HG_A5.py` 等 60 个 `supports` 脚本在离线 OCP 正常，但真机加载 CSV 预设时尺寸严重错乱（如 `d` 被赋了 `D=114.3` 的值，导致 X 跨度从 `33.6 mm` 涨到 `320.04 mm`）。
@@ -172,5 +172,5 @@ if R <= (D / 2.0):
 - **错误症状**：用 3 个 `BOX` + `rotateZ(±60/±120)` + `uniteWith` 拼六角螺母时，B-Rep 产生 32 面 / 108 边共面分片，未合并或合并失败时在视口/预览中显示对角三角拼缝，且布尔开销高；在真机脚本中调用 `EXTRUSION`/`HEXPRISM` 会直接报 `NameError`（Plant 3D 真机 `pyvariant` 无拉伸原语）。
 - **正确写法**：
   1. 真机兼容脚本统一使用 3×`BOX` + 2 次 `intersectWith`（`b1=BOX(s,L=af,W=h,H=af*1.35)` 与 `rotateZ(60)`/`rotateZ(120)` 求交，原始即 8 面 / 36 边干净无拼缝，体积与解析值一致，见 `references/templates/00_templates_index.md`）；
-  2. 离线批量分析/预览需要极致效率时（~0.33 ms/个 vs 布尔 ~27.6 ms/个），可在非真机离线 Python 代码中直接从 `plant3d_occ.primitives` 导入 `HEXPRISM`/`EXTRUSION`；
+  2. 离线内核与真机完全同口径：不提供 `EXTRUSION`/`HEXPRISM` 等真机体素之外的变通，避免离线通过而真机 `NameError`；
   3. 提交前运行 `check_scripts.py` 清除 `HEX_UNION_PATTERN` 与 `NON_HOST_PRIMITIVE` 提示。

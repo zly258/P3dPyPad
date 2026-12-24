@@ -20,7 +20,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 
 | 分册 | 查询内容 |
 | :--- | :--- |
-| `01_primitives_and_transforms.md` | 15 个原生体素与扩展体素（`BOX/CYLINDER/CONE/ARC3D/ARC3D2/TORUS/HALFSPHERE/SPHERESEGMENT/ELLIPSOIDHEAD/ELLIPSOIDSEGMENT/TORISPHERICHEAD/PYRAMID/ROUNDRECT/EXTRUSION/ROTATIONBODY`）的签名、基准点、生长轴向 |
+| `01_primitives_and_transforms.md` | Plant 3D 真机原生体素（`BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/ELLIPSOIDSEGMENT/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`）的签名、基准点、生长轴向 |
 | `02_csg_memory_and_introspection.md` | `.translate/.rotateX/Y/Z`、`.uniteWith/.subtractFrom/.intersectWith`、`.erase()` 释放铁律、种子体 `oTMP` 模式、`.parameters()/.pointAt()/.directionAt()`（**禁止 `.clone()` / `.scale()`**） |
 | `03_var_basic_and_math_api.md` | `varmain/var_basic.py` 的 33 个公共造型与马鞍口迭代裁切函数、型钢/紧固件子函数（`CSTE_*`、`CNUT6_001`、`CBOLT_001`）、`aqa.math` 与 Inline 改写源码 |
 | `04_reusable_components_catalog.md` | `variants.zip` 22 个子包 680+ 原厂可复用组件的功能、参数与物理含义（`CSG*/CPB*/CPT*/CPJR*/CPF*/CPV*/EQ*`） |
@@ -285,7 +285,7 @@ if R <= (D / 2.0):
 
 ### 铁律 27：原语导入归属区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 `pyvariant` 实证）
 - `varmain.primitiv`（及 `pyvariant`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生，primitiv 与 var_basic 均可用）。
-- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用 `SPHERE`/`CORNERBOX` 必须显式 `from varmain.var_basic import *`；`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用，禁止写入真机脚本。
+- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用 `SPHERE`/`CORNERBOX` 必须显式 `from varmain.var_basic import *`；`legacy` 严格对齐真机，不提供真机不存在的 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`。
 
 ### 铁律 28：严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B）
 - C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建字典，同脚本出现 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 会导致真机串值（60 个支吊架如 `HG_A5.py` 命中）。
@@ -305,8 +305,8 @@ if R <= (D / 2.0):
 - 离线 GUI（原生 OpenGL 与软件回退）、预览 `_32/_64/_200.png`、离屏四视图及 `standalone_occ_preview.py` 均自动按实体 ACI 着色（未设色保持默认灰），`_640.png` HLR 标注图始终保持白底黑线。
 
 ### 铁律 32：正六棱柱真机写法须用 3×`BOX` `intersectWith`，严禁 `uniteWith` 拼六角与调用 `EXTRUSION`/`HEXPRISM`
-- Plant 3D 真机无 `EXTRUSION`/`ROTATIONBODY`，正六棱柱最少用 3 个 `BOX` 做 **2 次 `intersectWith`**（原始 **8 面 / 36 边**、干净无共面缝，模板见 `references/templates/00_templates_index.md`）。
-- 严禁用 3×`BOX` + `rotateZ(±60/±120)` + `uniteWith` 拼六角（原始 32 面共面分片，易出对角三角缝且慢）；`check_scripts.py` 已内置 `HEX_UNION_PATTERN` 与 `NON_HOST_PRIMITIVE` 检查。`plant3d_occ.primitives` 中的 `HEXPRISM`/`EXTRUSION`（~0.33ms，快 ~84 倍）仅限 legacy 离线分析/预览使用，绝不注入沙箱。
+- Plant 3D 真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`，正六棱柱只能（也最少）用 3 个 `BOX` 做 **2 次 `intersectWith`**（原始 **8 面 / 36 边**、干净无共面缝，模板见 `references/templates/00_templates_index.md`）；legacy 同样不提供任何非真机原语。
+- 严禁用 3×`BOX` + `rotateZ(±60/±120)` + `uniteWith` 拼六角（原始 32 面共面分片，易出对角三角缝且慢）；`check_scripts.py` 已内置 `HEX_UNION_PATTERN` 与 `NON_HOST_PRIMITIVE` 检查。
 
 ## 四、用 OCC 离线引擎做建模与外形核验
 

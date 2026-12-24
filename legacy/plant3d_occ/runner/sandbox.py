@@ -638,8 +638,7 @@ def build_mock_environment():
     #   ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/
     #   PYRAMID/ROUNDRECT/ROUNDRECTA 及 PIPE/常量；真机无 EXTRUSION / ROTATIONBODY / HEXPRISM
     # - SPHERE / CORNERBOX 仅在 varmain.var_basic 导出（真机实测不在 primitiv）；LOFT 为 pyvariant 原生
-    # - HEXPRISM / EXTRUSION 为 legacy 离线专用原语，严禁注入任何沙箱模块
-    _OFFLINE_ONLY_PRIMITIVES = {"EXTRUSION", "HEXPRISM"}
+    # - legacy 不提供任何真机不存在的离线专用原语（EXTRUSION/HEXPRISM 已移除）
     _PRIMITIV_EXPORTS = (
         "BOX", "CUBE", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
         "ARC3D", "ARC3D2", "ARC3DS", "ELLIPSE", "LOFT", "SPHERESEGMENT",
@@ -669,7 +668,7 @@ def build_mock_environment():
         if attr not in var_basic_all:
             var_basic_all.append(attr)
     for attr in dir(primitives):
-        if not attr.startswith("_") and attr not in _OFFLINE_ONLY_PRIMITIVES:
+        if not attr.startswith("_"):
             val = getattr(primitives, attr)
             setattr(varmain_var_basic, attr, val)
             if attr not in var_basic_all:

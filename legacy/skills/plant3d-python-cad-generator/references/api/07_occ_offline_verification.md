@@ -39,7 +39,7 @@ session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
   1. `reload(sys)` / `sys.setdefaultencoding('utf-8')` 被安全改写为 no-op；
   2. `varmain.primitiv` / `varmain.custom` / `varmain.var_basic` / `varmain.divsub.*` / `aqa.math` / `pyvariant` 按真机口径严格拆分导出：
      - `varmain.primitiv` 与 `pyvariant` 按 `PnP3dACPUtilsRX.arx` 原生导出表导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**不含** `SPHERE`/`CORNERBOX` 与 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`；
-     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`CORNERBOX`（`LOFT` 已在 primitiv 原生表）+ `var_basic` 子函数 + `aqa.math`（离线专用 `HEXPRISM`/`EXTRUSION` 绝不注入沙箱）；
+     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`CORNERBOX`（`LOFT` 已在 primitiv 原生表）+ `var_basic` 子函数 + `aqa.math`（legacy 不提供真机不存在的 `EXTRUSION`/`HEXPRISM`）；
      - 独立预览脚本 `standalone_occ_preview.py` 同样遵循此拆分且不再向全局命名空间预注入体素，确保缺少 `from varmain.var_basic import *` 的脚本（如 `YOULI_VALVE_BALL_Q61F_16S.py`）在离线阶段就能提前暴露 `NameError`；
   3. `@activate` / `@group` / `@param` / `@enum` 的逆序栈语义被复刻，所以装饰器顺序与空行规则照旧生效。
 - 脚本里出现未实现的系统模块时会抛 `ImportError`——这是**脚本依赖了本机没有的原厂子模块**的信号，不是几何错误。
@@ -152,10 +152,10 @@ Arial 没有中文字形会把中文标签渲染成方框。
   - GUI 原生 OpenGL 视口（`gui/ocp_viewer.py`）、软件回退视口（`core/backend.py`）、预览 `_32/_64/_200.png`（`catalog/preview.py`）、四视图离屏渲染（`renderer/offscreen.py`）与独立脚本 `standalone_occ_preview.py` 均按实体 `color` 逐体着色，未设色实体保持默认钢灰；
   - `_640.png` 为 HLR 工程消隐线 + 参数标注图，始终保持白底黑线，不填充实体颜色。
 
-### 渲染去共面拼缝与离线零布尔拉伸原语（Round 7）
+### 渲染去共面拼缝与真机原语口径（Round 7）
 
 - **渲染去共面拼缝**：`core/backend.py::_mesh_from_shape` 与 `catalog/preview.py`（HLR 与着色路径）在取边/投射前均在副本上执行 `ShapeUpgrade_UnifySameDomain`，并按相邻面二面角（`≤ ~1.5°` 视为共面内部边）过滤拼缝边；`core/session.py::_unify_if_valid` 在首次 unify 无效时自动以 `ShapeFix_Shape` 修复后再重试 unify。即使直接渲染未合并的 32 面 union 六棱柱，也不会出现对角三角线。
-- **离线零布尔拉伸原语**：`plant3d_occ.primitives` 提供 `HEXPRISM(s, AF=30.0, H=20.0)` 与 `EXTRUSION(s, points, H=20.0)`（OCP `MakePolygon -> MakeFace -> MakePrism`，零布尔 8 面 36 边，耗时 ~0.33 ms vs 布尔 ~27.6 ms），**仅限 legacy 离线 Python API 使用，绝不注入沙箱**；真机脚本请用 3×`BOX` `intersectWith`（见 `00_templates_index.md`）。
+- **真机原语口径**：Plant 3D 真机 `pyvariant` 无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`，`legacy` 严格对齐真机，已移除这些离线专用函数，不导出、不注入；正六棱柱统一用 3×`BOX` `intersectWith`（见 `00_templates_index.md`）。
 
 ---
 
@@ -363,7 +363,7 @@ python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.p
    - **`CYLINDER` 椭圆重载与圆锥的区别**：Plant 3D 的 `CYLINDER(s, R1, R2, H, O)` 是**椭圆截面柱体**（`gp_Elips` + `BRepPrimAPI_MakePrism`），**不是**圆锥；圆锥由 `CONE(s, R1, R2, H, E)` 生成。
    - **`CONE` 偏心参数 `E`**：`abs(E) > 1e-4` 时必须使用 `BRepOffsetAPI_ThruSections(True, True)` 在 `(0,0,0)` 与 `(E,0,H)` 两圆间放样，不可忽略 `E`。
    - **`ARC3D` / `ARC3D2` / `ARC3DS` 与端口 `pointAt()`**：必须按 `mX = R * tan(A/2)`、圆心 `(mX, R, 0)` 放样，且 `pointAt(idx)` / `directionAt(idx)` 需返回同时支持 `.x()/.y()/.z()` 与元组下标的对象（如 `BEND_3D_5D_SHT3408` 会直接调用 `pointAt(0).x()`）。
-   - **未支持原语禁止静默降级**：迷你会话对未实现的原语或 `varmain.*` 子函数（如 `EXTRUSION`、`ROTATIONBODY`、`CAM` 等）统一抛出 `NotImplementedError("本独立预览不支持 ...")`，绝不静默产出错形；遇到此类构件请改用完整 `plant3d_occ` 内核或真机 Plant 3D。
+   - **未支持原语禁止静默降级**：迷你会话对未实现的原语或 `varmain.*` 子函数（如 `LOFT`、`CAM` 等）统一抛出 `NotImplementedError("本独立预览不支持 ...")`，绝不静默产出错形；遇到此类构件请改用完整 `plant3d_occ` 内核或真机 Plant 3D。
 
 4. **原语导入归属：仅 `SPHERE`/`CORNERBOX` 属于 `varmain.var_basic`（2026-12-24 真机 dir(pyvariant) 实测；`ARC3DS`/`ELLIPSE`/`LOFT` 为原生）**
    - **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `custom_scripts/03_valves/YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019 真机直接报 `NameError: global name 'SPHERE' is not defined`。

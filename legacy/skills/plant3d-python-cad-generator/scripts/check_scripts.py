@@ -268,7 +268,7 @@ def check_script(path, check_csv=True):
             sym = node.func.id
             if sym not in local_defs:
                 add(node.lineno, "error", "NON_HOST_PRIMITIVE",
-                    u"调用了 %s：Plant 3D 真机无此体素（仅 legacy 离线可用），请改用 3-BOX intersectWith 或原生体素组合"
+                    u"调用了 %s：Plant 3D 真机无此体素（legacy 亦不提供），请改用 3-BOX intersectWith 或原生体素组合"
                     % sym)
 
     # 6. HEX_UNION_PATTERN: 同一函数内 3 个 BOX + rotateZ(±60/±120) + uniteWith 拼六角
