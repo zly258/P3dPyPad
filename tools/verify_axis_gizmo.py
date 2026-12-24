@@ -82,20 +82,6 @@ def check_paths(paths, label):
     return ok
 
 
-def occ_preview(script, tag):
-    """跑归档 OCC 预览（occ env 有 pythonocc-core），返回 4 档路径。"""
-    import subprocess
-    out = os.path.join(OUT, "occ")
-    os.makedirs(out, exist_ok=True)
-    occ_script = "legacy/skills/plant3d-python-cad-generator/scripts/standalone_occ_preview.py"
-    if not os.path.isfile(occ_script):
-        return None
-    subprocess.run([sys.executable, "-I", "-X", "utf8", occ_script, script,
-                    "--out-dir", out, "--no-csv"], capture_output=True, timeout=300)
-    stem = os.path.splitext(os.path.basename(script))[0]
-    return {px: os.path.join(out, "%s_%d.png" % (stem, px)) for px in (640, 200, 64, 32)}
-
-
 def main():
     script = find_script("OLET_LATROLET_45")
     print("构件:", script)
@@ -104,13 +90,6 @@ def main():
     paths = render_family(script, "OLET")
     ok = check_paths(paths, "桌面")
     print("桌面验收:", "PASS" if ok else "FAIL")
-    # 归档 OCC 侧（仅当 --occ 传入时跑，需 pythonocc-core）
-    if "--occ" in sys.argv:
-        opaths = occ_preview(script, "OLET")
-        if opaths:
-            ook = check_paths(opaths, "OCC")
-            print("归档OCC验收:", "PASS" if ook else "FAIL")
-            ok = ok and ook
     return 0 if ok else 1
 
 if __name__ == "__main__":
