@@ -142,10 +142,10 @@ if R <= (D / 2.0):
   1. `@activate`、`@group`、`@param`、`@enum` 的 `TooltipShort`/`TooltipLong` **严禁**出现裸 `<`、`>`、`&`（以及控制字符）；
   2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
-### 铁律 27：原语导入归属严格区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 真机批测 A1）
-- **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019 真机直接抛 `NameError: global name 'SPHERE' is not defined`。
-- **根因**：Plant 3D 真机中 `varmain.primitiv` 只导出官方 15 个原生体素（`BOX/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/SPHERESEGMENT/ELLIPSOIDHEAD/ELLIPSOIDSEGMENT/TORISPHERICHEAD/PYRAMID/ROUNDRECT/EXTRUSION/ROTATIONBODY` 及 `PIPE`/常量）；**`SPHERE`、`ARC3DS`、`ELLIPSE`、`LOFT`、`CORNERBOX` 全部属于 `varmain.var_basic`**。
-- **正确写法**：凡使用 `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` 或 `var_basic` 子函数的脚本，必须显式写 `from varmain.var_basic import *`；离线沙箱与 `standalone_occ_preview.py` 已按真机口径拆分导出，缺导入会在离线阶段直接报 `NameError`。
+### 铁律 27：原语导入归属严格区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 `pyvariant` 实证）
+- **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019/2026 真机直接抛 `NameError: global name 'SPHERE' is not defined`。
+- **根因**：依据 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 实测导出表，`varmain.primitiv` 原生包含 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX`、`LOFT` 仅属于 `varmain.var_basic`**。
+- **正确写法**：凡使用 `SPHERE`/`CORNERBOX`/`LOFT` 或 `var_basic` 子函数的脚本，必须显式写 `from varmain.var_basic import *`；离线沙箱与 `standalone_occ_preview.py` 已按真机口径拆分导出，`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用、绝不注入沙箱。
 
 ### 铁律 28：严禁同一脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B，60 个支吊架命中）
 - **错误症状**：`HG_A5.py` 等 60 个 `supports` 脚本在离线 OCP 正常，但真机加载 CSV 预设时尺寸严重错乱（如 `d` 被赋了 `D=114.3` 的值，导致 X 跨度从 `33.6 mm` 涨到 `320.04 mm`）。
@@ -168,3 +168,9 @@ if R <= (D / 2.0):
   1. 仅传单个整数 ACI（如 `o_body.setColor(1)` 红、`o_act.setColor(5)` 蓝、`o_cap.setColor(8)` 深灰）；
   2. 多色构件保持各色部件为独立实体（互不 `uniteWith`，且两两贴合间距 `≤ 2 mm` 以通过无悬空校验）；若合并，`uniteWith(other)` 保留宿主色（仅宿主未设色时继承 `other.color`）；
   3. 离线 GUI（原生 OpenGL 与软件回退）、四档预览的 `_32/_64/_200.png`、离屏四视图与 `standalone_occ_preview.py` 均按实体 ACI 着色，未设色实体保持默认钢灰；`_640.png` HLR 标注图保持白底黑线。
+### 铁律 32：正六棱柱真机写法须用 3×`BOX` `intersectWith`，严禁 `uniteWith` 拼六角与调用 `EXTRUSION`/`HEXPRISM`
+- **错误症状**：用 3 个 `BOX` + `rotateZ(±60/±120)` + `uniteWith` 拼六角螺母时，B-Rep 产生 32 面 / 108 边共面分片，未合并或合并失败时在视口/预览中显示对角三角拼缝，且布尔开销高；在真机脚本中调用 `EXTRUSION`/`HEXPRISM` 会直接报 `NameError`（Plant 3D 真机 `pyvariant` 无拉伸原语）。
+- **正确写法**：
+  1. 真机兼容脚本统一使用 3×`BOX` + 2 次 `intersectWith`（`b1=BOX(s,L=af,W=h,H=af*1.35)` 与 `rotateZ(60)`/`rotateZ(120)` 求交，原始即 8 面 / 36 边干净无拼缝，体积与解析值一致，见 `references/templates/00_templates_index.md`）；
+  2. 离线批量分析/预览需要极致效率时（~0.33 ms/个 vs 布尔 ~27.6 ms/个），可在非真机离线 Python 代码中直接从 `plant3d_occ.primitives` 导入 `HEXPRISM`/`EXTRUSION`；
+  3. 提交前运行 `check_scripts.py` 清除 `HEX_UNION_PATTERN` 与 `NON_HOST_PRIMITIVE` 提示。

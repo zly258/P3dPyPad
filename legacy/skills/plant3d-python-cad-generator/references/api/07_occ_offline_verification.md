@@ -38,8 +38,8 @@ session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
 - 沙箱会做三件兼容处理，所以**同一份脚本能同时跑在 Plant 3D（Python 2.7）和这里的 Python 3**：
   1. `reload(sys)` / `sys.setdefaultencoding('utf-8')` 被安全改写为 no-op；
   2. `varmain.primitiv` / `varmain.custom` / `varmain.var_basic` / `varmain.divsub.*` / `aqa.math` / `pyvariant` 按真机口径严格拆分导出：
-     - `varmain.primitiv` 与 `pyvariant` **仅导出官方 15 个原生体素**（及 `PIPE`/封头变体/常量），**不含** `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX`；
-     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` + `var_basic` 子函数 + `aqa.math`；
+     - `varmain.primitiv` 与 `pyvariant` 按 `PnP3dACPUtilsRX.arx` 原生导出表导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**不含** `SPHERE`/`CORNERBOX`/`LOFT` 与 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`；
+     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`CORNERBOX`/`LOFT` + `var_basic` 子函数 + `aqa.math`（离线专用 `HEXPRISM`/`EXTRUSION` 绝不注入沙箱）；
      - 独立预览脚本 `standalone_occ_preview.py` 同样遵循此拆分且不再向全局命名空间预注入体素，确保缺少 `from varmain.var_basic import *` 的脚本（如 `YOULI_VALVE_BALL_Q61F_16S.py`）在离线阶段就能提前暴露 `NameError`；
   3. `@activate` / `@group` / `@param` / `@enum` 的逆序栈语义被复刻，所以装饰器顺序与空行规则照旧生效。
 - 脚本里出现未实现的系统模块时会抛 `ImportError`——这是**脚本依赖了本机没有的原厂子模块**的信号，不是几何错误。
@@ -151,6 +151,11 @@ Arial 没有中文字形会把中文标签渲染成方框。
 - **渲染一致性**：
   - GUI 原生 OpenGL 视口（`gui/ocp_viewer.py`）、软件回退视口（`core/backend.py`）、预览 `_32/_64/_200.png`（`catalog/preview.py`）、四视图离屏渲染（`renderer/offscreen.py`）与独立脚本 `standalone_occ_preview.py` 均按实体 `color` 逐体着色，未设色实体保持默认钢灰；
   - `_640.png` 为 HLR 工程消隐线 + 参数标注图，始终保持白底黑线，不填充实体颜色。
+
+### 渲染去共面拼缝与离线零布尔拉伸原语（Round 7）
+
+- **渲染去共面拼缝**：`core/backend.py::_mesh_from_shape` 与 `catalog/preview.py`（HLR 与着色路径）在取边/投射前均在副本上执行 `ShapeUpgrade_UnifySameDomain`，并按相邻面二面角（`≤ ~1.5°` 视为共面内部边）过滤拼缝边；`core/session.py::_unify_if_valid` 在首次 unify 无效时自动以 `ShapeFix_Shape` 修复后再重试 unify。即使直接渲染未合并的 32 面 union 六棱柱，也不会出现对角三角线。
+- **离线零布尔拉伸原语**：`plant3d_occ.primitives` 提供 `HEXPRISM(s, AF=30.0, H=20.0)` 与 `EXTRUSION(s, points, H=20.0)`（OCP `MakePolygon -> MakeFace -> MakePrism`，零布尔 8 面 36 边，耗时 ~0.33 ms vs 布尔 ~27.6 ms），**仅限 legacy 离线 Python API 使用，绝不注入沙箱**；真机脚本请用 3×`BOX` `intersectWith`（见 `00_templates_index.md`）。
 
 ---
 

@@ -441,6 +441,13 @@ class _MiniSession(object):
             return op.Shape()
         return outer
 
+    def CUBE(self, s=None, L=100.0, W=None, H=None, **kw):
+        L_val = float(L or 100.0)
+        return self.BOX(s, L=L_val, W=float(W) if W is not None else L_val, H=float(H) if H is not None else L_val, **kw)
+
+    def ROUNDRECTA(self, s=None, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
+        return self.ROUNDRECT(s, L=L, W=W, H=H, R2=R2, E=E, **kw)
+
     def BOX(self, s=None, L=100.0, W=100.0, H=100.0, **kw):
         """Plant 3D BOX: X=H [-H/2,+H/2], Y=L [-L/2,+L/2], Z=W [-W/2,+W/2]。"""
         pnt_class = _occ_import("gp", "gp_Pnt")[0]
@@ -870,6 +877,7 @@ def _install_standalone_mocks(session):
     for attr in dir(math):
         if not attr.startswith("_"):
             setattr(aqa_math, attr, getattr(math, attr))
+    aqa_math.math = math
     aqa_math.asRadiants = math.radians
     aqa_math.asDegrees = math.degrees
     aqa_math.areEqual = lambda a, b, tol=1e-6: abs(float(a) - float(b)) <= float(tol)
@@ -879,14 +887,15 @@ def _install_standalone_mocks(session):
     aqa_pkg.__path__ = []
     aqa_pkg.math = aqa_math
 
-    # 真机 Plant 3D 口径：varmain.primitiv 仅导出官方 15 个原生体素与 primitiv.py 常量，
-    # 不再暴露 SPHERE / ARC3DS / ELLIPSE / LOFT / CORNERBOX（这些属于 varmain.var_basic）。
+    # 真机 Plant 3D 口径（PnP3dACPUtilsRX.arx PyInit_pyvariant 原生导出表）：
+    # varmain.primitiv 导出原生体素（含 ARC3DS/ELLIPSE/CUBE/ROUNDRECTA），不含 EXTRUSION/ROTATIONBODY；
+    # SPHERE / CORNERBOX / LOFT 仅属于 varmain.var_basic。
     prim_mod = _StrictModule("varmain.primitiv")
     prim_names = (
-        "BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
+        "BOX", "CUBE", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
         "SPHERESEGMENT", "ELLIPSOIDHEAD", "ELLIPSOIDHEAD2", "ELLIPSOIDSEGMENT",
         "TORISPHERICHEAD", "TORISPHERICHEAD2", "TORISPHERICHEADH",
-        "ARC3D", "ARC3D2", "PYRAMID", "ROUNDRECT", "PIPE",
+        "ARC3D", "ARC3D2", "ARC3DS", "ELLIPSE", "PYRAMID", "ROUNDRECT", "ROUNDRECTA", "PIPE",
     )
     for name in prim_names:
         setattr(prim_mod, name, getattr(session, name))
@@ -898,13 +907,9 @@ def _install_standalone_mocks(session):
     prim_mod.defaultNozzleLength = 100.0
     prim_mod.defaultTolerance = 0.001
     prim_mod.linkFuncToDbman = lambda func: None
-    # Explicitly trap unsupported native primitives so `from varmain.primitiv import *` fails loudly if called
-    for unsup in ("EXTRUSION", "ROTATIONBODY", "CAM", "CONESEG", "CAMSEGMENT"):
-        setattr(prim_mod, unsup, session._unsupported(unsup))
     prim_mod.__all__ = list(prim_names) + [
         "TORISPERICHEAD", "TORISPERICHEAD2", "TORISPERICHEADH",
         "defaultPipeLength", "defaultNozzleLength", "defaultTolerance", "linkFuncToDbman",
-        "EXTRUSION", "ROTATIONBODY",
     ]
 
     cust_mod = types.ModuleType("varmain.custom")

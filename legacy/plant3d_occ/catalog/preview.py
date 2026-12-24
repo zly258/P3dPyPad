@@ -1028,9 +1028,10 @@ def render_exact_hlr_family_pngs(
         ax2 = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), view_dir, x_dir)
         proj = HLRAlgo_Projector(ax2)
 
+        from ..core.backend import _unify_shape_for_render
         hlr = HLRBRep_Algo()
         for sh in valid_shapes:
-            hlr.Add(sh)
+            hlr.Add(_unify_shape_for_render(sh))
         hlr.Projector(proj)
         hlr.Update()
         hlr.Hide()
@@ -1442,9 +1443,10 @@ def render_plant3d_hlr_image(
 
     try:
         proj = HLRAlgo_Projector(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(1.0, -1.0, 1.0), gp_Dir(1.0, 1.0, 0.0)))
+        from ..core.backend import _unify_shape_for_render
         hlr = HLRBRep_Algo()
         for sh in valid_shapes:
-            hlr.Add(sh)
+            hlr.Add(_unify_shape_for_render(sh))
         hlr.Projector(proj)
         hlr.Update()
         hlr.Hide()
@@ -2100,10 +2102,12 @@ def _render_shaded_edges_viewport(display, shapes, draw_edges: bool = True) -> O
 
     ctx = getattr(display, "Context", None)
     drawn = 0
+    from ..core.backend import _unify_shape_for_render
     for item in shapes:
         shape = item.shape if hasattr(item, "shape") else item
         if shape is None or shape.IsNull():
             continue
+        shape = _unify_shape_for_render(shape)
         item_rgb = getattr(item, "color", None)
         item_color = _make_occ_color(*item_rgb) if item_rgb is not None else color
         if mat is not None:

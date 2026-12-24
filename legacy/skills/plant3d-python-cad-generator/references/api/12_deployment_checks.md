@@ -63,7 +63,7 @@
    - 离线可验证：全部 .py 执行 py_compile；离线 OCC (`plant3d_occ` / `cadquery-ocp`) 跑全部部署脚本；按库参数逐行跑库中引用的脚本；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
    - 离线防错专项扫描（一键运行 `check_scripts.py`）：
      `python legacy/skills/plant3d-python-cad-generator/scripts/check_scripts.py <CustomScripts> --json`
-     覆盖：语法与元数据/CSV 一致性、`@param` 大小写冲突（`D/d` 等）、`varmain.primitiv` vs `varmain.var_basic` 导入归属、极薄空心 `CYLINDER`、`.clone()` 禁令、`tuple(*.pointAt/directionAt)` 告警、`ELLIPSOIDHEAD` 多余关键字/位置参数、`from __future__ import` 与 XML 非法字符。
+     覆盖：语法与元数据/CSV 一致性、`@param` 大小写冲突（`D/d` 等）、`varmain.primitiv` vs `varmain.var_basic` 导入归属、非真机体素 `EXTRUSION`/`HEXPRISM`（`NON_HOST_PRIMITIVE`）、3×`BOX` `uniteWith` 拼六角（`HEX_UNION_PATTERN`）、极薄空心 `CYLINDER`、`.clone()` 禁令、`tuple(*.pointAt/directionAt)` 告警、`ELLIPSOIDHEAD` 多余关键字/位置参数、`from __future__ import` 与 XML 非法字符。
    - 真机批量建模与自动对比流水线：
      1) `python tools/auto_validate/plant3d_suite.py --year <2019|2026> --scripts-dir <dir> --output-dir <out>` 生成 `batch_report.json`；
      2) `python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root <dir> --json > ocp_report.json` 采集离线 OCP 首行预设结果；

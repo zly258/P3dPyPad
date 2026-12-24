@@ -49,6 +49,7 @@ pip install cadquery-ocp-novtk==8.0.1.1.0 numpy Pillow numba PySide6
 - 若无可用 OpenGL 上下文（或设置 `P3DPYPAD_FORCE_SOFTWARE_VIEWER=1`），自动切回 `FallbackQtViewer3d` 软件光栅器，
   并在左下角绘制同步视角投影的 XYZ 坐标轴指示器。
 - **ACI 实体着色**：`OccBody.setColor(aci)` / `SetColor(aci)` 严格对齐 Plant 3D 真机语义——仅接受单个整数 ACI 索引（`1..255` 映射为渲染 RGB，`0`/`256` 表示 ByBlock/ByLayer 忽略，非整数/多参/无参抛 `TypeError`）。着色贯穿 GUI 原生/软件视口、四档预览（`_32/_64/_200` 着色，`_640` HLR 保持白底黑线）、离屏四视图与 `standalone_occ_preview.py`；未设色实体保持默认钢灰。多色构件应保留独立实体而不要 `uniteWith` 合并为单实体。
+- **离线零布尔拉伸与渲染去共面缝**：`plant3d_occ.primitives` 提供离线专用 `HEXPRISM(s, AF, H)` 与 `EXTRUSION(s, points, H)`（零布尔、单实体 8 面 36 边、耗时 ~0.3ms，快于布尔 ~84 倍）；**绝不注入 `varmain.primitiv`/`varmain.var_basic` 沙箱**（Plant 3D 真机无 `EXTRUSION`/`ROTATIONBODY`，真机脚本不可调用）。软件光栅（`core/backend._mesh_from_shape`）与四档预览（`catalog/preview.py`）均自动对渲染副本做共面合并及二面角边线过滤，即使直接渲染未合并的 32 面 union 六棱柱也不会出现对角三角缝。
 
 ## 与活跃代码的关系
 - 活跃桌面/CLI/web 内核是仓库根的 `plant3d_manifold/` 与 `web/`。

@@ -5,7 +5,7 @@
 1. Python 语法错误（compile）；
 2. 元数据缺失（缺 @activate、缺入口函数、缺同名 CSV，可选 --no-csv-check）；
 3. 大小写冲突 @param 参数名（如 D/d、H/h、L/l —— Plant 3D 2019 C# PresetReader 大小写不敏感导致串值）；
-4. 原语导入归属错误（调用 SPHERE/ARC3DS/ELLIPSE/LOFT/CORNERBOX 但未从 varmain.var_basic 导入）；
+4. 原语导入归属错误（调用 SPHERE/LOFT/CORNERBOX 但未从 varmain.var_basic 导入）及非真机体素（EXTRUSION/HEXPRISM）；
 5. 极薄空心 CYLINDER 字面量（CYLINDER(..., H<3.0, O>0) —— Plant 3D ACIS 易抛 eInvalidInput）；
 6. 宿主机不支持的方法调用（.clone()）；
 7. 告警项：tuple(*.pointAt(...))/tuple(*.directionAt(...))（真机 mPoint 不可迭代）、
@@ -44,7 +44,8 @@ SKIP_BASENAMES = {
     "dev_core.py",
 }
 
-VAR_BASIC_ONLY_SYMBOLS = ("SPHERE", "ARC3DS", "ELLIPSE", "LOFT", "CORNERBOX")
+VAR_BASIC_ONLY_SYMBOLS = ("SPHERE", "LOFT", "CORNERBOX")
+NON_HOST_PRIMITIVES = ("EXTRUSION", "HEXPRISM")
 THIN_HOLLOW_H_LIMIT = 3.0
 
 
@@ -261,6 +262,83 @@ def check_script(path, check_csv=True):
                 add(node.lineno, "warning", "ELLIPSOIDHEAD_EXTRA_KW",
                     u"ELLIPSOIDHEAD 传入额外关键字参数 (%s)：Plant 3D 真机静默忽略这些参数，高度恒为 0.5089454*R；请改用 o.parameters()['H'] 读取真实高度，或换用可调高度体素"
                     % ", ".join(extra_kws))
+
+        # 5g. Non-host offline-only primitives (EXTRUSION / HEXPRISM)
+        if isinstance(node.func, ast.Name) and node.func.id in NON_HOST_PRIMITIVES:
+            sym = node.func.id
+            if sym not in local_defs:
+                add(node.lineno, "error", "NON_HOST_PRIMITIVE",
+                    u"调用了 %s：Plant 3D 真机无此体素（仅 legacy 离线可用），请改用 3-BOX intersectWith 或原生体素组合"
+                    % sym)
+
+    # 6. HEX_UNION_PATTERN: 同一函数内 3 个 BOX + rotateZ(±60/±120) + uniteWith 拼六角
+    def _call_contains_box(expr):
+        for sub in ast.walk(expr):
+            if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id == "BOX":
+                return True
+        return False
+
+    def _has_hex_rotate_z(expr):
+        for sub in ast.walk(expr):
+            if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute) and sub.func.attr == "rotateZ":
+                if sub.args:
+                    ang = _const_number(sub.args[0])
+                    if ang is not None and any(abs(abs(ang) - target) < 1e-3 for target in (60.0, 120.0)):
+                        return True
+        return False
+
+    for fn_node in ast.walk(tree):
+        if not isinstance(fn_node, ast.FunctionDef):
+            continue
+        box_count = 0
+        hex_rot_vars = set()
+        hex_rot_count = 0
+        unite_with_hex_var = 0
+        first_unite_line = None
+
+        # 仅扫描当前函数体（不跨入嵌套 def），分两遍确保变量收集不依赖遍历顺序
+        fn_nodes = []
+        stack = list(reversed(fn_node.body))
+        while stack:
+            cur = stack.pop()
+            if isinstance(cur, ast.FunctionDef):
+                continue
+            fn_nodes.append(cur)
+            children = list(ast.iter_child_nodes(cur))
+            for child in reversed(children):
+                stack.append(child)
+
+        for cur in fn_nodes:
+            if isinstance(cur, ast.Assign) and len(cur.targets) == 1 and isinstance(cur.targets[0], ast.Name):
+                var_name = cur.targets[0].id
+                if _call_contains_box(cur.value) and _has_hex_rotate_z(cur.value):
+                    hex_rot_vars.add(var_name)
+            elif isinstance(cur, ast.Call):
+                if isinstance(cur.func, ast.Name) and cur.func.id == "BOX":
+                    box_count += 1
+                elif isinstance(cur.func, ast.Attribute) and cur.func.attr == "rotateZ":
+                    if cur.args:
+                        ang = _const_number(cur.args[0])
+                        if ang is not None and any(abs(abs(ang) - target) < 1e-3 for target in (60.0, 120.0)):
+                            hex_rot_count += 1
+                            if isinstance(cur.func.value, ast.Name):
+                                hex_rot_vars.add(cur.func.value.id)
+
+        for cur in fn_nodes:
+            if isinstance(cur, ast.Call) and isinstance(cur.func, ast.Attribute) and cur.func.attr == "uniteWith":
+                if cur.args:
+                    a0 = cur.args[0]
+                    if (isinstance(a0, ast.Name) and a0.id in hex_rot_vars) or (
+                        _call_contains_box(a0) and _has_hex_rotate_z(a0)
+                    ):
+                        unite_with_hex_var += 1
+                        if first_unite_line is None:
+                            first_unite_line = cur.lineno
+
+        if box_count >= 3 and hex_rot_count >= 2 and unite_with_hex_var >= 2:
+            add(first_unite_line or fn_node.lineno, "warning", "HEX_UNION_PATTERN",
+                u"函数 %s 使用 3×BOX + rotateZ(±60/±120) + uniteWith 拼正六棱柱（32 面共面分片、易出对角三角缝且耗时）；请改用 3×BOX intersectWith 标准写法（原始 8 面干净）"
+                % fn_node.name)
 
     return items
 

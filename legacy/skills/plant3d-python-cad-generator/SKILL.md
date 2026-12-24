@@ -283,9 +283,9 @@ if R <= (D / 2.0):
   2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 
-### 铁律 27：原语导入归属区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 真机批测 A1）
-- `varmain.primitiv`（及 `pyvariant`）**只导出官方 15 个原生体素**（及 `PIPE`/常量）；**`SPHERE`、`ARC3DS`、`ELLIPSE`、`LOFT`、`CORNERBOX` 属于 `varmain.var_basic`**。
-- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用上述扩展原语必须显式 `from varmain.var_basic import *`。
+### 铁律 27：原语导入归属区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 `pyvariant` 实证）
+- `varmain.primitiv`（及 `pyvariant`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA`（及 `PIPE`/常量），**真机无 `EXTRUSION`/`ROTATIONBODY`/`HEXPRISM`**；**`SPHERE`、`CORNERBOX`、`LOFT` 仅属于 `varmain.var_basic`**。
+- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用 `SPHERE`/`CORNERBOX`/`LOFT` 必须显式 `from varmain.var_basic import *`；`legacy` 的 `HEXPRISM`/`EXTRUSION` 仅离线可用，禁止写入真机脚本。
 
 ### 铁律 28：严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B）
 - C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建字典，同脚本出现 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 会导致真机串值（60 个支吊架如 `HG_A5.py` 命中）。
@@ -303,6 +303,10 @@ if R <= (D / 2.0):
 - Plant 3D 真机 `body.setColor(aci)` **仅接受单个整数 ACI 索引**（`1..255` 转 RGB；`0`/`256` 为 ByBlock/ByLayer 忽略；传 `(255,0,0)` / `"red"` / `setColor(255,0,0)` / `setColor()` 均抛 `TypeError`；会话对象 `s.setColor(...)` 非合法 API）。
 - 需要多色区分部件（如阀门本体与电动执行机构）时，各色部件应保留为**独立实体**（不要 `uniteWith` 合并成单实体，合并后整体沿用宿主颜色，宿主无色时才继承 `other.color`）。
 - 离线 GUI（原生 OpenGL 与软件回退）、预览 `_32/_64/_200.png`、离屏四视图及 `standalone_occ_preview.py` 均自动按实体 ACI 着色（未设色保持默认灰），`_640.png` HLR 标注图始终保持白底黑线。
+
+### 铁律 32：正六棱柱真机写法须用 3×`BOX` `intersectWith`，严禁 `uniteWith` 拼六角与调用 `EXTRUSION`/`HEXPRISM`
+- Plant 3D 真机无 `EXTRUSION`/`ROTATIONBODY`，正六棱柱最少用 3 个 `BOX` 做 **2 次 `intersectWith`**（原始 **8 面 / 36 边**、干净无共面缝，模板见 `references/templates/00_templates_index.md`）。
+- 严禁用 3×`BOX` + `rotateZ(±60/±120)` + `uniteWith` 拼六角（原始 32 面共面分片，易出对角三角缝且慢）；`check_scripts.py` 已内置 `HEX_UNION_PATTERN` 与 `NON_HOST_PRIMITIVE` 检查。`plant3d_occ.primitives` 中的 `HEXPRISM`/`EXTRUSION`（~0.33ms，快 ~84 倍）仅限 legacy 离线分析/预览使用，绝不注入沙箱。
 
 ## 四、用 OCC 离线引擎做建模与外形核验
 

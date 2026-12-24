@@ -611,28 +611,95 @@ class _MeshData:
         return self._empty
 
 
+def _unify_shape_for_render(shape):
+    """在形状副本上执行共面合并，仅用于渲染去缝，不改写原始 B-Rep。"""
+    try:
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+        from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+        from OCP.BRepCheck import BRepCheck_Analyzer
+
+        work = BRepBuilderAPI_Copy(shape).Shape()
+        if work is None or (hasattr(work, "IsNull") and work.IsNull()):
+            return shape
+        unif = ShapeUpgrade_UnifySameDomain(work, True, True, True)
+        unif.Build()
+        merged = unif.Shape()
+        if merged is not None and not (hasattr(merged, "IsNull") and merged.IsNull()):
+            if BRepCheck_Analyzer(merged).IsValid():
+                return merged
+    except Exception:
+        pass
+    return shape
+
+
+def _is_coplanar_internal_edge(edge, adj_faces, cos_thresh: float = 0.9996573249755573) -> bool:
+    """判断边是否为两相邻共面（二面角 <= ~1.5°）之间的内部拼缝边。"""
+    if len(adj_faces) != 2:
+        return False
+    try:
+        from OCP.BRepAdaptor import BRepAdaptor_Curve2d
+        from OCP.BRepGProp import BRepGProp_Face
+        from OCP.TopAbs import TopAbs_REVERSED
+        from OCP.gp import gp_Pnt, gp_Vec
+
+        normals = []
+        for face in adj_faces:
+            c2d = BRepAdaptor_Curve2d(edge, face)
+            uv = c2d.Value(0.5 * (c2d.FirstParameter() + c2d.LastParameter()))
+            props = BRepGProp_Face(face)
+            pt = gp_Pnt()
+            nvec = gp_Vec()
+            props.Normal(uv.X(), uv.Y(), pt, nvec)
+            mag = nvec.Magnitude()
+            if mag < 1e-12:
+                return False
+            nx, ny, nz = nvec.X() / mag, nvec.Y() / mag, nvec.Z() / mag
+            if face.Orientation() == TopAbs_REVERSED:
+                nx, ny, nz = -nx, -ny, -nz
+            normals.append((nx, ny, nz))
+        dot = (
+            normals[0][0] * normals[1][0]
+            + normals[0][1] * normals[1][1]
+            + normals[0][2] * normals[1][2]
+        )
+        return abs(dot) >= cos_thresh
+    except Exception:
+        return False
+
+
 def _mesh_from_shape(shape, deflection: float = 0.4, angular: float = 0.25) -> _MeshData:
     """Triangulates a native OCCT shape and collects its sharp feature edges.
 
-    OCCT itself does the meshing (BRepMesh), so the viewport shows exactly the
-    same B-Rep the modelling code produced - no custom mesh modelling is left.
+    先在副本上执行共面合并并按相邻面二面角（> ~1.5°）过滤内部共面拼缝边，
+    确保即使直接渲染未合并的 union 形状也不会出现对角三角线。
     """
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopExp import TopExp, TopExp_Explorer
     from OCP.TopAbs import TopAbs_FACE, TopAbs_EDGE
+    try:
+        from OCP.collections import (
+            IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher as _EdgeFaceMap,
+        )
+    except Exception:
+        try:
+            from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape as _EdgeFaceMap
+        except Exception:
+            _EdgeFaceMap = None
     from OCP.BRep import BRep_Tool
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopoDS import TopoDS
     from OCP.BRepAdaptor import BRepAdaptor_Curve
 
+    render_shape = _unify_shape_for_render(shape)
+
     verts: list = []
     tris: list = []
     try:
-        BRepMesh_IncrementalMesh(shape, deflection, False, angular, True)
+        BRepMesh_IncrementalMesh(render_shape, deflection, False, angular, True)
     except Exception:
         pass
 
-    exp = TopExp_Explorer(shape, TopAbs_FACE)
+    exp = TopExp_Explorer(render_shape, TopAbs_FACE)
     while exp.More():
         face = TopoDS.Face(exp.Current())
         loc = TopLoc_Location()
@@ -653,21 +720,57 @@ def _mesh_from_shape(shape, deflection: float = 0.4, angular: float = 0.25) -> _
                 tris.append((base + a - 1, base + b - 1, base + c - 1))
         exp.Next()
 
-    edges: list = []
-    exp = TopExp_Explorer(shape, TopAbs_EDGE)
-    while exp.More():
-        edge = TopoDS.Edge(exp.Current())
+    edge_face_map = _EdgeFaceMap() if _EdgeFaceMap is not None else None
+    if edge_face_map is not None:
         try:
-            adaptor = BRepAdaptor_Curve(edge)
-            p0 = adaptor.Value(adaptor.FirstParameter())
-            p1 = adaptor.Value(adaptor.LastParameter())
-            a = (p0.X(), p0.Y(), p0.Z())
-            b = (p1.X(), p1.Y(), p1.Z())
-            if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 1e-7:
-                edges.append((a, b))
+            TopExp.MapShapesAndAncestors_s(render_shape, TopAbs_EDGE, TopAbs_FACE, edge_face_map)
         except Exception:
-            pass
-        exp.Next()
+            edge_face_map = None
+
+    edges: list = []
+    if edge_face_map is not None and edge_face_map.Extent() > 0:
+        for idx in range(1, edge_face_map.Extent() + 1):
+            edge = TopoDS.Edge(edge_face_map.FindKey(idx))
+            face_list = edge_face_map.FindFromIndex(idx)
+            adj_faces = []
+            try:
+                it = face_list.cbegin()
+                while it != face_list.cend():
+                    adj_faces.append(TopoDS.Face(it.Value()))
+                    it.Next()
+            except Exception:
+                try:
+                    for f_item in face_list:
+                        adj_faces.append(TopoDS.Face(f_item))
+                except Exception:
+                    adj_faces = []
+            if _is_coplanar_internal_edge(edge, adj_faces):
+                continue
+            try:
+                adaptor = BRepAdaptor_Curve(edge)
+                p0 = adaptor.Value(adaptor.FirstParameter())
+                p1 = adaptor.Value(adaptor.LastParameter())
+                a = (p0.X(), p0.Y(), p0.Z())
+                b = (p1.X(), p1.Y(), p1.Z())
+                if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 1e-7:
+                    edges.append((a, b))
+            except Exception:
+                pass
+    else:
+        exp = TopExp_Explorer(render_shape, TopAbs_EDGE)
+        while exp.More():
+            edge = TopoDS.Edge(exp.Current())
+            try:
+                adaptor = BRepAdaptor_Curve(edge)
+                p0 = adaptor.Value(adaptor.FirstParameter())
+                p1 = adaptor.Value(adaptor.LastParameter())
+                a = (p0.X(), p0.Y(), p0.Z())
+                b = (p1.X(), p1.Y(), p1.Z())
+                if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 1e-7:
+                    edges.append((a, b))
+            except Exception:
+                pass
+            exp.Next()
 
     v_arr = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
     t_arr = np.asarray(tris, dtype=np.int32).reshape(-1, 3)

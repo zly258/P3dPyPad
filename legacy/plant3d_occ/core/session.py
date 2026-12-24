@@ -303,7 +303,7 @@ class OccSession:
 
     @staticmethod
     def _unify_if_valid(shape):
-        """共面合并；合并结果无效时退回原实体。
+        """共面合并；合并结果无效时先用 ShapeFix_Shape 修复后重试 unify，仍无效才退回原实体。
 
         ShapeUpgrade_UnifySameDomain 会**原地改写**传入实体的底层拓扑，
         所以必须在副本上合并：否则一旦合并失败，原件也已经被改坏，
@@ -311,21 +311,44 @@ class OccSession:
         """
         try:
             from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
-            from OCP.BRepCheck import BRepCheck_Analyzer
+            from OCP.ShapeFix import ShapeFix_Shape
             from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
 
-            work = BRepBuilderAPI_Copy(shape).Shape()
-            if work is None or (hasattr(work, "IsNull") and work.IsNull()):
-                return shape
+            def _try_unify(src):
+                work = BRepBuilderAPI_Copy(src).Shape()
+                if work is None or (hasattr(work, "IsNull") and work.IsNull()):
+                    return None
+                unif = ShapeUpgrade_UnifySameDomain(work, True, True, True)
+                unif.Build()
+                merged = unif.Shape()
+                if merged is None or (hasattr(merged, "IsNull") and merged.IsNull()):
+                    return None
+                return merged if OccSession._is_shape_valid(merged) else None
 
-            unif = ShapeUpgrade_UnifySameDomain(work, True, True, True)
-            unif.Build()
-            merged = unif.Shape()
-            if merged is None or (hasattr(merged, "IsNull") and merged.IsNull()):
-                return shape
-            if not OccSession._is_shape_valid(merged):
-                return OccSession._repair_shape(shape) or shape
-            return merged
+            res = _try_unify(shape)
+            if res is not None:
+                return res
+
+            # 首次 unify 无效：用 ShapeFix_Shape 修复副本后再重试一次 unify
+            try:
+                fix_copy = BRepBuilderAPI_Copy(shape).Shape()
+                fix = ShapeFix_Shape(fix_copy)
+                try:
+                    fix.SetPrecision(1e-6)
+                    fix.SetMaxTolerance(1e-2)
+                    fix.SetMinTolerance(1e-7)
+                except Exception:
+                    pass
+                fix.Perform()
+                fixed = fix.Shape()
+                if fixed is not None and not (hasattr(fixed, "IsNull") and fixed.IsNull()):
+                    res2 = _try_unify(fixed)
+                    if res2 is not None:
+                        return res2
+            except Exception:
+                pass
+
+            return OccSession._repair_shape(shape) or shape
         except Exception:
             return OccSession._repair_shape(shape) or shape
 

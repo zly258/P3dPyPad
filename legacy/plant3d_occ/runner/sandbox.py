@@ -633,17 +633,20 @@ def build_mock_environment():
     varmain_primitiv = DummyModule("varmain.primitiv")
     varmain_var_basic = DummyModule("varmain.var_basic")
 
-    # 真机 Plant 3D 口径拆分（2026-12-24 650 脚本批测对齐）：
-    # - varmain.primitiv 仅导出官方 15 个原生体素及其原厂 primitiv.py 封头变体/常量
-    #   （严禁把 SPHERE / ARC3DS / ELLIPSE / LOFT / CORNERBOX 等 var_basic 符号混入 primitiv）
-    # - varmain.var_basic 导出上述全部 + SPHERE / ARC3DS / ELLIPSE / LOFT + var_basic 子函数 + aqa.math
+    # 真机 Plant 3D 口径拆分（依据 PnP3dACPUtilsRX.arx PyInit_pyvariant 原生导出表）：
+    # - varmain.primitiv（pyvariant）原生含 BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/
+    #   ARC3D/ARC3D2/ARC3DS/ELLIPSE/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/
+    #   PYRAMID/ROUNDRECT/ROUNDRECTA 及 PIPE/常量；真机无 EXTRUSION / ROTATIONBODY / HEXPRISM
+    # - SPHERE / CORNERBOX / LOFT 仅在 varmain.var_basic 导出（真机实测不在 primitiv）
+    # - HEXPRISM / EXTRUSION 为 legacy 离线专用原语，严禁注入任何沙箱模块
+    _OFFLINE_ONLY_PRIMITIVES = {"EXTRUSION", "HEXPRISM"}
     _PRIMITIV_EXPORTS = (
-        "BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
-        "ARC3D", "ARC3D2", "SPHERESEGMENT",
+        "BOX", "CUBE", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
+        "ARC3D", "ARC3D2", "ARC3DS", "ELLIPSE", "SPHERESEGMENT",
         "ELLIPSOIDHEAD", "ELLIPSOIDHEAD2", "ELLIPSOIDSEGMENT",
         "TORISPHERICHEAD", "TORISPHERICHEAD2", "TORISPHERICHEADH",
         "TORISPERICHEAD", "TORISPERICHEAD2", "TORISPERICHEADH",
-        "PYRAMID", "ROUNDRECT", "EXTRUSION", "ROTATIONBODY",
+        "PYRAMID", "ROUNDRECT", "ROUNDRECTA",
         "PIPE", "defaultPipeLength", "defaultNozzleLength", "defaultTolerance",
     )
     primitiv_all = []
@@ -666,7 +669,7 @@ def build_mock_environment():
         if attr not in var_basic_all:
             var_basic_all.append(attr)
     for attr in dir(primitives):
-        if not attr.startswith("_"):
+        if not attr.startswith("_") and attr not in _OFFLINE_ONLY_PRIMITIVES:
             val = getattr(primitives, attr)
             setattr(varmain_var_basic, attr, val)
             if attr not in var_basic_all:
