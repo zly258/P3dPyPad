@@ -21,6 +21,19 @@ def _solid_color(rgb):
         return Quantity_Color(rgb)
 
 
+def _ocp_solid_line_type():
+    """Return the OCP Aspect_TypeOfLine enum for solid lines.
+
+    core.backend exposes a plain int (0) for the software renderer, while native
+    OCP APIs (Prs3d_LineAspect.SetTypeOfLine) require the Aspect_TOL_SOLID enum.
+    """
+    try:
+        from OCP.Aspect import Aspect_TOL_SOLID as _OCP_TOL_SOLID
+        return _OCP_TOL_SOLID
+    except Exception:
+        return Aspect_TOL_SOLID
+
+
 def _set_view_background(display, top, bottom):
     """兼容原生 OCCViewer 与内置软件渲染器的背景设置。"""
     if display is None:
@@ -884,7 +897,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     # 深蓝灰 1.4px 实线，配合浅冷灰渐变底获得清晰的 CAD 轮廓层次
                     aspect.SetColor(_QC(0.10, 0.14, 0.20, _RGB))
                     aspect.SetWidth(1.4)
-                    aspect.SetTypeOfLine(Aspect_TOL_SOLID)
+                    aspect.SetTypeOfLine(_ocp_solid_line_type())
                 # 关闭曲面 UV 等参线，面上只保留真实棱线，消除“脏纹”
                 if hasattr(drawer, "UIsoAspect"):
                     drawer.UIsoAspect().SetNumber(0)
@@ -1980,7 +1993,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         aspect = drawer.FaceBoundaryAspect()
         aspect.SetColor(_solid_color(Quantity_NOC_BLACK))
         aspect.SetWidth(EDGE_LINE_WIDTH)
-        aspect.SetTypeOfLine(Aspect_TOL_SOLID)
+        aspect.SetTypeOfLine(_ocp_solid_line_type())
         ais.SetAttributes(drawer)
         context = getattr(self.display, "Context", None)
         if context is not None:
