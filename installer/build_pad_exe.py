@@ -191,6 +191,13 @@ def _data_keep(dest):
         return False
     if '/translations/' in norm or norm.startswith('pyside6/translations'):
         return False
+    # 独立工作台不需要元件库缩略图目录与拆分备份，避免把几十 MB 安装用素材打进便携包
+    _libs_prefix = '/pyscripts/_libs/' if '/pyscripts/_libs/' in norm else 'pyscripts/_libs/'
+    if _libs_prefix + 'backup_split/' in norm or '.bak_shxi_split' in norm:
+        return False
+    for _lib_dir in ('p3dpypad pipes and fittings catalog/', 'p3dpypad valves catalog/', 'p3dpypadcabletray/'):
+        if _libs_prefix + _lib_dir in norm:
+            return False
     return True
 
 

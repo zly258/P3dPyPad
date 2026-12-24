@@ -247,8 +247,13 @@ zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.z
             Write-Host '  [跳过] 未探测到 Plant 3D 2026 CPak Common 目录（可通过 -Content2026 或环境变量 PLANT3D_CONTENT_DIR 指定）。' -ForegroundColor Yellow
         } else {
             $buildCatArgs = @('tools\build_custom_catalog_bundle.py', '--year', '2026', '--src', $resolvedContent2026)
-            if (-not [string]::IsNullOrWhiteSpace($resolvedSpecDir2026)) {
-                $buildCatArgs += @('--spec-dir', $resolvedSpecDir2026)
+            $specDirForBundle = $resolvedSpecDir2026
+            if ([string]::IsNullOrWhiteSpace($specDirForBundle)) {
+                # 统一库源头：直接使用 pyscripts\_libs 中已维护好的 .pspc/.pspx，避免从旧 CPak 重新生成
+                $specDirForBundle = [System.IO.Path]::Combine($repoRoot, 'pyscripts\_libs')
+            }
+            if (-not [string]::IsNullOrWhiteSpace($specDirForBundle)) {
+                $buildCatArgs += @('--spec-dir', $specDirForBundle)
             }
             & $pyExe @buildCatArgs
             if ($LASTEXITCODE -ne 0) { throw 'P3dPyPadCustom 元件库/等级库打包失败。' }

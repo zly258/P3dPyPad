@@ -285,6 +285,27 @@ try {
             Write-BuildLog "双框架插件 DLL 校验通过。" 'OK'
         }
 
+        # 2.5 从唯一源头 pyscripts\_libs 暂存库文件到 installer\output\catalog|specs（构建暂存，供 Inno Setup 打入）
+        $libsSrc = [System.IO.Path]::Combine($repoRoot, 'pyscripts\_libs')
+        $stageCat = [System.IO.Path]::Combine($defaultOutDir, 'catalog')
+        $stageSpec = [System.IO.Path]::Combine($defaultOutDir, 'specs')
+        if (Test-Path -LiteralPath $libsSrc) {
+            New-Item -ItemType Directory -Path $stageCat -Force | Out-Null
+            New-Item -ItemType Directory -Path $stageSpec -Force | Out-Null
+            Get-ChildItem -LiteralPath $stageCat -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            Get-ChildItem -LiteralPath $stageSpec -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            Get-ChildItem -LiteralPath $libsSrc -File | Where-Object { $_.Extension -in '.pcat', '.acat' } | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageCat $_.Name) -Force
+            }
+            Get-ChildItem -LiteralPath $libsSrc -Directory | Where-Object { $_.Name -ne 'backup_split' } | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageCat $_.Name) -Recurse -Force
+            }
+            Get-ChildItem -LiteralPath $libsSrc -File | Where-Object { $_.Extension -in '.pspc', '.pspx' } | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageSpec $_.Name) -Force
+            }
+            Write-BuildLog ("已从 pyscripts\_libs 暂存库文件到 installer\output\catalog|specs") 'INFO'
+        }
+
         # 3. 构建 plugin 安装包
         if ($PackageType -eq 'plugin' -or $PackageType -eq 'all') {
             Invoke-InnoSetup -IsccExe $isccExe -TypeArg 'plugin' -TargetOutDir $OutDir -SignCmd $SignTool
