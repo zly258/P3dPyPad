@@ -24,7 +24,7 @@ if (-not $uvCommand) {
 
 $uv = $uvCommand.Source
 
-Write-Host '[1/3] 创建独立 CPython 构建环境（不继承 conda 的 MKL/UCRT）...' -ForegroundColor Cyan
+Write-Host '[1/3] 创建独立 CPython 构建环境（PyPI wheel，不再依赖 conda 的 MKL/UCRT）...' -ForegroundColor Cyan
 & $uv venv --clear --python 3.12 --python-preference only-managed $venvDir
 if ($LASTEXITCODE -ne 0) {
     throw "创建虚拟环境失败 (exit $LASTEXITCODE)。"

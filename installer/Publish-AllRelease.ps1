@@ -16,7 +16,7 @@
 
 .PARAMETER PythonExe
     显式指定 Python 解释器路径。未指定时按顺序自动探测：
-    installer\.venv-slim\Scripts\python.exe -> $env:P3D_PYTHON_EXE -> $env:CONDA_PREFIX\python.exe -> PATH。
+    installer\.venv-slim\Scripts\python.exe -> $env:P3D_PYTHON_EXE -> PATH（不再使用 conda 环境）。
 
 .PARAMETER IsccPath
     显式指定 Inno Setup 6 的 ISCC.exe 路径。
@@ -137,17 +137,12 @@ function Resolve-Content2026Dir {
 }
 
 $slimPy = [System.IO.Path]::Combine($scriptDir, '.venv-slim\Scripts\python.exe')
-$condaPy = ''
-if (-not [string]::IsNullOrWhiteSpace($env:CONDA_PREFIX)) {
-    $condaPy = [System.IO.Path]::Combine($env:CONDA_PREFIX, 'python.exe')
-}
 $pyExe = Resolve-Tool -Explicit $PythonExe -Candidates @(
     $slimPy,
-    $env:P3D_PYTHON_EXE,
-    $condaPy
+    $env:P3D_PYTHON_EXE
 ) -CmdName 'python.exe'
 if ([string]::IsNullOrWhiteSpace($pyExe)) {
-    throw '未找到可用的 Python 环境（需安装 PySide6、manifold3d、PyInstaller）。请先激活 Conda 环境、运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定。'
+    throw '未找到可用的 Python 环境（需安装 PySide6、manifold3d、PyInstaller）。请先运行 installer\Setup-BuildEnv.ps1 创建 .venv-slim，或用 -PythonExe 指定。'
 }
 
 $iscc = Resolve-Tool -Explicit $IsccPath -Candidates @(

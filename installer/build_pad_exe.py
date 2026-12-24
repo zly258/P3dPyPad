@@ -54,6 +54,9 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     excludes = [
         "cv2", "opencv", "tkinter", "matplotlib", "scipy", "pandas",
         "IPython", "notebook", "jupyter", "tornado", "PyQt5", "PyQt6", "wx",
+        # numba / llvmlite 是视口光栅器的可选加速（未安装时自动回退纯 NumPy，
+        # 功能与画质一致）；不带它可减少约 114MB 解压体积与 30MB 压缩体积。
+        "numba", "llvmlite",
         # 本项目只用到 QtCore/QtGui/QtWidgets，裁掉未使用的 Qt 模块，
         # 避免 PyInstaller 连带收集 QtQuick/Qml/Pdf/Network/OpenGL 等 DLL。
         "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtQuickWidgets",
@@ -63,11 +66,8 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "PySide6.QtVirtualKeyboard", "PySide6.QtWebEngineCore",
     ]
     icon_str = repr(icon_path) if os.path.isfile(icon_path) else "None"
-    _conda_bin = os.path.join(sys.prefix, "Library", "bin")
     extra_binaries = []
-    # Qt6*.dll 必须整套来自「当前这个 PySide6」对应的目录：
-    # 先查 PySide6 包目录（wheel 自带成套匹配的 Qt6 DLL），只有该目录没有成套
-    # Qt6Core/Gui/Widgets 时才回退 conda 的 <env>\Library\bin，禁止让旧版 conda Qt 覆盖 wheel DLL。
+    # Qt6*.dll 必须整套来自「当前这个 PySide6」对应的目录（wheel 自带成套匹配的 Qt6 DLL）。
     # 曾经打出 Qt6Core 6.12.1 + Qt6Gui/Qt6Widgets 6.8.3：pyd 是 6.12，
     # 一 import QtWidgets 就报「找不到指定的程序」（入口对不上，不是缺 DLL）。
     _site = os.path.join(sys.prefix, "Lib", "site-packages")
@@ -77,20 +77,12 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     except Exception:
         _shiboken_dir = os.path.join(_site, "shiboken6")
     _qt_dir = ""
-    for _qd in (
-        _pyside_dir,
-        os.path.join(sys.prefix, "Library", "bin"),
-    ):
-        if (os.path.isfile(os.path.join(_qd, "Qt6Core.dll"))
-                and os.path.isfile(os.path.join(_qd, "Qt6Gui.dll"))
-                and os.path.isfile(os.path.join(_qd, "Qt6Widgets.dll"))):
-            _qt_dir = _qd
-            break
-    _qt_from_conda = bool(_qt_dir and os.path.normcase(os.path.abspath(_qt_dir)) == os.path.normcase(os.path.abspath(_conda_bin)))
+    if (os.path.isfile(os.path.join(_pyside_dir, "Qt6Core.dll"))
+            and os.path.isfile(os.path.join(_pyside_dir, "Qt6Gui.dll"))
+            and os.path.isfile(os.path.join(_pyside_dir, "Qt6Widgets.dll"))):
+        _qt_dir = _pyside_dir
 
-    # shiboken6 / pyside6 桥接 DLL 同样先查 PySide6 / shiboken6 包目录（wheel 版含 abi3.dll），
-    # 只有 Qt6 来自 conda Library\bin 时才回退 _conda_bin，避免混入旧版 conda 桥接 DLL。
-    # 名字跟当前解释器走（cp311 / cp312），不写死 cp312。
+    # shiboken6 / pyside6 桥接 DLL（wheel 版含 abi3.dll），名字跟当前解释器走（cp311 / cp312）。
     _abi = "cp%d%d" % (sys.version_info.major, sys.version_info.minor)
     for _names, _pkg_dir, _dest in (
         (("shiboken6.abi3.dll", "shiboken6.%s-win_amd64.dll" % _abi), _shiboken_dir, "shiboken6"),
@@ -98,8 +90,6 @@ def generate_spec_file(repo_root, spec_path, icon_path):
     ):
         _cands = [os.path.join(_pkg_dir, _n) for _n in _names]
         _cands.extend(os.path.join(_site, _dest, _n) for _n in _names)
-        if _qt_from_conda:
-            _cands.extend(os.path.join(_conda_bin, _n) for _n in _names)
         for _cand in _cands:
             if os.path.isfile(_cand):
                 extra_binaries.append((_cand, _dest))
@@ -107,11 +97,6 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         else:
             print("[build] WARN: 未找到 " + " / ".join(_names))
 
-    # Pillow 的 _imaging / _webp 依赖 conda Library\bin 的 zlib-ng2.dll / libwebpdemux.dll，不收集就报 "DLL load failed while importing _imaging"。
-    for _n in ("zlib-ng2.dll", "libwebpdemux.dll"):
-        _cand = os.path.join(_conda_bin, _n)
-        if os.path.isfile(_cand):
-            extra_binaries.append((_cand, "PIL"))
     if not _qt_dir:
         print("[build] WARN: 没有找到成套的 Qt6Core/Gui/Widgets，便携包会无法启动")
     _qt_map = {}
