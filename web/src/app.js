@@ -9,7 +9,6 @@ import { OrbitControls } from 'three/addons/OrbitControls.js';
 import * as kernel from './kernel.js';
 import { extractScriptMetadata, runPlant3dScript } from './transpiler.js';
 import { PRESET_SCRIPTS } from './presets.js';
-import { create3dDimensionsObject } from './dimensions.js';
 import { drawAxisGizmoOnCanvas, projectAxisDirections } from './axis_gizmo.js';
 
 export { drawAxisGizmoOnCanvas, projectAxisDirections };
@@ -26,6 +25,8 @@ import {
 
 // 全局状态管理
 let scene, camera, renderer, controls;
+let axisGizmoCanvas = null;
+let axisGizmoCtx = null;
 let modelGroup = null;
 let currentShape = null;
 let currentMeshes = [];
@@ -33,8 +34,6 @@ let currentEdgesList = [];
 let currentSession = null;
 let currentMetadata = null;
 let currentParams = {};
-let currentFramingPoints = [];
-let currentSnapshots = { clean: '', annotated: '', activeTab: 'clean', compName: '' };
 let isRendering = false;
 let renderMode = 'shaded_edges'; // 'shaded_edges' | 'shaded' | 'wireframe'
 let modelColor = '#64748b'; // 未显式 setColor 的实体默认工业灰（脚本颜色优先）
@@ -106,7 +105,6 @@ function cacheDOMElements() {
   els.lblCode = document.getElementById('lbl-code');
   els.lblParams = document.getElementById('lbl-params');
   els.lblLogTitle = document.getElementById('lbl-log-title');
-  els.dialogTitle = document.getElementById('dialog-title');
 
   // 双模式容器与切换按钮
   els.btnModePreview = document.getElementById('btn-mode-preview');
@@ -125,6 +123,7 @@ function cacheDOMElements() {
 
   // 视口与代码编辑器元素
   els.viewportContainer = document.getElementById('viewport-container');
+  els.axisGizmoCanvas = document.getElementById('axis-gizmo-canvas');
   els.viewportLoading = document.getElementById('viewport-loading');
   els.loadingText = document.getElementById('loading-text');
   els.codeEditor = document.getElementById('code-editor');
@@ -133,7 +132,6 @@ function cacheDOMElements() {
   els.presetSelect = document.getElementById('preset-select');
   els.btnRun = document.getElementById('btn-run');
   els.btnReset = document.getElementById('btn-reset');
-  els.btnSnapshot = document.getElementById('btn-snapshot');
   els.btnFit = document.getElementById('btn-fit');
   els.btnIso = document.getElementById('btn-iso');
   els.btnTop = document.getElementById('btn-top');
@@ -148,15 +146,6 @@ function cacheDOMElements() {
   els.logStatusBadge = document.getElementById('log-status-badge');
   els.btnClearLog = document.getElementById('btn-clear-log');
   els.btnToggleLog = document.getElementById('btn-toggle-log');
-  els.snapshotModal = document.getElementById('snapshot-modal');
-  els.snapshotImg = document.getElementById('snapshot-img');
-  els.snapshotInfo = document.getElementById('snapshot-info');
-  els.tabPreviewClean = document.getElementById('tab-preview-clean');
-  els.tabPreviewAnnotated = document.getElementById('tab-preview-annotated');
-  els.btnDownloadSnapshot = document.getElementById('btn-download-snapshot');
-  els.btnDownloadAll = document.getElementById('btn-download-all');
-  els.btnCloseModal = document.getElementById('btn-close-modal');
-  els.btnDialogClose = document.getElementById('btn-dialog-close');
 }
 
 /**
@@ -252,11 +241,96 @@ function switchMode(mode) {
 }
 
 /**
+ * 提取构件纯中文短标题（优先 manifest.short_title，兼容旧 manifest.title）
+ */
+function getItemShortTitle(item) {
+  if (!item) return '';
+  if (typeof item.short_title === 'string' && item.short_title.trim()) {
+    return item.short_title.trim();
+  }
+  const rawTitle = (item.title || '').trim();
+  const name = (item.name || '').trim();
+  if (!rawTitle || rawTitle === name) return '';
+  if (name) {
+    const suffix = ` (${name})`;
+    if (rawTitle.endsWith(suffix)) {
+      return rawTitle.slice(0, -suffix.length).trim();
+    }
+    const prefix = `${name} (`;
+    if (rawTitle.startsWith(prefix) && rawTitle.endsWith(')')) {
+      return rawTitle.slice(prefix.length, -1).trim();
+    }
+  }
+  return rawTitle;
+}
+
+/**
+ * 统一构件搜索匹配（支持中文名、英文脚本名、描述、分类、目录路径）
+ */
+function matchesScriptQuery(item, query) {
+  if (!query) return true;
+  const shortTitle = getItemShortTitle(item);
+  const catEn = item.category ? (CATEGORY_NAMES_EN[item.category] || '') : '';
+  return (
+    (shortTitle && shortTitle.toLowerCase().includes(query)) ||
+    (item.name && item.name.toLowerCase().includes(query)) ||
+    (item.title && item.title.toLowerCase().includes(query)) ||
+    (item.description && item.description.toLowerCase().includes(query)) ||
+    (item.category && item.category.toLowerCase().includes(query)) ||
+    (catEn && catEn.toLowerCase().includes(query)) ||
+    (item.id && item.id.toLowerCase().includes(query))
+  );
+}
+
+/**
+ * 获取当前语言下的构件展示名（中文优先 short_title，英文优先脚本名）
+ */
+function getItemDisplayLabel(item, isEn = getLanguage() === LANG_EN) {
+  if (!item) return '';
+  const shortTitle = getItemShortTitle(item);
+  if (isEn) return item.name || shortTitle || '';
+  return shortTitle || item.title || item.name || '';
+}
+
+/**
+ * 构造构件悬浮提示：中文名 / 脚本名 / 描述
+ */
+function buildItemTooltip(item) {
+  if (!item) return '';
+  const shortTitle = getItemShortTitle(item);
+  const lines = [];
+  if (shortTitle) lines.push(shortTitle);
+  if (item.name && item.name !== shortTitle) lines.push(item.name);
+  if (item.description && item.description !== shortTitle) lines.push(item.description);
+  return lines.join('\n');
+}
+
+/**
+ * 刷新预览模式底部构件信息卡
+ */
+function updatePreviewInfoCard(item) {
+  if (!item) return;
+  const isEn = getLanguage() === LANG_EN;
+  const shortTitle = getItemShortTitle(item);
+  if (els.previewCompTitle) {
+    els.previewCompTitle.textContent = isEn ? (item.name || shortTitle) : (shortTitle || item.title || item.name);
+    els.previewCompTitle.title = item.name || shortTitle || '';
+  }
+  if (els.previewCompMeta) {
+    const displayCat = (isEn && CATEGORY_NAMES_EN[item.category]) ? CATEGORY_NAMES_EN[item.category] : (item.category || '');
+    const desc = item.description || item.filename || item.name || '';
+    const metaText = [displayCat, desc].filter(Boolean).join(' · ');
+    els.previewCompMeta.textContent = metaText;
+    els.previewCompMeta.title = metaText;
+  }
+}
+
+/**
  * 异步加载 pyscripts 全库构件资产清单 (严格过滤原厂系统脚本)
  */
 async function initScriptCatalog() {
   try {
-    const resp = await fetch('./public/pyscripts_manifest.json?v=20261224_01');
+    const resp = await fetch('./public/pyscripts_manifest.json?v=20261224_02');
     if (resp.ok) {
       const rawList = await resp.json();
       // 彻底排除原厂系统脚本 (system_defaults)
@@ -275,7 +349,8 @@ async function initScriptCatalog() {
     allScriptCatalog = PRESET_SCRIPTS.map(p => ({
       id: p.id,
       name: p.id,
-      title: p.name,
+      short_title: p.name,
+      title: `${p.name} (${p.id})`,
       category: p.category,
       code: p.code,
       description: p.description
@@ -295,15 +370,7 @@ function renderScriptTree(filterText = '') {
   els.scriptTreeContainer.innerHTML = '';
   const isEn = getLanguage() === LANG_EN;
 
-  const filtered = allScriptCatalog.filter(item => {
-    if (!query) return true;
-    return (
-      item.name.toLowerCase().includes(query) ||
-      (item.title && item.title.toLowerCase().includes(query)) ||
-      (item.category && item.category.toLowerCase().includes(query)) ||
-      (item.description && item.description.toLowerCase().includes(query))
-    );
-  });
+  const filtered = allScriptCatalog.filter(item => matchesScriptQuery(item, query));
 
   if (filtered.length === 0) {
     const tip = document.createElement('div');
@@ -381,18 +448,20 @@ function renderScriptTree(filterText = '') {
         itemEl.classList.add('selected');
       }
 
-      const nameEl = document.createElement('span');
-      nameEl.className = 'tree-item-name';
-      nameEl.textContent = item.name;
+      const shortTitle = getItemShortTitle(item);
+      const primaryEl = document.createElement('span');
+      primaryEl.className = 'tree-item-title';
+      primaryEl.textContent = isEn ? item.name : (shortTitle || item.name);
 
-      const subTitleEl = document.createElement('span');
-      subTitleEl.className = 'tree-item-title';
-      let titleClean = (item.title || '').replace(item.name, '').replace(/[()（）]/g, '').trim();
-      subTitleEl.textContent = titleClean || item.name;
-      subTitleEl.title = `${item.name} - ${item.description || item.title || ''}`;
+      const secondaryEl = document.createElement('span');
+      secondaryEl.className = 'tree-item-name';
+      secondaryEl.textContent = isEn ? (shortTitle || '') : item.name;
 
-      itemEl.appendChild(nameEl);
-      itemEl.appendChild(subTitleEl);
+      itemEl.title = buildItemTooltip(item);
+      itemEl.appendChild(primaryEl);
+      if (secondaryEl.textContent) {
+        itemEl.appendChild(secondaryEl);
+      }
 
       // 单击叶子节点：立即加载该脚本并在视口中显示对应的外形！
       itemEl.addEventListener('click', async () => {
@@ -442,15 +511,7 @@ function renderScriptDropdown(filterText = '') {
   els.presetSelect.innerHTML = '';
   const isEn = getLanguage() === LANG_EN;
 
-  const filtered = allScriptCatalog.filter(item => {
-    if (!query) return true;
-    return (
-      item.name.toLowerCase().includes(query) ||
-      (item.title && item.title.toLowerCase().includes(query)) ||
-      (item.category && item.category.toLowerCase().includes(query)) ||
-      (item.description && item.description.toLowerCase().includes(query))
-    );
-  });
+  const filtered = allScriptCatalog.filter(item => matchesScriptQuery(item, query));
 
   if (filtered.length === 0) {
     const opt = document.createElement('option');
@@ -477,10 +538,11 @@ function renderScriptDropdown(filterText = '') {
     for (let item of groups[cat]) {
       const opt = document.createElement('option');
       opt.value = item.id;
+      const shortTitle = getItemShortTitle(item);
       if (isEn) {
-        opt.textContent = item.name + (item.title && item.title !== item.name ? ` (${item.name})` : '');
+        opt.textContent = shortTitle && shortTitle !== item.name ? `${item.name} (${shortTitle})` : item.name;
       } else {
-        opt.textContent = item.title || item.name;
+        opt.textContent = shortTitle ? `${shortTitle} (${item.name})` : (item.title || item.name);
       }
       grp.appendChild(opt);
     }
@@ -517,13 +579,7 @@ async function loadScriptById(scriptId) {
   currentParams = {}; // 重置参数表
 
   // 更新预览模式信息卡
-  if (els.previewCompTitle) {
-    els.previewCompTitle.textContent = item.title || item.name;
-    els.previewCompTitle.title = item.name;
-  }
-  if (els.previewCompMeta) {
-    els.previewCompMeta.textContent = `${item.category || ''} · ${item.description || item.filename || ''}`;
-  }
+  updatePreviewInfoCard(item);
   if (els.presetSelect) {
     els.presetSelect.value = item.id;
   }
@@ -533,15 +589,15 @@ async function loadScriptById(scriptId) {
 
   // 立即显示加载遮罩 (点击即出 Loading)，留出微任务重绘时间让 Loading 动画优先渲染
   const isEn = getLanguage() === LANG_EN;
-  const compLabel = item.title || item.name;
-  showLoading(isEn ? `Loading ${item.name}...` : `正在载入构件 ${compLabel}...`);
+  const compLabel = getItemDisplayLabel(item, isEn);
+  showLoading(isEn ? `Loading ${compLabel}...` : `正在载入构件 ${compLabel}...`);
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
 
   try {
     if (item.code) {
       els.codeEditor.value = item.code.trim();
     } else if (item.path) {
-      updateStatus(t('status_reading_script', { name: item.name }), 'info');
+      updateStatus(t('status_reading_script', { name: compLabel }), 'info');
       const fetchPath = item.path.startsWith('./') ? item.path : `./${item.path}`;
       const resp = await fetch(fetchPath);
       if (!resp.ok) throw new Error(`加载脚本失败: HTTP ${resp.status}`);
@@ -550,7 +606,7 @@ async function loadScriptById(scriptId) {
     }
     updateCodeHighlight();
     refreshParameterPanel();
-    await executeCurrentCode(isEn ? `Modeling ${item.name}...` : `正在进行 Manifold-3D 实体造型 (${item.name})...`);
+    await executeCurrentCode(isEn ? `Modeling ${compLabel}...` : `正在进行 Manifold-3D 实体造型 (${compLabel})...`);
   } catch (err) {
     console.error('加载构件脚本失败:', err);
     updateStatus(t('status_model_error', { msg: err.message }), 'error');
@@ -620,17 +676,59 @@ function initThreeViewport() {
   rimLight.position.set(0, 0, -300);
   scene.add(rimLight);
 
-  // 无网格 (No Grid)：严格遵循用户需求，不添加任何背景网格
-
-  const axesHelper = new THREE.AxesHelper(80);
-  axesHelper.name = 'CAD_AXES';
-  scene.add(axesHelper);
-
+  // 无网格 (No Grid)：严格遵循用户需求，不添加任何背景网格；原点不再叠加坐标轴，改由左下角屏幕固定 XYZ 坐标轴指示器常显
   modelGroup = new THREE.Group();
   scene.add(modelGroup);
 
+  initAxisGizmoOverlay();
+  controls.addEventListener('change', updateAxisGizmo);
+
   window.addEventListener('resize', onWindowResize);
   animate();
+}
+
+/**
+ * 初始化视口左下角实时 XYZ 坐标轴 2D 叠加画布
+ */
+function initAxisGizmoOverlay() {
+  if (typeof document === 'undefined' || !els.viewportContainer) return;
+  axisGizmoCanvas = els.axisGizmoCanvas || document.getElementById('axis-gizmo-canvas');
+  if (!axisGizmoCanvas) {
+    axisGizmoCanvas = document.createElement('canvas');
+    axisGizmoCanvas.id = 'axis-gizmo-canvas';
+    axisGizmoCanvas.className = 'md-axis-gizmo-canvas';
+    axisGizmoCanvas.setAttribute('aria-hidden', 'true');
+    els.viewportContainer.appendChild(axisGizmoCanvas);
+    els.axisGizmoCanvas = axisGizmoCanvas;
+  }
+  axisGizmoCtx = axisGizmoCanvas.getContext('2d');
+  resizeAxisGizmoCanvas();
+  updateAxisGizmo();
+}
+
+function resizeAxisGizmoCanvas() {
+  if (!axisGizmoCanvas || !axisGizmoCtx) return;
+  const cssW = axisGizmoCanvas.clientWidth || 136;
+  const cssH = axisGizmoCanvas.clientHeight || 136;
+  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const targetW = Math.max(1, Math.round(cssW * dpr));
+  const targetH = Math.max(1, Math.round(cssH * dpr));
+  if (axisGizmoCanvas.width !== targetW || axisGizmoCanvas.height !== targetH) {
+    axisGizmoCanvas.width = targetW;
+    axisGizmoCanvas.height = targetH;
+  }
+  axisGizmoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function updateAxisGizmo() {
+  if (!axisGizmoCanvas || !axisGizmoCtx || !camera) return;
+  const cssW = axisGizmoCanvas.clientWidth || 136;
+  const cssH = axisGizmoCanvas.clientHeight || 136;
+  axisGizmoCtx.clearRect(0, 0, cssW, cssH);
+  drawAxisGizmoOnCanvas(axisGizmoCtx, { width: cssW, height: cssH }, camera, {
+    marginFrac: 0.36,
+    lenFrac: 0.62
+  });
 }
 
 function onWindowResize() {
@@ -645,12 +743,15 @@ function onWindowResize() {
   camera.right = currentHeight * aspect / 2;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
+  resizeAxisGizmoCanvas();
+  updateAxisGizmo();
 }
 
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene, camera);
+  updateAxisGizmo();
 }
 
 /**
@@ -802,10 +903,6 @@ function bindUIEvents() {
     });
   }
 
-  els.btnSnapshot.addEventListener('click', () => {
-    generatePreviewSnapshot();
-  });
-
   if (els.btnClearLog) {
     els.btnClearLog.addEventListener('click', () => {
       if (els.logList) els.logList.innerHTML = '';
@@ -835,22 +932,6 @@ function bindUIEvents() {
     applyLanguage(lang);
   });
 
-  if (els.tabPreviewClean) {
-    els.tabPreviewClean.addEventListener('click', () => switchPreviewTab('clean'));
-  }
-  if (els.tabPreviewAnnotated) {
-    els.tabPreviewAnnotated.addEventListener('click', () => switchPreviewTab('annotated'));
-  }
-
-  const closeModal = () => els.snapshotModal.classList.add('hidden');
-  els.btnCloseModal.addEventListener('click', closeModal);
-  if (els.btnDialogClose) els.btnDialogClose.addEventListener('click', closeModal);
-
-  els.snapshotModal.addEventListener('click', e => {
-    if (e.target === els.snapshotModal) {
-      closeModal();
-    }
-  });
 }
 
 /**
@@ -913,9 +994,10 @@ function applyLanguage(lang) {
   if (els.codeEditor) els.codeEditor.placeholder = t('code_placeholder');
   if (els.lblParams) els.lblParams.textContent = t('section_params');
 
-  // 刷新构件下拉与构件树的多语言分组
+  // 刷新构件下拉、构件树与预览信息卡的多语言显示
   renderScriptDropdown();
   renderScriptTree(els.treeSearch ? els.treeSearch.value : '');
+  if (currentScriptItem) updatePreviewInfoCard(currentScriptItem);
 
   // 视口工具栏分段按钮
   if (els.btnIso) { els.btnIso.textContent = t('view_iso'); els.btnIso.title = t('view_iso_tip'); }
@@ -935,12 +1017,6 @@ function applyLanguage(lang) {
     }
   }
 
-  // 生成预览图按钮
-  if (els.btnSnapshot) {
-    els.btnSnapshot.textContent = t('btn_snapshot');
-    els.btnSnapshot.title = t('btn_snapshot_tip');
-  }
-
   // 日志面板与状态
   if (els.lblLogTitle) els.lblLogTitle.textContent = t('log_title');
   if (els.btnClearLog) {
@@ -956,28 +1032,8 @@ function applyLanguage(lang) {
     els.logStatusBadge.textContent = t('badge_ready');
   }
 
-  // 出图对话框
-  if (els.dialogTitle) els.dialogTitle.textContent = t('dialog_title');
-  if (els.tabPreviewClean) {
-    els.tabPreviewClean.textContent = t('tab_clean');
-    els.tabPreviewClean.title = t('tab_clean_tip');
-  }
-  if (els.tabPreviewAnnotated) {
-    els.tabPreviewAnnotated.textContent = t('tab_annotated');
-    els.tabPreviewAnnotated.title = t('tab_annotated_tip');
-  }
-  if (els.btnCloseModal) els.btnCloseModal.textContent = t('btn_close');
-  if (els.btnDialogClose) els.btnDialogClose.textContent = t('btn_close');
-  if (els.btnDownloadSnapshot) els.btnDownloadSnapshot.textContent = t('btn_download_current');
-  if (els.btnDownloadAll) els.btnDownloadAll.textContent = t('btn_download_all');
-
   // 重新渲染当前参数面板 (若无参数显示对应语言的空提示)
   refreshParameterPanel();
-
-  // 若弹窗打开，更新文字
-  if (currentSnapshots && currentSnapshots.compName) {
-    switchPreviewTab(currentSnapshots.activeTab || 'clean');
-  }
 }
 
 /**
@@ -1030,8 +1086,8 @@ async function executeCurrentCode(customLoadingMsg) {
   isRendering = true;
 
   const isEn = getLanguage() === LANG_EN;
-  const compName = currentScriptItem ? (currentScriptItem.title || currentScriptItem.name) : '';
-  const initialText = customLoadingMsg || (compName ? (isEn ? `Modeling ${currentScriptItem.name}...` : `正在进行 Manifold-3D 实体造型 (${compName})...`) : t('loading_modeling'));
+  const compName = currentScriptItem ? getItemDisplayLabel(currentScriptItem, isEn) : '';
+  const initialText = customLoadingMsg || (compName ? (isEn ? `Modeling ${compName}...` : `正在进行 Manifold-3D 实体造型 (${compName})...`) : t('loading_modeling'));
 
   showLoading(initialText);
   // 核心微任务延迟：留出微小间隙让浏览器优先将 Loading 遮罩与小菊花渲染到屏幕上，防止 WASM 运算抢占主线程导致白屏或无反馈
@@ -1119,27 +1175,12 @@ async function executeCurrentCode(customLoadingMsg) {
 
     renderGeometryToScene(meshes.length > 0 ? meshes : meshData);
 
-    // 计算三维轴测尺寸标注并添加到场景
-    const bounds = new THREE.Box3().setFromObject(modelGroup);
-    const { dimensionGroup, framingPoints } = create3dDimensionsObject(
-      currentSession,
-      currentMetadata ? currentMetadata.params : [],
-      currentParams,
-      bounds
-    );
-
-    const oldDim = scene.getObjectByName('CAD_DIMENSIONS_GROUP');
-    if (oldDim) scene.remove(oldDim);
-    dimensionGroup.visible = false; // 视口交互场景内严格不显示尺寸标注，保持纯净！
-    scene.add(dimensionGroup);
-    currentFramingPoints = framingPoints;
-
-    fitViewToModel(false);
+    fitViewToModel();
 
     const dimCount = currentSession && currentSession.dimensions ? currentSession.dimensions.length : 0;
     const portCount = currentSession && currentSession.ports ? currentSession.ports.length : 0;
     const bboxSize = `${Math.round(meshData.bbox.size[0])} × ${Math.round(meshData.bbox.size[1])} × ${Math.round(meshData.bbox.size[2])} mm`;
-    const compTitle = (isEn ? currentMetadata?.functionName : (res.meta.title || currentMetadata?.functionName)) || 'COMPONENT';
+    const compTitle = (isEn ? (currentMetadata?.functionName || currentScriptItem?.name) : (getItemShortTitle(currentScriptItem) || res.meta?.title || currentMetadata?.functionName)) || 'COMPONENT';
 
     updateStatus(t('status_model_completed', {
       name: compTitle,
@@ -1293,20 +1334,12 @@ function updateModelRenderMode() {
 
 /**
  * 正交相机自适应居中缩放
- * @param {boolean} includeDimensions 是否将标注外伸端点纳入视景体包围盒
  */
-function fitViewToModel(includeDimensions = false) {
+function fitViewToModel() {
   if (!modelGroup || modelGroup.children.length === 0) return;
 
   const box = new THREE.Box3().setFromObject(modelGroup);
   if (box.isEmpty()) return;
-
-  // 仅在出图带标注尺寸时将尺寸标注外伸端点纳入视景体包围盒，确保尺寸线与文字不被边缘裁剪
-  if (includeDimensions && currentFramingPoints && currentFramingPoints.length > 0) {
-    for (const pt of currentFramingPoints) {
-      box.expandByPoint(new THREE.Vector3(pt[0], pt[1], pt[2]));
-    }
-  }
 
   const center = new THREE.Vector3();
   box.getCenter(center);
@@ -1320,7 +1353,7 @@ function fitViewToModel(includeDimensions = false) {
   const aspect = width / height;
 
   // 正交相机的视景体跨度：预留工程安全留白
-  const viewHeight = maxDim * (includeDimensions ? 1.35 : 1.25);
+  const viewHeight = maxDim * 1.25;
   camera.left = -viewHeight * aspect / 2;
   camera.right = viewHeight * aspect / 2;
   camera.top = viewHeight / 2;
@@ -1341,6 +1374,7 @@ function fitViewToModel(includeDimensions = false) {
   }
   camera.position.copy(center).addScaledVector(dir, 1500);
   controls.update();
+  updateAxisGizmo();
 }
 
 /**
@@ -1375,6 +1409,7 @@ function setViewPreset(preset) {
 
   camera.updateProjectionMatrix();
   controls.update();
+  updateAxisGizmo();
 
   // 同步分段按钮选中态
   const viewBtns = {
@@ -1387,148 +1422,6 @@ function setViewPreset(preset) {
   if (viewBtns[preset]) {
     viewBtns[preset].classList.add('active');
   }
-}
-
-/**
- * 将 WebGL 导出的 dataURL 绘制到离屏 2D Canvas，并在左下角叠加三维 XYZ 坐标轴指示器
- */
-async function composeSnapshotWithAxisGizmo(dataURL, cam) {
-  if (typeof document === 'undefined' || typeof Image === 'undefined') {
-    return dataURL;
-  }
-  const img = await new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = err => reject(err);
-    image.src = dataURL;
-  });
-  const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  drawAxisGizmoOnCanvas(ctx, Math.min(canvas.width, canvas.height), cam);
-  return canvas.toDataURL('image/png', 1.0);
-}
-
-/**
- * 生成高清预览图 (纯实体标准轴测图 + 带尺寸标注轴测图双出图)
- */
-async function generatePreviewSnapshot() {
-  if (currentMeshes.length === 0) {
-    alert(t('alert_no_model'));
-    return;
-  }
-
-  showLoading(t('loading_snapshot'));
-  await new Promise(r => setTimeout(r, 60));
-
-  try {
-    const dimGroup = scene.getObjectByName('CAD_DIMENSIONS_GROUP');
-    const axes = scene.getObjectByName('CAD_AXES');
-    const oldAxesVis = axes ? axes.visible : false;
-    if (axes) axes.visible = false;
-
-    const oldBg = scene.background;
-    scene.background = new THREE.Color(0xffffff);
-
-    // 出图模式下边线临时切换为深色 0x0f172a (白底黑线，高对比度出图)
-    for (const edges of currentEdgesList) {
-      if (edges.material) edges.material.color.set(0x0f172a);
-    }
-
-    // 1. 生成纯实体标准轴测出图 (无标注)，离屏 2D Canvas 叠加左下角 XYZ 坐标轴指示器
-    if (dimGroup) dimGroup.visible = false;
-    setViewPreset('iso');
-    fitViewToModel(false);
-    renderer.render(scene, camera);
-    const rawCleanDataURL = renderer.domElement.toDataURL('image/png', 1.0);
-    const cleanDataURL = await composeSnapshotWithAxisGizmo(rawCleanDataURL, camera);
-
-    // 2. 生成带工程尺寸标注的轴测图，同样叠加左下角 XYZ 坐标轴指示器
-    if (dimGroup) dimGroup.visible = true;
-    setViewPreset('iso');
-    fitViewToModel(true);
-    renderer.render(scene, camera);
-    const rawAnnotatedDataURL = renderer.domElement.toDataURL('image/png', 1.0);
-    const annotatedDataURL = await composeSnapshotWithAxisGizmo(rawAnnotatedDataURL, camera);
-
-    // 恢复视口场景状态 (视口内不显示尺寸标注，边线保持深色墨线)
-    if (dimGroup) dimGroup.visible = false;
-    for (const edges of currentEdgesList) {
-      if (edges.material) edges.material.color.set(0x0f172a);
-    }
-    scene.background = oldBg;
-    if (axes) axes.visible = oldAxesVis;
-    fitViewToModel(false);
-    renderer.render(scene, camera);
-
-    showSnapshotModal(cleanDataURL, annotatedDataURL);
-  } finally {
-    hideLoading();
-  }
-}
-
-/**
- * 展示三维出图预览对话框 (支持标准轴测与尺寸标注双选项卡切换)
- */
-function showSnapshotModal(cleanDataURL, annotatedDataURL) {
-  const compName = currentMetadata?.functionName || 'COMPONENT';
-  currentSnapshots = {
-    clean: cleanDataURL,
-    annotated: annotatedDataURL,
-    activeTab: 'clean',
-    compName
-  };
-
-  switchPreviewTab('clean');
-
-  els.btnDownloadSnapshot.onclick = () => {
-    const isClean = currentSnapshots.activeTab === 'clean';
-    const url = isClean ? currentSnapshots.clean : currentSnapshots.annotated;
-    const suffix = isClean ? 'clean' : 'annotated';
-    downloadFile(url, `${compName}_${suffix}.png`);
-  };
-
-  els.btnDownloadAll.onclick = () => {
-    downloadFile(currentSnapshots.clean, `${compName}_clean.png`);
-    setTimeout(() => {
-      downloadFile(currentSnapshots.annotated, `${compName}_annotated.png`);
-    }, 250);
-  };
-
-  els.snapshotModal.classList.remove('hidden');
-}
-
-/**
- * 切换出图预览选项卡
- */
-function switchPreviewTab(tabKey) {
-  currentSnapshots.activeTab = tabKey;
-  const w = renderer ? renderer.domElement.width : 1440;
-  const h = renderer ? renderer.domElement.height : 671;
-  const name = currentSnapshots.compName || 'COMPONENT';
-
-  if (tabKey === 'clean') {
-    els.tabPreviewClean?.classList.add('active');
-    els.tabPreviewAnnotated?.classList.remove('active');
-    els.snapshotImg.src = currentSnapshots.clean;
-    els.snapshotInfo.textContent = t('snapshot_meta_clean', { name, w, h });
-  } else {
-    els.tabPreviewClean?.classList.remove('active');
-    els.tabPreviewAnnotated?.classList.add('active');
-    els.snapshotImg.src = currentSnapshots.annotated;
-    els.snapshotInfo.textContent = t('snapshot_meta_annotated', { name, w, h });
-  }
-}
-
-function downloadFile(dataURL, filename) {
-  const a = document.createElement('a');
-  a.href = dataURL;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
 }
 
 /**

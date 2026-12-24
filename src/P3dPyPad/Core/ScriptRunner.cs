@@ -163,17 +163,29 @@ namespace P3dPyPad
 
             string mapDetail;
             var mapState = EnsureShellRegistered(out mapDetail);
-            if (mapState != ShellMapState.Registered)
+            if (mapState == ShellMapState.Failed)
             {
-                var tail = mapState == ShellMapState.Written
-                    ? "请完全退出 Plant 3D 再打开（映射表只在启动时读取），然后重新运行。"
-                    : "请手动往该文件里加一行 " + ShellName + "=" + ShellName + "，然后完全退出 Plant 3D 再打开。";
                 return Fail(
                     "DEV_PROXY 没有注册进 variants.map，TESTACPSCRIPT 找不到它，所以脚本不会执行。\n" +
-                    mapDetail + "\n" + tail);
+                    mapDetail + "\n请手动往该文件里加一行 " + ShellName + "=" + ShellName + "，然后完全退出 Plant 3D 再打开。");
+            }
+            var attemptedAutoRegister = false;
+            if (mapState == ShellMapState.Written)
+            {
+                // 刚把 DEV_PROXY=DEV_PROXY 补写进 variants.map：先尝试在当前会话内自动执行官方注册命令自愈，
+                // 避免用户每次首次运行 PYPAD 都必须手动重启 Plant 3D。
+                attemptedAutoRegister = true;
+                try
+                {
+                    doc.Editor.Command("PLANTREGISTERCUSTOMSCRIPTS");
+                }
+                catch
+                {
+                }
             }
 
             var parsed = ScriptParser.Parse(request.Code, request.ScriptPath);
+            if (!string.IsNullOrEmpty(parsed.RegistrationError)) return Fail(parsed.RegistrationError);
             if (string.IsNullOrEmpty(parsed.EntryName))
             {
                 return Fail("没有找到 def 函数。请粘贴完整脚本。");
@@ -222,6 +234,37 @@ namespace P3dPyPad
 
             var log = ReadLog();
             var ran = log.IndexOf("REV=" + rev, StringComparison.Ordinal) >= 0;
+            if (!ran && log.StartsWith("(没有", StringComparison.Ordinal) && !attemptedAutoRegister)
+            {
+                // 自愈：首次点击 PYPAD 时 DEV_PROXY.py 可能刚落盘（先前未包含在部署注册里），
+                // 当前 Plant 3D 进程的脚本表还是旧的 → TESTACPSCRIPT 静默跳过、不写日志。
+                // 这里补做一次官方注册并重试，能免去用户手动重启 CAD。
+                attemptedAutoRegister = true;
+                try
+                {
+                    DeployProxyScript(ScriptsDir);
+                    string retryMapDetail;
+                    EnsureShellRegistered(out retryMapDetail);
+                    doc.Editor.Command("PLANTREGISTERCUSTOMSCRIPTS");
+                    if (File.Exists(logPath))
+                    {
+                        File.Delete(logPath);
+                    }
+                    using (doc.LockDocument())
+                    {
+                        var beforeRetry = Snapshot(doc.Database);
+                        InvokeTest(rev);
+                        LastIds.Clear();
+                        LastIds.AddRange(Added(doc.Database, beforeRetry));
+                        AttachEntityMetadata(doc.Database, LastIds, parsed.EntryName, request.ScriptPath, request.PresetName, request.Values);
+                    }
+                    log = ReadLog();
+                    ran = log.IndexOf("REV=" + rev, StringComparison.Ordinal) >= 0;
+                }
+                catch
+                {
+                }
+            }
             if (!ran)
             {
                 // 外壳在脚本自身抛异常时写进日志的是 traceback（不含 REV=）。
@@ -239,7 +282,8 @@ namespace P3dPyPad
                 }
 
                 var hint = log.StartsWith("(没有", StringComparison.Ordinal)
-                    ? "DEV_PROXY 没有写日志：外壳未能执行（可能是未注册到 variants.map、注册/更新后未重启 Plant 3D，或 DEV_PROXY.py 加载编译失败；目录：" + ScriptsDir + "）。"
+                    ? "DEV_PROXY 没有写日志：已尝试自动重新注册外壳仍未执行（可能是 DEV_PROXY.py 加载编译失败，或 Plant 3D 启动时脚本表已固定）。\n"
+                      + "请完全退出并重新打开 Plant 3D 后重试；仍失败请执行 PYCHECK 体检修复（目录：" + ScriptsDir + "）。"
                     : "DEV_PROXY 执行了，但日志里没有本次 REV：外壳读到的是旧脚本。";
                 return Fail("没有重新执行脚本，图面仍是旧图块。\n" + parsed.EntryName + "  REV=" + rev + "\n" + hint + "\n" + log);
             }
@@ -524,7 +568,28 @@ namespace P3dPyPad
             return new ScriptRunResult { Ok = false, Message = message };
         }
 
-        private static void TryDeployProxyScript(string targetProxyPath)
+        /// <summary>
+        /// 把内置的 DEV_PROXY.py 释放到 CustomScripts 根目录（部署/PYCHECK/PYPAD 共用）。
+        /// 必须在 PLANTREGISTERCUSTOMSCRIPTS 之前调用，外壳才会和脚本一起进入注册表。
+        /// 返回外壳文件是否已存在。
+        /// </summary>
+        internal static bool DeployProxyScript(string scriptsDir, DeploySnapshotStore snapshot = null)
+        {
+            if (string.IsNullOrEmpty(scriptsDir)) return false;
+            try
+            {
+                Directory.CreateDirectory(scriptsDir);
+                var target = Path.Combine(scriptsDir, "DEV_PROXY.py");
+                TryDeployProxyScript(target, snapshot);
+                return File.Exists(target);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryDeployProxyScript(string targetProxyPath, DeploySnapshotStore snapshot = null)
         {
             try
             {
@@ -541,7 +606,7 @@ namespace P3dPyPad
                     {
                         if (string.Equals(Path.GetFullPath(c), Path.GetFullPath(targetProxyPath), StringComparison.OrdinalIgnoreCase))
                         {
-                            return;
+                            return false;
                         }
 
                         var sourceBytes = File.ReadAllBytes(c);
@@ -550,16 +615,24 @@ namespace P3dPyPad
                             : null;
                         if (targetBytes == null || !ByteArraysEqual(sourceBytes, targetBytes))
                         {
+                            // 先登记快照再覆写，保证 PYROLLBACK 能无损恢复原文件或删除新增外壳
+                            if (snapshot != null)
+                            {
+                                if (targetBytes != null) snapshot.PrepareFileWrite(targetProxyPath);
+                                else snapshot.PrepareOwnedFileWrite(targetProxyPath);
+                            }
                             Directory.CreateDirectory(Path.GetDirectoryName(targetProxyPath));
                             File.Copy(c, targetProxyPath, true);
+                            return true;
                         }
-                        return;
+                        return false;
                     }
                 }
             }
             catch
             {
             }
+            return false;
         }
 
         private static bool ByteArraysEqual(byte[] left, byte[] right)

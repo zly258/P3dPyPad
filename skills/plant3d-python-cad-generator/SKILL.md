@@ -29,6 +29,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 1. 从图纸和规格表确定坐标、尺寸、端口及单位。查下方对应分册和模板，按 `references/api/11_modeling_rules.md` 检查造型及装饰器。不得编造厂家规格。
 2. 保留异色零件为独立实体，分别调用 `body.setColor(ACI整数)`。不要跨颜色做 `uniteWith`，不要吞掉上色异常。未设色的实体使用默认灰色。HLR 保持线稿。
 3. 弯头先验算 `ARC3D(s, D=外径/2, R=中心线半径, A=角度)`，常规圆弯要求 R > D 参数。原点是切线交点。核对两个切点与端口外法线，禁止以圆心为原点重复平移。桥架还要核对开口方向和端面宽高。
+   - **导入与 ACIS 避坑**：`SPHERE` 等扩展函数位于 `varmain.var_basic` 而非 `varmain.primitiv`，用到时必须 `from varmain.var_basic import *`；禁止 `CYLINDER` 出现 `R<=0`、`O>=R` 或极薄空心圆柱（`O>0` 且 `H<=3.5`，应改用实心 `O=0.0` + `subtractFrom`）；禁止 `tuple(o.pointAt(...))`（真机 `Point3d`/`Vector3d` 不可迭代）；多体 `uniteWith` 优先以轴对齐实体为根体，避免 Plant 3D 2026 外包围盒膨胀（详见 `11_modeling_rules.md` 铁律 27）。
 4. 运行 `python -m plant3d_manifold.catalog.validate 路径/NAME.py` 并回归 CSV 规格，核查实体、连通、端口及握点，完成上面的六件交付。
 5. 仅在需要发布时读 `references/api/12_deployment_checks.md` 和 `references/api/10_catalog_and_spec_generation.md`。真机批测参见第 08 分册，批测目录中的 `_iso.png` 是诊断截图，不能替代任何交付图。
 

@@ -1,0 +1,1060 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Rebuild and repair P3dPyPad project catalog/spec libraries in pyscripts/_libs.
+
+Rebuilds from pyscripts/custom_scripts/** + companion CSVs using plant3d_manifold.catalog.store:
+  - Custom: P3dPyPad Pipes and Fittings Catalog.pcat (non-Valve, 148/1700),
+            P3dPyPad Valves Catalog.pcat (Valve, 68/582),
+            P3dPyPadCustom.pspc/.pspx (union, 216/2282)
+  - Standalone: P3dPyPadSHXI (14/358), P3dPyPadCableTray (23/317),
+                P3dPyPadPESF (7/95), P3dPyPadPERK (13/177), P3dPyPadFRP (14/401)
+  - YOULI: YOULI_GB_PVC.pcat (519 rows: 248 CPVC + 248 UPVC + 23 shared),
+           YOULI_CPVC_PN16.pspc/.pspx (271 rows),
+           YOULI_UPVC_PN16.pspc/.pspx (271 rows)
+  - GF / Hershey: NEVER modified; left untouched (verified only).
+
+Default mode is dry-run (plan only, no files modified). Pass --apply to backup and write.
+"""
+import argparse
+import copy
+import csv
+import datetime
+import json
+import os
+import re
+import shutil
+import sqlite3
+import sys
+import tempfile
+import uuid
+import zipfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from plant3d_manifold.catalog import store
+from plant3d_manifold.catalog.model import inspect_script, stable_uuid
+
+PIPES_CATALOG_NAME = "P3dPyPad Pipes and Fittings Catalog"
+VALVES_CATALOG_NAME = "P3dPyPad Valves Catalog"
+CUSTOM_SPEC_NAME = "P3dPyPadCustom"
+
+THUMB_SIZES = (32, 64, 200, 640)
+
+# SHXI templates whose CSVs have no DN column (tube-OD instrumentation fittings).
+SHXI_ALLOW_ZERO_DN = frozenset({"SHXI_CV", "SHXI_FL", "SHXI_FLT"})
+
+# Library definitions for standalone folder-based libraries.
+STANDALONE_LIBS = (
+    {
+        "key": "shxi",
+        "folder": "08_shxi_lok",
+        "catalog": "P3dPyPadSHXI",
+        "spec": "P3dPyPadSHXI",
+        "description_cat": "P3dPyPad SHXI-LOK 卡套仪表管件与阀门元件库",
+        "description_spec": "P3dPyPad SHXI-LOK 卡套仪表等级库",
+        "allow_zero_dn": SHXI_ALLOW_ZERO_DN,
+    },
+    {
+        "key": "cabletray",
+        "folder": "09_cable_tray",
+        "catalog": "P3dPyPadCableTray",
+        "spec": "P3dPyPadCableTray",
+        "description_cat": "P3dPyPad 电缆桥架元件库",
+        "description_spec": "P3dPyPad 电缆桥架等级库",
+        "allow_zero_dn": frozenset(),
+    },
+    {
+        "key": "pesf",
+        "folder": "10_PE_socket_fusion",
+        "catalog": "P3dPyPadPESF",
+        "spec": "P3dPyPadPESF",
+        "description_cat": "P3dPyPad PE 承插热熔管件元件库",
+        "description_spec": "P3dPyPad PE 承插热熔等级库",
+        "allow_zero_dn": frozenset(),
+    },
+    {
+        "key": "perk",
+        "folder": "11_PE_pipe_rack",
+        "catalog": "P3dPyPadPERK",
+        "spec": "P3dPyPadPERK",
+        "description_cat": "P3dPyPad PE 管骨架/电熔管件元件库",
+        "description_spec": "P3dPyPad PE 管骨架/电熔等级库",
+        "allow_zero_dn": frozenset(),
+    },
+    {
+        "key": "frp",
+        "folder": "12_FRP_HGT21633",
+        "catalog": "P3dPyPadFRP",
+        "spec": "P3dPyPadFRP",
+        "description_cat": "P3dPyPad FRP 玻璃钢管件元件库 (HG/T 21633)",
+        "description_spec": "P3dPyPad FRP 玻璃钢等级库 (HG/T 21633)",
+        "allow_zero_dn": frozenset(),
+    },
+)
+
+CUSTOM_SOURCE_FOLDERS = frozenset({
+    "01_flanges",
+    "02_pipe_fittings",
+    "03_valves",
+    "04_instruments",
+    "05_supports",
+    "07_specialty",
+})
+
+STALE_MANIFEST_FILES = (
+    "08_shxi_lok.manifest.json",
+    "10_PE_socket_fusion.manifest.json",
+    "11_PE_pipe_rack.manifest.json",
+    "12_FRP_HGT21633.manifest.json",
+)
+
+# Extra fallback DDL for minimal mock donors in unit tests.
+_EXTRA_FALLBACK_SQL = {
+    "PipeRunComponent": 'CREATE TABLE "PipeRunComponent"("PnPID" integer, Primary key ("PnPID"))',
+    "Flange": 'CREATE TABLE "Flange"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
+    "Coupling": 'CREATE TABLE "Coupling"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
+    "Strainer": 'CREATE TABLE "Strainer"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
+    "Gasket": 'CREATE TABLE "Gasket"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
+}
+
+_DN_PAIR_RE = re.compile(r"DN\s*(\d+(?:\.\d+)?)\s*[xX×]\s*(?:DN\s*)?(\d+(?:\.\d+)?)", re.IGNORECASE)
+_DN_SINGLE_RE = re.compile(r"DN\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
+
+
+def _write_opc_pspx(dest: Path, pspx_donor: str, spec_file: str) -> None:
+    """Write a valid OPC/ZIP .pspx package referencing spec_file."""
+    if pspx_donor and os.path.isfile(pspx_donor) and zipfile.is_zipfile(pspx_donor):
+        store._write_pspx(str(dest), pspx_donor, spec_file)
+        return
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    files = {
+        "_rels/.rels": (
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Type="Plant/Specification/BranchTable" Target="/content/branchtable.xml" Id="PlantBranchTable" />'
+            '<Relationship Type="Plant/Specification/PartPriorities" Target="/content/PartUsePriorities.xml" Id="PlantPartPriorities" />'
+            '<Relationship Type="Plant/Specification/SpecNotes" Target="/content/SpecNotes.xml" Id="PlantSpecNotes" />'
+            '<Relationship Type="Plant/Specification/SpecSheetSettings" Target="/content/SpecSheetSettings.xml" Id="PlantSpecSheetSettings" />'
+            f'<Relationship Type="Plant/Specification/Data" Target="{spec_file}" TargetMode="External" Id="PlantSpecContent" />'
+            "</Relationships>"
+        ),
+        "[Content_Types].xml": (
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="xml" ContentType="text/xml" />'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />'
+            "</Types>"
+        ),
+        "content/branchtable.xml": store._EMPTY_BRANCHTABLE_XML,
+        "content/PartUsePriorities.xml": store._EMPTY_PRIORITIES_XML,
+        "content/SpecNotes.xml": store._EMPTY_NOTES_XML,
+        "content/SpecSheetSettings.xml": (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<SpecSheetSettings xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+            ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+            "  <RangeDelimiter>to</RangeDelimiter>\n"
+            "  <DisplayHeaders>false</DisplayHeaders>\n"
+            "  <SpecSheetGrouping>0</SpecSheetGrouping>\n"
+            "  <SpecSheetUnits>Undefined</SpecSheetUnits>\n"
+            "  <ClassOrder />\n  <AliasNames />\n  <HiddenNames />\n"
+            "</SpecSheetSettings>"
+        ),
+    }
+    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for arcname, content in files.items():
+            zf.writestr(arcname, content.encode("utf-8"))
+
+
+def normalize_job_sizes(job: dict, allow_zero_dn: frozenset = frozenset()) -> dict:
+    """Normalize port NominalDiameter / MatchingPipeOd without mutating script geometry.
+
+    Ensures:
+      - Non-exempt templates get positive S1 NominalDiameter (deriving from PartNumber DNxx
+        or positive diameter call parameters when CSV lacks explicit DN/D).
+      - Multi-port templates (S2..S4) inherit S1 NominalDiameter/OD when DN2/D2 are omitted,
+        or parse DN1xDN2 from PartNumber when available.
+    """
+    job = copy.deepcopy(job)
+    stem = job.get("stem", "")
+    exempt = stem in allow_zero_dn
+
+    for size in job.get("sizes") or []:
+        preset = str(size.get("preset") or "")
+        call = size.get("call") or {}
+        nominals = list(size.get("nominals") or [0.0])
+        ods = list(size.get("ods") or [0.0])
+
+        m_pair = _DN_PAIR_RE.search(preset)
+        m_single = _DN_SINGLE_RE.search(preset)
+
+        if not exempt and (nominals[0] is None or float(nominals[0]) <= 0.0):
+            derived = None
+            if m_pair:
+                derived = float(m_pair.group(1))
+            elif m_single:
+                derived = float(m_single.group(1))
+            else:
+                for key in ("D", "D1", "D_BASE", "DO", "DI", "ID1", "OD", "D_OUT", "D_IN", "D_FL", "D_BODY", "B", "W"):
+                    val = call.get(key)
+                    if val is not None:
+                        try:
+                            fv = float(val)
+                            if fv > 0.0:
+                                derived = fv
+                                break
+                        except (TypeError, ValueError):
+                            pass
+            if derived is not None and derived > 0.0:
+                nominals[0] = derived
+
+        if not exempt and (ods[0] is None or float(ods[0]) <= 0.0) and float(nominals[0] or 0.0) > 0.0:
+            ods[0] = float(nominals[0])
+
+        for idx in range(1, len(nominals)):
+            if not exempt and (nominals[idx] is None or float(nominals[idx]) <= 0.0):
+                if idx == 1 and m_pair:
+                    nominals[idx] = float(m_pair.group(2))
+                elif float(nominals[0] or 0.0) > 0.0:
+                    nominals[idx] = float(nominals[0])
+            if not exempt and (ods[idx] is None or float(ods[idx]) <= 0.0):
+                if float(nominals[idx] or 0.0) > 0.0:
+                    ods[idx] = float(nominals[idx])
+                elif float(ods[0] or 0.0) > 0.0:
+                    ods[idx] = float(ods[0])
+
+        size["nominals"] = nominals
+        size["ods"] = ods
+
+    return job
+
+
+def _read_csv_rows(csv_path: str) -> list:
+    if not csv_path or not os.path.isfile(csv_path):
+        return []
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as fp:
+        return list(csv.DictReader(fp))
+
+
+def derive_youli_variants(job: dict) -> dict:
+    """Derive YOULI catalog/spec variants from a YOULI_* script job and its CSV.
+
+    Returns dict:
+      - shared: bool (True for EPDM gasket & GFPP clip; single family shared by both specs)
+      - cpvc_job: job dict for CPVC (or shared job when shared=True)
+      - upvc_job: job dict for UPVC (None when shared=True)
+    """
+    base_job = normalize_job_sizes(job)
+    csv_rows = _read_csv_rows(base_job.get("csv_path", ""))
+    first_mc = (csv_rows[0].get("MaterialCode") or "").strip().upper() if csv_rows else ""
+    first_pfld = (csv_rows[0].get("PartFamilyLongDesc") or "").strip() if csv_rows else ""
+
+    if first_mc and first_mc != "CPVC":
+        shared_job = copy.deepcopy(base_job)
+        if first_pfld:
+            shared_job["tooltip"] = first_pfld[:255]
+        return {"shared": True, "cpvc_job": shared_job, "upvc_job": None}
+
+    cpvc_job = copy.deepcopy(base_job)
+    upvc_job = copy.deepcopy(base_job)
+
+    pfld_base = first_pfld or base_job.get("tooltip") or base_job["stem"]
+    if "(GB/T 18998 / GB/T 4219)" in pfld_base:
+        cpvc_pfld = pfld_base.replace("(GB/T 18998 / GB/T 4219)", "(CPVC, GB/T 18998)")
+        upvc_pfld = pfld_base.replace("(GB/T 18998 / GB/T 4219)", "(UPVC, GB/T 4219)")
+    else:
+        cpvc_pfld = pfld_base if "CPVC" in pfld_base else f"{pfld_base} (CPVC, GB/T 18998)"
+        upvc_pfld = pfld_base.replace("CPVC", "UPVC") if "CPVC" in pfld_base else f"{pfld_base} (UPVC, GB/T 4219)"
+
+    cpvc_job["tooltip"] = cpvc_pfld[:255]
+    upvc_job["tooltip"] = upvc_pfld[:255]
+
+    for idx, (c_size, u_size) in enumerate(zip(cpvc_job["sizes"], upvc_job["sizes"])):
+        raw_row = csv_rows[idx] if idx < len(csv_rows) else {}
+        base_code = (c_size.get("item_code") or c_size["preset"]).strip()
+        if base_code.endswith("_CPVC"):
+            base_code = base_code[:-5]
+
+        # CPVC
+        c_size["material"] = "CPVC 工业级氯化聚氯乙烯"
+        c_size["material_code"] = "CPVC"
+        c_size["standard"] = "GB/T 18998"
+        c_size["item_code"] = f"{base_code}_CPVC"[:255]
+        if "CPVC" not in c_size["long"]:
+            c_size["long"] = (c_size["long"] + " CPVC")[:255]
+
+        # UPVC
+        u_size["material"] = "UPVC 工业级硬聚氯乙烯"
+        u_size["material_code"] = "UPVC"
+        u_size["standard"] = "GB/T 4219"
+        u_size["item_code"] = f"{base_code}_UPVC"[:255]
+        u_size["long"] = c_size["long"].replace("CPVC", "UPVC")[:255]
+        raw_wu = (raw_row.get("Weight_UPVC") or "").strip()
+        if raw_wu:
+            try:
+                u_size["weight"] = float(raw_wu)
+            except ValueError:
+                pass
+
+    return {"shared": False, "cpvc_job": cpvc_job, "upvc_job": upvc_job}
+
+
+def collect_script_groups(scripts_root: Path) -> dict:
+    """Scan pyscripts/custom_scripts and partition scripts into target library groups."""
+    groups = {
+        "custom_pipes": [],
+        "custom_valves": [],
+        "shxi": [],
+        "cabletray": [],
+        "pesf": [],
+        "perk": [],
+        "frp": [],
+        "youli": [],
+        "equipment": [],
+        "gf_hershey": [],
+    }
+    folder_to_key = {cfg["folder"]: cfg["key"] for cfg in STANDALONE_LIBS}
+
+    for py_path in sorted(scripts_root.glob("*/*.py")):
+        folder = py_path.parent.name
+        stem = py_path.stem
+        if stem.startswith("_") or stem.startswith("P3D_"):
+            continue
+        job = inspect_script(str(py_path))
+        if folder == "06_equipment":
+            groups["equipment"].append(job)
+            continue
+        if folder == "13_GF_Hershey":
+            groups["gf_hershey"].append(job)
+            continue
+        if job.get("skip_reason"):
+            raise RuntimeError(f"Script skipped unexpectedly: {py_path} ({job['skip_reason']})")
+        if folder in folder_to_key:
+            groups[folder_to_key[folder]].append(job)
+        elif stem.startswith("YOULI_"):
+            groups["youli"].append(job)
+        elif folder in CUSTOM_SOURCE_FOLDERS:
+            if job["pnp_class"] == "Valve":
+                groups["custom_valves"].append(job)
+            else:
+                groups["custom_pipes"].append(job)
+    return groups
+
+
+def _load_schema_sql(schema_donor: str) -> dict:
+    schema_sql = {}
+    if schema_donor and os.path.isfile(schema_donor):
+        donors = [schema_donor]
+        donor_dir = os.path.dirname(schema_donor)
+        for extra_name in (
+            "CustomParts Metric Catalog.pcat",
+            "Instrumentation Metric.pcat",
+            "SUPPORTS Catalog metric.acat",
+        ):
+            cand = os.path.join(donor_dir, extra_name)
+            if os.path.isfile(cand) and os.path.normcase(cand) != os.path.normcase(schema_donor):
+                donors.append(cand)
+        for dpath in donors:
+            try:
+                con = sqlite3.connect(dpath)
+                try:
+                    for name, sql in con.execute("SELECT name, sql FROM sqlite_master WHERE type='table'"):
+                        if sql:
+                            schema_sql.setdefault(name, sql)
+                finally:
+                    con.close()
+            except sqlite3.Error:
+                pass
+    for k, v in store._FALLBACK_TABLE_SQL.items():
+        schema_sql.setdefault(k, v)
+    for k, v in _EXTRA_FALLBACK_SQL.items():
+        schema_sql.setdefault(k, v)
+    schema_sql["Valve"] = store._VALVE_CATALOG_SQL
+    return schema_sql
+
+
+def _resolve_donors(plant_root: Path) -> dict:
+    """Resolve Plant 3D metric catalog/spec/pspx donor files from plant_root."""
+    info = store.domain_info("piping")
+    pr = str(plant_root)
+    cat_donor = store.donor_file(pr, info["catalog_donor"])
+    spec_donor = store.donor_file(pr, info["spec_donor"])
+    pspx_donor = store.donor_file(pr, info["pspx_donor"])
+    schema_donor = store.donor_file(pr, info["schema_donor"])
+
+    # Fallback: if plant_root directly contains any standard .pcat/.pspc/.pspx
+    if not os.path.isfile(cat_donor):
+        for cand in sorted(plant_root.glob("*.pcat")):
+            cat_donor = str(cand)
+            schema_donor = str(cand)
+            break
+    if not os.path.isfile(spec_donor):
+        for cand in sorted(plant_root.glob("*.pspc")):
+            spec_donor = str(cand)
+            break
+    if not os.path.isfile(pspx_donor):
+        for cand in sorted(plant_root.glob("*.pspx")):
+            if zipfile.is_zipfile(cand):
+                pspx_donor = str(cand)
+                break
+
+    if not os.path.isfile(cat_donor):
+        raise FileNotFoundError(f"Cannot locate Plant 3D catalog donor under: {plant_root}")
+    if not os.path.isfile(spec_donor):
+        raise FileNotFoundError(f"Cannot locate Plant 3D spec donor under: {plant_root}")
+
+    return {
+        "catalog_donor": cat_donor,
+        "spec_donor": spec_donor,
+        "pspx_donor": pspx_donor if os.path.isfile(pspx_donor) else "",
+        "schema_donor": schema_donor if os.path.isfile(schema_donor) else cat_donor,
+    }
+
+
+def _finalize_db(con: sqlite3.Connection, name: str, description: str) -> dict:
+    """Ensure PnP views, valve actuator fields, description, and integrity_check."""
+    if description:
+        con.execute(
+            "UPDATE RepositoryDescriptor SET Name=?, Description=?",
+            (name, f"P3dPyPad {description}" if "P3dPyPad" not in description else description),
+        )
+    cols = set(store._columns(con, "EngineeringItems"))
+    if "ComponentDesignation" in cols:
+        con.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
+    store.backfill_valve_actuator_fields(con)
+    for (cls_name,) in con.execute("SELECT DISTINCT PnPClassName FROM PnPBase").fetchall():
+        if cls_name and cls_name != "RepositoryDescriptor":
+            store._ensure_pnp_view(con, cls_name, force_recreate=False)
+    con.execute("COMMIT")
+    try:
+        con.execute("VACUUM")
+    except sqlite3.Error:
+        pass
+    chk = con.execute("PRAGMA integrity_check").fetchone()[0]
+    if chk != "ok":
+        raise RuntimeError(f"PRAGMA integrity_check failed for {name}: {chk}")
+    rows = con.execute("SELECT COUNT(*) FROM EngineeringItems").fetchone()[0]
+    tmpls = con.execute(
+        "SELECT COUNT(DISTINCT ContentGeometryTemplate) FROM EngineeringItems "
+        "WHERE ContentGeometryTemplate IS NOT NULL AND TRIM(ContentGeometryTemplate) != ''"
+    ).fetchone()[0]
+    fams = con.execute("SELECT COUNT(DISTINCT PartFamilyId) FROM EngineeringItems").fetchone()[0]
+    return {"rows": rows, "templates": tmpls, "families": fams}
+
+
+def _write_entries_to_db(
+    dest: Path,
+    donor: str,
+    schema_sql: dict,
+    name: str,
+    description: str,
+    is_spec: bool,
+    entries: list,
+) -> dict:
+    """Write a list of family entries into a fresh .pcat or .pspc database.
+
+    Each entry is a dict:
+      - job: normalized job dict
+      - family_uuid: UUID for PartFamilyId in this DB
+      - catalog_family_uuid: UUID for CatalogPartFamilyId (spec only)
+      - catalog_id: str for CatalogId (spec only)
+      - id_namespace: str prefix for deterministic SizeRecordId / port UUIDs
+    """
+    if dest.exists():
+        dest.unlink()
+    con = store._ensure_database(
+        str(dest),
+        donor,
+        name,
+        store.SPEC_TYPE if is_spec else store.CATALOG_TYPE,
+        "Standard",
+        "spec" if is_spec else "catalog",
+        append=False,
+    )
+    try:
+        con.execute("BEGIN IMMEDIATE")
+        alloc = store._IdAllocator(con)
+        for entry in entries:
+            job = entry["job"]
+            store._ensure_chain(con, job["chain"], schema_sql)
+            family_uuid = entry["family_uuid"]
+            cat_family_uuid = entry.get("catalog_family_uuid")
+            cat_id = entry.get("catalog_id") or name
+            ns = entry["id_namespace"]
+            for size in job["sizes"]:
+                part_id = alloc.next_base()
+                size_uuid = stable_uuid(f"{ns}:size:{job['stem']}:{size['preset']}")
+                store._insert_part(
+                    con,
+                    job,
+                    size,
+                    part_id,
+                    family_uuid,
+                    size_uuid,
+                    cat_family_uuid,
+                    is_spec,
+                    cat_id,
+                )
+                if job["ports"] <= 1:
+                    continue
+                for port_idx in range(2, job["ports"] + 1):
+                    port_id = alloc.next_base()
+                    rel_id = alloc.next_rel()
+                    port_uuid = stable_uuid(f"{ns}:port:{job['stem']}:{size['preset']}:S{port_idx}")
+                    store._insert_port(con, job, size, part_id, port_id, rel_id, port_idx, port_uuid)
+        alloc.flush(con)
+        return _finalize_db(con, name, description)
+    except Exception:
+        try:
+            con.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        raise
+    finally:
+        con.close()
+
+
+def _generate_catalog_thumbnails(
+    pcat_path: Path,
+    out_root: Path,
+    script_path_by_stem: dict,
+    missing_sources: list,
+) -> int:
+    """Generate <out_root>/<catalog_stem>/{32,64,200,640}/<PnPClassName>_<guid>_<size>.png."""
+    thumb_root = out_root / pcat_path.stem
+    if thumb_root.exists():
+        shutil.rmtree(thumb_root)
+    for sz in THUMB_SIZES:
+        (thumb_root / str(sz)).mkdir(parents=True, exist_ok=True)
+
+    con = sqlite3.connect(str(pcat_path))
+    try:
+        families = con.execute(
+            "SELECT DISTINCT e.PartFamilyId, b.PnPClassName, e.ContentGeometryTemplate "
+            "FROM EngineeringItems e JOIN PnPBase b ON e.PnPID = b.PnPID"
+        ).fetchall()
+    finally:
+        con.close()
+
+    copied = 0
+    for pfid, pnp_class, stem in families:
+        guid = str(uuid.UUID(bytes_le=pfid))
+        py_path = script_path_by_stem.get(stem)
+        src_dir = Path(py_path).parent if py_path else None
+        for sz in THUMB_SIZES:
+            dst = thumb_root / str(sz) / f"{pnp_class}_{guid}_{sz}.png"
+            src = None
+            if src_dir:
+                for cand_sz in (sz, 200, 640, 64, 32):
+                    cand = src_dir / f"{stem}_{cand_sz}.png"
+                    if cand.is_file():
+                        src = cand
+                        break
+            if src is not None:
+                shutil.copy2(src, dst)
+                copied += 1
+            else:
+                missing_sources.append(f"{pcat_path.stem}:{stem}:{sz}")
+    return copied
+
+
+def _snapshot_existing_stats(libs_dir: Path) -> dict:
+    stats = {}
+    if not libs_dir.is_dir():
+        return stats
+    for p in sorted(list(libs_dir.glob("*.pcat")) + list(libs_dir.glob("*.pspc"))):
+        try:
+            con = sqlite3.connect(f"file:{p.as_posix()}?mode=ro", uri=True)
+            try:
+                rows = con.execute("SELECT COUNT(*) FROM EngineeringItems").fetchone()[0]
+                tmpls = con.execute(
+                    "SELECT COUNT(DISTINCT ContentGeometryTemplate) FROM EngineeringItems "
+                    "WHERE ContentGeometryTemplate IS NOT NULL AND TRIM(ContentGeometryTemplate) != ''"
+                ).fetchone()[0]
+                fams = con.execute("SELECT COUNT(DISTINCT PartFamilyId) FROM EngineeringItems").fetchone()[0]
+            finally:
+                con.close()
+            thumbs = 0
+            if p.suffix == ".pcat":
+                tdir = libs_dir / p.stem
+                if tdir.is_dir():
+                    thumbs = sum(1 for f in tdir.rglob("*.png") if f.is_file())
+            stats[p.name] = {"rows": rows, "templates": tmpls, "families": fams, "thumbnails": thumbs}
+        except sqlite3.Error:
+            stats[p.name] = {"rows": -1, "templates": -1, "families": -1, "thumbnails": 0}
+    return stats
+
+
+def build_plan(groups: dict, only: set | None = None) -> dict:
+    """Compute expected target counts for all managed libraries."""
+    plan = {}
+
+    def want(key: str) -> bool:
+        return not only or key in only
+
+    if want("custom"):
+        pipes_rows = sum(len(j["sizes"]) for j in groups["custom_pipes"])
+        valves_rows = sum(len(j["sizes"]) for j in groups["custom_valves"])
+        plan[f"{PIPES_CATALOG_NAME}.pcat"] = {
+            "group": "custom",
+            "templates": len(groups["custom_pipes"]),
+            "families": len(groups["custom_pipes"]),
+            "rows": pipes_rows,
+        }
+        plan[f"{VALVES_CATALOG_NAME}.pcat"] = {
+            "group": "custom",
+            "templates": len(groups["custom_valves"]),
+            "families": len(groups["custom_valves"]),
+            "rows": valves_rows,
+        }
+        plan[f"{CUSTOM_SPEC_NAME}.pspc"] = {
+            "group": "custom",
+            "templates": len(groups["custom_pipes"]) + len(groups["custom_valves"]),
+            "families": len(groups["custom_pipes"]) + len(groups["custom_valves"]),
+            "rows": pipes_rows + valves_rows,
+        }
+
+    for cfg in STANDALONE_LIBS:
+        if not want(cfg["key"]):
+            continue
+        jobs = groups[cfg["key"]]
+        rows = sum(len(j["sizes"]) for j in jobs)
+        plan[f"{cfg['catalog']}.pcat"] = {
+            "group": cfg["key"],
+            "templates": len(jobs),
+            "families": len(jobs),
+            "rows": rows,
+        }
+        plan[f"{cfg['spec']}.pspc"] = {
+            "group": cfg["key"],
+            "templates": len(jobs),
+            "families": len(jobs),
+            "rows": rows,
+        }
+
+    if want("youli"):
+        cat_rows = 0
+        cat_fams = 0
+        spec_rows = 0
+        for job in groups["youli"]:
+            v = derive_youli_variants(job)
+            n = len(v["cpvc_job"]["sizes"])
+            spec_rows += n
+            if v["shared"]:
+                cat_rows += n
+                cat_fams += 1
+            else:
+                cat_rows += n * 2
+                cat_fams += 2
+        plan["YOULI_GB_PVC.pcat"] = {
+            "group": "youli",
+            "templates": len(groups["youli"]),
+            "families": cat_fams,
+            "rows": cat_rows,
+        }
+        plan["YOULI_CPVC_PN16.pspc"] = {
+            "group": "youli",
+            "templates": len(groups["youli"]),
+            "families": len(groups["youli"]),
+            "rows": spec_rows,
+        }
+        plan["YOULI_UPVC_PN16.pspc"] = {
+            "group": "youli",
+            "templates": len(groups["youli"]),
+            "families": len(groups["youli"]),
+            "rows": spec_rows,
+        }
+
+    return plan
+
+
+def rebuild_libraries(
+    repo_root: Path,
+    plant_root: Path,
+    libs_dir: Path | None = None,
+    scripts_root: Path | None = None,
+    apply_changes: bool = False,
+    only: set | None = None,
+    report_path: Path | None = None,
+) -> dict:
+    """Plan or execute full rebuild of project libraries into pyscripts/_libs."""
+    repo_root = Path(repo_root).resolve()
+    libs_dir = Path(libs_dir).resolve() if libs_dir else (repo_root / "pyscripts" / "_libs")
+    scripts_root = Path(scripts_root).resolve() if scripts_root else (repo_root / "pyscripts" / "custom_scripts")
+    tmp_root = repo_root / ".tmp" / "gemini_libs"
+    report_path = Path(report_path).resolve() if report_path else (tmp_root / "rebuild_report.json")
+
+    groups = collect_script_groups(scripts_root)
+    plan = build_plan(groups, only=only)
+    before_stats = _snapshot_existing_stats(libs_dir)
+
+    report = {
+        "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
+        "mode": "apply" if apply_changes else "dry_run",
+        "repo_root": str(repo_root),
+        "libs_dir": str(libs_dir),
+        "scripts_root": str(scripts_root),
+        "plant_root": str(plant_root),
+        "backup_dir": None,
+        "stale_manifests_removed": [],
+        "missing_thumbnail_sources": [],
+        "libraries": {},
+        "status": "planned",
+    }
+
+    if not apply_changes:
+        for fname, exp in plan.items():
+            prev = before_stats.get(fname)
+            report["libraries"][fname] = {
+                "group": exp["group"],
+                "before": prev,
+                "planned": exp,
+                "delta_rows": (exp["rows"] - prev["rows"]) if prev and prev["rows"] >= 0 else exp["rows"],
+            }
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        return report
+
+    donors = _resolve_donors(Path(plant_root))
+    schema_sql = _load_schema_sql(donors["schema_donor"])
+
+    # Backup existing _libs before any mutation
+    ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup_dir = tmp_root / f"backup_{ts}"
+    if libs_dir.is_dir():
+        backup_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(libs_dir, backup_dir)
+        report["backup_dir"] = str(backup_dir)
+
+    script_path_by_stem = {}
+    for job_list in groups.values():
+        for j in job_list:
+            script_path_by_stem[j["stem"]] = j["path"]
+
+    def want(key: str) -> bool:
+        return not only or key in only
+
+    staged_files = []
+    staged_thumb_dirs = []
+    missing_thumbs = []
+
+    with tempfile.TemporaryDirectory(prefix="p3d_rebuild_") as stage_str:
+        stage = Path(stage_str)
+
+        # 1. Custom: Pipes + Valves catalogs & P3dPyPadCustom spec
+        if want("custom"):
+            pipe_entries_cat = []
+            valve_entries_cat = []
+            custom_entries_spec = []
+
+            for raw_job in groups["custom_pipes"]:
+                job = normalize_job_sizes(raw_job)
+                cat_fam = stable_uuid(f"catalog:{PIPES_CATALOG_NAME}:{job['stem']}")
+                spec_fam = stable_uuid(f"spec:{CUSTOM_SPEC_NAME}:{job['stem']}")
+                pipe_entries_cat.append({
+                    "job": job,
+                    "family_uuid": cat_fam,
+                    "id_namespace": f"cat:{PIPES_CATALOG_NAME}",
+                })
+                custom_entries_spec.append({
+                    "job": job,
+                    "family_uuid": spec_fam,
+                    "catalog_family_uuid": cat_fam,
+                    "catalog_id": PIPES_CATALOG_NAME,
+                    "id_namespace": f"spec:{CUSTOM_SPEC_NAME}",
+                })
+
+            for raw_job in groups["custom_valves"]:
+                job = normalize_job_sizes(raw_job)
+                cat_fam = stable_uuid(f"catalog:{VALVES_CATALOG_NAME}:{job['stem']}")
+                spec_fam = stable_uuid(f"spec:{CUSTOM_SPEC_NAME}:{job['stem']}")
+                valve_entries_cat.append({
+                    "job": job,
+                    "family_uuid": cat_fam,
+                    "id_namespace": f"cat:{VALVES_CATALOG_NAME}",
+                })
+                custom_entries_spec.append({
+                    "job": job,
+                    "family_uuid": spec_fam,
+                    "catalog_family_uuid": cat_fam,
+                    "catalog_id": VALVES_CATALOG_NAME,
+                    "id_namespace": f"spec:{CUSTOM_SPEC_NAME}",
+                })
+
+            pipes_pcat = stage / f"{PIPES_CATALOG_NAME}.pcat"
+            valves_pcat = stage / f"{VALVES_CATALOG_NAME}.pcat"
+            custom_pspc = stage / f"{CUSTOM_SPEC_NAME}.pspc"
+            custom_pspx = stage / f"{CUSTOM_SPEC_NAME}.pspx"
+
+            pipes_stat = _write_entries_to_db(
+                pipes_pcat, donors["catalog_donor"], schema_sql,
+                PIPES_CATALOG_NAME, "通用管道管件与法兰元件库", False, pipe_entries_cat,
+            )
+            pipes_stat["thumbnails"] = _generate_catalog_thumbnails(pipes_pcat, stage, script_path_by_stem, missing_thumbs)
+
+            valves_stat = _write_entries_to_db(
+                valves_pcat, donors["catalog_donor"], schema_sql,
+                VALVES_CATALOG_NAME, "通用阀门与执行机构元件库", False, valve_entries_cat,
+            )
+            valves_stat["thumbnails"] = _generate_catalog_thumbnails(valves_pcat, stage, script_path_by_stem, missing_thumbs)
+
+            custom_stat = _write_entries_to_db(
+                custom_pspc, donors["spec_donor"], schema_sql,
+                CUSTOM_SPEC_NAME, "通用自定义扩展等级库", True, custom_entries_spec,
+            )
+            _write_opc_pspx(custom_pspx, donors["pspx_donor"], custom_pspc.name)
+            custom_stat["thumbnails"] = 0
+
+            staged_files.extend([pipes_pcat, valves_pcat, custom_pspc, custom_pspx])
+            staged_thumb_dirs.extend([stage / PIPES_CATALOG_NAME, stage / VALVES_CATALOG_NAME])
+            for fname, st in (
+                (pipes_pcat.name, pipes_stat),
+                (valves_pcat.name, valves_stat),
+                (custom_pspc.name, custom_stat),
+            ):
+                prev = before_stats.get(fname)
+                report["libraries"][fname] = {
+                    "group": "custom",
+                    "before": prev,
+                    "after": st,
+                    "delta_rows": (st["rows"] - prev["rows"]) if prev and prev["rows"] >= 0 else st["rows"],
+                }
+
+        # 2. Standalone libraries: SHXI, CableTray, PESF, PERK, FRP
+        for cfg in STANDALONE_LIBS:
+            if not want(cfg["key"]):
+                continue
+            cat_name = cfg["catalog"]
+            spec_name = cfg["spec"]
+            cat_entries = []
+            spec_entries = []
+            for raw_job in groups[cfg["key"]]:
+                job = normalize_job_sizes(raw_job, allow_zero_dn=cfg["allow_zero_dn"])
+                cat_fam = stable_uuid(f"catalog:{cat_name}:{job['stem']}")
+                spec_fam = stable_uuid(f"spec:{spec_name}:{job['stem']}")
+                cat_entries.append({
+                    "job": job,
+                    "family_uuid": cat_fam,
+                    "id_namespace": f"cat:{cat_name}",
+                })
+                spec_entries.append({
+                    "job": job,
+                    "family_uuid": spec_fam,
+                    "catalog_family_uuid": cat_fam,
+                    "catalog_id": cat_name,
+                    "id_namespace": f"spec:{spec_name}",
+                })
+
+            pcat_path = stage / f"{cat_name}.pcat"
+            pspc_path = stage / f"{spec_name}.pspc"
+            pspx_path = stage / f"{spec_name}.pspx"
+
+            cat_stat = _write_entries_to_db(
+                pcat_path, donors["catalog_donor"], schema_sql,
+                cat_name, cfg["description_cat"], False, cat_entries,
+            )
+            cat_stat["thumbnails"] = _generate_catalog_thumbnails(pcat_path, stage, script_path_by_stem, missing_thumbs)
+
+            spec_stat = _write_entries_to_db(
+                pspc_path, donors["spec_donor"], schema_sql,
+                spec_name, cfg["description_spec"], True, spec_entries,
+            )
+            _write_opc_pspx(pspx_path, donors["pspx_donor"], pspc_path.name)
+            spec_stat["thumbnails"] = 0
+
+            staged_files.extend([pcat_path, pspc_path, pspx_path])
+            staged_thumb_dirs.append(stage / cat_name)
+            for fname, st in ((pcat_path.name, cat_stat), (pspc_path.name, spec_stat)):
+                prev = before_stats.get(fname)
+                report["libraries"][fname] = {
+                    "group": cfg["key"],
+                    "before": prev,
+                    "after": st,
+                    "delta_rows": (st["rows"] - prev["rows"]) if prev and prev["rows"] >= 0 else st["rows"],
+                }
+
+        # 3. YOULI: shared catalog YOULI_GB_PVC.pcat + YOULI_CPVC_PN16 / YOULI_UPVC_PN16 specs
+        if want("youli"):
+            youli_cat_name = "YOULI_GB_PVC"
+            cpvc_spec_name = "YOULI_CPVC_PN16"
+            upvc_spec_name = "YOULI_UPVC_PN16"
+            cat_entries = []
+            cpvc_entries = []
+            upvc_entries = []
+
+            for raw_job in groups["youli"]:
+                v = derive_youli_variants(raw_job)
+                stem = raw_job["stem"]
+                if v["shared"]:
+                    sjob = v["cpvc_job"]
+                    cat_fam = stable_uuid(f"catalog:{youli_cat_name}:SHARED:{stem}")
+                    cat_entries.append({
+                        "job": sjob,
+                        "family_uuid": cat_fam,
+                        "id_namespace": f"cat:{youli_cat_name}:SHARED",
+                    })
+                    cpvc_entries.append({
+                        "job": sjob,
+                        "family_uuid": stable_uuid(f"spec:{cpvc_spec_name}:SHARED:{stem}"),
+                        "catalog_family_uuid": cat_fam,
+                        "catalog_id": youli_cat_name,
+                        "id_namespace": f"spec:{cpvc_spec_name}:SHARED",
+                    })
+                    upvc_entries.append({
+                        "job": sjob,
+                        "family_uuid": stable_uuid(f"spec:{upvc_spec_name}:SHARED:{stem}"),
+                        "catalog_family_uuid": cat_fam,
+                        "catalog_id": youli_cat_name,
+                        "id_namespace": f"spec:{upvc_spec_name}:SHARED",
+                    })
+                else:
+                    cjob = v["cpvc_job"]
+                    ujob = v["upvc_job"]
+                    cat_fam_c = stable_uuid(f"catalog:{youli_cat_name}:CPVC:{stem}")
+                    cat_fam_u = stable_uuid(f"catalog:{youli_cat_name}:UPVC:{stem}")
+                    cat_entries.append({
+                        "job": cjob,
+                        "family_uuid": cat_fam_c,
+                        "id_namespace": f"cat:{youli_cat_name}:CPVC",
+                    })
+                    cat_entries.append({
+                        "job": ujob,
+                        "family_uuid": cat_fam_u,
+                        "id_namespace": f"cat:{youli_cat_name}:UPVC",
+                    })
+                    cpvc_entries.append({
+                        "job": cjob,
+                        "family_uuid": stable_uuid(f"spec:{cpvc_spec_name}:CPVC:{stem}"),
+                        "catalog_family_uuid": cat_fam_c,
+                        "catalog_id": youli_cat_name,
+                        "id_namespace": f"spec:{cpvc_spec_name}:CPVC",
+                    })
+                    upvc_entries.append({
+                        "job": ujob,
+                        "family_uuid": stable_uuid(f"spec:{upvc_spec_name}:UPVC:{stem}"),
+                        "catalog_family_uuid": cat_fam_u,
+                        "catalog_id": youli_cat_name,
+                        "id_namespace": f"spec:{upvc_spec_name}:UPVC",
+                    })
+
+            youli_pcat = stage / f"{youli_cat_name}.pcat"
+            cpvc_pspc = stage / f"{cpvc_spec_name}.pspc"
+            cpvc_pspx = stage / f"{cpvc_spec_name}.pspx"
+            upvc_pspc = stage / f"{upvc_spec_name}.pspc"
+            upvc_pspx = stage / f"{upvc_spec_name}.pspx"
+
+            youli_cat_stat = _write_entries_to_db(
+                youli_pcat, donors["catalog_donor"], schema_sql,
+                youli_cat_name, "上海佑利 GB 工业用 CPVC / UPVC 管道阀门管件共享元件库", False, cat_entries,
+            )
+            youli_cat_stat["thumbnails"] = _generate_catalog_thumbnails(youli_pcat, stage, script_path_by_stem, missing_thumbs)
+
+            cpvc_stat = _write_entries_to_db(
+                cpvc_pspc, donors["spec_donor"], schema_sql,
+                cpvc_spec_name, "上海佑利 GB 工业用 CPVC 管道等级库 (GB/T 18998, PN16/PN10)", True, cpvc_entries,
+            )
+            _write_opc_pspx(cpvc_pspx, donors["pspx_donor"], cpvc_pspc.name)
+            cpvc_stat["thumbnails"] = 0
+
+            upvc_stat = _write_entries_to_db(
+                upvc_pspc, donors["spec_donor"], schema_sql,
+                upvc_spec_name, "上海佑利 GB 工业用 UPVC 管道等级库 (GB/T 4219, PN16/PN10)", True, upvc_entries,
+            )
+            _write_opc_pspx(upvc_pspx, donors["pspx_donor"], upvc_pspc.name)
+            upvc_stat["thumbnails"] = 0
+
+            staged_files.extend([youli_pcat, cpvc_pspc, cpvc_pspx, upvc_pspc, upvc_pspx])
+            staged_thumb_dirs.append(stage / youli_cat_name)
+            for fname, st in (
+                (youli_pcat.name, youli_cat_stat),
+                (cpvc_pspc.name, cpvc_stat),
+                (upvc_pspc.name, upvc_stat),
+            ):
+                prev = before_stats.get(fname)
+                report["libraries"][fname] = {
+                    "group": "youli",
+                    "before": prev,
+                    "after": st,
+                    "delta_rows": (st["rows"] - prev["rows"]) if prev and prev["rows"] >= 0 else st["rows"],
+                }
+
+        # Install staged files & thumbnail directories into libs_dir
+        libs_dir.mkdir(parents=True, exist_ok=True)
+        for sf in staged_files:
+            shutil.copy2(sf, libs_dir / sf.name)
+
+        for tdir in staged_thumb_dirs:
+            dst_tdir = libs_dir / tdir.name
+            if dst_tdir.exists():
+                shutil.rmtree(dst_tdir)
+            shutil.copytree(tdir, dst_tdir)
+
+        # Clean up stale unreferenced manifest files (already backed up to backup_dir)
+        for mname in STALE_MANIFEST_FILES:
+            mpath = libs_dir / mname
+            if mpath.is_file():
+                mpath.unlink()
+                report["stale_manifests_removed"].append(mname)
+
+    report["missing_thumbnail_sources"] = missing_thumbs
+    report["status"] = "applied"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Rebuild P3dPyPad catalog/spec libraries in pyscripts/_libs.")
+    parser.add_argument("--repo", type=Path, default=REPO_ROOT, help="Repository root directory")
+    parser.add_argument("--plant", type=Path, default=Path("C:/AutoCAD Plant 3D 2026 Content"), help="Plant 3D content root")
+    parser.add_argument("--libs", type=Path, default=None, help="Override pyscripts/_libs directory")
+    parser.add_argument("--scripts", type=Path, default=None, help="Override pyscripts/custom_scripts directory")
+    parser.add_argument("--report", type=Path, default=None, help="Output rebuild_report.json path")
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=["custom", "shxi", "cabletray", "pesf", "perk", "frp", "youli"],
+        default=None,
+        help="Rebuild only specified library groups",
+    )
+    parser.add_argument("--apply", action="store_true", help="Backup _libs and write rebuilt libraries (default: dry-run)")
+    args = parser.parse_args(argv)
+
+    try:
+        report = rebuild_libraries(
+            repo_root=args.repo,
+            plant_root=args.plant,
+            libs_dir=args.libs,
+            scripts_root=args.scripts,
+            apply_changes=args.apply,
+            only=set(args.only) if args.only else None,
+            report_path=args.report,
+        )
+    except Exception as exc:
+        print(f"[ERROR] Rebuild failed: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"=== rebuild_libraries ({report['mode']}) ===")
+    if report["backup_dir"]:
+        print(f"Backup: {report['backup_dir']}")
+    for fname, info in sorted(report["libraries"].items()):
+        target = info.get("after") or info.get("planned") or {}
+        print(
+            f"  {fname:42s} rows={target.get('rows', 0):4d}  "
+            f"templates={target.get('templates', 0):3d}  "
+            f"families={target.get('families', 0):3d}  "
+            f"thumbs={target.get('thumbnails', 0):4d}  "
+            f"delta_rows={info.get('delta_rows', 0):+d}"
+        )
+    if report["stale_manifests_removed"]:
+        print("Removed stale manifests (backed up):", ", ".join(report["stale_manifests_removed"]))
+    if report["missing_thumbnail_sources"]:
+        print(f"Warnings: {len(report['missing_thumbnail_sources'])} missing source PNG(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

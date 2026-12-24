@@ -31,6 +31,7 @@ namespace P3dPyPad
         public string Group { get; set; }
         public int Ports { get; set; }
         public string LengthUnit { get; set; }
+        public string RegistrationError { get; set; }
         public string TooltipShort { get; set; }
         public string TooltipLong { get; set; }
         public string FirstPortEndtypes { get; set; }
@@ -666,6 +667,8 @@ namespace P3dPyPad
             for (var i = 0; i < assigns.Count; i++)
             {
                 var item = assigns[i];
+                if (item.Name == "Tooltip")
+                    target.RegistrationError = "@activate 不接受 Tooltip，请改用 TooltipShort 或 TooltipLong。";
                 if (item.Name == "Group" && item.IsString && !string.IsNullOrEmpty(item.StringValue))
                 {
                     target.Group = item.StringValue;

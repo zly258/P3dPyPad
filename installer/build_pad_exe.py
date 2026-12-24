@@ -48,15 +48,15 @@ def generate_spec_file(repo_root, spec_path, icon_path):
         "PIL.ImageDraw",
         "PIL.ImageFont",
         "numpy",
+        # 视口软件光栅器的 JIT 加速；不打包时交互每帧走 NumPy 回退会明显卡顿。
+        "numba",
+        "llvmlite",
         "sqlite3",
         "csv",
     ]
     excludes = [
         "cv2", "opencv", "tkinter", "matplotlib", "scipy", "pandas",
         "IPython", "notebook", "jupyter", "tornado", "PyQt5", "PyQt6", "wx",
-        # numba / llvmlite 是视口光栅器的可选加速（未安装时自动回退纯 NumPy，
-        # 功能与画质一致）；不带它可减少约 114MB 解压体积与 30MB 压缩体积。
-        "numba", "llvmlite",
         # 本项目只用到 QtCore/QtGui/QtWidgets，裁掉未使用的 Qt 模块，
         # 避免 PyInstaller 连带收集 QtQuick/Qml/Pdf/Network/OpenGL 等 DLL。
         "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtQuickWidgets",

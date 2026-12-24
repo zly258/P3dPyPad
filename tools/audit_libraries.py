@@ -1,0 +1,882 @@
+#!/usr/bin/env python3
+"""Strict auditor for ``pyscripts/_libs`` Plant 3D catalogs, specs, and thumbnails.
+
+Validates every ``.pcat`` / ``.acat`` / ``.pspc`` / ``.pspx`` and thumbnail
+directory under ``<repo>/pyscripts/_libs`` (or ``--libs-dir``):
+1. SQLite ``PRAGMA integrity_check`` == ``ok``
+2. Required tables & ``<PnPClassName>_PNP`` views for every distinct class in ``PnPBase``
+3. ``RepositoryDescriptor`` valid ``Type`` & ``ContentType`` (rejects legacy ``Catalog/Spec + Piping``)
+4. No legacy ``CatalogId`` (``ChemicalPlant170``, ``P3dPyPadCustom``, ``CustomParts Metric Catalog``)
+   and no legacy templates (``CPP``, ``CPMGP``) in Custom libraries
+5. Every ``.pspc`` ``CatalogId`` hits a same-package ``.pcat`` ``RepositoryDescriptor.Name``,
+   and every ``CatalogPartFamilyId`` hits that catalog's ``EngineeringItems.PartFamilyId``
+6. Non-empty ``ContentGeometryTemplate`` existing in the repository script corpus, plus
+   expected per-library template coverage (Custom 216 [Pipes 148 + Valves 68], SHXI 14,
+   CableTray 23, PESF 7, PERK 13, FRP 14, YOULI 22, GF 23, Hershey)
+7. ``ContentGeometryParamDefinition`` parseable by ``plant3d_manifold.catalog.store.parse_param_definition``
+8. ``.pspx`` is a valid OPC ZIP containing ``_rels/.rels`` pointing to the companion ``.pspc``,
+   and ``.pspc`` / ``.pspx`` are 1:1 paired
+9. Complete 4-size thumbnail directories (``<catalog_stem>/{32,64,200,640}/``) for every
+   ``.pcat`` family with zero missing and zero orphan thumbnails
+10. ``NominalDiameter <= 0`` allowed ONLY for known no-DN SHXI templates
+    (``SHXI_CV``, ``SHXI_FL``, ``SHXI_FLT``)
+11. Any remaining ``*.manifest.json`` in ``_libs`` must match file SHA-256 hashes (or is flagged)
+
+Usage::
+
+    python tools/audit_libraries.py
+    python tools/audit_libraries.py --repo . --report .tmp/gemini_libs/audit_report.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import re
+import sqlite3
+import sys
+import uuid
+import xml.etree.ElementTree as ET
+import zipfile
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT_DEFAULT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT_DEFAULT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT_DEFAULT))
+
+from plant3d_manifold.catalog import store as catalog_store
+
+THUMBNAIL_SIZES = ("32", "64", "200", "640")
+VALID_PCAT_TYPE = "Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog"
+VALID_PSPC_TYPE = "Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification"
+VALID_CONTENT_TYPE = "Standard"
+
+LEGACY_CATALOG_IDS = frozenset({
+    "ChemicalPlant170",
+    "P3dPyPadCustom",
+    "CustomParts Metric Catalog",
+})
+LEGACY_TEMPLATES = frozenset({"CPP", "CPMGP"})
+
+# Templates without a DN column where NominalDiameter <= 0 is an accepted exemption
+ALLOWED_ZERO_DN_TEMPLATES = frozenset({"SHXI_CV", "SHXI_FL", "SHXI_FLT"})
+
+# GF whitelist script that has no source GF catalog record (documented exemption)
+GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})
+
+# Expected template coverage for standard project libraries when present
+EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
+    "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 148, "exact_templates": 148, "exact_rows": 1700},
+    "P3dPyPad Valves Catalog.pcat": {"min_templates": 68, "exact_templates": 68, "exact_rows": 582},
+    "P3dPyPadCustom.pspc": {"min_templates": 216, "exact_templates": 216, "exact_rows": 2282},
+    "P3dPyPadSHXI.pcat": {"min_templates": 14, "exact_templates": 14, "exact_rows": 358},
+    "P3dPyPadSHXI.pspc": {"min_templates": 14, "exact_templates": 14, "exact_rows": 358},
+    "P3dPyPadCableTray.pcat": {"min_templates": 23, "exact_templates": 23, "exact_rows": 317},
+    "P3dPyPadCableTray.pspc": {"min_templates": 23, "exact_templates": 23, "exact_rows": 317},
+    "P3dPyPadPESF.pcat": {"min_templates": 7, "exact_templates": 7, "exact_rows": 95},
+    "P3dPyPadPESF.pspc": {"min_templates": 7, "exact_templates": 7, "exact_rows": 95},
+    "P3dPyPadPERK.pcat": {"min_templates": 13, "exact_templates": 13, "exact_rows": 177},
+    "P3dPyPadPERK.pspc": {"min_templates": 13, "exact_templates": 13, "exact_rows": 177},
+    "P3dPyPadFRP.pcat": {"min_templates": 14, "exact_templates": 14, "exact_rows": 401},
+    "P3dPyPadFRP.pspc": {"min_templates": 14, "exact_templates": 14, "exact_rows": 401},
+    "YOULI_GB_PVC.pcat": {"min_templates": 22, "exact_templates": 22, "exact_rows": 519},
+    "YOULI_CPVC_PN16.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
+    "YOULI_UPVC_PN16.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
+}
+
+UUID_RE = re.compile(
+    r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"
+)
+
+
+def _norm_guid(raw: Any) -> str:
+    if raw is None or raw == "" or raw == b"":
+        return ""
+    if isinstance(raw, (bytes, bytearray, memoryview)):
+        b = bytes(raw)
+        if len(b) == 16:
+            return str(uuid.UUID(bytes_le=b)).lower()
+        return b.hex().lower()
+    return str(raw).strip().strip("{}").lower()
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def discover_known_scripts(repo_root: Path, scripts_root: Path | None = None) -> set[str]:
+    """Return all script stems (``ContentGeometryTemplate`` names) available in the repo."""
+    names: set[str] = set()
+    roots: list[Path] = []
+    if scripts_root and scripts_root.is_dir():
+        roots.append(scripts_root)
+    else:
+        for rel in (
+            "pyscripts/custom_scripts",
+            "pyscripts/varmain",
+        ):
+            p = repo_root / rel
+            if p.is_dir():
+                roots.append(p)
+    for root in roots:
+        for py in root.rglob("*.py"):
+            if py.name.startswith("_") or py.name == "__init__.py":
+                continue
+            names.add(py.stem)
+    return names
+
+
+def _check_sqlite_db(
+    db_path: Path,
+    kind: str,  # "pcat" or "pspc"
+    known_scripts: set[str],
+    skip_script_check: bool = False,
+) -> dict[str, Any]:
+    """Run all database-level checks on a single ``.pcat`` / ``.acat`` / ``.pspc`` file."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    exemptions: list[str] = []
+
+    result: dict[str, Any] = {
+        "file": db_path.name,
+        "kind": kind,
+        "rows": 0,
+        "families": 0,
+        "templates": 0,
+        "template_names": [],
+        "repo_name": "",
+        "repo_type": "",
+        "content_type": "",
+        "family_ids": set(),
+        "family_classes": {},
+        "spec_catalog_links": [],  # list of (CatalogId, CatalogPartFamilyId, template)
+        "errors": errors,
+        "warnings": warnings,
+        "exemptions": exemptions,
+    }
+
+    try:
+        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    except Exception as exc:
+        errors.append(f"Cannot open SQLite database: {exc}")
+        return result
+
+    try:
+        cur = con.cursor()
+
+        # 1. PRAGMA integrity_check
+        ic = cur.execute("PRAGMA integrity_check").fetchall()
+        if not ic or ic[0][0].lower() != "ok":
+            errors.append(f"PRAGMA integrity_check failed: {ic}")
+
+        # Tables and views
+        objs = cur.execute("SELECT type, name FROM sqlite_master").fetchall()
+        tables = {name for typ, name in objs if typ == "table"}
+        views = {name for typ, name in objs if typ == "view"}
+        views_lower = {v.lower() for v in views}
+
+        required_tables = {"PnPBase", "EngineeringItems", "RepositoryDescriptor", "Port"}
+        missing_tables = sorted(required_tables - tables)
+        if missing_tables:
+            errors.append(f"Missing required tables: {missing_tables}")
+            return result
+
+        # 2. PnPBase classes -> <Class>_PNP views
+        pnp_classes = [
+            row[0]
+            for row in cur.execute(
+                "SELECT DISTINCT PnPClassName FROM PnPBase WHERE PnPClassName IS NOT NULL AND TRIM(PnPClassName) != ''"
+            ).fetchall()
+        ]
+        missing_views: list[str] = []
+        for cls in sorted(pnp_classes):
+            expected_view = f"{cls}_PNP"
+            if expected_view not in views and expected_view.lower() not in views_lower:
+                missing_views.append(expected_view)
+        if "EngineeringItems_PNP" not in views and "engineeringitems_pnp" not in views_lower:
+            missing_views.append("EngineeringItems_PNP")
+        if missing_views:
+            errors.append(f"Missing _PNP views: {missing_views}")
+
+        # 3. RepositoryDescriptor
+        rd_rows = cur.execute(
+            "SELECT Name, Type, ContentType FROM RepositoryDescriptor"
+        ).fetchall()
+        if not rd_rows:
+            errors.append("RepositoryDescriptor is empty")
+        else:
+            r_name, r_type, r_ctype = rd_rows[0]
+            result["repo_name"] = str(r_name or "")
+            result["repo_type"] = str(r_type or "")
+            result["content_type"] = str(r_ctype or "")
+            expected_type = VALID_PCAT_TYPE if kind == "pcat" else VALID_PSPC_TYPE
+            if r_type != expected_type:
+                errors.append(
+                    f"Invalid RepositoryDescriptor.Type={r_type!r} (expected {expected_type!r})"
+                )
+            if r_ctype != VALID_CONTENT_TYPE:
+                errors.append(
+                    f"Invalid RepositoryDescriptor.ContentType={r_ctype!r} (expected {VALID_CONTENT_TYPE!r})"
+                )
+
+        # Inspect EngineeringItems columns
+        ei_cols = {r[1] for r in cur.execute("PRAGMA table_info(EngineeringItems)").fetchall()}
+        has_catalog_id = "CatalogId" in ei_cols
+        has_cat_family_id = "CatalogPartFamilyId" in ei_cols
+        has_nd = "NominalDiameter" in ei_cols
+
+        if kind == "pspc" and not has_catalog_id:
+            errors.append("Spec EngineeringItems table is missing required CatalogId column")
+        if kind == "pspc" and not has_cat_family_id:
+            errors.append("Spec EngineeringItems table is missing required CatalogPartFamilyId column")
+
+        select_cols = [
+            "ei.PnPID",
+            "ei.PartFamilyId",
+            "ei.ContentGeometryTemplate",
+            "ei.ContentGeometryParamDefinition",
+            "b.PnPClassName",
+            "ei.CatalogId" if has_catalog_id else "NULL AS CatalogId",
+            "ei.CatalogPartFamilyId" if has_cat_family_id else "NULL AS CatalogPartFamilyId",
+            "ei.NominalDiameter" if has_nd else "NULL AS NominalDiameter",
+        ]
+        rows = cur.execute(
+            f"SELECT {', '.join(select_cols)} "
+            f"FROM EngineeringItems ei LEFT JOIN PnPBase b ON b.PnPID = ei.PnPID"
+        ).fetchall()
+
+        result["rows"] = len(rows)
+        if len(rows) == 0:
+            errors.append("EngineeringItems has 0 rows")
+
+        empty_templates = 0
+        legacy_cat_hits: set[str] = set()
+        legacy_tpl_hits: set[str] = set()
+        unknown_scripts: set[str] = set()
+        bad_param_defs = 0
+        bad_param_samples: list[str] = []
+        zero_dn_bad: dict[str, int] = defaultdict(int)
+        zero_dn_exempt: dict[str, int] = defaultdict(int)
+        missing_family_id = 0
+        template_set: set[str] = set()
+        family_ids: set[str] = set()
+        family_classes: dict[str, str] = {}
+        spec_links: list[tuple[str, str, str]] = []
+
+        is_custom_lib = db_path.name in {
+            "P3dPyPad Pipes and Fittings Catalog.pcat",
+            "P3dPyPad Valves Catalog.pcat",
+            "P3dPyPadCustom.pspc",
+        }
+        is_gf_or_hershey = (
+            db_path.name.startswith("GF_")
+            or db_path.name.startswith("Hershey_")
+            or db_path.name.startswith("HERSHEY_")
+        )
+
+        for pnp_id, fid, tpl, param_def, pnp_cls, cat_id, cat_fid, nd in rows:
+            fid_norm = _norm_guid(fid)
+            if not fid_norm:
+                missing_family_id += 1
+            else:
+                family_ids.add(fid_norm)
+                if pnp_cls and fid_norm not in family_classes:
+                    family_classes[fid_norm] = str(pnp_cls)
+
+            tpl_str = str(tpl or "").strip()
+            if not tpl_str:
+                empty_templates += 1
+            else:
+                template_set.add(tpl_str)
+                if is_custom_lib and tpl_str in LEGACY_TEMPLATES:
+                    legacy_tpl_hits.add(tpl_str)
+                if (
+                    not skip_script_check
+                    and known_scripts
+                    and not is_gf_or_hershey
+                    and tpl_str not in known_scripts
+                ):
+                    unknown_scripts.add(tpl_str)
+
+            # CatalogId check
+            cat_id_str = str(cat_id or "").strip()
+            if cat_id_str in LEGACY_CATALOG_IDS:
+                legacy_cat_hits.add(cat_id_str)
+
+            if kind == "pspc":
+                spec_links.append((cat_id_str, _norm_guid(cat_fid), tpl_str))
+
+            # Param definition parse check
+            if param_def is not None and str(param_def).strip():
+                try:
+                    parsed = catalog_store.parse_param_definition(str(param_def))
+                    if not isinstance(parsed, dict):
+                        bad_param_defs += 1
+                except Exception as exc:
+                    bad_param_defs += 1
+                    if len(bad_param_samples) < 3:
+                        bad_param_samples.append(f"PnPID={pnp_id}: {exc}")
+
+            # NominalDiameter <= 0 check (EngineeringItems)
+            if has_nd and nd is not None:
+                try:
+                    nd_val = float(nd)
+                except (TypeError, ValueError):
+                    nd_val = 0.0
+                if nd_val <= 0:
+                    if tpl_str in ALLOWED_ZERO_DN_TEMPLATES:
+                        zero_dn_exempt[tpl_str] += 1
+                    elif not is_gf_or_hershey:
+                        zero_dn_bad[tpl_str or "<empty>"] += 1
+
+        # Also check Port.NominalDiameter <= 0
+        port_cols = {r[1] for r in cur.execute("PRAGMA table_info(Port)").fetchall()}
+        if "NominalDiameter" in port_cols and "PartPort" in tables and not is_gf_or_hershey:
+            port_rows = cur.execute(
+                "SELECT ei.ContentGeometryTemplate, p.PortName, p.NominalDiameter "
+                "FROM Port p "
+                "LEFT JOIN PartPort pp ON pp.Port = p.PnPID "
+                "LEFT JOIN EngineeringItems ei ON ei.PnPID = pp.Part "
+                "WHERE p.NominalDiameter IS NULL OR p.NominalDiameter <= 0"
+            ).fetchall()
+            for p_tpl, p_name, p_nd in port_rows:
+                t_str = str(p_tpl or "").strip()
+                if t_str in ALLOWED_ZERO_DN_TEMPLATES:
+                    continue
+                # Avoid double-counting if already counted via EngineeringItems
+                if t_str not in zero_dn_bad:
+                    zero_dn_bad[f"{t_str or '<empty>'}(Port:{p_name})"] += 1
+
+        result["families"] = len(family_ids)
+        result["templates"] = len(template_set)
+        result["template_names"] = sorted(template_set)
+        result["family_ids"] = family_ids
+        result["family_classes"] = family_classes
+        result["spec_catalog_links"] = spec_links
+
+        if missing_family_id:
+            errors.append(f"{missing_family_id} rows have empty PartFamilyId")
+        if empty_templates:
+            errors.append(f"{empty_templates} rows have empty ContentGeometryTemplate")
+        if legacy_cat_hits:
+            errors.append(f"Legacy CatalogId found: {sorted(legacy_cat_hits)}")
+        if legacy_tpl_hits:
+            errors.append(f"Legacy templates found in custom library: {sorted(legacy_tpl_hits)}")
+        if unknown_scripts:
+            errors.append(
+                f"{len(unknown_scripts)} ContentGeometryTemplate(s) not found in scripts: "
+                f"{sorted(unknown_scripts)[:10]}"
+            )
+        if bad_param_defs:
+            errors.append(
+                f"{bad_param_defs} rows have unparseable ContentGeometryParamDefinition "
+                f"(samples: {bad_param_samples})"
+            )
+        if zero_dn_bad:
+            errors.append(
+                f"Disallowed NominalDiameter<=0 rows: {dict(sorted(zero_dn_bad.items()))}"
+            )
+        if zero_dn_exempt:
+            exemptions.append(
+                f"Known no-DN SHXI templates with NominalDiameter<=0: {dict(sorted(zero_dn_exempt.items()))}"
+            )
+
+    finally:
+        con.close()
+
+    return result
+
+
+def _check_pspx(pspx_path: Path, expected_pspc_name: str) -> list[str]:
+    """Verify ``.pspx`` is a valid OPC ZIP with ``_rels/.rels`` pointing to ``expected_pspc_name``."""
+    errors: list[str] = []
+    if not pspx_path.is_file():
+        return [f"Missing companion .pspx: {pspx_path.name}"]
+    if not zipfile.is_zipfile(pspx_path):
+        return [f"{pspx_path.name} is not a valid OPC ZIP (likely legacy plain XML)"]
+
+    try:
+        with zipfile.ZipFile(pspx_path, "r") as zf:
+            names = set(zf.namelist())
+            if "_rels/.rels" not in names:
+                errors.append(f"{pspx_path.name} missing _rels/.rels")
+                return errors
+            rels_xml = zf.read("_rels/.rels").decode("utf-8", errors="replace")
+    except Exception as exc:
+        return [f"Cannot read OPC ZIP {pspx_path.name}: {exc}"]
+
+    try:
+        root = ET.fromstring(rels_xml)
+    except ET.ParseError as exc:
+        return [f"{pspx_path.name} _rels/.rels XML parse error: {exc}"]
+
+    targets: list[str] = []
+    for elem in root.iter():
+        if elem.tag.endswith("Relationship"):
+            t = elem.attrib.get("Target", "")
+            if t:
+                targets.append(t)
+
+    norm_expected = expected_pspc_name.lower()
+    matched = any(
+        Path(t.lstrip("/")).name.lower() == norm_expected
+        for t in targets
+    )
+    if not matched:
+        errors.append(
+            f"{pspx_path.name} _rels/.rels does not point to {expected_pspc_name} (targets={targets})"
+        )
+    return errors
+
+
+def _check_thumbnails(
+    libs_dir: Path,
+    catalog_stem: str,
+    family_ids: set[str],
+) -> dict[str, Any]:
+    """Verify 4-size thumbnail directory completeness and zero orphan PNGs."""
+    thumb_dir = libs_dir / catalog_stem
+    errors: list[str] = []
+    size_counts: dict[str, int] = {}
+    missing_by_size: dict[str, list[str]] = {}
+    orphans_by_size: dict[str, list[str]] = {}
+
+    if not thumb_dir.is_dir():
+        errors.append(f"Missing thumbnail directory: {catalog_stem}/")
+        return {
+            "dir_exists": False,
+            "size_counts": {},
+            "missing_count": len(family_ids) * len(THUMBNAIL_SIZES),
+            "orphan_count": 0,
+            "errors": errors,
+        }
+
+    total_missing = 0
+    total_orphans = 0
+    for sz in THUMBNAIL_SIZES:
+        sub = thumb_dir / sz
+        if not sub.is_dir():
+            errors.append(f"Missing thumbnail size subdir: {catalog_stem}/{sz}/")
+            size_counts[sz] = 0
+            total_missing += len(family_ids)
+            continue
+
+        pngs = sorted(sub.glob("*.png"))
+        size_counts[sz] = len(pngs)
+        found_guids: set[str] = set()
+        orphans: list[str] = []
+        for png in pngs:
+            m = UUID_RE.search(png.name)
+            if not m:
+                orphans.append(png.name)
+                continue
+            guid = m.group(1).lower()
+            if guid not in family_ids:
+                orphans.append(png.name)
+            else:
+                found_guids.add(guid)
+
+        missing = sorted(family_ids - found_guids)
+        if missing:
+            missing_by_size[sz] = missing[:10]
+            total_missing += len(missing)
+        if orphans:
+            orphans_by_size[sz] = orphans[:10]
+            total_orphans += len(orphans)
+
+    if total_missing:
+        errors.append(
+            f"Thumbnail dir '{catalog_stem}' missing {total_missing} PNG(s) across 4 sizes "
+            f"(samples: {missing_by_size})"
+        )
+    if total_orphans:
+        errors.append(
+            f"Thumbnail dir '{catalog_stem}' has {total_orphans} orphan PNG(s) "
+            f"(samples: {orphans_by_size})"
+        )
+
+    return {
+        "dir_exists": True,
+        "size_counts": size_counts,
+        "missing_count": total_missing,
+        "orphan_count": total_orphans,
+        "errors": errors,
+    }
+
+
+def _check_manifests(libs_dir: Path, repo_root: Path) -> tuple[list[dict[str, Any]], list[str]]:
+    """Validate any remaining ``*.manifest.json`` in ``_libs``."""
+    results: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    for mf in sorted(libs_dir.glob("*.manifest.json")):
+        entry: dict[str, Any] = {"file": mf.name, "mismatches": 0, "missing": 0, "checked": 0}
+        try:
+            data = json.loads(mf.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"Manifest {mf.name} invalid JSON: {exc}")
+            results.append(entry)
+            continue
+
+        # Support both {"files": {"rel/path": "sha256", ...}} and list-of-dicts shapes
+        files_map: dict[str, str] = {}
+        if isinstance(data, dict):
+            raw_files = data.get("files")
+            if isinstance(raw_files, dict):
+                for k, v in raw_files.items():
+                    if isinstance(v, str):
+                        files_map[k] = v
+                    elif isinstance(v, dict) and isinstance(v.get("sha256"), str):
+                        files_map[k] = v["sha256"]
+            elif isinstance(raw_files, list):
+                for item in raw_files:
+                    if isinstance(item, dict) and item.get("path") and item.get("sha256"):
+                        files_map[str(item["path"])] = str(item["sha256"])
+
+        for rel_path, expected_hash in files_map.items():
+            entry["checked"] += 1
+            cand = repo_root / rel_path
+            if not cand.is_file():
+                cand = libs_dir / rel_path
+            if not cand.is_file():
+                entry["missing"] += 1
+                continue
+            if _sha256(cand).lower() != expected_hash.lower():
+                entry["mismatches"] += 1
+
+        if entry["missing"] or entry["mismatches"]:
+            errors.append(
+                f"Stale manifest {mf.name}: missing={entry['missing']}, "
+                f"hash_mismatches={entry['mismatches']} (cleanable via rebuild_libraries.py --apply)"
+            )
+        results.append(entry)
+
+    return results, errors
+
+
+def audit_libraries(
+    repo_root: Path,
+    libs_dir: Path | None = None,
+    scripts_root: Path | None = None,
+    strict_coverage: bool = True,
+    skip_script_check: bool = False,
+) -> dict[str, Any]:
+    """Run full audit on ``libs_dir`` and return structured report dict."""
+    repo_root = repo_root.resolve()
+    libs_dir = (libs_dir or (repo_root / "pyscripts" / "_libs")).resolve()
+
+    global_errors: list[str] = []
+    global_warnings: list[str] = []
+    known_exemptions: list[str] = []
+
+    if not libs_dir.is_dir():
+        return {
+            "ok": False,
+            "timestamp": dt.datetime.now().isoformat(timespec="seconds"),
+            "libs_dir": str(libs_dir),
+            "summary": {"errors": 1, "warnings": 0, "catalogs": 0, "specs": 0},
+            "global_errors": [f"Libraries directory does not exist: {libs_dir}"],
+            "global_warnings": [],
+            "known_exemptions": [],
+            "catalogs": {},
+            "specs": {},
+            "thumbnails": {},
+            "manifests": [],
+        }
+
+    known_scripts = discover_known_scripts(repo_root, scripts_root=scripts_root)
+
+    pcat_files = sorted(
+        p for p in libs_dir.iterdir()
+        if p.is_file() and p.suffix.lower() in {".pcat", ".acat"}
+    )
+    pspc_files = sorted(
+        p for p in libs_dir.iterdir()
+        if p.is_file() and p.suffix.lower() == ".pspc"
+    )
+    pspx_files = sorted(
+        p for p in libs_dir.iterdir()
+        if p.is_file() and p.suffix.lower() == ".pspx"
+    )
+
+    if not pcat_files:
+        global_errors.append("No .pcat/.acat files found in _libs")
+    if not pspc_files:
+        global_errors.append("No .pspc files found in _libs")
+
+    # 1. Audit all catalogs
+    catalog_reports: dict[str, Any] = {}
+    catalogs_by_repo_name: dict[str, dict[str, Any]] = {}
+    catalog_stems: set[str] = set()
+
+    for pcat in pcat_files:
+        rep = _check_sqlite_db(
+            pcat, "pcat", known_scripts, skip_script_check=skip_script_check
+        )
+        catalog_stems.add(pcat.stem)
+        if rep["repo_name"]:
+            catalogs_by_repo_name[rep["repo_name"]] = rep
+        # Also allow lookup by stem in case RepositoryDescriptor.Name == stem
+        catalogs_by_repo_name.setdefault(pcat.stem, rep)
+
+        # Coverage check if standard project catalog
+        if strict_coverage and pcat.name in EXPECTED_LIBRARY_SPECS:
+            exp = EXPECTED_LIBRARY_SPECS[pcat.name]
+            if rep["rows"] != exp["exact_rows"]:
+                rep["errors"].append(
+                    f"Row count mismatch: actual={rep['rows']}, expected={exp['exact_rows']}"
+                )
+            if rep["templates"] != exp["exact_templates"]:
+                rep["errors"].append(
+                    f"Template count mismatch: actual={rep['templates']}, expected={exp['exact_templates']}"
+                )
+
+        # Check GF exemption note
+        if pcat.name.startswith("GF_"):
+            known_exemptions.append(
+                f"{pcat.name}: GF_BallValve_Pneumatic_PPA is a single-row whitelist script exempt from source GF catalog"
+            )
+        if pcat.name.startswith("Hershey_"):
+            known_exemptions.append(
+                f"{pcat.name}: Catalog uses 'Hershey_' prefix while specs use 'HERSHEY_' prefix (preserved from vendor)"
+            )
+
+        known_exemptions.extend(rep["exemptions"])
+        catalog_reports[pcat.name] = rep
+
+    # 2. Audit all specs + cross-link to catalogs + OPC ZIP .pspx
+    spec_reports: dict[str, Any] = {}
+    pspc_stems = {p.stem for p in pspc_files}
+    pspx_stems = {p.stem for p in pspx_files}
+
+    for orphan_pspx in sorted(pspx_stems - pspc_stems):
+        global_errors.append(f"Orphan .pspx without matching .pspc: {orphan_pspx}.pspx")
+
+    for pspc in pspc_files:
+        rep = _check_sqlite_db(
+            pspc, "pspc", known_scripts, skip_script_check=skip_script_check
+        )
+
+        # Cross-link check: CatalogId -> pcat.RepositoryDescriptor.Name; CatalogPartFamilyId -> pcat.PartFamilyId
+        missing_cat_ids: set[str] = set()
+        broken_family_links: dict[str, int] = defaultdict(int)
+        empty_cat_id = 0
+        empty_cat_fid = 0
+
+        for cat_id, cat_fid, tpl_str in rep["spec_catalog_links"]:
+            if not cat_id:
+                empty_cat_id += 1
+                continue
+            target_cat = catalogs_by_repo_name.get(cat_id)
+            if target_cat is None:
+                missing_cat_ids.add(cat_id)
+                continue
+            if not cat_fid:
+                empty_cat_fid += 1
+                continue
+            if cat_fid not in target_cat["family_ids"]:
+                broken_family_links[f"{cat_id}:{tpl_str or cat_fid}"] += 1
+
+        if empty_cat_id:
+            rep["errors"].append(f"{empty_cat_id} spec rows have empty CatalogId")
+        if missing_cat_ids:
+            rep["errors"].append(
+                f"Spec CatalogId not found in same-package .pcat RepositoryDescriptor.Name: {sorted(missing_cat_ids)}"
+            )
+        if empty_cat_fid:
+            rep["errors"].append(f"{empty_cat_fid} spec rows have empty CatalogPartFamilyId")
+        if broken_family_links:
+            rep["errors"].append(
+                f"Broken CatalogPartFamilyId links ({sum(broken_family_links.values())} rows): "
+                f"{dict(list(sorted(broken_family_links.items()))[:10])}"
+            )
+
+        # Check companion .pspx OPC ZIP
+        pspx_path = libs_dir / f"{pspc.stem}.pspx"
+        pspx_errs = _check_pspx(pspx_path, pspc.name)
+        rep["pspx_valid"] = len(pspx_errs) == 0
+        rep["errors"].extend(pspx_errs)
+
+        # Coverage check if standard project spec
+        if strict_coverage and pspc.name in EXPECTED_LIBRARY_SPECS:
+            exp = EXPECTED_LIBRARY_SPECS[pspc.name]
+            if rep["rows"] != exp["exact_rows"]:
+                rep["errors"].append(
+                    f"Row count mismatch: actual={rep['rows']}, expected={exp['exact_rows']}"
+                )
+            if rep["templates"] != exp["exact_templates"]:
+                rep["errors"].append(
+                    f"Template count mismatch: actual={rep['templates']}, expected={exp['exact_templates']}"
+                )
+
+        known_exemptions.extend(rep["exemptions"])
+        spec_reports[pspc.name] = rep
+
+    # 3. Audit thumbnail directories
+    thumb_reports: dict[str, Any] = {}
+    for pcat in pcat_files:
+        cat_rep = catalog_reports[pcat.name]
+        t_rep = _check_thumbnails(libs_dir, pcat.stem, cat_rep["family_ids"])
+        thumb_reports[pcat.stem] = t_rep
+
+    # Check for orphan thumbnail directories (dirs in _libs not matching any .pcat stem)
+    for child in sorted(libs_dir.iterdir()):
+        if child.is_dir() and not child.name.startswith("."):
+            if child.name not in catalog_stems:
+                global_errors.append(
+                    f"Orphan directory in _libs with no matching .pcat: {child.name}/"
+                )
+
+    # 4. Audit any remaining *.manifest.json
+    manifest_reports, manifest_errors = _check_manifests(libs_dir, repo_root)
+    global_errors.extend(manifest_errors)
+
+    # Strip non-JSON-serializable internal sets/lists before returning
+    total_errors = len(global_errors)
+    total_warnings = len(global_warnings)
+    for name, rep in catalog_reports.items():
+        total_errors += len(rep["errors"])
+        total_warnings += len(rep["warnings"])
+        rep.pop("family_ids", None)
+        rep.pop("family_classes", None)
+        rep.pop("spec_catalog_links", None)
+    for name, rep in spec_reports.items():
+        total_errors += len(rep["errors"])
+        total_warnings += len(rep["warnings"])
+        rep.pop("family_ids", None)
+        rep.pop("family_classes", None)
+        rep.pop("spec_catalog_links", None)
+    for stem, t_rep in thumb_reports.items():
+        total_errors += len(t_rep["errors"])
+
+    return {
+        "ok": total_errors == 0,
+        "timestamp": dt.datetime.now().isoformat(timespec="seconds"),
+        "libs_dir": str(libs_dir),
+        "known_scripts_count": len(known_scripts),
+        "summary": {
+            "errors": total_errors,
+            "warnings": total_warnings,
+            "catalogs": len(catalog_reports),
+            "specs": len(spec_reports),
+            "thumbnail_dirs": len(thumb_reports),
+            "manifests": len(manifest_reports),
+        },
+        "global_errors": global_errors,
+        "global_warnings": global_warnings,
+        "known_exemptions": sorted(set(known_exemptions)),
+        "catalogs": catalog_reports,
+        "specs": spec_reports,
+        "thumbnails": thumb_reports,
+        "manifests": manifest_reports,
+    }
+
+
+def _print_console_summary(report: dict[str, Any]) -> None:
+    s = report["summary"]
+    status = "PASS" if report["ok"] else "FAIL"
+    print(f"=== Library Audit [{status}] ===")
+    print(
+        f"Dir: {report['libs_dir']} | Catalogs: {s['catalogs']} | Specs: {s['specs']} "
+        f"| Errors: {s['errors']} | Warnings: {s['warnings']}"
+    )
+    if report["global_errors"]:
+        print("\n[Global Errors]")
+        for e in report["global_errors"]:
+            print(f"  - {e}")
+    for section, title in (("catalogs", "Catalogs"), ("specs", "Specs")):
+        print(f"\n[{title}]")
+        for name, rep in report[section].items():
+            mark = "OK" if not rep["errors"] else f"ERR({len(rep['errors'])})"
+            print(
+                f"  {mark:7s} {name}: rows={rep['rows']}, families={rep['families']}, "
+                f"templates={rep['templates']}"
+            )
+            for e in rep["errors"]:
+                print(f"          ! {e}")
+    print("\n[Thumbnails]")
+    for stem, t_rep in report["thumbnails"].items():
+        mark = "OK" if not t_rep["errors"] else f"ERR({len(t_rep['errors'])})"
+        print(
+            f"  {mark:7s} {stem}: counts={t_rep['size_counts']}, "
+            f"missing={t_rep['missing_count']}, orphans={t_rep['orphan_count']}"
+        )
+        for e in t_rep["errors"]:
+            print(f"          ! {e}")
+    if report["known_exemptions"]:
+        print("\n[Known Exemptions]")
+        for ex in report["known_exemptions"]:
+            print(f"  * {ex}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Audit pyscripts/_libs Plant 3D catalogs, specs, pspx, and thumbnails."
+    )
+    parser.add_argument(
+        "--repo",
+        type=Path,
+        default=REPO_ROOT_DEFAULT,
+        help="Repository root directory (default: repo root)",
+    )
+    parser.add_argument(
+        "--libs-dir",
+        type=Path,
+        default=None,
+        help="Override _libs directory (default: <repo>/pyscripts/_libs)",
+    )
+    parser.add_argument(
+        "--scripts-dir",
+        type=Path,
+        default=None,
+        help="Override custom_scripts directory (default: <repo>/pyscripts/custom_scripts)",
+    )
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help="Output JSON report path (default: <repo>/.tmp/gemini_libs/audit_report.json)",
+    )
+    parser.add_argument(
+        "--no-strict-coverage",
+        action="store_true",
+        help="Skip exact row/template count assertions for standard project libraries",
+    )
+    parser.add_argument(
+        "--skip-script-check",
+        action="store_true",
+        help="Skip verifying ContentGeometryTemplate against repo script files",
+    )
+    args = parser.parse_args(argv)
+
+    repo_root = args.repo.resolve()
+    report_path = args.report or (repo_root / ".tmp" / "gemini_libs" / "audit_report.json")
+
+    report = audit_libraries(
+        repo_root=repo_root,
+        libs_dir=args.libs_dir,
+        scripts_root=args.scripts_dir,
+        strict_coverage=not args.no_strict_coverage,
+        skip_script_check=args.skip_script_check,
+    )
+
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    _print_console_summary(report)
+    print(f"\nReport written to: {report_path}")
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

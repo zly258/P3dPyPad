@@ -76,30 +76,29 @@ def INST_FLAME_DETECTOR(
 
     # 顶部万向节连接耳座 (随壳体倾斜前保留在顶部，或先倾斜主壳再与万向节相连)
     o_body.rotateX(tilt_deg)
-    o_main = o_body
 
-    # 2. 万向节安装支架 (垂直/水平双轴关节 + 悬臂 + 背部安装底板)
-    o_saddle = CORNERBOX(s, L=44.0, W=44.0, H=38.0).translate((-22.0, -22.0, r_case - 12.0))
-    o_main.uniteWith(o_saddle)
-    o_saddle.erase()
+    # 2. 万向节安装支架 (以轴对齐安装底板 o_plate 为并集根节点，保证 Plant 3D 2019/2026 包围盒一致)
+    o_main = CORNERBOX(s, L=W_PLATE, W=12.0, H=H_PLATE).translate((-W_PLATE / 2.0, y_back - 12.0, -H_PLATE / 2.0))
 
-    o_knuckle = CYLINDER(s, R=24.0, H=48.0, O=0.0).rotateY(90.0).translate((-24.0, 0.0, r_case + 26.0))
-    o_main.uniteWith(o_knuckle)
-    o_knuckle.erase()
+    o_stem = CORNERBOX(s, L=36.0, W=28.0, H=r_case + 26.0).translate((-18.0, y_back - 34.0, 0.0))
+    o_main.uniteWith(o_stem)
+    o_stem.erase()
 
     arm_len = y_back - 12.0
     o_arm = CORNERBOX(s, L=32.0, W=arm_len, H=32.0).translate((-16.0, 0.0, r_case + 10.0))
     o_main.uniteWith(o_arm)
     o_arm.erase()
 
-    o_stem = CORNERBOX(s, L=36.0, W=28.0, H=r_case + 26.0).translate((-18.0, y_back - 34.0, 0.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
+    o_knuckle = CYLINDER(s, R=24.0, H=48.0, O=0.0).rotateY(90.0).translate((-24.0, 0.0, r_case + 26.0))
+    o_main.uniteWith(o_knuckle)
+    o_knuckle.erase()
 
-    # 背部重型安装底板 (+Y 侧，Port 1 落在底板背面中心 (0, y_back, 0))
-    o_plate = CORNERBOX(s, L=W_PLATE, W=12.0, H=H_PLATE).translate((-W_PLATE / 2.0, y_back - 12.0, -H_PLATE / 2.0))
-    o_main.uniteWith(o_plate)
-    o_plate.erase()
+    o_saddle = CORNERBOX(s, L=44.0, W=44.0, H=38.0).translate((-22.0, -22.0, r_case - 12.0))
+    o_main.uniteWith(o_saddle)
+    o_saddle.erase()
+
+    o_main.uniteWith(o_body)
+    o_body.erase()
 
     s.setPoint((0.0, y_back, 0.0), (0.0, 1.0, 0.0))
     s.setLinearDimension('L_CASE', (0.0, L_CASE * 0.5, 0.0), (0.0, -L_CASE * 0.5, 0.0))

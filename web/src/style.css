@@ -318,10 +318,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   cursor: pointer;
   user-select: none;
   font-size: var(--wpf-font-size-caption);
-  color: var(--wpf-text-secondary);
+  color: var(--wpf-text-primary);
   border-left: 3px solid transparent;
   transition: background-color 0.1s ease, color 0.1s ease;
 }
@@ -338,24 +339,31 @@ html, body {
   font-weight: 600;
 }
 
-.tree-item-name {
-  font-family: var(--wpf-font-mono);
-  font-size: 11px;
+.tree-item-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--wpf-font-size-body);
+  font-weight: 500;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.tree-item-title {
-  font-size: 11px;
+.tree-item-name {
+  flex-shrink: 0;
+  max-width: 150px;
+  font-family: var(--wpf-font-mono);
+  font-size: 10.5px;
   color: #64748b;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 220px;
   text-align: right;
-  margin-left: 8px;
 }
 
-.tree-item.selected .tree-item-title {
-  color: #2563eb;
+.tree-item.selected .tree-item-name {
+  color: #3b82f6;
 }
 
 /* 预览底部构件信息栏 */
@@ -444,28 +452,6 @@ html, body {
   color: #ffffff;
   border-color: #166534;
   pointer-events: none;
-}
-
-/* 强调操作按钮：生成预览图 / 下载 */
-.md-button-accent {
-  height: var(--wpf-control-height-sm);
-  padding: var(--wpf-btn-padding-sm);
-  background-color: var(--wpf-accent);
-  border-color: #1d4ed8;
-  color: #ffffff;
-  font-size: var(--wpf-font-size-caption);
-  font-weight: 500;
-}
-
-.md-button-accent:hover {
-  background-color: var(--wpf-accent-hover);
-  border-color: #1e40af;
-  color: #ffffff;
-}
-
-.md-button-accent:active {
-  background-color: var(--wpf-accent-active);
-  color: #ffffff;
 }
 
 /* 次要轮廓按钮：重置代码 / 取消 / 关闭 */
@@ -815,6 +801,17 @@ html, body {
   background-color: var(--wpf-bg-canvas);
 }
 
+/* 左下角屏幕固定三维 XYZ 坐标轴指示器画布 */
+.md-axis-gizmo-canvas {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 136px;
+  height: 136px;
+  pointer-events: none;
+  z-index: 15;
+}
+
 /* 视口加载遮罩 (CAD Loading Overlay) */
 .md-loading-overlay {
   position: absolute;
@@ -1078,90 +1075,3 @@ html, body {
   color: #dc2626;
 }
 
-/* ================= 预览弹窗 (WPF Dialog Light Style) ================= */
-.md-dialog-scrim {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(15, 23, 42, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  backdrop-filter: blur(4px);
-}
-
-.md-dialog-scrim.hidden {
-  display: none;
-}
-
-.md-dialog-container {
-  width: 840px;
-  max-width: 92vw;
-  max-height: 88vh;
-  background-color: #ffffff;
-  border: 1px solid var(--wpf-border);
-  border-radius: 4px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.md-dialog-header {
-  height: 42px;
-  padding: 0 14px;
-  background-color: var(--wpf-bg-surface);
-  border-bottom: 1px solid var(--wpf-border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.md-dialog-title {
-  font-size: var(--wpf-font-size-title);
-  font-weight: 600;
-  color: var(--wpf-text-primary);
-}
-
-.md-dialog-body {
-  flex: 1;
-  padding: 16px;
-  background-color: #f1f5f9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: auto;
-}
-
-.md-snapshot-img {
-  max-width: 100%;
-  max-height: 58vh;
-  border: 1px solid var(--wpf-border);
-  background-color: #ffffff;
-  border-radius: var(--wpf-radius);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-}
-
-.md-dialog-footer {
-  height: 46px;
-  padding: 0 14px;
-  background-color: var(--wpf-bg-surface);
-  border-top: 1px solid var(--wpf-border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.md-dialog-meta {
-  font-size: var(--wpf-font-size-caption);
-  color: var(--wpf-text-secondary);
-  font-family: var(--wpf-font-mono);
-}
-
-.md-dialog-actions {
-  display: flex;
-  gap: 8px;
-}

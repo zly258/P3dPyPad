@@ -62,8 +62,11 @@ class TestPresetReaderContract(unittest.TestCase):
         with open(cs_path, "r", encoding="utf-8") as f:
             self.cs_text = f.read()
 
-    def test_cs_case_insensitive_dictionary(self):
-        self.assertIn("StringComparer.OrdinalIgnoreCase", self.cs_text)
+    def test_cs_case_sensitive_values_with_unambiguous_case_insensitive_fallback(self):
+        # Python parameters are case-sensitive (DN vs dn); values must use an ordinal dictionary,
+        # and only fall back to a case-insensitive match when it is unambiguous.
+        self.assertIn("new Dictionary<string, string>(StringComparer.Ordinal)", self.cs_text)
+        self.assertIn("StringComparison.OrdinalIgnoreCase", self.cs_text)
 
     def test_cs_duplicate_column_warning_and_no_overwrite(self):
         self.assertIn("Trace.TraceWarning", self.cs_text)

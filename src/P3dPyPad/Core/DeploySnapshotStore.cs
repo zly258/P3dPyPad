@@ -199,7 +199,7 @@ namespace P3dPyPad
 
         private static readonly string[] OwnedCategoryFolders = new[]{
             "p3d_flanges", "p3d_fittings", "p3d_valves", "p3d_instruments", "p3d_supports",
-            "p3d_equipment", "p3d_specials", "p3d_shxi_lok", "p3d_cable_tray", "p3d_pe_sf", "p3d_pe_rk", "p3d_frp", "p3d_others",
+            "p3d_equipment", "p3d_specials", "p3d_shxi_lok", "p3d_cable_tray", "p3d_pe_sf", "p3d_pe_rk", "p3d_frp", "p3d_gf_hershey", "p3d_others",
             "法兰", "管件", "阀门", "仪表", "支吊架", "设备", "特殊件", "卡套", "其他"
         };
 
@@ -226,21 +226,39 @@ namespace P3dPyPad
             }
         }
 
+        private static readonly string[] OwnedLibraryFolders = new[]
+        {
+            "P3dPyPadCustom",
+            "P3dPyPad Pipes and Fittings Catalog",
+            "P3dPyPad Valves Catalog",
+            "P3dPyPadSHXI",
+            "P3dPyPadCableTray",
+            "P3dPyPadPESF",
+            "P3dPyPadPERK",
+            "P3dPyPadFRP",
+            "YOULI_GB_PVC",
+            "GF_PipingSystems_PROGEF_ecoFIT_Metric",
+            "Hershey_CPVC_SCH40_SCH80_CTS_Metric"
+        };
+
         private static bool IsInsideOwnedSubtree(string dirPath)
         {
             var norm = dirPath.Replace('/', '\\');
             if (norm.IndexOf(@"\custom_scripts\", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.EndsWith(@"\custom_scripts", StringComparison.OrdinalIgnoreCase) ||
                 norm.IndexOf(@"\supports\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\supports", StringComparison.OrdinalIgnoreCase) ||
-                norm.IndexOf(@"\P3dPyPadCustom\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\P3dPyPadCustom", StringComparison.OrdinalIgnoreCase) ||
-                norm.IndexOf(@"\P3dPyPad Pipes and Fittings Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\P3dPyPad Pipes and Fittings Catalog", StringComparison.OrdinalIgnoreCase) ||
-                norm.IndexOf(@"\P3dPyPad Valves Catalog\", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                norm.EndsWith(@"\P3dPyPad Valves Catalog", StringComparison.OrdinalIgnoreCase))
+                norm.EndsWith(@"\supports", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
+            }
+            foreach (var libFolder in OwnedLibraryFolders)
+            {
+                var seg = @"\" + libFolder;
+                if (norm.IndexOf(seg + @"\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    norm.EndsWith(seg, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
             foreach (var cat in OwnedCategoryFolders)
             {

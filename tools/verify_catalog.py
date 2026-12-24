@@ -31,8 +31,9 @@ VALID_ENDCODES = {
 VALID_FIRST_COLS = {"PartNumber"}
 SLIP_ON_FLANGES = {"FLANGE_PL_HGT20592", "FLANGE_SO_HGT20592", "FLANGE_LOOSE_PL_GBT9121"}
 
-# 显式单行 CSV 白名单：仅限确无国标/美标规格系列的非标工艺设备（共 39 项）
+# 显式单行 CSV 白名单：非标设备和只有脚本默认尺寸、未入库的参考模型
 SINGLE_ROW_WHITELIST = {
+    "13_GF_Hershey/GF_BallValve_Pneumatic_PPA",  # No matching source catalog record.
     "06_equipment/EQUIPMENT_VERTICAL_VESSEL",
     "06_equipment/EQ_AGITATOR",
     "06_equipment/EQ_AIR_COOLER_FIN",

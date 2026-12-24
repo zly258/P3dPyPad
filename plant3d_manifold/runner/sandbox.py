@@ -701,16 +701,53 @@ def build_mock_environment():
     varmain_primitiv = DummyModule("varmain.primitiv")
     varmain_var_basic = DummyModule("varmain.var_basic")
 
+    # 按 Plant 3D 真机口径拆分导出：
+    # - varmain.primitiv 仅导出官方 15 个原生体素；
+    # - varmain.var_basic 导出上述 + SPHERE/ARC3DS/ELLIPSE/LOFT 及 var_basic 子函数与数学辅助。
+    _NATIVE_PRIMITIV_NAMES = (
+        "BOX",
+        "CYLINDER",
+        "CONE",
+        "TORUS",
+        "HALFSPHERE",
+        "ARC3D",
+        "ARC3D2",
+        "SPHERESEGMENT",
+        "ELLIPSOIDHEAD",
+        "ELLIPSOIDSEGMENT",
+        "TORISPHERICHEAD",
+        "PYRAMID",
+        "ROUNDRECT",
+        "EXTRUSION",
+        "ROTATIONBODY",
+    )
+    primitiv_all = []
+    for name in _NATIVE_PRIMITIV_NAMES:
+        if hasattr(primitives, name):
+            setattr(varmain_primitiv, name, getattr(primitives, name))
+            primitiv_all.append(name)
+    varmain_primitiv.__all__ = primitiv_all
+
+    var_basic_all = []
     for attr in dir(primitives):
         if not attr.startswith("_"):
             val = getattr(primitives, attr)
-            setattr(varmain_primitiv, attr, val)
+            if isinstance(val, types.ModuleType):
+                continue
             setattr(varmain_var_basic, attr, val)
+            var_basic_all.append(attr)
+    for attr in dir(math3d):
+        if not attr.startswith("_") and not hasattr(varmain_var_basic, attr):
+            setattr(varmain_var_basic, attr, getattr(math3d, attr))
+            var_basic_all.append(attr)
     setattr(varmain_var_basic, "_p2_cmp", math3d._p2_cmp)
+    varmain_var_basic.__all__ = sorted(set(var_basic_all))
 
     varmain_custom = DummyModule("varmain.custom")
 
     def activate(*args, **kw):
+        if "Tooltip" in kw:
+            raise TypeError("@activate() got an unexpected keyword argument 'Tooltip'. Use TooltipShort or TooltipLong.")
         # Native Plant 3D bytecode calls ``activate(fn, aqa_docstring, '@VarDataDefault0')``
         # positionally (no decorator syntax survives compilation); the 2.7 source form is
         # ``@activate(Group=..., Ports=...)``. Support both so either bytecode version works.

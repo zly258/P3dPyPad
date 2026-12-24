@@ -178,29 +178,64 @@ namespace P3dPyPad
         [DllImport("PnP3dSpecManager.dll", EntryPoint = "?makePart3dPart@AcPp3dSpecManager@@SAPEAVAcPp3dSpecPart@@PEAX@Z", CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr NativeMakePart3dPart(IntPtr gcHandlePtr);
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativePoint3d { public double X; public double Y; public double Z; }
-
-        [DllImport("PnP3dPipeUI.dll",
-            EntryPoint = "?DropSpecPartToModel@@YA_NPEB_W0000AEAVAcGePoint3d@@@Z",
-            CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-        private static extern bool NativeDropSpecPartToModel(
-            string specName, string partType, string partFamilyId, string size, string guid,
-            ref NativePoint3d point);
-
-        /// <summary>按规格名/零件类型/族/规格/记录 GUID 直接放置一个 Plant 3D 零件到模型指定点（无交互）。</summary>
-        public static bool DropSpecPartToModel(string specName, string partType, string partFamilyId,
-            string size, string guid, Point3d point, out string error)
+        /// <summary>
+        /// 原地替换已有管道/管件的 Plant 规格零件（不新建实体、不进入动态绘制）：
+        /// 调用 Plant 3D 自带的 RoutingHelper.SubstitutePipe(ObjectId, PartSizeProperties)，
+        /// 其内部走原生 AcPp3dAssetHelper::substitutePipe，与右键“替换”同一路径，
+        /// 保留原实体的位置/方向/长度并替换零件类型与规格。
+        /// </summary>
+        public static bool SubstitutePipe(ObjectId pipeId, object specPart, out string error)
         {
             error = null;
             try
             {
-                var pt = new NativePoint3d { X = point.X, Y = point.Y, Z = point.Z };
-                var ok = NativeDropSpecPartToModel(
-                    specName ?? string.Empty, partType ?? string.Empty, partFamilyId ?? string.Empty,
-                    size ?? string.Empty, guid ?? string.Empty, ref pt);
-                if (!ok) error = "DropSpecPartToModel 返回 false";
-                return ok;
+                if (!EnsureLoaded()) throw new InvalidOperationException(_loadError);
+                if (specPart == null) throw new InvalidOperationException("specPart 为空");
+                Type helperType = null;
+                foreach (var asm in new[] { _pipeUiAsm, _objectsAsm })
+                {
+                    if (asm == null) continue;
+                    helperType = asm.GetType("Autodesk.ProcessPower.PnP3dPipeRouting.RoutingHelper", false);
+                    if (helperType != null) break;
+                }
+                if (helperType == null)
+                {
+                    foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        try
+                        {
+                            helperType = asm.GetType("Autodesk.ProcessPower.PnP3dPipeRouting.RoutingHelper", false);
+                            if (helperType != null) break;
+                        }
+                        catch { }
+                    }
+                }
+                if (helperType == null) throw new InvalidOperationException("未找到 RoutingHelper");
+                MethodInfo method = null;
+                foreach (var m in helperType.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                {
+                    if (m.Name != "SubstitutePipe") continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length == 2 && ps[0].ParameterType == typeof(ObjectId) && ps[1].ParameterType.IsInstanceOfType(specPart))
+                    {
+                        method = m;
+                        break;
+                    }
+                }
+                if (method == null) throw new InvalidOperationException("未找到 RoutingHelper.SubstitutePipe(ObjectId, PartSizeProperties)");
+                var result = method.Invoke(null, new object[] { pipeId, specPart });
+                if (result is bool ok && !ok)
+                {
+                    error = "RoutingHelper.SubstitutePipe returned false";
+                    return false;
+                }
+                return true;
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                var inner = ex.InnerException;
+                error = inner.GetType().Name + ": " + inner.Message;
+                return false;
             }
             catch (Exception ex)
             {

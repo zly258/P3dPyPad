@@ -458,6 +458,13 @@ def main():
         if code is not None:
             sys.exit(code)
 
+    # 独立 GUI 启动时尽早在后台触发光栅器 JIT 预热，使 numba 编译与 Qt 窗口加载重叠
+    try:
+        from plant3d_manifold.core.backend import warmup_rasterizer_async
+        warmup_rasterizer_async()
+    except Exception:
+        pass
+
     # 注册 Windows 专属应用 UserModelID，确保任务栏精准显示原生大尺寸 CAD 构件图标而非缩小副图标
     if sys.platform == "win32":
         try:

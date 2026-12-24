@@ -330,6 +330,9 @@ namespace P3dPyPad
                                         ext.MinPoint.X, ext.MinPoint.Y, ext.MinPoint.Z,
                                         ext.MaxPoint.X, ext.MaxPoint.Y, ext.MaxPoint.Z
                                     };
+                                    var isoPath = Path.Combine(outDir, template.Name + "_iso.png");
+                                    ViewportHelper.CaptureIsometricOnly(doc, ext, isoPath, template.Name);
+                                    item.ImagePath = isoPath;
                                 }
                                 catch (Exception exEnt)
                                 {
@@ -389,6 +392,7 @@ namespace P3dPyPad
             public string PartSubType { get; set; }
             public bool Success { get; set; }
             public double[] Bounds { get; set; }
+            public string ImagePath { get; set; }
             public string Error { get; set; }
             public long DurationMs { get; set; }
         }
@@ -818,6 +822,7 @@ namespace P3dPyPad
                     sb.Append("      \"bbox\": null,\n");
                 }
                 sb.AppendFormat("      \"duration_ms\": {0},\n", it.DurationMs);
+                sb.AppendFormat("      \"image_path\": \"{0}\",\n", EscapeJson(it.ImagePath));
                 sb.AppendFormat("      \"error\": \"{0}\"\n", EscapeJson(it.Error));
                 sb.Append(i < results.Count - 1 ? "    },\n" : "    }\n");
             }
@@ -1192,7 +1197,25 @@ namespace P3dPyPad
             }
 
             var doc = AcadApp.DocumentManager.MdiActiveDocument;
-            var res = OneClickDeployService.Execute(doc);
+            OneClickDeployService.DeployResult res;
+            string logPath;
+            using (var ui = new DeployProgress())
+            {
+                logPath = ui.LogPath;
+                try
+                {
+                    res = OneClickDeployService.Execute(doc, ui.Report);
+                    ui.Report(100, res.Success
+                        ? $"部署完成：元件库 {res.CatalogsCopied}，缩略图 {res.CatalogThumbDirsCopied} 目录/{res.CatalogThumbFilesCopied} 张，CPak 等级库 {res.CpakSpecsCopied}，项目等级库 {res.SpecsCopied}（新挂载 {res.SpecsAttached}）"
+                        : res.ErrorMessage);
+                }
+                catch (Exception ex)
+                {
+                    ui.Report(100, ex.ToString());
+                    res = new OneClickDeployService.DeployResult { ErrorMessage = ex.GetBaseException().Message };
+                }
+            }
+            if (!res.Success) res.ErrorMessage += Environment.NewLine + logPath;
             if (!res.Success)
             {
                 System.Windows.MessageBox.Show(
@@ -1204,21 +1227,34 @@ namespace P3dPyPad
             }
 
             var sb = new StringBuilder();
+            sb.AppendLine("Log: " + logPath);
             if (LocalizationManager.IsChinese)
             {
                 sb.AppendLine("一键部署已完成：");
-                sb.AppendLine($"• 已按分类拷贝脚本与缩略图（.py / _200.png）：{res.ScriptsCopied} 个");
+                sb.AppendLine($"• 已按分类拷贝脚本与缩略图（.py 与四档 PNG）：{res.ScriptsCopied} 个");
                 sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• 已自动注册设备模板（.peqx）：{res.EquipmentRegistered} 台");
-                sb.AppendLine($"• 已拷贝扩展元件库（.pcat/.acat）：{res.CatalogsCopied} 个");
+                sb.AppendLine($"• 已拷贝扩展元件库（.pcat/.acat）：{res.CatalogsCopied} 个（缩略图 {res.CatalogThumbDirsCopied} 目录 / {res.CatalogThumbFilesCopied} 张）");
+                if (res.CpakSpecsCopied > 0)
+                {
+                    sb.AppendLine($"• 已拷贝等级库（.pspc/.pspx）至 CPak Common：{res.CpakSpecsCopied} 个文件");
+                }
                 if (!string.IsNullOrEmpty(res.ProjectSpecDir))
                 {
-                    sb.AppendLine($"• 已拷贝扩展等级库（.pspc/.pspx）至当前项目：{res.SpecsCopied} 个");
+                    sb.AppendLine($"• 已拷贝扩展等级库（.pspc/.pspx）至当前项目：{res.SpecsCopied} 个文件（本次新挂载 {res.SpecsAttached} 套）");
                     sb.AppendLine($"  项目等级库目录：{res.ProjectSpecDir}");
                 }
                 else
                 {
                     sb.AppendLine("• 提示：当前未检测到打开的 Plant 3D 项目，请打开项目后再次点击或手动拷贝 .pspc/.pspx 到项目 Spec Sheets 目录。");
+                }
+                if (res.Warnings.Count > 0)
+                {
+                    sb.AppendLine($"• 注意（{res.Warnings.Count} 项告警）：");
+                    foreach (var w in res.Warnings)
+                    {
+                        sb.AppendLine("  - " + w);
+                    }
                 }
                 if (res.RegisterVerified)
                 {
@@ -1241,15 +1277,27 @@ namespace P3dPyPad
                 sb.AppendLine($"• Copied categorized scripts & thumbnails (.py / _200.png): {res.ScriptsCopied}");
                 sb.AppendLine($"  Target: {res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• Registered equipment (.peqx): {res.EquipmentRegistered}");
-                sb.AppendLine($"• Copied catalog files (.pcat/.acat): {res.CatalogsCopied}");
+                sb.AppendLine($"• Copied catalog files (.pcat/.acat): {res.CatalogsCopied} (thumbnails: {res.CatalogThumbDirsCopied} dirs / {res.CatalogThumbFilesCopied} files)");
+                if (res.CpakSpecsCopied > 0)
+                {
+                    sb.AppendLine($"• Copied spec files (.pspc/.pspx) to CPak Common: {res.CpakSpecsCopied}");
+                }
                 if (!string.IsNullOrEmpty(res.ProjectSpecDir))
                 {
-                    sb.AppendLine($"• Copied spec files (.pspc/.pspx) to current project: {res.SpecsCopied}");
+                    sb.AppendLine($"• Copied spec files (.pspc/.pspx) to current project: {res.SpecsCopied} (newly attached: {res.SpecsAttached})");
                     sb.AppendLine($"  Spec Sheets: {res.ProjectSpecDir}");
                 }
                 else
                 {
                     sb.AppendLine("• Note: No active Plant 3D project detected; open a project to auto-copy specs.");
+                }
+                if (res.Warnings.Count > 0)
+                {
+                    sb.AppendLine($"• Warnings ({res.Warnings.Count}):");
+                    foreach (var w in res.Warnings)
+                    {
+                        sb.AppendLine("  - " + w);
+                    }
                 }
                 if (res.RegisterVerified)
                 {

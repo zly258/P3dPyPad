@@ -104,7 +104,11 @@
                       MouseDoubleClick="ResultGrid_MouseDoubleClick">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
+                        <MenuItem Header="打开截图" Click="MenuOpenImage_Click" />
+                        <MenuItem Header="在资源管理器中定位截图" Click="MenuLocateImage_Click" />
+                        <Separator />
                         <MenuItem Header="复制脚本路径" Click="MenuCopyScriptPath_Click" />
+                        <MenuItem Header="复制截图路径" Click="MenuCopyImagePath_Click" />
                         <Separator />
                         <MenuItem Header="查看/复制失败详情" Click="MenuShowError_Click" />
                     </ContextMenu>
@@ -131,6 +135,7 @@
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="图元数" Binding="{Binding EntityCount}" Width="66" MinWidth="60" ElementStyle="{StaticResource DataGridText.Cell}" />
                     <DataGridTextColumn Header="耗时(ms)" Binding="{Binding DurationMs}" Width="82" MinWidth="72" ElementStyle="{StaticResource DataGridText.Cell}" />
+                    <DataGridTextColumn Header="截图" Binding="{Binding ImageFileName}" Width="170" MinWidth="130" ElementStyle="{StaticResource DataGridText.Cell}" />
                     <DataGridTemplateColumn Header="执行详情 / 异常信息" Width="*" MinWidth="150" SortMemberPath="ErrorMessage">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>

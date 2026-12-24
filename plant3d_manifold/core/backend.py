@@ -24,9 +24,44 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 from PIL import Image
 
-# Numba 的磁盘缓存依赖可定位的源码文件；PyInstaller 冻结后源码位于临时目录，
-# 关闭 cache 让它在后台线程里即时编译，避免启动时抛 RuntimeError。
-_NUMBA_CACHE = not getattr(sys, "frozen", False)
+def _resolve_numba_cache() -> bool:
+    """Enable numba's on-disk cache when a writable cache directory exists.
+
+    Frozen builds ship the real backend.py under ``_internal`` and may live in a
+    read-only install dir (Program Files), so point NUMBA_CACHE_DIR at
+    %LOCALAPPDATA%. Without the cache every launch would recompile the kernels
+    for 5-10 seconds, during which interactive frames fall back to slow NumPy.
+    """
+    if not getattr(sys, "frozen", False):
+        if os.environ.get("NUMBA_CACHE_DIR"):
+            return True
+        try:
+            return bool(os.access(os.path.dirname(os.path.abspath(__file__)), os.W_OK))
+        except Exception:
+            return False
+    try:
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        cache_dir = os.path.join(base, "P3dPyPad", "numba_cache")
+        os.makedirs(cache_dir, exist_ok=True)
+        probe = os.path.join(cache_dir, ".write_test")
+        with open(probe, "w") as fp:
+            fp.write("ok")
+        try:
+            os.remove(probe)
+        except OSError:
+            pass
+        os.environ.setdefault("NUMBA_CACHE_DIR", cache_dir)
+        return True
+    except Exception:
+        return False
+
+
+_NUMBA_CACHE = _resolve_numba_cache()
+
+_LIGHT1 = np.array([0.35, -0.45, 0.82], dtype=np.float64)
+_LIGHT1 /= np.linalg.norm(_LIGHT1)
+_LIGHT2 = np.array([-0.55, 0.30, 0.25], dtype=np.float64)
+_LIGHT2 /= np.linalg.norm(_LIGHT2)
 
 
 def _smooth_corner_normals(verts, tris, normals):
@@ -739,16 +774,83 @@ def wait_for_rasterizer(timeout: float = 5.0) -> bool:
 
 
 class _MeshData:
-    """Triangles + feature edges of a Manifold shape (software renderer input)."""
+    """Triangles + feature edges + precomputed shading/silhouette caches of a Manifold shape."""
 
     def __init__(self, verts: np.ndarray, tris: np.ndarray, edges: np.ndarray):
         self.verts = verts
         self.tris = tris
+        self.tris_i32 = np.ascontiguousarray(tris, dtype=np.int32)
         self.edges = edges
         self._empty = len(verts) == 0 or len(tris) == 0
+        self._cache_lock = threading.Lock()
+        self._static_face_cache = None
+        self._smooth_shading_cache = None
+        self._silhouette_topology = None
+        self._face_shading_cache = {}
+        self._silhouette_cache = {}
 
     def IsNull(self) -> bool:
         return self._empty
+
+
+def _get_static_face_cache(mesh: _MeshData):
+    """Return view-independent (normals, valid, base_face_int) cached on *mesh*."""
+    cached = mesh._static_face_cache
+    if cached is not None:
+        return cached
+    with mesh._cache_lock:
+        if mesh._static_face_cache is not None:
+            return mesh._static_face_cache
+        tv3 = mesh.verts[mesh.tris]  # (M, 3, 3)
+        e1 = tv3[:, 1] - tv3[:, 0]
+        e2 = tv3[:, 2] - tv3[:, 0]
+        normals = np.cross(e1, e2)
+        n_len = np.linalg.norm(normals, axis=1, keepdims=True)
+        valid = n_len[:, 0] > 1e-10
+        normals[valid] /= n_len[valid]
+        normals = np.ascontiguousarray(normals, dtype=np.float64)
+        base_face_int = (
+            0.36
+            + 0.46 * np.abs(normals @ _LIGHT1)
+            + 0.14 * np.abs(normals @ _LIGHT2)
+        )
+        mesh._static_face_cache = (normals, valid, base_face_int)
+        return mesh._static_face_cache
+
+
+def _get_smooth_shading_cache(mesh: _MeshData, normals: Optional[np.ndarray] = None):
+    """Return view-independent (blend_n, base_int) cached on *mesh*."""
+    cached = mesh._smooth_shading_cache
+    if cached is not None:
+        return cached
+    with mesh._cache_lock:
+        if mesh._smooth_shading_cache is not None:
+            return mesh._smooth_shading_cache
+        if normals is None:
+            normals, _, _ = _get_static_face_cache(mesh)
+        blend_n = _smooth_corner_normals(mesh.verts, mesh.tris, normals)
+        base_int = (
+            0.36
+            + 0.46 * np.abs(blend_n @ _LIGHT1)
+            + 0.14 * np.abs(blend_n @ _LIGHT2)
+        )
+        mesh._smooth_shading_cache = (blend_n, base_int)
+        return mesh._smooth_shading_cache
+
+
+def _get_silhouette_topology(mesh: _MeshData, normals: Optional[np.ndarray] = None):
+    """Return view-independent silhouette adjacency topology cached on *mesh*."""
+    cached = mesh._silhouette_topology
+    if cached is not None:
+        return cached
+    with mesh._cache_lock:
+        if mesh._silhouette_topology is not None:
+            return mesh._silhouette_topology
+        if normals is None:
+            normals, _, _ = _get_static_face_cache(mesh)
+        topo = _build_silhouette_topology(mesh.verts, mesh.tris, normals=normals)
+        mesh._silhouette_topology = topo
+        return topo
 
 
 def _mesh_from_shape(shape, deflection: float = 0.4, angular: float = 0.25) -> _MeshData:
@@ -758,13 +860,41 @@ def _mesh_from_shape(shape, deflection: float = 0.4, angular: float = 0.25) -> _
     if isinstance(shape, _MeshData):
         return shape
     if is_manifold_shape(shape):
+        cached = getattr(shape, "_cached_mesh", None)
+        if cached is not None:
+            return cached
         v_arr, t_arr, e_arr = shape.to_mesh_arrays_with_edges(crease_angle_deg=30.0)
-        return _MeshData(v_arr, t_arr, e_arr)
+        mesh = _MeshData(v_arr, t_arr, e_arr)
+        shape._cached_mesh = mesh
+        return mesh
     return _MeshData(
         np.zeros((0, 3), dtype=np.float64),
         np.zeros((0, 3), dtype=np.int32),
         np.zeros((0, 2, 3), dtype=np.float64),
     )
+
+
+def prepare_shape_for_display(shape) -> Optional[_MeshData]:
+    """Precompute mesh, static face lighting, smooth normals, and silhouette topology.
+
+    Safe to call from a background build thread on freshly constructed shapes so
+    the GUI thread's DisplayShape + first frame never stalls on normal smoothing.
+    """
+    mf_shape = getattr(shape, "shape", shape)
+    if mf_shape is None:
+        return None
+    try:
+        if mf_shape.IsNull():
+            return None
+    except Exception:
+        return None
+    mesh = _mesh_from_shape(mf_shape)
+    if mesh.IsNull():
+        return mesh
+    normals, _, _ = _get_static_face_cache(mesh)
+    _get_smooth_shading_cache(mesh, normals=normals)
+    _get_silhouette_topology(mesh, normals=normals)
+    return mesh
 
 
 # ============================================================================
@@ -1013,8 +1143,64 @@ class Viewer3d:
         self._mode = "hlr"
 
     def SetFastMode(self, enabled: bool = True) -> None:
-        """交互期低质量渲染：1x 采样、平面着色、跳过边线。"""
+        """交互期快速渲染：1x 采样、跳过边线，仍保持平滑角点法线着色。"""
         self._fast_mode = bool(enabled)
+
+    def clone_snapshot(
+        self,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
+        fast_mode: Optional[bool] = None,
+        zbuf_cache: Optional[dict] = None,
+        bg_cache: Optional[dict] = None,
+    ) -> "Viewer3d":
+        """Create a lightweight, thread-isolated view snapshot for off-thread rendering."""
+        snap = Viewer3d.__new__(Viewer3d)
+        snap._width = max(16, int(self._width if width is None else width))
+        snap._height = max(16, int(self._height if height is None else height))
+        snap._mode = self._mode
+        snap._view_dir = self._view_dir
+        if self._custom_view is not None:
+            snap._custom_view = tuple(np.array(vec, dtype=np.float64, copy=True) for vec in self._custom_view)
+        else:
+            snap._custom_view = None
+        snap._zoom = float(self._zoom)
+        snap._pan_px = [float(self._pan_px[0]), float(self._pan_px[1])]
+        snap._shapes = list(self._shapes)
+        snap._extra_pts_3d = self._extra_pts_3d
+        snap._margin = float(self._margin)
+        snap._fast_mode = bool(self._fast_mode if fast_mode is None else fast_mode)
+        snap._fast_edges = bool(self._fast_edges)
+        snap._zbuf_cache = zbuf_cache if zbuf_cache is not None else {}
+        snap._bg_cache = bg_cache if bg_cache is not None else {}
+
+        default_src = self.Context.DefaultDrawer()
+        default_copy = _Prs3d_Drawer(inherit=False)
+        default_copy.face_boundary_draw = default_src.face_boundary_draw
+        default_copy.shading_model = default_src.shading_model
+        default_copy.line_aspect.color = default_src.line_aspect.color
+        default_copy.line_aspect.width = default_src.line_aspect.width
+        ctx = _AIS_InteractiveContext(snap)
+        ctx.drawer = default_copy
+        snap.Context = ctx
+
+        snap._drawer_snapshot = {}
+        for mesh, _rgb in snap._shapes:
+            ais = getattr(mesh, "ais", None)
+            if ais is not None and ais._drawer is not None:
+                d = ais._drawer
+                d_copy = _Prs3d_Drawer(inherit=True)
+                d_copy.face_boundary_draw = d.face_boundary_draw
+                d_copy.shading_model = d.shading_model
+                d_copy.line_aspect.color = d.line_aspect.color
+                d_copy.line_aspect.width = d.line_aspect.width
+                snap._drawer_snapshot[id(mesh)] = d_copy
+
+        view = _V3d_View(snap)
+        view._bg_top = tuple(self.View._bg_top)
+        view._bg_bot = tuple(self.View._bg_bot)
+        snap.View = view
+        return snap
 
     def EraseAll(self) -> None:
         self._shapes.clear()
@@ -1262,10 +1448,8 @@ class Viewer3d:
         # Depth buffer (larger depth = closer to camera)
         zbuf = self._get_zbuf(W, H)
 
-        light1 = np.array([0.35, -0.45, 0.82], dtype=np.float64)
-        light1 /= np.linalg.norm(light1)
-        light2 = np.array([-0.55, 0.30, 0.25], dtype=np.float64)
-        light2 /= np.linalg.norm(light2)
+        light1 = _LIGHT1
+        light2 = _LIGHT2
         xs_all = np.arange(W, dtype=np.float64) + 0.5
         ys_all = np.arange(H, dtype=np.float64) + 0.5
 
@@ -1297,66 +1481,34 @@ class Viewer3d:
                 py = H * 0.5 - (verts @ u - cy) * scale + pan_y
                 pz = verts @ v
 
-                # Face normals, flat intensity and facing are view-dependent but
-                # geometry-static, so pan/zoom reuses them across frames.
+                # Split static face normals / lighting from per-view dot product so
+                # orbiting never recomputes cross products, norms, or static light terms.
                 view_v = np.ascontiguousarray(v, dtype=np.float64)
-                shading_key = (view_v.tobytes(), self._mode, self._fast_mode)
+                shading_key = (view_v.tobytes(), self._mode)
                 shading_cache = getattr(shape, "_face_shading_cache", None)
                 if shading_cache is None:
                     shading_cache = {}
                     shape._face_shading_cache = shading_cache
                 shading = shading_cache.get(shading_key)
                 if shading is None:
-                    tv3 = verts[tris]  # (M, 3, 3)
-                    e1 = tv3[:, 1] - tv3[:, 0]
-                    e2 = tv3[:, 2] - tv3[:, 0]
-                    normals = np.cross(e1, e2)
-                    n_len = np.linalg.norm(normals, axis=1, keepdims=True)
-                    valid = (n_len[:, 0] > 1e-10)
-                    normals[valid] /= n_len[valid]
-
-                    # |N.L| keeps back faces lit identically; per-pixel Phong
-                    # smoothing is applied in the non-fast path below.
-                    ndv = np.abs(normals @ view_v)
-                    ndl1 = np.abs(normals @ light1)
-                    ndl2 = np.abs(normals @ light2)
-                    face_int = np.clip(
-                        0.36 + 0.46 * ndl1 + 0.14 * ndl2 + 0.08 * ndv, 0.22, 1.06
-                    )
+                    normals, valid, base_face_int = _get_static_face_cache(shape)
                     facing = normals @ view_v
+                    ndv = np.abs(facing)
+                    face_int = np.clip(base_face_int + 0.08 * ndv, 0.22, 1.06)
                     cull_faces = False
-                    flat_tri_nrm = (
-                        np.ascontiguousarray(
-                            np.repeat(normals[:, None, :], 3, axis=1), dtype=np.float64
-                        )
-                        if self._fast_mode
-                        else None
-                    )
-                    if len(shading_cache) >= 8:
-                        shading_cache.clear()
-                    shading = (normals, face_int, facing, cull_faces, valid, flat_tri_nrm)
-                    shading_cache[shading_key] = shading
-                normals, face_int, facing, cull_faces, valid, flat_tri_nrm = shading
+                    shading = (normals, face_int, facing, cull_faces, valid)
+                    with shape._cache_lock:
+                        if len(shading_cache) >= 8:
+                            shading_cache.clear()
+                        shading_cache[shading_key] = shading
+                normals, face_int, facing, cull_faces, valid = shading
 
-                if self._fast_mode and getattr(shape, "_smooth_shading_cache", None) is None:
-                    tri_v_int = np.repeat(face_int[:, None], 3, axis=1)
-                    tri_nrm = flat_tri_nrm
-                    use_phong = False
-                else:
-                    smooth_cache = getattr(shape, "_smooth_shading_cache", None)
-                    if smooth_cache is None:
-                        blend_n = _smooth_corner_normals(verts, tris, normals)
-                        base_int = (
-                            0.36
-                            + 0.46 * np.abs(blend_n @ light1)
-                            + 0.14 * np.abs(blend_n @ light2)
-                        )
-                        smooth_cache = (blend_n, base_int)
-                        shape._smooth_shading_cache = smooth_cache
-                    blend_n, base_int = smooth_cache
-                    tri_v_int = np.clip(base_int + 0.08 * np.abs(blend_n @ view_v), 0.22, 1.06)
-                    tri_nrm = blend_n
-                    use_phong = not self._fast_mode
+                # Always use smooth corner normals and per-pixel Phong in both fast
+                # and full modes so curved surfaces never show flat triangle facets.
+                blend_n, base_int = _get_smooth_shading_cache(shape, normals=normals)
+                tri_v_int = np.clip(base_int + 0.08 * np.abs(blend_n @ view_v), 0.22, 1.06)
+                tri_nrm = blend_n
+                use_phong = True
 
                 base_rgb_arr = np.array(base_rgb, dtype=np.float64) * 255.0
                 hlr_col = np.array([bg_top[0], bg_top[1], bg_top[2]], dtype=np.uint8)
@@ -1366,9 +1518,13 @@ class Viewer3d:
 
                 if _RASTER_NUMBA_STATE is True and _rasterize_triangles_numba is not None:
                     # Numba fast path: identical z-buffer semantics, far less Python overhead.
+                    tris_i32 = getattr(shape, "tris_i32", None)
+                    if tris_i32 is None:
+                        tris_i32 = np.ascontiguousarray(tris, dtype=np.int32)
+                        shape.tris_i32 = tris_i32
                     _rasterize_triangles_numba(
                         px, py, pz,
-                        np.ascontiguousarray(tris, dtype=np.int32),
+                        tris_i32,
                         tri_v_int, face_int, tri_nrm,
                         light1, light2, view_v, use_phong, base_rgb_arr,
                         W, H, zbuf, bg, order, valid, facing, cull_faces,
@@ -1482,9 +1638,13 @@ class Viewer3d:
                 if shape.IsNull():
                     continue
                 drawer = None
-                ais = getattr(shape, "ais", None)
-                if ais is not None:
-                    drawer = ais._drawer
+                drawer_snap = getattr(self, "_drawer_snapshot", None)
+                if drawer_snap is not None:
+                    drawer = drawer_snap.get(id(shape))
+                if drawer is None:
+                    ais = getattr(shape, "ais", None)
+                    if ais is not None:
+                        drawer = ais._drawer
                 if not mode_edges:
                     want_edges = (
                         drawer.face_boundary_draw
@@ -1514,10 +1674,12 @@ class Viewer3d:
                 view_key = v.tobytes()
                 silhouette = silhouette_cache.get(view_key)
                 if silhouette is None:
-                    silhouette = _extract_silhouette_edges(shape.verts, shape.tris, v)
-                    if len(silhouette_cache) >= 8:
-                        silhouette_cache.clear()
-                    silhouette_cache[view_key] = silhouette
+                    topo = _get_silhouette_topology(shape)
+                    silhouette = _extract_silhouette_from_topology(topo, v)
+                    with shape._cache_lock:
+                        if len(silhouette_cache) >= 8:
+                            silhouette_cache.clear()
+                        silhouette_cache[view_key] = silhouette
                 if len(silhouette) > 0:
                     edge_list.append(silhouette)
 
@@ -1630,16 +1792,23 @@ def _attach_rgb_buffer(img: Image.Image, arr: np.ndarray) -> Image.Image:
     return img
 
 
-def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.ndarray) -> np.ndarray:
-    """Finds silhouette and sharp crease edges from triangle mesh."""
+def _build_silhouette_topology(
+    verts: np.ndarray,
+    tris: np.ndarray,
+    normals: Optional[np.ndarray] = None,
+):
+    """Precompute view-independent silhouette candidate edge pairs for a mesh."""
     if len(tris) == 0:
-        return np.zeros((0, 2, 3), dtype=np.float64)
-    tv = verts[tris]
-    normals = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
-    n_len = np.linalg.norm(normals, axis=1, keepdims=True)
-    valid = n_len[:, 0] > 1e-10
-    normals[valid] /= n_len[valid]
-    ndv = normals @ view_vec
+        empty_i = np.zeros(0, dtype=np.int32)
+        empty_p = np.zeros((0, 3), dtype=np.float64)
+        return (np.zeros((0, 3), dtype=np.float64), empty_i, empty_i, empty_p, empty_p)
+    if normals is None:
+        tv = verts[tris]
+        normals = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
+        n_len = np.linalg.norm(normals, axis=1, keepdims=True)
+        valid = n_len[:, 0] > 1e-10
+        normals[valid] /= n_len[valid]
+        normals = np.ascontiguousarray(normals, dtype=np.float64)
 
     # Quantize vertex positions to weld shared edges across triangle strips
     q = np.rint(verts * 100.0).astype(np.int64)
@@ -1666,21 +1835,45 @@ def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.
     same = keys_s[:-1] == keys_s[1:]
     idx_same = np.where(same)[0]
     if len(idx_same) == 0:
-        return np.zeros((0, 2, 3), dtype=np.float64)
+        empty_i = np.zeros(0, dtype=np.int32)
+        empty_p = np.zeros((0, 3), dtype=np.float64)
+        return (normals, empty_i, empty_i, empty_p, empty_p)
 
     t_a = tri_s[idx_same]
     t_b = tri_s[idx_same + 1]
-    # Silhouette if (ndv[t_a] * ndv[t_b] <= 0) or sharp crease (dot < 0.55)
     dot_n = np.sum(normals[t_a] * normals[t_b], axis=1)
     # Only extract smooth curved-surface horizon silhouettes; sharp edges are in shape.edges
-    sil = (dot_n > 0.65) & (dot_n < 0.9995) & (ndv[t_a] * ndv[t_b] <= 0.0)
-    chosen = idx_same[sil]
-    if len(chosen) == 0:
-        return np.zeros((0, 2, 3), dtype=np.float64)
+    smooth_pair = (dot_n > 0.65) & (dot_n < 0.9995)
+    if not np.any(smooth_pair):
+        empty_i = np.zeros(0, dtype=np.int32)
+        empty_p = np.zeros((0, 3), dtype=np.float64)
+        return (normals, empty_i, empty_i, empty_p, empty_p)
 
-    p0 = verts[v0_s[chosen]]
-    p1 = verts[v1_s[chosen]]
-    return np.stack([p0, p1], axis=1)
+    chosen_idx = idx_same[smooth_pair]
+    cand_t_a = np.ascontiguousarray(t_a[smooth_pair], dtype=np.int32)
+    cand_t_b = np.ascontiguousarray(t_b[smooth_pair], dtype=np.int32)
+    cand_p0 = np.ascontiguousarray(verts[v0_s[chosen_idx]], dtype=np.float64)
+    cand_p1 = np.ascontiguousarray(verts[v1_s[chosen_idx]], dtype=np.float64)
+    return (normals, cand_t_a, cand_t_b, cand_p0, cand_p1)
+
+
+def _extract_silhouette_from_topology(topo, view_vec: np.ndarray) -> np.ndarray:
+    """Select horizon silhouette edges for *view_vec* from precomputed topology."""
+    normals, cand_t_a, cand_t_b, cand_p0, cand_p1 = topo
+    if len(cand_t_a) == 0:
+        return np.zeros((0, 2, 3), dtype=np.float64)
+    ndv = normals @ view_vec
+    sil = (ndv[cand_t_a] * ndv[cand_t_b]) <= 0.0
+    if not np.any(sil):
+        return np.zeros((0, 2, 3), dtype=np.float64)
+    return np.stack([cand_p0[sil], cand_p1[sil]], axis=1)
+
+
+def _extract_silhouette_edges(verts: np.ndarray, tris: np.ndarray, view_vec: np.ndarray) -> np.ndarray:
+    """Finds silhouette and sharp crease edges from triangle mesh."""
+    if len(tris) == 0:
+        return np.zeros((0, 2, 3), dtype=np.float64)
+    return _extract_silhouette_from_topology(_build_silhouette_topology(verts, tris), view_vec)
 
 
 

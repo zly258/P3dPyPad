@@ -52,6 +52,8 @@ namespace P3dPyPad
             public int MapDangling { get; set; }
             public int MapMissing { get; set; }
             public bool MapNotUtf8 { get; set; }
+            public bool DevProxyMissing { get; set; }
+            public bool DevProxyUnregistered { get; set; }
             public bool VariantsXmlExists { get; set; }
             public bool VariantsXmlInvalid { get; set; }
             public string VariantsXmlError { get; set; }
@@ -123,6 +125,11 @@ namespace P3dPyPad
 
             var stems = CollectScriptStems(customScriptsDir);
             rep.ScriptCount = stems.Count;
+            if (!stems.Contains("DEV_PROXY"))
+            {
+                rep.DevProxyMissing = true;
+                Add(rep, "error", "DEV_PROXY_MISSING", "缺少热更新外壳 DEV_PROXY.py（PYPAD 脚本测试无法热更新）→ 运行 PYCHECK 修复或重新一键部署");
+            }
             var catalog = CollectCatalog(customScriptsDir);
             rep.CatalogCount = catalog.Count;
             var catalogNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -209,9 +216,15 @@ namespace P3dPyPad
                     Add(rep, "warn", "MAP_DANGLING", string.Format("variants.map 有 {0} 条指向不存在的脚本（悬空）", rep.MapDangling));
                 if (rep.MapMissing > 0)
                     Add(rep, "error", "MAP_MISSING", string.Format("variants.map 缺少 {0} 个可注册脚本的映射（注册未完成）", rep.MapMissing));
+                if (!mapSet.Contains("DEV_PROXY"))
+                {
+                    rep.DevProxyUnregistered = true;
+                    Add(rep, "error", "DEV_PROXY_UNREGISTERED", "variants.map 缺少热更新外壳 DEV_PROXY=DEV_PROXY（PYPAD 单件测试外壳未能执行）→ 运行 PYCHECK 修复或重新一键部署");
+                }
             }
             else
             {
+                rep.DevProxyUnregistered = true;
                 Add(rep, "error", "MAP_NONE", "缺少 variants.map（PLANTREGISTERCUSTOMSCRIPTS 没有生成）");
             }
 
@@ -450,6 +463,14 @@ namespace P3dPyPad
                 {
                     return string.Format("variants.map 仍异常（重复 {0} / 缺 {1}）", rep.MapDuplicates, rep.MapMissing);
                 }
+                if (rep.DevProxyMissing)
+                {
+                    return "缺少热更新外壳 DEV_PROXY.py（PYPAD 单件测试无法热更新）";
+                }
+                if (rep.DevProxyUnregistered)
+                {
+                    return "variants.map 缺少 DEV_PROXY=DEV_PROXY（PYPAD 单件测试外壳未能执行）";
+                }
                 return "";
             }
             catch (Exception ex)
@@ -626,6 +647,8 @@ namespace P3dPyPad
             try
             {
                 MigrateLegacyChineseCategoryDirs(customScriptsDir, snapshot);
+                // 修复注册表时顺带补回热更新外壳，保证 DEV_PROXY 也在 ScriptGroup/variants.map 里
+                ScriptRunner.DeployProxyScript(customScriptsDir, snapshot);
                 var stems = CollectScriptStems(customScriptsDir);
                 var catalog = CollectCatalog(customScriptsDir);
                 result.CatalogCount = catalog.Count;
@@ -868,6 +891,18 @@ namespace P3dPyPad
                 if (!same)
                 {
                     map[c.Name] = want;
+                    result.MapFixed++;
+                }
+            }
+
+            // DEV_PROXY 不属于 @activate 元件目录，但 PYPAD 单件测试依赖它在 variants.map 中注册
+            if (stems.Contains("DEV_PROXY") || File.Exists(Path.Combine(dir, "DEV_PROXY.py")))
+            {
+                string existingProxy;
+                if (!map.TryGetValue("DEV_PROXY", out existingProxy) ||
+                    !string.Equals(existingProxy.Replace('/', '\\'), "DEV_PROXY", StringComparison.OrdinalIgnoreCase))
+                {
+                    map["DEV_PROXY"] = "DEV_PROXY";
                     result.MapFixed++;
                 }
             }

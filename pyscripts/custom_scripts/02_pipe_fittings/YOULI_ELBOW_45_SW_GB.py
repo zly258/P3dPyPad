@@ -31,11 +31,11 @@ def YOULI_ELBOW_45_SW_GB(s, D=26.0, DN_OD=20.0, L=23.0, LS=16.0, **kw):
     tang = r_bend * t225
     l_ext = max(L - tang, 2.0)
     # Curved bend centered at (0, -r_bend)
-    o0 = ARC3D(s, D=r_body, R=r_bend, A=45.0).rotateZ(45.0).translate((-tang, -r_bend, 0.0))
-    # Left socket bell along -X
-    b1 = CYLINDER(s, R=r_bell, H=l_ext + 0.8, O=0.0).rotateY(90.0).translate((-L, 0.0, 0.0))
-    o0.uniteWith(b1)
-    b1.erase()
+    o_arc = ARC3D(s, D=r_body, R=r_bend, A=45.0).rotateZ(45.0).translate((-tang, -r_bend, 0.0))
+    # Left socket bell along -X (轴对齐 90° 旋转体作并集根节点，保证 Plant 3D 2019/2026 包围盒一致)
+    o0 = CYLINDER(s, R=r_bell, H=l_ext + 0.8, O=0.0).rotateY(90.0).translate((-L, 0.0, 0.0))
+    o0.uniteWith(o_arc)
+    o_arc.erase()
     # Second leg at -45 deg from +X
     c45 = math.cos(math.radians(45.0))
     s45 = math.sin(math.radians(45.0))

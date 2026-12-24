@@ -62,6 +62,7 @@ class ManifoldSession:
         self.grips = []
         self.linear_dimensions = self.grips
         self._call_depth = 0
+        self.acis_risks = []
 
     def add_body(self, body):
         self.bodies.append(body)

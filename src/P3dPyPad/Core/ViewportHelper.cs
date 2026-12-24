@@ -245,8 +245,97 @@ namespace P3dPyPad
             return ObjectId.Null;
         }
 
-        // 旧的 _iso.png 轴测截图逻辑（CaptureIsometricOnly）已废弃删除：
-        // 跨内核几何对等性改由数值包围盒(bbox)比对判定，不再产出/比对 iso 位图。
+        private static void DrawAxis(Graphics g, System.Drawing.Font font, Color color, string label, int x, int y)
+        {
+            using (var pen = new Pen(color, 3))
+            using (var brush = new SolidBrush(color))
+            {
+                pen.EndCap = System.Drawing.Drawing2D.LineCap.ArrowAnchor;
+                g.DrawLine(pen, 56, 962, x, y);
+                g.DrawString(label, font, brush, x + 3, y - 12);
+            }
+        }
+
+        public static bool CaptureIsometricOnly(Document doc, Extents3d? bounds, string outputPngPath, string title)
+        {
+            double screenAspect = 1.3333;
+            try
+            {
+                using (var curV = doc.Editor.GetCurrentView())
+                {
+                    if (curV.Height > 1e-4)
+                    {
+                        screenAspect = curV.Width / curV.Height;
+                    }
+                }
+            }
+            catch { }
+
+            const int size = 1024;
+            const int header = 44;
+            // Preserve the current CAD aspect during capture. Resample only once.
+            screenAspect = Math.Max(0.5, Math.Min(3.0, screenAspect));
+            int width = (int)Math.Round(2048 * Math.Min(1, screenAspect));
+            int height = (int)Math.Round(width / screenAspect);
+            try
+            {
+                ConfigureViewport(doc, CadViewDirection.IsoSE, bounds, "Shaded", screenAspect);
+                doc.Editor.UpdateScreen();
+                System.Windows.Forms.Application.DoEvents();
+                using (var preview = CapturePreviewWithRetry(doc, (uint)width, (uint)height))
+                using (var canvas = new Bitmap(size, size))
+                using (var g = Graphics.FromImage(canvas))
+                {
+                    if (preview == null) return false;
+                    g.Clear(Color.White);
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    // Sample the content envelope, ignoring the outermost frame.
+                    var left = preview.Width;
+                    var top = preview.Height;
+                    int right = 0, bottom = 0;
+                    var bg = preview.GetPixel(5, 5);
+                    for (int y = 4; y < preview.Height - 4; y += 4)
+                    for (int x = 4; x < preview.Width - 4; x += 4)
+                    {
+                        var c = preview.GetPixel(x, y);
+                        if (Math.Abs(c.R-bg.R) + Math.Abs(c.G-bg.G) + Math.Abs(c.B-bg.B) < 22) continue;
+                        left = Math.Min(left, x);
+                        right = Math.Max(right, x);
+                        top = Math.Min(top, y);
+                        bottom = Math.Max(bottom, y);
+                    }
+                    if (right <= left || bottom <= top) return false;
+                    var src = System.Drawing.Rectangle.Intersect(new System.Drawing.Rectangle(0, 0, preview.Width, preview.Height),
+                        System.Drawing.Rectangle.FromLTRB(left-12, top-12, right+12, bottom+12));
+                    var scale = Math.Min(900.0 / src.Width, 810.0 / src.Height);
+                    int w = (int)Math.Round(src.Width * scale), h = (int)Math.Round(src.Height * scale);
+                    g.DrawImage(preview, new System.Drawing.Rectangle((size-w)/2, (size-h)/2, w, h), src, GraphicsUnit.Pixel);
+                    using (var headBrush = new SolidBrush(Color.FromArgb(38, 50, 56)))
+                    using (var font = new System.Drawing.Font("Segoe UI", 13, System.Drawing.FontStyle.Bold))
+                    {
+                        g.FillRectangle(headBrush, 0, 0, size, header);
+                        g.DrawString(title ?? "P3D", font, Brushes.White, 16, 8);
+                    }
+                    using (var font = new System.Drawing.Font("Segoe UI", 11, System.Drawing.FontStyle.Bold))
+                    {
+                        DrawAxis(g, font, Color.Firebrick, "X", 99, 987);
+                        DrawAxis(g, font, Color.SeaGreen, "Y", 99, 937);
+                        DrawAxis(g, font, Color.RoyalBlue, "Z", 56, 912);
+                    }
+
+                    var outDir = Path.GetDirectoryName(outputPngPath);
+                    if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
+                    canvas.Save(outputPngPath, ImageFormat.Png);
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -393,6 +482,7 @@ namespace P3dPyPad
                     "screen #{0}x{1} whiteRatio={2:F3}", screen.Width, screen.Height, WhiteRatio(screen)));
                 return screen;
             }
+            screen?.Dispose();
 
             try
             {
@@ -415,7 +505,9 @@ namespace P3dPyPad
             {
                 return retryScreen;
             }
-            return retryScreen ?? screen ?? retry ?? windowed ?? preview;
+            retryScreen?.Dispose();
+            retry?.Dispose();
+            return null;
         }
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]

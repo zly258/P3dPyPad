@@ -33,6 +33,248 @@ export function range(...args) {
   return res;
 }
 
+
+const JS_RESERVED_WORDS = new Set([
+  'do', 'let', 'const', 'var', 'function', 'new', 'delete', 'of',
+  'typeof', 'instanceof', 'void', 'this', 'export', 'super',
+  'switch', 'case', 'default', 'catch', 'throw', 'debugger',
+  'static', 'enum', 'await', 'implements', 'interface',
+  'package', 'private', 'protected', 'public'
+]);
+
+function safeJsIdent(name) {
+  return JS_RESERVED_WORDS.has(name) ? `__py_${name}` : name;
+}
+
+/**
+ * 将 Python 代码片段中与 JS 保留字冲突的标识符安全重命名（跳过字符串字面量、属性访问 .prop 与对象键 { key: }）
+ */
+function renameJsReservedIdents(code) {
+  if (!code) return code;
+  let out = '';
+  let i = 0;
+  const n = code.length;
+  while (i < n) {
+    const c = code[i];
+    if (c === "'" || c === '"') {
+      const q = c;
+      out += c;
+      i++;
+      while (i < n && code[i] !== q) {
+        if (code[i] === '\\' && i + 1 < n) {
+          out += code[i] + code[i + 1];
+          i += 2;
+        } else {
+          out += code[i++];
+        }
+      }
+      if (i < n) out += code[i++];
+      continue;
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      const start = i;
+      while (i < n && /[A-Za-z0-9_]/.test(code[i])) i++;
+      const ident = code.slice(start, i);
+
+      // 查找前一个非空白字符
+      let prevIdx = out.length - 1;
+      while (prevIdx >= 0 && /\s/.test(out[prevIdx])) prevIdx--;
+      const prevCh = prevIdx >= 0 ? out[prevIdx] : '';
+
+      // 查找后一个非空白字符
+      let nextIdx = i;
+      while (nextIdx < n && /\s/.test(code[nextIdx])) nextIdx++;
+      const nextCh = nextIdx < n ? code[nextIdx] : '';
+
+      const isPropAccess = prevCh === '.';
+      const isObjKey = nextCh === ':' && (prevCh === '{' || prevCh === ',');
+      if (!isPropAccess && !isObjKey && JS_RESERVED_WORDS.has(ident)) {
+        out += `__py_${ident}`;
+      } else {
+        out += ident;
+      }
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * 字符串安全地将 obj.method(args...) 改写为 helper(obj, args...) 或直接替换方法名
+ */
+function rewriteMethodCall(code, methodName, helperName, directRename = null) {
+  if (!code || !code.includes('.' + methodName)) return code;
+  let out = '';
+  let i = 0;
+  const n = code.length;
+  const mLen = methodName.length;
+
+  while (i < n) {
+    const c = code[i];
+    if (c === "'" || c === '"') {
+      const q = c;
+      out += c;
+      i++;
+      while (i < n && code[i] !== q) {
+        if (code[i] === '\\' && i + 1 < n) {
+          out += code[i] + code[i + 1];
+          i += 2;
+        } else {
+          out += code[i++];
+        }
+      }
+      if (i < n) out += code[i++];
+      continue;
+    }
+
+    if (c === '.' && code.startsWith(methodName, i + 1)) {
+      const afterName = i + 1 + mLen;
+      let pIdx = afterName;
+      while (pIdx < n && /\s/.test(code[pIdx])) pIdx++;
+      if (pIdx < n && code[pIdx] === '(') {
+        if (directRename) {
+          out += '.' + directRename + '(';
+          i = pIdx + 1;
+          continue;
+        }
+        // 找到调用参数列表的闭合 ')'
+        let depth = 1;
+        let k = pIdx + 1;
+        while (k < n && depth > 0) {
+          const ch = code[k];
+          if (ch === "'" || ch === '"') {
+            const q = ch;
+            k++;
+            while (k < n && code[k] !== q) {
+              if (code[k] === '\\') k++;
+              k++;
+            }
+          } else if (ch === '(' || ch === '[' || ch === '{') {
+            depth++;
+          } else if (ch === ')' || ch === ']' || ch === '}') {
+            depth--;
+            if (depth === 0) break;
+          }
+          k++;
+        }
+        if (depth === 0) {
+          // 向前回溯提取 receiver 表达式（支持 a.b[0].c）
+          let endRec = out.length;
+          while (endRec > 0 && /\s/.test(out[endRec - 1])) endRec--;
+          let startRec = endRec;
+          while (startRec > 0) {
+            const ch = out[startRec - 1];
+            if (/[A-Za-z0-9_.]/.test(ch)) {
+              startRec--;
+            } else if (ch === ')' || ch === ']') {
+              const closeCh = ch;
+              const openCh = closeCh === ')' ? '(' : '[';
+              let bd = 1;
+              startRec--;
+              while (startRec > 0 && bd > 0) {
+                startRec--;
+                if (out[startRec] === closeCh) bd++;
+                else if (out[startRec] === openCh) bd--;
+              }
+            } else {
+              break;
+            }
+          }
+          if (startRec < endRec) {
+            const receiver = out.slice(startRec, endRec);
+            const rawArgs = code.slice(pIdx + 1, k).trim();
+            const innerArgs = rewriteMethodCall(rawArgs, methodName, helperName, directRename);
+            out = out.slice(0, startRec) + (innerArgs ? `${helperName}(${receiver}, ${innerArgs})` : `${helperName}(${receiver})`);
+            i = k + 1;
+            continue;
+          }
+        }
+      }
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * 将 Python 字符串 % 格式化 ("..." % rhs / '...' % rhs) 转为 __pyFormat("...", rhs)
+ * 仅在左侧是字符串字面量时触发，避免干扰数值取模 a % b
+ */
+function convertPythonStringFormat(code) {
+  if (!code || !code.includes('%')) return code;
+  let out = '';
+  let i = 0;
+  const n = code.length;
+  while (i < n) {
+    const c = code[i];
+    if (c === "'" || c === '"') {
+      const q = c;
+      const strStart = i;
+      i++;
+      while (i < n && code[i] !== q) {
+        if (code[i] === '\\' && i + 1 < n) i += 2;
+        else i++;
+      }
+      if (i < n) i++;
+      const strLit = code.slice(strStart, i);
+
+      let j = i;
+      while (j < n && /\s/.test(code[j])) j++;
+      if (j < n && code[j] === '%' && code[j + 1] !== '=') {
+        j++;
+        while (j < n && /\s/.test(code[j])) j++;
+        // 扫描右侧单个表达式（括号/数组/调用/属性链/一元运算）
+        const rhsStart = j;
+        let depth = 0;
+        while (j < n) {
+          const ch = code[j];
+          if (ch === "'" || ch === '"') {
+            const rq = ch;
+            j++;
+            while (j < n && code[j] !== rq) {
+              if (code[j] === '\\' && j + 1 < n) j += 2;
+              else j++;
+            }
+            if (j < n) j++;
+            continue;
+          }
+          if (ch === '(' || ch === '[' || ch === '{') {
+            depth++;
+            j++;
+            continue;
+          }
+          if (ch === ')' || ch === ']' || ch === '}') {
+            if (depth === 0) break;
+            depth--;
+            j++;
+            continue;
+          }
+          if (depth === 0) {
+            if (ch === ',' || ch === ';' || ch === '?' || ch === ':') break;
+            if ((ch === '+' || ch === '-') && j > rhsStart) break;
+            if (ch === '=' || ch === '!' || ch === '<' || ch === '>' || ch === '&' || ch === '|') break;
+          }
+          j++;
+        }
+        const rhs = code.slice(rhsStart, j).trim();
+        if (rhs) {
+          out += `__pyFormat(${strLit}, ${convertPythonStringFormat(rhs)})`;
+          i = j;
+          continue;
+        }
+      }
+      out += strLit;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 /**
  * 从 Python 脚本中提取元数据、构件信息与默认参数列表
  */
@@ -46,13 +288,48 @@ export function extractScriptMetadata(pyCode) {
 
   if (!pyCode) return meta;
 
-  const activateMatch = pyCode.match(/@activate\s*\(([\s\S]*?)\)/);
-  if (activateMatch) {
-    const actStr = activateMatch[1];
-    const shortMatch = actStr.match(/TooltipShort\s*=\s*[uU]?["']([^"']+)["']/);
-    const longMatch = actStr.match(/TooltipLong\s*=\s*[uU]?["']([^"']+)["']/);
-    if (shortMatch) meta.title = shortMatch[1];
-    if (longMatch) meta.description = longMatch[1];
+  let activateEndIdx = -1;
+  const actStartMatch = /@activate\s*\(/.exec(pyCode);
+  if (actStartMatch) {
+    const openIdx = actStartMatch.index + actStartMatch[0].length - 1;
+    let i = openIdx + 1;
+    let depth = 1;
+    const n = pyCode.length;
+    while (i < n && depth > 0) {
+      const ch = pyCode[i];
+      if (ch === '#') {
+        while (i < n && pyCode[i] !== '\n') i++;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        const triple = pyCode.slice(i, i + 3) === ch.repeat(3);
+        const quote = triple ? ch.repeat(3) : ch;
+        i += quote.length;
+        while (i < n) {
+          if (pyCode[i] === '\\' && i + 1 < n) { i += 2; continue; }
+          if (triple ? pyCode.slice(i, i + 3) === quote : pyCode[i] === quote) {
+            i += quote.length;
+            break;
+          }
+          i++;
+        }
+        continue;
+      }
+      if (ch === '(') depth++;
+      else if (ch === ')') {
+        depth--;
+        if (depth === 0) {
+          activateEndIdx = i + 1;
+          const actStr = pyCode.slice(openIdx + 1, i);
+          const shortMatch = actStr.match(/TooltipShort\s*=\s*[uUrR]?["']([^"']+)["']/);
+          const longMatch = actStr.match(/TooltipLong\s*=\s*[uUrR]?["']([^"']+)["']/);
+          if (shortMatch) meta.title = shortMatch[1].trim();
+          if (longMatch) meta.description = longMatch[1].trim();
+          break;
+        }
+      }
+      i++;
+    }
   }
 
   const paramDescriptions = {};
@@ -71,8 +348,8 @@ export function extractScriptMetadata(pyCode) {
   }
 
   // 优先匹配 @activate 之后的入口函数 def，避免被写在前面的辅助函数（如 def _hex_x(s, W, H):）截胡
-  const searchArea = activateMatch
-    ? pyCode.substring(activateMatch.index + activateMatch[0].length)
+  const searchArea = activateEndIdx > 0
+    ? pyCode.substring(activateEndIdx)
     : pyCode;
   const defMatch =
     searchArea.match(/def\s+([A-Za-z0-9_]+)\s*\(\s*s\s*,?([\s\S]*?)\)\s*:/) ||
@@ -374,20 +651,26 @@ function joinContinuationLines(rawLines) {
   const joined = [];
   let buffer = '';
   let parenDepth = 0;
+  let backslashCont = false;
   let indent = '';
 
   for (let i = 0; i < rawLines.length; i++) {
     const l = rawLines[i];
     const code = stripPythonComment(l);
-    const trimmed = code.trim();
-    if (!trimmed && parenDepth === 0) continue;
+    let trimmed = code.trim();
+    if (!trimmed && parenDepth === 0 && !backslashCont) continue;
 
-    if (parenDepth === 0) {
+    const hasTrailingBackslash = trimmed.endsWith('\\');
+    if (hasTrailingBackslash) {
+      trimmed = trimmed.slice(0, -1).trimEnd();
+    }
+
+    if (parenDepth === 0 && !backslashCont) {
       const match = code.match(/^[ \t]*/);
       indent = match ? match[0] : '';
       buffer = trimmed;
     } else {
-      buffer += ' ' + trimmed;
+      buffer += (trimmed.startsWith('.') ? '' : ' ') + trimmed;
     }
 
     let inS = false;
@@ -404,7 +687,8 @@ function joinContinuationLines(rawLines) {
       }
     }
 
-    if (parenDepth === 0) {
+    backslashCont = hasTrailingBackslash;
+    if (parenDepth === 0 && !backslashCont) {
       joined.push(indent + buffer);
       buffer = '';
     }
@@ -470,13 +754,13 @@ export function transpilePythonToJs(pyCode) {
     const trimmed = codePart.trim();
     if (!trimmed) continue;
     if (trimmed.startsWith('@')) continue;
-    if (trimmed.startsWith('from ') || trimmed.startsWith('import ')) continue;
-    if (trimmed.startsWith('reload(sys)') || trimmed.startsWith('sys.setdefaultencoding')) continue;
-    if (trimmed.startsWith('try:') || trimmed.startsWith('except')) continue;
-    if (trimmed === 'pass') continue;
-
     const indentMatch = codePart.match(/^([ \t]*)/);
     const indentLevel = indentMatch ? indentMatch[1].replace(/\t/g, '    ').length : 0;
+
+    const mathAliasMatch = trimmed.match(/^import\s+math\s+as\s+([A-Za-z_][A-Za-z0-9_]*)$/);
+    if (!mathAliasMatch && (trimmed.startsWith('from ') || trimmed.startsWith('import '))) continue;
+    if (trimmed.startsWith('reload(sys)') || trimmed.startsWith('sys.setdefaultencoding')) continue;
+    if (trimmed === 'pass') continue;
 
     const isElse = trimmed === 'else:' || trimmed.startsWith('else:');
     const isElif = (trimmed.startsWith('elif ') && trimmed.endsWith(':')) || trimmed.startsWith('elif ');
@@ -484,6 +768,13 @@ export function transpilePythonToJs(pyCode) {
     while (indentStack.length > 1 && indentLevel < indentStack[indentStack.length - 1]) {
       indentStack.pop();
       jsLines.push(' '.repeat(indentStack[indentStack.length - 1]) + '}');
+    }
+
+    if (mathAliasMatch) {
+      const alias = safeJsIdent(mathAliasMatch[1]);
+      declaredVars.add(alias);
+      jsLines.push(' '.repeat(indentLevel) + `var ${alias} = __pyMath;`);
+      continue;
     }
 
     const anyDefMatch = trimmed.match(/^def\s+([A-Za-z0-9_]+)\s*\(([\s\S]*?)\)\s*:/);
@@ -497,33 +788,63 @@ export function transpilePythonToJs(pyCode) {
         jsLines.push(' '.repeat(indentLevel) + `function ${defName}(s, __kwargs = {}) {`);
 
         for (let p of meta.params) {
+          const safeName = safeJsIdent(p.name);
+          declaredVars.add(safeName);
           if (p.type === 'number') {
-            jsLines.push(' '.repeat(indentLevel + 2) + `let ${p.name} = __kwargs.${p.name} !== undefined ? Number(__kwargs.${p.name}) : ${p.defaultValue};`);
+            jsLines.push(' '.repeat(indentLevel + 2) + `let ${safeName} = __kwargs[${JSON.stringify(p.name)}] !== undefined ? Number(__kwargs[${JSON.stringify(p.name)}]) : ${p.defaultValue};`);
           } else {
-            jsLines.push(' '.repeat(indentLevel + 2) + `let ${p.name} = __kwargs.${p.name} !== undefined ? String(__kwargs.${p.name}) : ${JSON.stringify(p.defaultValue)};`);
+            jsLines.push(' '.repeat(indentLevel + 2) + `let ${safeName} = __kwargs[${JSON.stringify(p.name)}] !== undefined ? String(__kwargs[${JSON.stringify(p.name)}]) : ${JSON.stringify(p.defaultValue)};`);
           }
         }
       } else {
         // 辅助函数（顶层或嵌套 def _helper(...)）
+        const safeDefName = safeJsIdent(defName);
         const jsParams = [];
         for (let tok of rawArgs.split(',')) {
           tok = tok.trim();
           if (!tok || tok.startsWith('*')) continue;
           const eq = tok.indexOf('=');
           if (eq !== -1) {
-            const pName = tok.substring(0, eq).trim();
-            const pDef = convertPythonMathAndTypes(convertTuplesToArrays(tok.substring(eq + 1).trim()));
+            const pName = safeJsIdent(tok.substring(0, eq).trim());
+            const pDef = convertPythonMathAndTypes(convertTuplesToArrays(renameJsReservedIdents(tok.substring(eq + 1).trim())));
             declaredVars.add(pName);
             jsParams.push(`${pName} = ${pDef}`);
           } else {
-            declaredVars.add(tok);
-            jsParams.push(tok);
+            const pName = safeJsIdent(tok);
+            declaredVars.add(pName);
+            jsParams.push(pName);
           }
         }
-        declaredVars.add(defName);
+        declaredVars.add(safeDefName);
         indentStack.push(indentLevel + 4);
-        jsLines.push(' '.repeat(indentLevel) + `function ${defName}(${jsParams.join(', ')}) {`);
+        jsLines.push(' '.repeat(indentLevel) + `function ${safeDefName}(${jsParams.join(', ')}) {`);
       }
+      continue;
+    }
+
+    // try / except / finally 语句支持
+    if (trimmed === 'try:') {
+      jsLines.push(' '.repeat(indentLevel) + 'try {');
+      indentStack.push(indentLevel + 4);
+      continue;
+    }
+    if (/^except\b.*:$/.test(trimmed)) {
+      if (jsLines.length > 0 && jsLines[jsLines.length - 1].trim() === '}') {
+        jsLines.pop();
+      }
+      const asMatch = trimmed.match(/\bas\s+([A-Za-z_][A-Za-z0-9_]*)\s*:$/);
+      const catchVar = asMatch ? safeJsIdent(asMatch[1]) : '__pyErr';
+      if (asMatch) declaredVars.add(catchVar);
+      jsLines.push(' '.repeat(indentLevel) + `} catch (${catchVar}) {`);
+      indentStack.push(indentLevel + 4);
+      continue;
+    }
+    if (trimmed === 'finally:') {
+      if (jsLines.length > 0 && jsLines[jsLines.length - 1].trim() === '}') {
+        jsLines.pop();
+      }
+      jsLines.push(' '.repeat(indentLevel) + '} finally {');
+      indentStack.push(indentLevel + 4);
       continue;
     }
 
@@ -582,8 +903,9 @@ export function transpilePythonToJs(pyCode) {
     // 支持单变量与解构元组循环: for x in ... / for sx, sy in ...
     const forMatch = trimmed.match(/^for\s+([A-Za-z0-9_,\s]+)\s+in\s+(.*?)\s*:$/);
     if (forMatch) {
-      const loopVars = forMatch[1].split(',').map(v => v.trim()).filter(Boolean);
+      const loopVars = forMatch[1].split(',').map(v => safeJsIdent(v.trim())).filter(Boolean);
       let iterable = forMatch[2].trim();
+      iterable = renameJsReservedIdents(iterable);
       iterable = convertTuplesToArrays(iterable);
       iterable = convertPythonMathAndTypes(iterable);
       if (iterable.startsWith('(') && iterable.endsWith(')')) {
@@ -623,9 +945,23 @@ function processStatement(stmtStr, declaredVars) {
   const subStatements = stmtStr.split(';').map(s => s.trim()).filter(Boolean);
   const converted = subStatements.map(stmt => {
     let s = convertKwargsInLine(stmt);
+    s = renameJsReservedIdents(s);
     s = convertTuplesToArrays(s);
     s = convertPythonTernary(s);
     s = convertPythonMathAndTypes(s);
+
+    // Python raise 语句 -> JS throw
+    const raiseMatch = s.match(/^raise(?:\s+([\s\S]+))?$/);
+    if (raiseMatch) {
+      const body = (raiseMatch[1] || '').trim();
+      if (!body) {
+        return 'throw (typeof __pyErr !== "undefined" ? __pyErr : new Error("Re-raised exception"))';
+      }
+      if (hasOuterComma(body)) {
+        return `throw __pyRaise(${body})`;
+      }
+      return `throw __pyRaise(${body})`;
+    }
 
     const unpackMatch = s.match(/^([A-Za-z0-9_]+(?:\s*,\s*[A-Za-z0-9_]+)+)\s*=\s*(.*)$/);
     if (unpackMatch) {
@@ -670,7 +1006,7 @@ function processStatement(stmtStr, declaredVars) {
 }
 
 function convertPythonCondition(cond) {
-  let c = cond;
+  let c = renameJsReservedIdents(cond);
   c = convertTuplesToArrays(c);
   c = c.replace(/\bis\s+not\s+None\b/g, '!== null');
   c = c.replace(/\bis\s+None\b/g, '=== null');
@@ -702,23 +1038,35 @@ function convertPythonMathAndTypes(str) {
   });
   // Python 负下标 arr[-1] -> arr.at(-1)
   s = s.replace(/([A-Za-z0-9_.)\]]+)\[\s*(-\d+)\s*\]/g, '$1.at($2)');
-  // Python dict.keys() -> __pyKeys(dict)
-  s = s.replace(/([A-Za-z0-9_.]+)\.keys\s*\(\s*\)/g, '__pyKeys($1)');
+  // Python 列表与字典方法映射
+  s = rewriteMethodCall(s, 'append', null, 'push');
+  s = rewriteMethodCall(s, 'extend', '__pyExtend');
+  s = rewriteMethodCall(s, 'insert', '__pyInsert');
+  s = rewriteMethodCall(s, 'remove', '__pyRemove');
+  s = rewriteMethodCall(s, 'clear', '__pyClear');
+  s = rewriteMethodCall(s, 'pop', '__pyPop');
+  s = rewriteMethodCall(s, 'index', '__pyIndex');
+  s = rewriteMethodCall(s, 'items', '__pyItems');
+  s = rewriteMethodCall(s, 'values', '__pyValues');
+  s = rewriteMethodCall(s, 'keys', '__pyKeys');
+  s = rewriteMethodCall(s, 'get', '__pyGet');
+  // Python 字符串 % 格式化: "..." % args -> __pyFormat("...", args)
+  s = convertPythonStringFormat(s);
 
-  s = s.replace(/\bfloat\s*\(/g, 'Number(');
-  s = s.replace(/\bint\s*\(/g, 'Math.trunc(');
-  s = s.replace(/\bstr\s*\(/g, 'String(');
+  s = s.replace(/(?<!\.)\bfloat\s*\(/g, 'Number(');
+  s = s.replace(/(?<!\.)\bint\s*\(/g, 'Math.trunc(');
+  s = s.replace(/(?<!\.)\bstr\s*\(/g, 'String(');
 
-  s = s.replace(/\bmax\s*\(/g, 'Math.max(');
-  s = s.replace(/\bmin\s*\(/g, 'Math.min(');
-  s = s.replace(/\babs\s*\(/g, 'Math.abs(');
-  s = s.replace(/\bsqrt\s*\(/g, 'Math.sqrt(');
-  s = s.replace(/\bsin\s*\(/g, 'Math.sin(');
-  s = s.replace(/\bcos\s*\(/g, 'Math.cos(');
-  s = s.replace(/\btan\s*\(/g, 'Math.tan(');
-  s = s.replace(/\bradians\s*\(/g, 'toRadians(');
-  s = s.replace(/\bdegrees\s*\(/g, 'toDegrees(');
-  s = s.replace(/\bpi\b/g, 'Math.PI');
+  s = s.replace(/(?<!\.)\bmax\s*\(/g, 'Math.max(');
+  s = s.replace(/(?<!\.)\bmin\s*\(/g, 'Math.min(');
+  s = s.replace(/(?<!\.)\babs\s*\(/g, 'Math.abs(');
+  s = s.replace(/(?<!\.)\bsqrt\s*\(/g, 'Math.sqrt(');
+  s = s.replace(/(?<!\.)\bsin\s*\(/g, 'Math.sin(');
+  s = s.replace(/(?<!\.)\bcos\s*\(/g, 'Math.cos(');
+  s = s.replace(/(?<!\.)\btan\s*\(/g, 'Math.tan(');
+  s = s.replace(/(?<!\.)\bradians\s*\(/g, 'toRadians(');
+  s = s.replace(/(?<!\.)\bdegrees\s*\(/g, 'toDegrees(');
+  s = s.replace(/(?<!\.)\bpi\b/g, 'Math.PI');
 
   s = s.replace(/\bis\s+not\s+None\b/g, '!== null');
   s = s.replace(/\bis\s+None\b/g, '=== null');
@@ -832,8 +1180,143 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
     __pyKeys: obj => {
       if (!obj || typeof obj !== 'object') return [];
       const ks = Object.keys(obj);
-      return ks.every(k => /^-?\d+(\.\d+)?$/.test(k)) ? ks.map(Number) : ks;
+      return ks.length > 0 && ks.every(k => /^-?\d+(\.\d+)?$/.test(k)) ? ks.map(Number) : ks;
     },
+    __pyValues: obj => (!obj || typeof obj !== 'object') ? [] : Object.values(obj),
+    __pyItems: obj => {
+      if (!obj || typeof obj !== 'object') return [];
+      const entries = Object.entries(obj);
+      const allNum = entries.length > 0 && entries.every(([k]) => /^-?\d+(\.\d+)?$/.test(k));
+      return allNum ? entries.map(([k, v]) => [Number(k), v]) : entries;
+    },
+    __pyGet: (obj, key, def = null) => {
+      if (!obj || typeof obj !== 'object') return def;
+      if (Object.prototype.hasOwnProperty.call(obj, key)) return obj[key];
+      if (Object.prototype.hasOwnProperty.call(obj, String(key))) return obj[String(key)];
+      return def;
+    },
+    __pyExtend: (arr, items) => {
+      if (Array.isArray(arr) && items) arr.push(...items);
+      return arr;
+    },
+    __pyInsert: (arr, idx, val) => {
+      if (Array.isArray(arr)) {
+        const i = idx < 0 ? Math.max(0, arr.length + idx) : idx;
+        arr.splice(i, 0, val);
+      }
+    },
+    __pyRemove: (arr, val) => {
+      if (Array.isArray(arr)) {
+        const i = arr.indexOf(val);
+        if (i !== -1) arr.splice(i, 1);
+      }
+    },
+    __pyClear: obj => {
+      if (Array.isArray(obj)) obj.length = 0;
+      else if (obj && typeof obj === 'object') {
+        for (const k of Object.keys(obj)) delete obj[k];
+      }
+    },
+    __pyPop: (obj, ...args) => {
+      if (Array.isArray(obj)) {
+        if (args.length === 0) return obj.pop();
+        const raw = Number(args[0]);
+        const i = raw < 0 ? obj.length + raw : raw;
+        return obj.splice(i, 1)[0];
+      }
+      if (obj && typeof obj === 'object' && args.length >= 1) {
+        const k = args[0];
+        const key = Object.prototype.hasOwnProperty.call(obj, k) ? k : String(k);
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+          const v = obj[key];
+          delete obj[key];
+          return v;
+        }
+        return args.length >= 2 ? args[1] : undefined;
+      }
+      return undefined;
+    },
+    __pyIndex: (obj, val) => {
+      if (Array.isArray(obj) || typeof obj === 'string') {
+        const idx = obj.indexOf(val);
+        if (idx === -1) {
+          const e = new Error(`${val} is not in list`);
+          e.name = 'ValueError';
+          throw e;
+        }
+        return idx;
+      }
+      return -1;
+    },
+    __pyFormat: (fmt, args) => {
+      const list = Array.isArray(args) ? args : [args];
+      let idx = 0;
+      return String(fmt).replace(/%(?:\(([^)]+)\))?([-+#0 ]*)(\d*)(?:\.(\d+))?([diouxXeEfFgGcrs%])/g,
+        (match, key, _flags, _width, prec, spec) => {
+          if (spec === '%') return '%';
+          const val = key !== undefined && args && typeof args === 'object' && !Array.isArray(args)
+            ? args[key]
+            : list[idx++];
+          if (spec === 's' || spec === 'r' || spec === 'c') {
+            if (spec === 'c' && typeof val === 'number') return String.fromCharCode(val);
+            return Array.isArray(val) ? `[${val.join(', ')}]` : String(val);
+          }
+          const num = Number(val);
+          if (spec === 'd' || spec === 'i' || spec === 'u') return String(Math.trunc(num));
+          if (spec === 'f' || spec === 'F') return prec !== undefined ? num.toFixed(Number(prec)) : num.toFixed(6);
+          if (spec === 'e' || spec === 'E') {
+            const out = prec !== undefined ? num.toExponential(Number(prec)) : num.toExponential(6);
+            return spec === 'E' ? out.toUpperCase() : out;
+          }
+          if (spec === 'g' || spec === 'G') {
+            const out = prec !== undefined ? Number(num.toPrecision(Math.max(1, Number(prec)))).toString() : String(num);
+            return spec === 'G' ? out.toUpperCase() : out;
+          }
+          if (spec === 'x' || spec === 'X') {
+            const out = Math.trunc(num).toString(16);
+            return spec === 'X' ? out.toUpperCase() : out;
+          }
+          if (spec === 'o') return Math.trunc(num).toString(8);
+          return match;
+        });
+    },
+    __pyRaise: (errOrCtor, msg) => {
+      if (errOrCtor instanceof Error) return errOrCtor;
+      if (typeof errOrCtor === 'function') return errOrCtor(msg);
+      return new Error(msg !== undefined ? `${errOrCtor}: ${msg}` : String(errOrCtor));
+    },
+    Exception: (msg = '') => { const e = new Error(String(msg)); e.name = 'Exception'; return e; },
+    ValueError: (msg = '') => { const e = new Error(String(msg)); e.name = 'ValueError'; return e; },
+    TypeError: (msg = '') => { const e = new TypeError(String(msg)); return e; },
+    KeyError: (msg = '') => { const e = new Error(String(msg)); e.name = 'KeyError'; return e; },
+    IndexError: (msg = '') => { const e = new Error(String(msg)); e.name = 'IndexError'; return e; },
+    RuntimeError: (msg = '') => { const e = new Error(String(msg)); e.name = 'RuntimeError'; return e; },
+    ZeroDivisionError: (msg = '') => { const e = new Error(String(msg)); e.name = 'ZeroDivisionError'; return e; },
+    AttributeError: (msg = '') => { const e = new Error(String(msg)); e.name = 'AttributeError'; return e; },
+    NotImplementedError: (msg = '') => { const e = new Error(String(msg)); e.name = 'NotImplementedError'; return e; },
+    AssertionError: (msg = '') => { const e = new Error(String(msg)); e.name = 'AssertionError'; return e; },
+    __pyMath: {
+      pi: Math.PI,
+      e: Math.E,
+      sin: Math.sin,
+      cos: Math.cos,
+      tan: Math.tan,
+      asin: Math.asin,
+      acos: Math.acos,
+      atan: Math.atan,
+      atan2: Math.atan2,
+      sqrt: Math.sqrt,
+      hypot: Math.hypot,
+      floor: Math.floor,
+      ceil: Math.ceil,
+      fabs: Math.abs,
+      pow: Math.pow,
+      exp: Math.exp,
+      log: Math.log,
+      radians: toRadians,
+      degrees: toDegrees
+    },
+    print: () => {},
     toRadians,
     toDegrees,
     range,

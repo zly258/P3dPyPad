@@ -143,3 +143,10 @@ if R <= (D / 2.0):
   2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 
+### 铁律 27：导入边界、`CYLINDER` ACIS 退化、`Point3d` 不可迭代与 `uniteWith` 根体轴对齐（2026-12-24 650 件真机对拍复盘）
+
+- **导入边界（`primitiv` vs `var_basic`）**：Plant 3D 官方 `varmain.primitiv` 仅导出 15 个原生体素（`BOX`/`CYLINDER`/`CONE`/`TORUS`/`HALFSPHERE`/`ARC3D`/`ARC3D2`/`SPHERESEGMENT`/`ELLIPSOIDHEAD`/`ELLIPSOIDSEGMENT`/`TORISPHERICHEAD`/`PYRAMID`/`ROUNDRECT`/`EXTRUSION`/`ROTATIONBODY`）。`SPHERE`、`ARC3DS`、`ELLIPSE`、`LOFT` 与数学工具位于 `varmain.var_basic`，脚本用到 `SPHERE` 等函数时必须显式 `from varmain.var_basic import *`，否则真机与离线沙箱均报 `NameError`。
+- **ACIS 圆柱参数与极薄空心环限制**：传给 `CYLINDER(s, R, H, O)` 时必须保证 `R > 0`、`H > 0`、`0 <= O < R`（含最小规格 CSV 行，如活套/垫片小口径 `DF == D` 时须做下限保护）；当 `O > 0` 且 `H <= 3.5`（如 2~3 mm 垫片/薄法兰环）时，ACIS 偶发 `RuntimeError: eInvalidInput`，应改用实心 `CYLINDER(s, R=r_out, H=h, O=0.0)` 再 `subtractFrom` 同轴内孔圆柱。`plant3d_manifold.catalog.validate` 已内置上述静态/运行期拦截规则。
+- **`Point3d` / `Vector3d` 不可迭代**：真机 `aqa.math.Point3d`/`Vector3d` 不支持 `tuple(o.pointAt(0))` 或 `list(o.directionAt(0))`，严禁套用 `tuple(...)`/`list(...)` 转换，应直接传入 `s.setPoint(o.pointAt(0), ...)` 或访问 `.x()/.y()/.z()`。
+- **`uniteWith` 根体保持轴对齐**：Plant 3D 2026 的 `AcDb3dSolid.GeometricExtents` 会按并集根实体（`o1`）的局部坐标系计算包围盒再经根体旋转矩阵变换回世界系；若根体带非 90° 旋转（如 20°/25°/45°），2026 外包围盒会相对 2019/Manifold 明显膨胀。编写多体并集脚本时，优先选轴对齐底座/法兰板/内埋正交核作为 `uniteWith` 根体，确保 2019、2026 与 Manifold 三端几何及包围盒严格一致。
+

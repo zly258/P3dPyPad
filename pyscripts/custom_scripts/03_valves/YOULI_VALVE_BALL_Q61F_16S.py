@@ -8,6 +8,7 @@ except (NameError, AttributeError):
 import math
 from aqa.math import *
 from varmain.primitiv import *
+from varmain.var_basic import *
 from varmain.custom import *
 
 @activate(Group="Valve", TooltipShort=u"上海佑利双由令球阀", TooltipLong=u"上海佑利Q61F-16S承插双由令工业球阀(PN16, CPVC/UPVC)", LengthUnit="mm", Ports="2", FirstPortEndtypes="SW")

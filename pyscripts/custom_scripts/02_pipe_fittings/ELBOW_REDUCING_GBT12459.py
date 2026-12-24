@@ -65,18 +65,17 @@ def ELBOW_REDUCING_GBT12459(
     # ARC3D2 的 D / D2 是截面半径
     o_main = ARC3D2(s, D=r1, D2=r2, R=R, A=A)
 
+    # Plant 3D 真机 aqa.math.Point3d/Vector3d 不可直接 tuple() 迭代，应直接透传给 s.setPoint
     p1 = (t_len, 0.0, 0.0)
-    p2 = (t_len * math.cos(a_rad) + R * math.cos(a_rad) - R,
-          t_len * math.sin(a_rad) + R * math.sin(a_rad),
-          0.0)
-    v1 = (-1.0, 0.0, 0.0)
-    v2 = (math.cos(a_rad), math.sin(a_rad), 0.0)
+    p2 = (-t_len * math.cos(a_rad), t_len * math.sin(a_rad), 0.0)
+    v1 = (1.0, 0.0, 0.0)
+    v2 = (-math.cos(a_rad), math.sin(a_rad), 0.0)
 
     try:
-        p1 = tuple(o_main.pointAt(0))
-        p2 = tuple(o_main.pointAt(1))
-        v1 = tuple(o_main.directionAt(0))
-        v2 = tuple(o_main.directionAt(1))
+        p1 = o_main.pointAt(0)
+        p2 = o_main.pointAt(1)
+        v1 = o_main.directionAt(0)
+        v2 = o_main.directionAt(1)
     except Exception:
         pass
 

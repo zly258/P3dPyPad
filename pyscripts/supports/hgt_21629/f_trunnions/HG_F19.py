@@ -32,8 +32,9 @@ def HG_F19(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"F19", **kw):
     o_leg_i = CYLINDER(s, R=R_leg_in, H=leg_h + 4.0, O=0.0).translate((0.0, 0.0, -(SH - ST + 2.0)))
     o_leg.subtractFrom(o_leg_i); o_leg_i.erase()
     o_base = BOX(s, L=LEG_D * 2.2, W=ST * 1.4, H=LEG_D * 2.0).translate((0.0, 0.0, -(SH - ST * 0.7)))
-    o1.uniteWith(o_leg); o_leg.erase()
-    o1.uniteWith(o_base); o_base.erase()
+    # 以轴对齐底板 o_base 为并集根节点，避免 Plant 3D 2026 将非 90° 旋转根体的局部 AABB 放大
+    o_base.uniteWith(o_leg); o_leg.erase()
+    o_base.uniteWith(o1); o1.erase()
     # 母管是倾斜 20° 的斜管，轴线方向 = rotateY(-20) 后的 +X 轴：
     # (cos20, 0, sin20) ≈ (0.9397, 0, 0.3420)。端口法向必须与斜管轴线一致，
     # 原来写 (-1,0,0) 是水平方向，与斜管差 20°，插入后会歪。

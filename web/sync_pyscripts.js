@@ -15,11 +15,11 @@ const srcDir = path.resolve(__dirname, '../pyscripts');
 const dstDir = path.resolve(__dirname, 'public/pyscripts');
 const manifestPath = path.resolve(__dirname, 'public/pyscripts_manifest.json');
 
-const OTHER_CATEGORY = '99 其他构件 (Others)';
+export const OTHER_CATEGORY = '99 其他构件 (Others)';
 
 // 分类命名规范：两位序号 + 中文名 + (English Name)；序号与 pyscripts 目录对应，
-// 支吊架标准库顺延编号，避免与 08~12 新增构件库重号。
-const CATEGORY_MAP = {
+// 支吊架标准库顺延编号，避免与 08~13 新增构件库重号。
+export const CATEGORY_MAP = {
   'custom_scripts/01_flanges': '01 法兰与垫片 (Flanges & Gaskets)',
   'custom_scripts/02_pipe_fittings': '02 管道管件 (Pipe Fittings)',
   'custom_scripts/03_valves': '03 阀门与执行机构 (Valves & Actuators)',
@@ -32,9 +32,215 @@ const CATEGORY_MAP = {
   'custom_scripts/10_PE_socket_fusion': '10 PE 承插热熔管件 (PE Socket Fusion)',
   'custom_scripts/11_PE_pipe_rack': '11 管骨架 PE 管件 (PE Electrofusion)',
   'custom_scripts/12_FRP_HGT21633': '12 玻璃钢管件 HG/T 21633 (FRP Fittings)',
-  'supports/cd_zd2010': '13 电力标准 CD/ZD 2010 支吊架 (Power Supports)',
-  'supports/hgt_21629': '14 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)'
+  'custom_scripts/13_GF_Hershey': '13 GF/环琪管阀件 (GF & Hershey)',
+  'supports/cd_zd2010': '14 电力标准 CD/ZD 2010 支吊架 (Power Supports)',
+  'supports/hgt_21629': '15 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)'
 };
+
+/**
+ * 字符串感知的平衡括号提取器：完整截取 @activate(...) 内部参数体，
+ * 避免 TooltipShort/TooltipLong 文本中的括号（如 (ASME B16.47 A/B)）触发非贪婪正则提前截断。
+ */
+export function extractActivateBlock(content) {
+  if (!content) return null;
+  const match = /@activate\s*\(/.exec(content);
+  if (!match) return null;
+
+  const openIdx = match.index + match[0].length - 1;
+  const n = content.length;
+  let i = openIdx + 1;
+  let depth = 1;
+
+  while (i < n && depth > 0) {
+    const ch = content[i];
+
+    // 跳过 Python 注释行
+    if (ch === '#') {
+      while (i < n && content[i] !== '\n') i++;
+      continue;
+    }
+
+    // 跳过 Python 字符串字面量（单/双/三引号与转义符）
+    if (ch === '"' || ch === "'") {
+      const triple = content.slice(i, i + 3) === ch.repeat(3);
+      const quote = triple ? ch.repeat(3) : ch;
+      i += quote.length;
+      while (i < n) {
+        if (content[i] === '\\' && i + 1 < n) {
+          i += 2;
+          continue;
+        }
+        if (triple) {
+          if (content.slice(i, i + 3) === quote) {
+            i += 3;
+            break;
+          }
+          i++;
+        } else {
+          if (content[i] === quote) {
+            i++;
+            break;
+          }
+          i++;
+        }
+      }
+      continue;
+    }
+
+    if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) {
+        return content.slice(openIdx + 1, i);
+      }
+    }
+    i++;
+  }
+
+  return null;
+}
+
+/**
+ * 读取 Python 字符串字面量（支持 u/U/r/R 前缀、单/双/三引号、常见转义及相邻隐式拼接）
+ */
+function readPythonStringLiteral(src, startIdx) {
+  const n = src.length;
+  let i = startIdx;
+  let result = '';
+  let matchedAny = false;
+
+  while (i < n) {
+    while (i < n && /\s/.test(src[i])) i++;
+    if (i >= n) break;
+
+    let prefix = '';
+    const pStart = i;
+    while (i < n && /[uUrRbBfF]/.test(src[i]) && prefix.length < 2) {
+      prefix += src[i++];
+    }
+    const ch = src[i];
+    if (ch !== '"' && ch !== "'") {
+      i = pStart;
+      break;
+    }
+
+    const isRaw = /[rR]/.test(prefix);
+    const triple = src.slice(i, i + 3) === ch.repeat(3);
+    const quoteLen = triple ? 3 : 1;
+    i += quoteLen;
+    matchedAny = true;
+
+    while (i < n) {
+      if (!isRaw && src[i] === '\\' && i + 1 < n) {
+        const next = src[i + 1];
+        if (next === 'n') result += '\n';
+        else if (next === 'r') result += '\r';
+        else if (next === 't') result += '\t';
+        else if (next === '\\' || next === '"' || next === "'") result += next;
+        else result += '\\' + next;
+        i += 2;
+        continue;
+      }
+      if (triple) {
+        if (src.slice(i, i + 3) === ch.repeat(3)) {
+          i += 3;
+          break;
+        }
+        result += src[i++];
+      } else {
+        if (src[i] === ch) {
+          i++;
+          break;
+        }
+        result += src[i++];
+      }
+    }
+  }
+
+  return matchedAny ? { value: result, nextIdx: i } : null;
+}
+
+/**
+ * 在 @activate 参数体中按关键字提取字符串参数（跳过其它字符串字面量与注释）
+ */
+function extractActivateStringArg(block, argName) {
+  if (!block) return '';
+  const n = block.length;
+  let i = 0;
+
+  while (i < n) {
+    const ch = block[i];
+    if (ch === '#') {
+      while (i < n && block[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const lit = readPythonStringLiteral(block, i);
+      if (lit) {
+        i = lit.nextIdx;
+        continue;
+      }
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const start = i;
+      while (i < n && /[A-Za-z0-9_]/.test(block[i])) i++;
+      const ident = block.slice(start, i);
+      if (ident === argName) {
+        let j = i;
+        while (j < n && /\s/.test(block[j])) j++;
+        if (block[j] === '=') {
+          const lit = readPythonStringLiteral(block, j + 1);
+          if (lit) return lit.value.trim();
+        }
+      }
+      continue;
+    }
+    i++;
+  }
+
+  return '';
+}
+
+/**
+ * 回退提取文件前部首条中文注释（与 Python GUI file_tree.py::_quick_sniff_title 保持同口径）
+ */
+function sniffChineseCommentTitle(content) {
+  if (!content) return '';
+  const lines = content.slice(0, 4096).split(/\r?\n/);
+  for (const line of lines) {
+    const s = line.trim();
+    if (!s.startsWith('#') || s.includes('coding')) continue;
+    let comment = s.replace(/^#+/, '').trim();
+    if (/[\u4e00-\u9fff]/.test(comment)) {
+      comment = comment.replace(/^[A-Za-z0-9_]+\s*[:：]\s*/, '').trim();
+      if (comment) {
+        return comment.length > 28 ? `${comment.slice(0, 28)}…` : comment;
+      }
+    }
+  }
+  return '';
+}
+
+/**
+ * 从 Plant 3D 脚本源码中提取中文短标题 (shortTitle) 与长描述 (description)
+ */
+export function extractScriptTitleAndDesc(content) {
+  const actBlock = extractActivateBlock(content);
+  let shortTitle = '';
+  let description = '';
+
+  if (actBlock) {
+    shortTitle = extractActivateStringArg(actBlock, 'TooltipShort');
+    description = extractActivateStringArg(actBlock, 'TooltipLong');
+  }
+
+  if (!shortTitle) {
+    shortTitle = sniffChineseCommentTitle(content);
+  }
+
+  return { shortTitle, description };
+}
 
 function copyRecursive(src, dst) {
   if (!fs.existsSync(src)) return;
@@ -59,13 +265,14 @@ function copyRecursive(src, dst) {
   }
 }
 
-function scanAndBuildManifest(dir, rel = '') {
+export function scanAndBuildManifest(dir, rel = '') {
   let list = [];
   if (!fs.existsSync(dir)) return list;
 
-  for (const item of fs.readdirSync(dir)) {
-    // 排除系统脚本目录，不计入 manifest
-    if (item === 'system_defaults') continue;
+  const entries = fs.readdirSync(dir).sort();
+  for (const item of entries) {
+    // 排除系统脚本目录与隐藏/内部目录，不计入 manifest
+    if (item === 'system_defaults' || item.startsWith('_') || item.startsWith('.')) continue;
     const full = path.join(dir, item);
     const subRel = rel ? `${rel}/${item}` : item;
     const stat = fs.statSync(full);
@@ -74,16 +281,8 @@ function scanAndBuildManifest(dir, rel = '') {
     } else if (item.endsWith('.py')) {
       const content = fs.readFileSync(full, 'utf-8');
       const filename = path.basename(item, '.py');
-      let title = filename;
-      let desc = '';
-
-      const actMatch = content.match(/@activate\s*\(([\s\S]*?)\)/);
-      if (actMatch) {
-        const sMatch = actMatch[1].match(/TooltipShort\s*=\s*[uU]?["']([^"']+)["']/);
-        const lMatch = actMatch[1].match(/TooltipLong\s*=\s*[uU]?["']([^"']+)["']/);
-        if (sMatch) title = sMatch[1];
-        if (lMatch) desc = lMatch[1];
-      }
+      const { shortTitle, description } = extractScriptTitleAndDesc(content);
+      const hasCustomTitle = Boolean(shortTitle && shortTitle !== filename);
 
       const normRel = subRel.replace(/\\/g, '/');
       const dirKey = Object.keys(CATEGORY_MAP).find(k => normRel.startsWith(k));
@@ -93,10 +292,11 @@ function scanAndBuildManifest(dir, rel = '') {
         id: normRel,
         filename: item,
         name: filename,
-        title: title !== filename ? `${filename} (${title})` : filename,
+        short_title: shortTitle || '',
+        title: hasCustomTitle ? `${shortTitle} (${filename})` : filename,
         category: catName,
         path: `public/pyscripts/${normRel}`,
-        description: desc
+        description: description || ''
       });
     }
   }
@@ -114,6 +314,6 @@ export function syncPyScripts() {
 }
 
 // 允许命令行直接执行
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
   syncPyScripts();
 }

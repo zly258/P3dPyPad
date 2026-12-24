@@ -21,11 +21,21 @@ namespace P3dPyPad
                 return false;
             }
 
-            // 1. 精确匹配（忽略大小写）
+            // 1. Python 参数区分大小写，如 DN/dn、L/l
             if (Values.TryGetValue(paramName, out value) && !string.IsNullOrWhiteSpace(value))
             {
                 return true;
             }
+
+            // Fall back only when a case-insensitive lookup is unambiguous.
+            string fallback = null;
+            foreach (var pair in Values)
+            {
+                if (!string.Equals(pair.Key, paramName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (fallback != null) return false;
+                fallback = pair.Value;
+            }
+            if (!string.IsNullOrWhiteSpace(fallback)) { value = fallback; return true; }
 
             // 2. 智能别名映射匹配
             var aliases = GetAliases(paramName);
@@ -155,7 +165,7 @@ namespace P3dPyPad
                 }
 
                 var names = SplitHeader(header);
-                var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var values = new Dictionary<string, string>(StringComparer.Ordinal);
                 for (var j = 0; j < names.Length; j++)
                 {
                     var colName = names[j];

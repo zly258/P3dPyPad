@@ -132,12 +132,28 @@ def _find_unsupported_primitive_calls(path):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             if node.func.attr == "clone":
                 line = getattr(node, "lineno", 0)
-                if line not in seen_lines:
-                    seen_lines.add(line)
+                if ("clone", line) not in seen_lines:
+                    seen_lines.add(("clone", line))
                     issues.append(
                         u"第 %d 行调用了 .clone()：Plant 3D 宿主 pyvariant.p3dprimitive 没有 clone 方法，请重新构造几何体替代"
                         % line
                     )
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in ("tuple", "list")
+            and len(node.args) == 1
+            and isinstance(node.args[0], ast.Call)
+            and isinstance(node.args[0].func, ast.Attribute)
+            and node.args[0].func.attr in ("pointAt", "directionAt")
+        ):
+            line = getattr(node, "lineno", 0)
+            if ("iter_pt", line) not in seen_lines:
+                seen_lines.add(("iter_pt", line))
+                issues.append(
+                    u"第 %d 行对 .%s() 结果调用了 %s()：Plant 3D 真机 aqa.math.Point3d/Vector3d 不可迭代，请直接传给 s.setPoint 或改用 .x()/.y()/.z()"
+                    % (line, node.args[0].func.attr, node.func.id)
+                )
     return issues
 
 
@@ -193,6 +209,14 @@ def validate_script(path, params=None, lib=None):
         return result
 
     result["entry"] = entry or result["entry"]
+    for risk in list(getattr(session, "acis_risks", []) or []):
+        msg = risk.get("message") or str(risk)
+        if risk.get("severity") == "error":
+            if msg not in result["issues"]:
+                result["issues"].append(msg)
+        else:
+            if msg not in result["warnings"]:
+                result["warnings"].append(msg)
     if not shapes:
         result["issues"].append(u"没有产出任何实体")
         return result

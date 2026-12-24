@@ -149,3 +149,32 @@ python -m pytest -q                                           # 全量回归
 | 垂直弯通"上弯"实际朝下 | 脚本几何与端口把 UP/DOWN 写反；`UP` 变体必须 +Z、`DOWN` 变体 -Z | 每个 UP/DOWN 变体执行后校验 bbox Z 符号与 2 号端口 Z 分量；桥架同系列 TEE/CROSS 需同样审计 |
 | 清单里库里字体/端口说法矛盾 | Tooltip 描述与实际几何一起复制错位 | 变体命名、Tooltip、端口方向、包围盒四者一致性自查 |
 | 升级后重新部署又把旧库/旧脚本带回 | 多副本只改了一处、或发布包未重打 | 改 `pyscripts/_libs` 唯一源头；重打安装包；同步所有运行时副本并逐副本比对 |
+---
+
+## 6. `_libs` 唯一源头清理、重建与严格审计（`rebuild_libraries.py` / `audit_libraries.py`）
+
+### 6.1 唯一源头与部署源优先级
+- `pyscripts/_libs/` 是全部 `.pcat/.acat/.pspc/.pspx` 与同名缩略图目录的**唯一真源**（不进 git，二进制在本地生成后随安装包分发）。
+- C# `OneClickDeployService` 的 `ResolveCatalogSourceDir` / `ResolveSpecSourceDir` **优先读取 `<srcScripts>/_libs`**（安装后为 `%LOCALAPPDATA%\P3dPyPad\pyscripts\_libs`），其次才回退到 `%LOCALAPPDATA%\P3dPyPad\catalog|specs`、Bundle 目录与同级目录。
+- 一键部署（`PYDEPLOY`）自动复制源目录下全部 `.pcat/.acat`、全部同名缩略图目录（含带空格目录名如 `P3dPyPad Pipes and Fittings Catalog/`）、全部 `.pspc/.pspx` 到 `CPak Common` 与当前项目 `Spec Sheets` 并自动挂载；所有写入文件与缩略图子目录均登记到 `DeploySnapshotStore` 以支持 `PYROLLBACK` 完整回滚。
+
+### 6.2 重建与审计命令
+```bash
+# 1. 只读规划（默认 dry-run，不修改 _libs）
+python tools/rebuild_libraries.py --repo . --plant "C:/AutoCAD Plant 3D 2026 Content"
+
+# 2. 实际重建：先备份现有 _libs 到 .tmp/gemini_libs/backup_<时间戳>/，再重建并输出 rebuild_report.json
+python tools/rebuild_libraries.py --repo . --plant "C:/AutoCAD Plant 3D 2026 Content" --apply
+
+# 3. 严格审计：0 错误才退出 0，输出 .tmp/gemini_libs/audit_report.json
+python tools/audit_libraries.py --repo .
+```
+
+### 6.3 强制规范与旧格式禁令
+1. **标准类型与 Schema**：`.pcat` 的 `RepositoryDescriptor.Type` 必须为 `Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog`，`.pspc` 必须为 `Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification`，`ContentType` 统一为 `Standard`；禁止旧格式 `Catalog/Spec + Piping`（如旧 YOULI 库）。
+2. **禁止旧 CatalogId / 旧模板 / 空模板行**：禁止出现 `ChemicalPlant170`、`P3dPyPadCustom`、`CustomParts Metric Catalog`、`CPP`、`CPMGP` 或空 `ContentGeometryTemplate` 行（例如旧 YOULI 库中的 21 行无脚本螺栓）。
+3. **跨库链接与 `_PNP` 视图**：`.pspc` 的 `CatalogId` 必须命中同包 `.pcat` 的 `RepositoryDescriptor.Name`，`CatalogPartFamilyId` 必须命中该 `.pcat` 的 `PartFamilyId`；`PnPBase` 中每个 `PnPClassName` 均须存在 `<Class>_PNP` 视图。
+4. **标准 OPC ZIP `.pspx`**：全部 `.pspx` 必须是合法 OPC ZIP（禁止旧纯文本 XML），包含 `_rels/.rels` 且指向同名 `.pspc`。
+5. **四档缩略图命名与零孤立图**：每个 `.pcat` 均须有同名目录 `<catalog_stem>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`（取自脚本四档图），覆盖该库全部 `PartFamilyId` 且 0 孤立图；待替换或多余旧图先移入备份目录。
+6. **无 DN 豁免清单**：仅 `SHXI_CV`、`SHXI_FL`、`SHXI_FLT` 允许 `NominalDiameter <= 0`；其余脚本的 Port 1/2+ 必须具有正值通径。
+7. **GF / Hershey 保护**：`rebuild_libraries.py` 不修改/不破坏 GF 与 Hershey 库，由 `audit_libraries.py` 统一校验（`GF_BallValve_Pneumatic_PPA` 为已知单行白名单豁免）。

@@ -206,6 +206,16 @@ class _ModelBuildTask(QtCore.QRunnable):
             entry_fn(session, **call_args)
             elapsed = time.perf_counter() - t0
             shapes = session.get_final_shapes()
+            # Precompute mesh, smooth corner normals, static lighting, and silhouette
+            # topology off the GUI thread so DisplayShape + first frame never stall.
+            if shapes:
+                from ..core.backend import prepare_shape_for_display
+
+                for sp in shapes:
+                    try:
+                        prepare_shape_for_display(sp)
+                    except Exception:
+                        pass
             self.signals.finished.emit(
                 (self.generation, self.signature, entry_name, shapes, session, elapsed)
             )
@@ -295,6 +305,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
     def __init__(self, default_path=None):
         super(Plant3dPadAppWindow, self).__init__()
         apply_qt_default_translations()
+        # Start JIT warmup in the background as early as possible so the first
+        # viewport interaction uses the fast kernel instead of the NumPy path.
+        try:
+            from ..core import backend as _backend
+            _backend.warmup_rasterizer_async()
+        except Exception:
+            pass
         self._current_script_path = None
         self._current_csv_path = None
         self._presets = []
@@ -803,6 +820,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             try:
                 preview_proc.kill()
                 preview_proc.waitForFinished(1500)
+            except Exception:
+                pass
+        viewport = getattr(self, "viewer_widget", None)
+        if viewport is not None and hasattr(viewport, "shutdown"):
+            try:
+                viewport.shutdown()
             except Exception:
                 pass
         for attr in ("publish_page", "equipment_publish_page", "spec_page"):

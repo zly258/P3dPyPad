@@ -54,8 +54,14 @@ def OLET_LATROLET_45(
     t_top = t_wall + H_LEN
 
     # 沿本地 +Z 建锥形补强肩与支管直颈，再绕 Y 轴旋转 45° 落入 +X/+Z 象限
-    o_body = CONE(s, R1=r_base, R2=r_br, H=t_neck - t_bot, E=0.0).translate((0.0, 0.0, t_bot)).rotateY(45.0)
+    # 使用完全内含于实心锥颈内部的轴对齐微核作并集根节点，避免 Plant 3D 2026 将 45° 旋转根体的局部 AABB 放大
+    t_mid = 0.5 * (t_wall + t_neck)
+    r_seed = max(2.0, min(r_br * 0.45, 6.0))
+    o_body = CYLINDER(s, R=r_seed, H=r_seed * 2.0, O=0.0).translate((t_mid * c45, 0.0, t_mid * c45 - r_seed))
+    o_cone = CONE(s, R1=r_base, R2=r_br, H=t_neck - t_bot, E=0.0).translate((0.0, 0.0, t_bot)).rotateY(45.0)
     o_neck = CYLINDER(s, R=r_br, H=t_top - t_neck, O=0.0).translate((0.0, 0.0, t_neck)).rotateY(45.0)
+    o_body.uniteWith(o_cone)
+    o_cone.erase()
     o_body.uniteWith(o_neck)
     o_neck.erase()
 

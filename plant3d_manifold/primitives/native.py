@@ -41,10 +41,36 @@ def CYLINDER(s, *args, R=0.0, R1=0.0, R2=0.0, H=0.0, O=0.0, **kw):
     R = float(R or 0.0)
     R1 = float(R1 or 0.0)
     R2 = float(R2 or 0.0)
-    H = max(1e-3, float(H or 0.0))
+    raw_H = float(H or 0.0)
     O = float(O or 0.0)
 
     is_elliptical = (R1 > 0.0 and R2 > 0.0 and abs(R1 - R2) > 1e-5)
+    raw_R = R1 if (R1 > 0.0 and R <= 0.0) else R
+    risks = getattr(s, "acis_risks", None)
+    if isinstance(risks, list):
+        if raw_R <= 0.0 or raw_H <= 0.0:
+            risks.append({
+                "kind": "cylinder_nonpositive",
+                "severity": "error",
+                "R": raw_R, "H": raw_H, "O": O,
+                "message": "CYLINDER 存在非正尺寸 (R=%.3f, H=%.3f, O=%.3f)，Plant 3D 真机 ACIS 会报 RuntimeError: eInvalidInput" % (raw_R, raw_H, O),
+            })
+        elif O > 0.0 and O >= raw_R:
+            risks.append({
+                "kind": "cylinder_bore_ge_outer",
+                "severity": "error",
+                "R": raw_R, "H": raw_H, "O": O,
+                "message": "CYLINDER 内孔半径 O=%.3f >= 外径 R=%.3f (H=%.3f)，Plant 3D 真机 ACIS 会报 RuntimeError: eInvalidInput" % (O, raw_R, raw_H),
+            })
+        elif O > 0.0 and raw_H <= 3.5:
+            risks.append({
+                "kind": "cylinder_thin_hollow",
+                "severity": "warning",
+                "R": raw_R, "H": raw_H, "O": O,
+                "message": "极薄空心圆柱 CYLINDER(R=%.2f, H=%.2f, O=%.2f)：部分尺寸下 ACIS 可能报 eInvalidInput，建议改用实心 CYLINDER(O=0.0) + subtractFrom 挖孔" % (raw_R, raw_H, O),
+            })
+
+    H = max(1e-3, raw_H)
     if R1 > 0.0 and R <= 0.0:
         R = R1
     R = max(1e-3, R)

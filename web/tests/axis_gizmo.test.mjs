@@ -145,13 +145,35 @@ test('4. drawAxisGizmoOnCanvas 在无浏览器 Mock 2D Context 下完整绘制�
   assert.equal(smallLabels.length, 0);
 });
 
-test('5. app.js 静态回归：gizmo 合成代码与 runScriptInWorker 回退逻辑共存且无顶层 DOM 崩溃', () => {
+test('5. 实时视口左下角坐标轴接入与快照功能移除静态回归', () => {
   const src = fs.readFileSync(appPath, 'utf-8');
+  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf-8');
+  const css = fs.readFileSync(path.resolve(__dirname, '../src/style.css'), 'utf-8');
+  const i18n = fs.readFileSync(path.resolve(__dirname, '../src/i18n.js'), 'utf-8');
+
+  // 实时视口左下角坐标轴已接入，且原点 THREE.AxesHelper 已移除
   assert.match(src, /import\s*\{\s*drawAxisGizmoOnCanvas,\s*projectAxisDirections\s*\}\s*from\s*'\.\/axis_gizmo\.js'/);
-  assert.match(src, /composeSnapshotWithAxisGizmo\(rawCleanDataURL,\s*camera\)/);
-  assert.match(src, /composeSnapshotWithAxisGizmo\(rawAnnotatedDataURL,\s*camera\)/);
-  assert.match(src, /if\s*\(\s*typeof document === 'undefined'\s*\|\|\s*typeof Image === 'undefined'\s*\)/);
-  // 确认上一轮 runScriptInWorker + initOpenCascade(disableWorker: true) 回退逻辑完整保留
+  assert.match(src, /initAxisGizmoOverlay\(/);
+  assert.match(src, /updateAxisGizmo\(/);
+  assert.match(src, /drawAxisGizmoOnCanvas\(axisGizmoCtx/);
+  assert.match(src, /controls\.addEventListener\('change',\s*updateAxisGizmo\)/);
+  assert.doesNotMatch(src, /AxesHelper|CAD_AXES/);
+  assert.match(html, /id="axis-gizmo-canvas"/);
+  assert.match(css, /\.md-axis-gizmo-canvas/);
+
+  // 「生成轴测图/预览图」相关 DOM、JS、CSS、i18n 已彻底移除
+  assert.doesNotMatch(html, /btn-snapshot|snapshot-modal|tab-preview-clean|tab-preview-annotated|btn-download-snapshot|btn-download-all/);
+  assert.doesNotMatch(src, /generatePreviewSnapshot|composeSnapshotWithAxisGizmo|showSnapshotModal|switchPreviewTab|downloadFile|btnSnapshot|snapshotModal/);
+  assert.doesNotMatch(css, /\.md-dialog-scrim|\.md-snapshot-img/);
+  assert.doesNotMatch(i18n, /btn_snapshot|loading_snapshot|dialog_title|snapshot_meta_clean|snapshot_meta_annotated/);
+
+  // 保留视角预设与渲染模式切换，以及 runScriptInWorker + initOpenCascade 回退逻辑
+  assert.match(html, /id="btn-iso"/);
+  assert.match(html, /id="btn-top"/);
+  assert.match(html, /id="btn-front"/);
+  assert.match(html, /id="btn-side"/);
+  assert.match(html, /id="btn-fit"/);
+  assert.match(html, /id="render-mode-select"/);
   assert.match(src, /kernel\.runScriptInWorker\(/);
   assert.match(src, /initOpenCascade\(null,\s*\{\s*disableWorker:\s*true\s*\}\)/);
 });

@@ -42,19 +42,27 @@ namespace P3dPyPad
             public string ErrorMessage { get; set; }
             public string SourceScriptsDir { get; set; }
             public string TargetCpakDir { get; set; }
+            public string CatalogSourceDir { get; set; }
+            public string SpecSourceDir { get; set; }
             public string ProjectSpecDir { get; set; }
             public int ScriptsCopied { get; set; }
             public int EquipmentRegistered { get; set; }
             public int CatalogsCopied { get; set; }
+            public int CatalogThumbDirsCopied { get; set; }
+            public int CatalogThumbFilesCopied { get; set; }
+            public int CpakSpecsCopied { get; set; }
             public int SpecsCopied { get; set; }
+            public int SpecsAttached { get; set; }
             public bool RegisterCommandSent { get; set; }
             public bool RegisterVerified { get; set; }
             public string RegistryMessage { get; set; }
             public int RegistryIssueCount { get; set; }
+            public List<string> Warnings { get; } = new List<string>();
         }
 
-        public static DeployResult Execute(Document doc)
+        public static DeployResult Execute(Document doc, Action<int, string> progress = null)
         {
+            progress?.Invoke(1, "检查脚本目录与 Plant 3D 内容目录");
             var result = new DeployResult();
             var srcScripts = ResolveSourceScriptsDir();
             if (string.IsNullOrEmpty(srcScripts) || !Directory.Exists(srcScripts))
@@ -87,35 +95,92 @@ namespace P3dPyPad
                 //    不再把整库摊平到根目录，也不再预写脚本 xml。
                 var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
                 snapshot.EnsureDirectory(targetCustomScripts);
-                result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot);
+                progress?.Invoke(6, "复制脚本与四档预览图 " + srcScripts);
+                result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot, progress);
+                // 热更新外壳必须和其它脚本一起登记进注册表；否则全新部署后首次 PYPAD
+                // 点击才会复制 DEV_PROXY.py，当前 CAD 进程未索引它，TESTACPSCRIPT 静默跳过。
+                ScriptRunner.DeployProxyScript(targetCustomScripts, snapshot);
+                progress?.Invoke(33, "检查脚本重名和注册缓存");
                 CustomScriptRegistry.RemoveLegacyScriptTrees(targetCustomScripts, snapshot);
                 // 清掉旧版残留的坏注册表与过期缓存（已入快照，可 PYROLLBACK 还原），
                 // 交由下方 PLANTREGISTERCUSTOMSCRIPTS 独占全新生成。
+                // dumpAll stops at the first broken decorator, including third-party scripts.
+                foreach (var script in Directory.EnumerateFiles(targetCustomScripts, "*.py", SearchOption.AllDirectories))
+                {
+                    var text = File.ReadAllText(script, Encoding.UTF8);
+                    if (!Regex.IsMatch(text, @"\bTooltip\s*=")) continue;
+                    var error = ScriptParser.Parse(text, script).RegistrationError;
+                    if (!string.IsNullOrEmpty(error))
+                    {
+                        result.ErrorMessage = script + Environment.NewLine + error;
+                        return result;
+                    }
+                }
+                progress?.Invoke(35, "重置旧脚本注册表缓存");
                 CustomScriptRegistry.ResetGeneratedRegistries(targetCustomScripts, snapshot);
 
                 // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
                 var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
                 snapshot.EnsureDirectory(targetEquipmentDir);
-                result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot);
+                progress?.Invoke(37, "处理设备模板 (.peqx)");
+                result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot, progress);
 
-                // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（如 P3dPyPadCustom\32|64|200|640） -> <CPak Common>\
+                // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（含空格目录名） -> <CPak Common>\
                 var catalogSrc = ResolveCatalogSourceDir(srcScripts);
+                result.CatalogSourceDir = catalogSrc;
                 if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
                 {
+                    progress?.Invoke(44, "复制元件库 " + catalogSrc);
                     result.CatalogsCopied = CopyFilesByExtension(
                         catalogSrc,
                         targetCpak,
                         new[] { ".pcat", ".acat" },
                         snapshot,
-                        owned: true);
-                    CopyCatalogThumbnailDirs(catalogSrc, targetCpak, snapshot);
+                        owned: true,
+                        progress: progress,
+                        progressStart: 44,
+                        progressEnd: 50,
+                        stageLabel: "元件库");
+
+                    progress?.Invoke(51, "同步元件库缩略图目录");
+                    int thumbDirs, thumbFiles;
+                    CopyCatalogThumbnailDirs(
+                        catalogSrc,
+                        targetCpak,
+                        snapshot,
+                        out thumbDirs,
+                        out thumbFiles,
+                        result.Warnings,
+                        progress);
+                    result.CatalogThumbDirsCopied = thumbDirs;
+                    result.CatalogThumbFilesCopied = thumbFiles;
+                }
+                else
+                {
+                    result.Warnings.Add("未找到包含 .pcat/.acat 的元件库源目录（已优先检查 <pyscripts>/_libs）。");
                 }
 
                 // 4. 拷贝等级库 (.pspc/.pspx) -> <CPak Common>\（与元件库同目录）及当前项目 Spec Sheets
                 var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
+                result.SpecSourceDir = specSrc;
                 if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
                 {
-                    CopyFilesByExtension(specSrc, targetCpak, new[] { ".pspc", ".pspx" }, snapshot, owned: true);
+                    CheckSpecPairs(specSrc, result.Warnings);
+                    progress?.Invoke(60, "复制等级库至 CPak Common");
+                    result.CpakSpecsCopied = CopyFilesByExtension(
+                        specSrc,
+                        targetCpak,
+                        new[] { ".pspc", ".pspx" },
+                        snapshot,
+                        owned: true,
+                        progress: progress,
+                        progressStart: 60,
+                        progressEnd: 67,
+                        stageLabel: "CPak 等级库");
+                }
+                else
+                {
+                    result.Warnings.Add("未找到包含 .pspc/.pspx 的等级库源目录（已优先检查 <pyscripts>/_libs）。");
                 }
 
                 object pipingPart;
@@ -124,17 +189,30 @@ namespace P3dPyPad
                 if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
                     !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
                 {
+                    progress?.Invoke(68, "复制等级库至当前项目 Spec Sheets");
                     result.SpecsCopied = CopyFilesByExtension(
                         specSrc,
                         projectSpecDir,
                         new[] { ".pspc", ".pspx" },
                         snapshot,
-                        owned: true);
-                    TryAttachSpecsToPipingProject(pipingPart, projectSpecDir, snapshot);
+                        owned: true,
+                        progress: progress,
+                        progressStart: 68,
+                        progressEnd: 72,
+                        stageLabel: "项目等级库");
+                    progress?.Invoke(73, "挂载项目等级库并检查重复项");
+                    result.SpecsAttached = TryAttachSpecsToPipingProject(
+                        pipingPart,
+                        projectSpecDir,
+                        snapshot,
+                        specSrc,
+                        result.Warnings,
+                        progress);
                 }
             }
             finally
             {
+                progress?.Invoke(79, "保存回滚快照");
                 snapshot.Save();
             }
 
@@ -147,6 +225,7 @@ namespace P3dPyPad
                 string cmdError = null;
                 try
                 {
+                    progress?.Invoke(82, "正在执行 Plant 3D 注册，请留意 CAD 提示");
                     doc.Editor.Command("PLANTREGISTERCUSTOMSCRIPTS");
                 }
                 catch (Exception ex)
@@ -157,6 +236,7 @@ namespace P3dPyPad
 
                 try
                 {
+                    progress?.Invoke(94, "回读并检查注册结果");
                     var verify = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
                     if (!string.IsNullOrEmpty(verify))
                     {
@@ -193,6 +273,7 @@ namespace P3dPyPad
                     var remaining = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
                     if (!string.IsNullOrEmpty(remaining))
                     {
+                        progress?.Invoke(97, "按磁盘脚本补齐注册表");
                         CustomScriptRegistry.Repair(customScriptsDir, snapshot);
                         var afterRepair = CustomScriptRegistry.VerifyAfterRegister(customScriptsDir);
                         if (string.IsNullOrEmpty(afterRepair))
@@ -353,8 +434,27 @@ namespace P3dPyPad
             return string.Empty;
         }
 
+        private static bool ContainsAnyExtension(string dir, params string[] extensions)
+        {
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return false;
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.TopDirectoryOnly))
+                {
+                    var ext = Path.GetExtension(file).ToLowerInvariant();
+                    if (extensions.Contains(ext)) return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
         private static string ResolveCatalogSourceDir(string srcScripts)
         {
+            // 唯一真源优先：<srcScripts>\_libs（安装后为 %LOCALAPPDATA%\P3dPyPad\pyscripts\_libs，仓库内为 pyscripts\_libs）
+            var libsDir = string.IsNullOrEmpty(srcScripts) ? string.Empty : Path.Combine(srcScripts, "_libs");
             var localCat = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "P3dPyPad",
@@ -363,12 +463,14 @@ namespace P3dPyPad
             var bundleParent = Directory.GetParent(asmDir)?.FullName ?? string.Empty;
             var bundleCat1 = Path.Combine(asmDir, "catalog");
             var bundleCat2 = string.IsNullOrEmpty(bundleParent) ? string.Empty : Path.Combine(bundleParent, "catalog");
-            var parentDir = Directory.GetParent(srcScripts.TrimEnd('\\', '/'))?.FullName ?? string.Empty;
+            var parentDir = string.IsNullOrEmpty(srcScripts)
+                ? string.Empty
+                : (Directory.GetParent(srcScripts.TrimEnd('\\', '/'))?.FullName ?? string.Empty);
             var siblingCpak = string.IsNullOrEmpty(parentDir) ? string.Empty : Path.Combine(parentDir, "CPak Common");
 
-            foreach (var cand in new[] { localCat, bundleCat2, bundleCat1, siblingCpak })
+            foreach (var cand in new[] { libsDir, localCat, bundleCat2, bundleCat1, siblingCpak })
             {
-                if (!string.IsNullOrEmpty(cand) && Directory.Exists(cand))
+                if (ContainsAnyExtension(cand, ".pcat", ".acat"))
                 {
                     return cand;
                 }
@@ -378,6 +480,8 @@ namespace P3dPyPad
 
         private static string ResolveSpecSourceDir(string srcScripts, string catalogSrc)
         {
+            // 唯一真源优先：<srcScripts>\_libs
+            var libsDir = string.IsNullOrEmpty(srcScripts) ? string.Empty : Path.Combine(srcScripts, "_libs");
             var localSpec = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "P3dPyPad",
@@ -385,20 +489,55 @@ namespace P3dPyPad
             var asmDir = Path.GetDirectoryName(typeof(OneClickDeployService).Assembly.Location) ?? string.Empty;
             var bundleParent = Directory.GetParent(asmDir)?.FullName ?? string.Empty;
             var bundleSpec = string.IsNullOrEmpty(bundleParent) ? string.Empty : Path.Combine(bundleParent, "specs");
-            var parentDir = Directory.GetParent(srcScripts.TrimEnd('\\', '/'))?.FullName ?? string.Empty;
+            var parentDir = string.IsNullOrEmpty(srcScripts)
+                ? string.Empty
+                : (Directory.GetParent(srcScripts.TrimEnd('\\', '/'))?.FullName ?? string.Empty);
             var siblingSpec = string.IsNullOrEmpty(parentDir)
                 ? string.Empty
                 : Path.Combine(parentDir, "Spec Sheets (等级库工作表)");
 
-            foreach (var cand in new[] { localSpec, bundleSpec, siblingSpec, catalogSrc })
+            foreach (var cand in new[] { libsDir, localSpec, bundleSpec, siblingSpec, catalogSrc })
             {
-                if (!string.IsNullOrEmpty(cand) && Directory.Exists(cand) &&
-                    Directory.GetFiles(cand, "*.psp*").Length > 0)
+                if (ContainsAnyExtension(cand, ".pspc", ".pspx"))
                 {
                     return cand;
                 }
             }
             return string.Empty;
+        }
+
+        private static void CheckSpecPairs(string specSrc, List<string> warnings)
+        {
+            if (warnings == null || string.IsNullOrEmpty(specSrc) || !Directory.Exists(specSrc)) return;
+            try
+            {
+                var pspcStems = new HashSet<string>(
+                    Directory.EnumerateFiles(specSrc, "*.pspc", SearchOption.TopDirectoryOnly)
+                        .Select(f => Path.GetFileNameWithoutExtension(f)),
+                    StringComparer.OrdinalIgnoreCase);
+                var pspxStems = new HashSet<string>(
+                    Directory.EnumerateFiles(specSrc, "*.pspx", SearchOption.TopDirectoryOnly)
+                        .Select(f => Path.GetFileNameWithoutExtension(f)),
+                    StringComparer.OrdinalIgnoreCase);
+
+                foreach (var s in pspcStems)
+                {
+                    if (!pspxStems.Contains(s))
+                    {
+                        warnings.Add("等级库缺少配对 .pspx：" + s + ".pspc（将跳过项目自动挂载）");
+                    }
+                }
+                foreach (var s in pspxStems)
+                {
+                    if (!pspcStems.Contains(s))
+                    {
+                        warnings.Add("存在孤立 .pspx 缺少同名 .pspc：" + s + ".pspx");
+                    }
+                }
+            }
+            catch
+            {
+            }
         }
 
         private static Type FindPlantApplicationType()
@@ -578,9 +717,16 @@ namespace P3dPyPad
             return null;
         }
 
-        private static void TryAttachSpecsToPipingProject(object pipingPart, string projectSpecDir, DeploySnapshotStore snapshot)
+        private static int TryAttachSpecsToPipingProject(
+            object pipingPart,
+            string projectSpecDir,
+            DeploySnapshotStore snapshot,
+            string source,
+            List<string> warnings,
+            Action<int, string> progress)
         {
-            if (pipingPart == null || string.IsNullOrEmpty(projectSpecDir)) return;
+            var attached = 0;
+            if (pipingPart == null || string.IsNullOrEmpty(projectSpecDir)) return 0;
             try
             {
                 var t = pipingPart.GetType();
@@ -617,15 +763,12 @@ namespace P3dPyPad
                     }
                 }
 
-                // 自动挂载内置全部扩展等级库（P3dPyPadCustom / P3dPyPadCableTray / YOULI_* 及新增 P3dPyPad 前缀库），已严格按内存+XML+Piping.dcf 三重去重
-                var specFiles = Directory.GetFiles(projectSpecDir, "*.pspc")
-                    .Where(f =>
-                    {
-                        var fn = Path.GetFileName(f) ?? string.Empty;
-                        return fn.StartsWith("P3dPyPad", StringComparison.OrdinalIgnoreCase)
-                            || fn.StartsWith("YOULI_", StringComparison.OrdinalIgnoreCase);
-                    })
-                    .ToArray();
+                // Discover only pairs shipped with this release. Never attach unrelated user specs.
+                var specFiles = Directory.GetFiles(source, "*.pspc")
+                    .Where(f => File.Exists(Path.ChangeExtension(f, ".pspx")))
+                    .Select(f => Path.Combine(projectSpecDir, Path.GetFileName(f)))
+                    .Where(File.Exists).ToArray();
+                progress?.Invoke(74, $"发现 {specFiles.Length} 对等级库 " + string.Join(", ", specFiles.Select(f => Path.GetFileNameWithoutExtension(f))));
                 var missingSpecs = new List<string>();
                 foreach (var pspc in specFiles)
                 {
@@ -643,7 +786,8 @@ namespace P3dPyPad
                 // 每次调用都会把项目 Spec Sheets 中全部等级库（含用户自有等级库）重复追加一遍。
                 if (missingSpecs.Count == 0)
                 {
-                    return;
+                    progress?.Invoke(78, $"项目等级库均已挂载（共 {specFiles.Length} 对）");
+                    return 0;
                 }
 
                 // 挂载前备份项目配置文件，以便 PYROLLBACK / 卸载可还原项目管理器等级库列表
@@ -662,13 +806,37 @@ namespace P3dPyPad
                 var addMethod = t.GetMethod("AddPnPSpecFile", new[] { typeof(string) });
                 if (addMethod != null)
                 {
-                    foreach (var pspc in missingSpecs)
+                    for (var i = 0; i < missingSpecs.Count; i++)
                     {
-                        try { addMethod.Invoke(pipingPart, new object[] { pspc }); } catch { }
+                        var pspc = missingSpecs[i];
+                        var pct = 75 + (int)Math.Round(3.0 * (i + 1) / Math.Max(1, missingSpecs.Count));
+                        progress?.Invoke(pct, $"挂载项目等级库 {i + 1}/{missingSpecs.Count}：{Path.GetFileName(pspc)}");
+                        try
+                        {
+                            addMethod.Invoke(pipingPart, new object[] { pspc });
+                            attached++;
+                        }
+                        catch (Exception ex)
+                        {
+                            var msg = "挂载失败 " + Path.GetFileName(pspc) + "：" + ex.GetBaseException().Message;
+                            warnings?.Add(msg);
+                            progress?.Invoke(pct, msg);
+                        }
                     }
                 }
+                else
+                {
+                    warnings?.Add("当前项目 PipingPart 未暴露 AddPnPSpecFile 接口，跳过自动挂载。");
+                    progress?.Invoke(78, "当前项目没有 AddPnPSpecFile 接口");
+                }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                var msg = "项目挂载异常：" + ex.GetBaseException().Message;
+                warnings?.Add(msg);
+                progress?.Invoke(78, msg);
+            }
+            return attached;
         }
 
         /// <summary>
@@ -962,7 +1130,7 @@ namespace P3dPyPad
             }
         }
 
-        private static int CopyScriptsFolder(string srcRoot, string dstRoot, DeploySnapshotStore snapshot)
+        private static int CopyScriptsFolder(string srcRoot, string dstRoot, DeploySnapshotStore snapshot, Action<int, string> progress)
         {
             // 清理可能残留的原厂缓存目录，避免 PLANTREGISTERCUSTOMSCRIPTS 扫描失败
             foreach (var stale in new[] { "system_defaults", "_benchmarks", "cad_renders" })
@@ -976,8 +1144,11 @@ namespace P3dPyPad
 
             var copied = 0;
             var seenStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in Directory.EnumerateFiles(srcRoot, "*", SearchOption.AllDirectories))
+            var files = Directory.GetFiles(srcRoot, "*", SearchOption.AllDirectories);
+            int visited = 0;
+            foreach (var file in files)
             {
+                if (++visited % 100 == 0) progress?.Invoke(6 + 26 * visited / files.Length, $"扫描脚本与图片 {visited}/{files.Length} · {Path.GetFileName(file)}");
                 var rel = file.Substring(srcRoot.Length).TrimStart('\\', '/');
                 if (rel.StartsWith("system_defaults", StringComparison.OrdinalIgnoreCase) ||
                     rel.StartsWith("_benchmarks", StringComparison.OrdinalIgnoreCase) ||
@@ -1016,8 +1187,11 @@ namespace P3dPyPad
                 Directory.CreateDirectory(categoryDir);
                 snapshot?.EnsureOwnedDirectory(categoryDir);
                 var dstFile = Path.Combine(categoryDir, name);
-                snapshot?.PrepareOwnedFileWrite(dstFile);
-                File.Copy(file, dstFile, true);
+                if (!Unchanged(file, dstFile))
+                {
+                    snapshot?.PrepareOwnedFileWrite(dstFile);
+                    File.Copy(file, dstFile, true);
+                }
                 copied++;
 
                 // 根目录上一次部署摊平的同名文件会和分类目录里的脚本重复注册，整棵树又会加载失败。
@@ -1047,6 +1221,7 @@ namespace P3dPyPad
             if (norm.StartsWith(@"custom_scripts\09_cable_tray\", StringComparison.OrdinalIgnoreCase)) return "p3d_cable_tray";
             if (norm.StartsWith(@"custom_scripts\10_PE_socket_fusion\", StringComparison.OrdinalIgnoreCase)) return "p3d_pe_sf";
             if (norm.StartsWith(@"custom_scripts\11_PE_pipe_rack\", StringComparison.OrdinalIgnoreCase)) return "p3d_pe_rk";
+            if (norm.StartsWith(@"custom_scripts\13_GF_Hershey\", StringComparison.OrdinalIgnoreCase)) return "p3d_gf_hershey";
             if (norm.StartsWith(@"custom_scripts\12_FRP_HGT21633\", StringComparison.OrdinalIgnoreCase)) return "p3d_frp";
             if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "p3d_supports";
             if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "p3d_others";
@@ -1157,17 +1332,51 @@ namespace P3dPyPad
             }
         }
 
-        private static int CopyFilesByExtension(string srcDir, string dstDir, string[] extensions, DeploySnapshotStore snapshot, bool owned = false)
+        private static bool Unchanged(string source, string target)
         {
+            var src = new FileInfo(source);
+            var dst = new FileInfo(target);
+            if (!dst.Exists || src.Length != dst.Length || src.LastWriteTimeUtc != dst.LastWriteTimeUtc) return false;
+            using (var hash = SHA256.Create())
+            using (var a = File.OpenRead(source))
+            using (var b = File.OpenRead(target))
+                return hash.ComputeHash(a).SequenceEqual(hash.ComputeHash(b));
+        }
+
+        private static int CopyFilesByExtension(
+            string srcDir,
+            string dstDir,
+            string[] extensions,
+            DeploySnapshotStore snapshot,
+            bool owned = false,
+            Action<int, string> progress = null,
+            int progressStart = 0,
+            int progressEnd = 0,
+            string stageLabel = null)
+        {
+            var matched = Directory.EnumerateFiles(srcDir, "*", SearchOption.TopDirectoryOnly)
+                .Where(f => extensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
             var copied = 0;
-            foreach (var file in Directory.EnumerateFiles(srcDir, "*", SearchOption.TopDirectoryOnly))
+            for (var i = 0; i < matched.Length; i++)
             {
-                var ext = Path.GetExtension(file).ToLowerInvariant();
-                if (!extensions.Contains(ext))
+                var file = matched[i];
+                var fileName = Path.GetFileName(file);
+                if (progress != null && progressEnd >= progressStart && !string.IsNullOrEmpty(stageLabel))
                 {
+                    var pct = progressStart + (int)Math.Round((double)(progressEnd - progressStart) * (i + 1) / Math.Max(1, matched.Length));
+                    progress(pct, $"{stageLabel} {i + 1}/{matched.Length}：{fileName}");
+                }
+
+                var dst = Path.Combine(dstDir, fileName);
+                if (Unchanged(file, dst))
+                {
+                    if (owned) snapshot?.PrepareOwnedFileWrite(dst);
+                    copied++;
                     continue;
                 }
-                var dst = Path.Combine(dstDir, Path.GetFileName(file));
                 if (owned) snapshot?.PrepareOwnedFileWrite(dst);
                 else snapshot?.PrepareFileWrite(dst);
                 File.Copy(file, dst, true);
@@ -1177,41 +1386,89 @@ namespace P3dPyPad
         }
 
         /// <summary>
-        /// 递归拷贝元件库对应的同名缩略图目录（如 P3dPyPadCustom\32|64|200|640\*.png），
+        /// 递归拷贝元件库对应的全部同名缩略图目录（含空格名称，如 P3dPyPad Pipes and Fittings Catalog\32|64|200|640\*.png），
         /// 否则 AutoCAD Plant 3D 工具选项板（Tool Palette）与 Spec Editor 中零件缩略图会显示为空白。
         /// </summary>
-        private static void CopyCatalogThumbnailDirs(string catalogSrcDir, string targetCpakDir, DeploySnapshotStore snapshot)
+        private static void CopyCatalogThumbnailDirs(
+            string catalogSrcDir,
+            string targetCpakDir,
+            DeploySnapshotStore snapshot,
+            out int dirsCopied,
+            out int filesCopied,
+            List<string> warnings,
+            Action<int, string> progress = null)
         {
-            foreach (var catFile in Directory.EnumerateFiles(catalogSrcDir, "*", SearchOption.TopDirectoryOnly))
+            dirsCopied = 0;
+            filesCopied = 0;
+
+            var catFiles = Directory.EnumerateFiles(catalogSrcDir, "*", SearchOption.TopDirectoryOnly)
+                .Where(f =>
+                {
+                    var ext = Path.GetExtension(f).ToLowerInvariant();
+                    return ext == ".pcat" || ext == ".acat";
+                })
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            var dirPlans = new List<Tuple<string, string, string[]>>();
+            var totalImages = 0;
+            foreach (var catFile in catFiles)
             {
-                var ext = Path.GetExtension(catFile).ToLowerInvariant();
-                if (ext != ".pcat" && ext != ".acat")
-                {
-                    continue;
-                }
                 var stem = Path.GetFileNameWithoutExtension(catFile);
-                if (string.IsNullOrEmpty(stem))
-                {
-                    continue;
-                }
+                if (string.IsNullOrEmpty(stem)) continue;
                 var srcThumbDir = Path.Combine(catalogSrcDir, stem);
                 if (!Directory.Exists(srcThumbDir))
                 {
+                    warnings?.Add("元件库缺少同名缩略图目录：" + stem + "/");
                     continue;
                 }
+                var imgs = Directory.EnumerateFiles(srcThumbDir, "*", SearchOption.AllDirectories).ToArray();
+                dirPlans.Add(Tuple.Create(stem, srcThumbDir, imgs));
+                totalImages += imgs.Length;
+            }
+
+            var processedImages = 0;
+            foreach (var plan in dirPlans)
+            {
+                var stem = plan.Item1;
+                var srcThumbDir = plan.Item2;
+                var imgs = plan.Item3;
                 var dstThumbDir = Path.Combine(targetCpakDir, stem);
                 snapshot?.EnsureOwnedDirectory(dstThumbDir);
-                foreach (var img in Directory.EnumerateFiles(srcThumbDir, "*", SearchOption.AllDirectories))
+                dirsCopied++;
+
+                foreach (var img in imgs)
                 {
+                    processedImages++;
                     var rel = img.Substring(srcThumbDir.Length).TrimStart('\\', '/');
                     var dst = Path.Combine(dstThumbDir, rel);
                     try
                     {
-                        snapshot?.PrepareOwnedFileWrite(dst);
-                        File.Copy(img, dst, true);
+                        var dstParent = Path.GetDirectoryName(dst);
+                        if (!string.IsNullOrEmpty(dstParent))
+                        {
+                            snapshot?.EnsureOwnedDirectory(dstParent);
+                        }
+                        if (!Unchanged(img, dst))
+                        {
+                            snapshot?.PrepareOwnedFileWrite(dst);
+                            File.Copy(img, dst, true);
+                        }
+                        else
+                        {
+                            snapshot?.PrepareOwnedFileWrite(dst);
+                        }
+                        filesCopied++;
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        warnings?.Add($"缩略图复制失败 {stem}/{rel}：{ex.Message}");
+                    }
+
+                    if (progress != null && (processedImages == 1 || processedImages == totalImages || processedImages % 25 == 0))
+                    {
+                        var pct = 51 + (int)Math.Round(8.0 * processedImages / Math.Max(1, totalImages));
+                        progress(pct, $"缩略图 {processedImages}/{totalImages}（{stem}）");
                     }
                 }
             }
@@ -1263,7 +1520,8 @@ namespace P3dPyPad
             string srcScripts,
             string targetEquipmentDir,
             string targetCustomScripts = null,
-            DeploySnapshotStore snapshot = null)
+            DeploySnapshotStore snapshot = null,
+            Action<int, string> progress = null)
         {
             var eqSrcDir = Path.Combine(srcScripts, "custom_scripts", "06_equipment");
             if (!Directory.Exists(eqSrcDir))
@@ -1271,9 +1529,16 @@ namespace P3dPyPad
                 return 0;
             }
 
+            var eqFiles = Directory.EnumerateFiles(eqSrcDir, "*.py", SearchOption.TopDirectoryOnly).ToArray();
             var registered = 0;
-            foreach (var pyPath in Directory.EnumerateFiles(eqSrcDir, "*.py", SearchOption.TopDirectoryOnly))
+            for (var eqIdx = 0; eqIdx < eqFiles.Length; eqIdx++)
             {
+                var pyPath = eqFiles[eqIdx];
+                if (progress != null && (eqIdx == 0 || eqIdx == eqFiles.Length - 1 || eqIdx % 10 == 0))
+                {
+                    var pct = 37 + (int)Math.Round(6.0 * (eqIdx + 1) / Math.Max(1, eqFiles.Length));
+                    progress(pct, $"设备模板 {eqIdx + 1}/{eqFiles.Length}：{Path.GetFileNameWithoutExtension(pyPath)}");
+                }
                 var stem = Path.GetFileNameWithoutExtension(pyPath);
                 if (string.IsNullOrEmpty(stem) || stem.StartsWith("_", StringComparison.Ordinal))
                 {
@@ -1337,6 +1602,7 @@ namespace P3dPyPad
             {
                 candidates.Add(Path.Combine(targetCustomScripts, stem + "_200.png"));
             }
+            candidates.Add(Path.Combine(eqSrcDir, stem + "_iso.png"));
             candidates.Add(Path.Combine(eqSrcDir, stem + ".png"));
 
             foreach (var p in candidates)

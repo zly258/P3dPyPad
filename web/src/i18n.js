@@ -149,13 +149,6 @@ export const DICTIONARY = {
   render_wireframe: { zh: '线框模式', en: 'Wireframe' },
   render_mode_tip: { zh: '切换渲染模式', en: 'Switch Render Mode' },
 
-  // 预览按钮
-  btn_snapshot: { zh: '生成预览图', en: 'Generate Snapshot' },
-  btn_snapshot_tip: {
-    zh: '一键生成高精度双模轴测预览图 (标准+标注 PNG)',
-    en: 'Generate high-res dual isometric snapshots (Clean + Annotated PNG)'
-  },
-
   // 加载提示
   loading_wasm: {
     zh: '正在加载 Manifold-3D 几何造型内核 (WASM)...',
@@ -172,10 +165,6 @@ export const DICTIONARY = {
   loading_meshing: {
     zh: '正在离散剖分 B-Rep 实体与边界特征线...',
     en: 'Tessellating B-Rep Solids and Feature Edges...'
-  },
-  loading_snapshot: {
-    zh: '正在生成标准轴测与尺寸标注两套高清出图...',
-    en: 'Rendering Clean & Annotated Isometric Snapshots...'
   },
   loading_default: {
     zh: '正在处理中...',
@@ -210,28 +199,6 @@ export const DICTIONARY = {
   status_model_error: {
     zh: '执行错误: {msg}',
     en: 'Execution error: {msg}'
-  },
-
-  // 出图预览对话框
-  dialog_title: { zh: '三维出图预览', en: '3D Snapshot Preview' },
-  tab_clean: { zh: '标准轴测图', en: 'Standard Isometric' },
-  tab_clean_tip: { zh: '纯实体着色轴测出图 (无标注)', en: 'Clean shaded isometric snapshot (No dimensions)' },
-  tab_annotated: { zh: '轴测尺寸图', en: 'Annotated Isometric' },
-  tab_annotated_tip: { zh: '带工程尺寸标注的轴测图', en: 'Isometric snapshot with engineering dimensions' },
-  btn_close: { zh: '关闭', en: 'Close' },
-  btn_download_current: { zh: '下载当前图', en: 'Download Current' },
-  btn_download_all: { zh: '下载两张 (标准+标注)', en: 'Download Both (Clean + Annotated)' },
-  snapshot_meta_clean: {
-    zh: '构件: {name} (标准轴测出图) | 分辨率: {w} × {h} px | 格式: PNG',
-    en: 'Component: {name} (Standard Isometric) | Resolution: {w} × {h} px | Format: PNG'
-  },
-  snapshot_meta_annotated: {
-    zh: '构件: {name} (带工程尺寸标注) | 分辨率: {w} × {h} px | 格式: PNG',
-    en: 'Component: {name} (With Engineering Dimensions) | Resolution: {w} × {h} px | Format: PNG'
-  },
-  alert_no_model: {
-    zh: '当前尚未生成有效的 3D 模型，请先运行建模！',
-    en: 'No valid 3D model generated yet. Please run modeling first!'
   }
 };
 
@@ -251,8 +218,9 @@ export const CATEGORY_NAMES_EN = {
   '10 PE 承插热熔管件 (PE Socket Fusion)': '10 PE Socket Fusion Fittings',
   '11 管骨架 PE 管件 (PE Electrofusion)': '11 PE Electrofusion Fittings',
   '12 玻璃钢管件 HG/T 21633 (FRP Fittings)': '12 FRP Fittings (HG/T 21633)',
-  '13 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '13 Power Supports (CD/ZD 2010)',
-  '14 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '14 HG/T 21629 Supports',
+  '13 GF/环琪管阀件 (GF & Hershey)': '13 GF & Hershey Valves & Fittings',
+  '14 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '14 Power Supports (CD/ZD 2010)',
+  '15 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '15 HG/T 21629 Supports',
   '99 其他构件 (Others)': '99 Others',
   '通用构件': 'General Components'
 };

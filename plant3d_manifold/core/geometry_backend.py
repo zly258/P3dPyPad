@@ -69,13 +69,14 @@ class ManifoldShape:
     ``renderer/mesher.py``, ``catalog/validate.py``, and ``Viewer3d``.
     """
 
-    __slots__ = ("_manifold", "_cached_bbox", "_recipe", "_p3d_color")
+    __slots__ = ("_manifold", "_cached_bbox", "_recipe", "_p3d_color", "_cached_mesh")
 
     def __init__(self, manifold_obj: Any, recipe: Any = None, color: Any = None):
         self._manifold = manifold_obj
         self._cached_bbox: Optional[Tuple[float, float, float, float, float, float]] = None
         self._recipe: Any = recipe
         self._p3d_color: Any = color
+        self._cached_mesh: Any = None
 
     @property
     def color(self):

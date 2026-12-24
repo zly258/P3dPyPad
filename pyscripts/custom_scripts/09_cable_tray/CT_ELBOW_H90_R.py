@@ -76,6 +76,10 @@ def CT_ELBOW_H90_R(s, L=200.0, B=50.0, H=25.0, LJ=30.0, F=1.2, T=0, **kw):
             s14.erase()
             s1.uniteWith(s11)
             s11.erase()
-    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
-    s.setPoint((L - B / 2.0, -(L - B / 2.0), 0.0), (0.0, -1.0, 0.0))
-    s.setLinearDimension('L', (0.0, B / 2.0, 0.0), (L, B / 2.0, 0.0))
+    # Elbow origin is the tangent intersection. Use only a Z rotation to keep the tray open upward.
+    arm = L - B / 2.0
+    side = -1.0
+    s1.translate((-arm, 0.0, 0.0)).rotateZ(-90.0 * side)
+    s.setPoint((arm, 0.0, 0.0), (1.0, 0.0, 0.0))
+    s.setPoint((0.0, side * arm, 0.0), (0.0, side, 0.0))
+    s.setLinearDimension('L', (-B / 2.0, -side * B / 2.0, 0.0), (arm, -side * B / 2.0, 0.0))
