@@ -200,10 +200,10 @@ if R <= (D / 2.0):
 - **根因**：`ARC3D` 两端面本身就是垂直于轴线的平面；额外在 `p0`/`p1` 拼接延伸圆柱切刀（如 `o_ext0`/`o_ext1`）再做差集属于过度布尔，切刀轴向与端口法向微偏即会啃坏端面。
 - **正确写法**：外壳 `ARC3D(s, D=r_out, R=R_BEND, A=90.0)` 直接减去内腔 `ARC3D(s, D=r_in, R=R_BEND, A=90.0)` 后 `o_in.erase()`，**严禁**附加端部延伸切刀（见 `ELBOW_90_LR_GBT12459`）。
 
-### 铁律 22：`ELLIPSOIDHEAD` 只认 `H=`，不认 `A=`（细则见 `references/api/07_occ_offline_verification.md`）
-- **错误症状**：立式容器/双层低温储罐顶置接管全被封头吞进壳体，实测总高远超设计值（如 `EQ_TANK_CRYO_DOUBLE_WALL` 顶高 17650 意外涨到 18480）。
-- **根因**：`ELLIPSOIDHEAD` 仅接受 `(s, R, H)`，传入 `A=H_DOME / r_v` 会被静默忽略，封头高度退回默认值 `R * 0.5`。
-- **正确写法**：显式传封头高度 `H=`：`o_dome = ELLIPSOIDHEAD(s, R=r_v, H=H_DOME).translate((0.0, 0.0, H_WALL - 20.0))`；若使用无 `H` 的默认标准封头，须先用 `o_dome.parameters()['H']` 读取真实高度再定顶置接管坐标。
+### 铁律 22：`ELLIPSOIDHEAD` 只认关键字 `R=`，高度恒为 `0.5089454 × R`（2026 真机矩阵实测）
+- **错误症状**：脚本传 `ELLIPSOIDHEAD(s, R=r_v, H=H_DOME)` 或 `A=...` 试图自定义封头高，在真机完全无效（如 `EQ_TANK_CRYO_DOUBLE_WALL` 真机顶高恒为 `18560.509`、`EQ_HEAD_LIBRARY` 恒为 `445.156`）；传位置参数（如 `ELLIPSOIDHEAD(s, 800, 400)`）更直接报 `TypeError: p3dprimitive() takes exactly 1 argument`。
+- **根因**：Plant 3D 真机 `ELLIPSOIDHEAD` **只认关键字 `R=`**，所有额外关键字（`H=`/`A=`/`R2=` 等）均被静默忽略，真实高度恒为 **`0.5089454 × R`**（非 `0.5 × R`）；`legacy/plant3d_occ` 已完全对齐此语义。
+- **正确写法**：一律写 `o_head = ELLIPSOIDHEAD(s, R=r)` 后通过 `float(o_head.parameters()['H'])` 读取真实高度做接管/顶盖定位；如需自定义封头高度，请改用可参数化体素（如 `ELLIPSOIDSEGMENT` / `HALFSPHERE` / `TORISPHERICHEAD`，注：`ELLIPSOIDHEAD2` 与 `TORISPHERICHEAD*` 尚未做真机矩阵验证），并用 `check_scripts.py` 排查 `ELLIPSOIDHEAD_EXTRA_KW` 告警。
 
 ### 铁律 23：`IsoSymbol` / `SKEY` 必须命中官方白名单并与 `TYPE`、端型匹配（对照表见 `references/api/07_occ_offline_verification.md`）
 - **错误症状**：Plant 3D 出 ISO 轴测图时，构件被渲染成**通用方块**，或类别符号错乱（如 U 型螺栓被误判为紧固件、垫片挂在法兰下）。
@@ -381,8 +381,8 @@ render_occt_viewer(shapes, output_png_path="cad_renders/ELBOW_90_views.png",
 
 ```bash
 python <skill_dir>/scripts/unattended_runner.py --scripts-dir pyscripts/custom_scripts --output-dir pyscripts/cad_renders --close-after
-# 双版本（2019/2026）真机批测后与离线 OCP 自动归类对拍：
-python <skill_dir>/scripts/compare_real_machine.py --p3d batch_report.json --ocp ocp_report.json --tol 0.08 --out diff_report.json
+# 双版本（2019/2026）真机批测后与离线 OCP 自动归类对拍（初筛 --tol 0.08，严格验收 --tol 0.01）：
+python <skill_dir>/scripts/compare_real_machine.py --p3d batch_report.json --ocp ocp_report.json --tol 0.01 --out diff_report.json
 ```
 
 > ⚠️ 安全提示：该脚本会修改当前用户的 AutoCAD 注册表（`SECURELOAD=0`、向 `TRUSTEDPATHS` 注入工程目录），仅用于本地无人值守测试；共享机器请先确认。

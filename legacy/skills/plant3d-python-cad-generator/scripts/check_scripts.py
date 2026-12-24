@@ -251,6 +251,17 @@ def check_script(path, check_csv=True):
                             u"%s 包含未转义 XML 非法字符 %s，PLANTREGISTERCUSTOMSCRIPTS 写 variants.xml 会导致解析失败"
                             % (kw.arg, "".join(bad_chars)))
 
+        # 5f. ELLIPSOIDHEAD extra keyword args (H=/A=/...) or positional args
+        if isinstance(node.func, ast.Name) and node.func.id == "ELLIPSOIDHEAD":
+            if len(node.args) > 1:
+                add(node.lineno, "error", "ELLIPSOIDHEAD_POS_ARGS",
+                    u"ELLIPSOIDHEAD 传入了位置参数：Plant 3D 真机仅接受 ELLIPSOIDHEAD(s, R=...) 关键字形式，位置参数会直接报 TypeError")
+            extra_kws = [kw.arg for kw in node.keywords if kw.arg and kw.arg != "R"]
+            if extra_kws:
+                add(node.lineno, "warning", "ELLIPSOIDHEAD_EXTRA_KW",
+                    u"ELLIPSOIDHEAD 传入额外关键字参数 (%s)：Plant 3D 真机静默忽略这些参数，高度恒为 0.5089454*R；请改用 o.parameters()['H'] 读取真实高度，或换用可调高度体素"
+                    % ", ".join(extra_kws))
+
     return items
 
 

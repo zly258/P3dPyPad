@@ -65,7 +65,7 @@ defaultTolerance = 0.001
 | 7 | **`TORUS`** | `TORUS(s, R1, R2)` | **圆环中心点** `(0, 0, 0)` | 环中心线位于 **XY 平面**（绕 Z 轴回转）；`R1` 为大圆环半径（中心到管心），`R2` 为截面圆管半径 |
 | 8 | **`HALFSPHERE`** | `HALFSPHERE(s, R)` | **底面圆心 (Center of Bottom)** `(0, 0, 0)` | 极点朝向 **`+Z` 轴** `[0, R]`，赤道大圆在 `Z=0` 的 XY 平面上 |
 | 9 | **`SPHERESEGMENT`** | `SPHERESEGMENT(s, R, P, Q)` | **球台下底面圆心** `(0, 0, 0)` | 沿 **`+Z` 轴** `[0, P]`；`R` 为球半径，`P` 为球冠/球台高度，`Q` 为下底面距球心的 Z 向距离 |
-| 10 | **`ELLIPSOIDHEAD`** | `ELLIPSOIDHEAD(s, R)` | **底面圆心 (Center of Bottom)** `(0, 0, 0)` | 标准椭球封头，沿 **`+Z` 轴** `[0, H]`；可通过 `obj.parameters()['H']` 读取真实总高 |
+| 10 | **`ELLIPSOIDHEAD`** | `ELLIPSOIDHEAD(s, R=...)`（**仅认关键字 `R`**） | **底面圆心 (Center of Bottom)** `(0, 0, 0)` | 标准椭球封头，沿 **`+Z` 轴** `[0, 0.5089454*R]`；`H=`/`A=` 等被静默忽略，位置参数抛 `TypeError`，须用 `obj.parameters()['H']` 读真实高度 |
 | 11 | **`ELLIPSOIDHEAD2`** | `ELLIPSOIDHEAD2(s, R, SF=...)` | **底面圆心** `(0, 0, 0)` | 2:1 比例椭球封头（短半轴 `b = 0.5 * R`），含直边段 `SF`（可选），沿 **`+Z` 轴**生长 |
 | 12 | **`ELLIPSOIDSEGMENT`** | `ELLIPSOIDSEGMENT(s, RX, RY, A1, A2, A3, A4)` | **几何质心 (Center of Gravity)** `(0, 0, 0)` | 橄榄球形旋转椭球片段；长半轴 `RX` 沿 **X 轴**，短半轴 `RY` 沿 **Y/Z 轴** |
 | 13 | **`TORISPHERICHEAD`** | `TORISPHERICHEAD(s, R)`（兼容拼写 `TORISPERICHEAD`） | **底面圆心** `(0, 0, 0)` | 标准碟形封头（DIN 28011 / 归一化碟形），沿 **`+Z` 轴**生长，高度通过 `.parameters()['H']` 查询 |
@@ -143,15 +143,16 @@ defaultTolerance = 0.001
   4. **`pointAt()` / `directionAt()` 返回的 `mPoint` 在真机不可迭代（`ELBOW_REDUCING_GBT12459` 实证）**：`legacy/plant3d_occ` 的 `ARC3D2` 几何与 Plant 3D 2019/2026 完全一致（`ELBOW_RED_90_BW` 与其余弯头均精确吻合）。`ELBOW_REDUCING_GBT12459.py` 在双版本真机包围盒均膨胀为 `[-76.0, -30.225, -30.187, 76.001, 152.0, 30.19]`（OCP 为 `[-24.22, -30.15, -30.15, 76.0, 76.0, 30.15]`），实测根因是脚本写了 `try: p2 = tuple(o_main.pointAt(1)) ... except Exception: pass`——在真实 Plant 3D 中 `aqa.math.mPoint` **不是可迭代对象**，`tuple(...)` 抛 `TypeError` 被静默吞掉，导致 Port 2 退回错误公式 `(-76.0, 152.0, 0.0)`，而被 `Entity.Bounds` 并入包围盒！**正确写法**：直接把 `o_main.pointAt(i)` 传给 `s.setPoint(...)`，或显式用 `(p.x(), p.y(), p.z())`，**严禁**写 `tuple(o.pointAt(i))` / `tuple(o.directionAt(i))`。
 
 #### （5）容器封头家族（`ELLIPSOIDHEAD`, `TORISPHERICHEAD`, `HALFSPHERE`, `SPHERESEGMENT`, `ELLIPSOIDSEGMENT`）
-1. **`ELLIPSOIDHEAD(s, R)` 与 `ELLIPSOIDHEAD2(s, R, SF=...)`**：
-   - `R` 为封头外半径（`D / 2.0`），底面圆心在 `(0, 0, 0)`，封头极点朝向 `+Z` 轴。
-   - **高度自省**：创建后无需手动估算封头总高，直接调用：
+1. **`ELLIPSOIDHEAD(s, R=...)` 与 `ELLIPSOIDHEAD2(s, R, SF=...)`**：
+   - **2026 真机矩阵实测结论**：`ELLIPSOIDHEAD` **只认关键字 `R=`**；传位置参数（如 `ELLIPSOIDHEAD(s, 800, 400)`）会抛 `TypeError: p3dprimitive() takes exactly 1 argument`；传入 `H=`/`A=`/`R2=` 等关键字均被**静默忽略**，真实总高恒为 **`0.5089454 × R`**（非 `0.5 × R`；实测 R=800→407.156、R=1200→610.735、R=100000→50894.546）。`legacy/plant3d_occ` 已按此对齐。
+   - **高度自省（唯一正确用法）**：创建后通过 `parameters()['H']` 读取真实总高用于定位顶置接管：
      ```python
      oHead = ELLIPSOIDHEAD(s, R=D/2.0)
      vT = oHead.parameters()
-     head_H = float(vT['H'])
+     head_H = float(vT['H'])  # ≈ 0.5089454 * R
      ```
-2. **`TORISPHERICHEAD(s, R)`、`TORISPHERICHEAD2(s, R, SF=25.4)` 与 `TORISPHERICHEADH(s, R, H)`**：
+   - 若需要自定义封头高度，不要给 `ELLIPSOIDHEAD` 传 `H=`，请改用可参数化体素（如 `ELLIPSOIDSEGMENT` / `HALFSPHERE` / `TORISPHERICHEAD`）。注：`ELLIPSOIDHEAD2` 与 `TORISPHERICHEAD*` 尚未做真机参数矩阵验证，目前保持原实现。
+2. **`TORISPHERICHEAD(s, R)`、`TORISPHERICHEAD2(s, R, SF=25.4)` 与 `TORISPHERICHEADH(s, R, H)`（未做真机矩阵验证）**：
    - 碟形封头（由球面冠部 + 过渡环壳折边 + 可选直边组成）。
    - 注意原厂 C++ 导出表中同时支持 `TORISPHERICHEAD` 与 `TORISPERICHEAD`（少一个 `H`）两种拼写，推荐使用标准拼写 `TORISPHERICHEAD` 和 `TORISPHERICHEADH`。
    - 当管帽总长 `L` 小于标准碟形封头高度 `vTH` 时，必须擦除原封头并改用定高碟形封头 `TORISPHERICHEADH(s, R=D/2.0, H=L)`（见原厂 `varmain/capsub/cpc.py`）。

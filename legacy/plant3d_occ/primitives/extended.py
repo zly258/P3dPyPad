@@ -109,26 +109,35 @@ def _make_analytical_ellipsoid_head(r: float, h: float):
     return None
 
 
-def ELLIPSOIDHEAD(s, R=50.0, H=None, **kw):
-    """Plant 3D ELLIPSOIDHEAD(s, R):
-    Normalized ellipsoid head with base center at (0, 0, 0), height H along +Z.
-    """
-    R = max(1e-3, float(R or 0.0))
-    h_real = float(H) if (H is not None and float(H) > 0.0) else R * 0.5
+ELLIPSOIDHEAD_HEIGHT_RATIO = 0.50894545
+
+
+def _build_ellipsoid_head(s, R, h_real):
     shape = _make_analytical_ellipsoid_head(R, h_real)
     if shape is not None:
-        body = OccBody(s, shape, params={"R": R, "H": h_real})
-    else:
-        body = HALFSPHERE(s, R=R)
-        scale_z = h_real / R
-        if abs(scale_z - 1.0) > 1e-6:
-            body.scaleXYZ(1.0, 1.0, scale_z)
-        body.setParameters({"R": R, "H": h_real})
+        return OccBody(s, shape, params={"R": R, "H": h_real})
+    body = HALFSPHERE(s, R=R)
+    scale_z = h_real / R
+    if abs(scale_z - 1.0) > 1e-6:
+        body.scaleXYZ(1.0, 1.0, scale_z)
+    body.setParameters({"R": R, "H": h_real})
     return body
 
 
+def ELLIPSOIDHEAD(s, *, R=50.0, **kw):
+    """Plant 3D ELLIPSOIDHEAD(s, R=...):
+    Real Plant 3D 2026 matrix verified: only keyword R is accepted;
+    extra keywords (H/A/R2/...) are silently ignored, positional args after s
+    raise TypeError, and true head height is R * ELLIPSOIDHEAD_HEIGHT_RATIO.
+    """
+    R = max(1e-3, float(R or 0.0))
+    h_real = R * ELLIPSOIDHEAD_HEIGHT_RATIO
+    return _build_ellipsoid_head(s, R, h_real)
+
+
 def ELLIPSOIDHEAD2(s, R=50.0, **kw):
-    return ELLIPSOIDHEAD(s, R=R, H=float(R or 0.0) * 0.5, **kw)
+    R = max(1e-3, float(R or 0.0))
+    return _build_ellipsoid_head(s, R, R * 0.5)
 
 
 def ELLIPSOIDSEGMENT(s, RX=50.0, RY=30.0, A1=360.0, A2=0.0, A3=0.0, A4=180.0, **kw):

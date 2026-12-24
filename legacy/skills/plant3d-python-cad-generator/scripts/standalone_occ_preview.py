@@ -468,14 +468,14 @@ class _MiniSession(object):
         shape = self._sphere_segment_shape(pnt_cls(0.0, 0.0, -z0), R, theta_min, theta_max)
         return self._keep(_Body(self, shape, {"R": R, "P": P, "Q": Q, "H": z1 - z0}))
 
-    def ELLIPSOIDHEAD(self, s=None, R=50.0, H=None, **kw):
+    ELLIPSOIDHEAD_HEIGHT_RATIO = 0.50894545
+
+    def _build_ellipsoid_head(self, s, R, h_real):
         ax2, ax1, direction, elips_cls, pnt_cls = _occ_import(
             "gp", "gp_Ax2", "gp_Ax1", "gp_Dir", "gp_Elips", "gp_Pnt")
         mk_edge, mk_wire, mk_face = _occ_import(
             "BRepBuilderAPI", "BRepBuilderAPI_MakeEdge", "BRepBuilderAPI_MakeWire", "BRepBuilderAPI_MakeFace")
         mk_revol = _occ_import("BRepPrimAPI", "BRepPrimAPI_MakeRevol")[0]
-        R = max(1e-3, float(R or 0.0))
-        h_real = float(H) if (H is not None and float(H) > 0.0) else R * 0.5
         try:
             ax_el = ax2(pnt_cls(0.0, 0.0, 0.0), direction(0.0, -1.0, 0.0), direction(1.0, 0.0, 0.0))
             elips = elips_cls(ax_el, R, h_real)
@@ -494,8 +494,14 @@ class _MiniSession(object):
         body.setParameters({"R": R, "H": h_real})
         return body
 
+    def ELLIPSOIDHEAD(self, s=None, *, R=50.0, **kw):
+        R = max(1e-3, float(R or 0.0))
+        h_real = R * self.ELLIPSOIDHEAD_HEIGHT_RATIO
+        return self._build_ellipsoid_head(s, R, h_real)
+
     def ELLIPSOIDHEAD2(self, s=None, R=50.0, **kw):
-        return self.ELLIPSOIDHEAD(s, R=R, H=float(R or 0.0) * 0.5, **kw)
+        R = max(1e-3, float(R or 0.0))
+        return self._build_ellipsoid_head(s, R, R * 0.5)
 
     def ELLIPSOIDSEGMENT(self, s=None, RX=50.0, RY=30.0, A1=360.0, A2=0.0, A3=0.0, A4=180.0, **kw):
         pnt_cls = _occ_import("gp", "gp_Pnt")[0]

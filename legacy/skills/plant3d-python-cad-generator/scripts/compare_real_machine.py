@@ -97,19 +97,26 @@ def _is_loose_rotated_bounds(ocp_bb, p3d_bb, ocp_d, p3d_d):
 
 
 def _is_origin_bounds(ocp_bb, p3d_bb, tol=0.08):
-    """判定是否为真机 Entity.Bounds 并入原点 (0,0,0) 所致差异：逐轴比对 (ocp_bbox U {0})。"""
+    """判定是否为真机 Entity.Bounds 并入原点 (0,0,0) 所致差异：逐轴比对 (ocp_bbox U {0})。
+    仅当 OCP 自身不包含原点（向原点扩展 >1mm）且真机 bbox 明显向 (0,0,0) 扩展时才判为 origin-bounds，
+    以便在 exact 之前捕获被 8% 容差掩盖的子阈值原点并入样本。
+    """
     if not ocp_bb or not p3d_bb:
         return False, None
     u_bb = _union_origin(ocp_bb)
+    origin_shift = max(abs(float(a) - float(b)) for a, b in zip(ocp_bb, u_bb))
+    if origin_shift <= 1.0:
+        return False, None
+    raw_coord_err = max(abs(float(a) - float(b)) for a, b in zip(ocp_bb, p3d_bb))
+    u_coord_err = max(abs(float(a) - float(b)) for a, b in zip(u_bb, p3d_bb))
+    if raw_coord_err <= 1.0 or u_coord_err >= raw_coord_err - 0.5:
+        return False, None
     u_d = _dims_from_bbox(u_bb)
     p3d_d = _dims_from_bbox(p3d_bb)
     rel_u = _max_rel_diff(u_d, p3d_d)
-    # 逐轴尺寸在容差内，且扩张方向确实覆盖原点（至少某轴坐标向 0 贴齐）
-    if rel_u <= tol:
-        coord_err = max(abs(float(a) - float(b)) for a, b in zip(u_bb, p3d_bb))
-        span = max(max(u_d), max(p3d_d), 1.0)
-        if coord_err <= max(2.0, tol * span):
-            return True, rel_u
+    span = max(max(u_d), max(p3d_d), 1.0)
+    if rel_u <= tol and u_coord_err <= max(2.0, tol * span):
+        return True, rel_u
     return False, rel_u
 
 
@@ -141,22 +148,25 @@ def classify_pair(name, ocp_ok, p3d_ok, ocp_bb, p3d_bb, ocp_err="", p3d_err="", 
 
     rel_axis = _max_rel_diff(ocp_d, p3d_d)
     rec["rel_diff"] = round(rel_axis, 4)
-    if rel_axis <= tol:
-        rec["category"] = "exact"
-        return rec
 
-    # Check origin-inclusive bounds: ocp_bbox U {(0,0,0)}
+    # 1. Check origin-inclusive bounds BEFORE exact to catch sub-threshold origin-union cases
     is_orig, rel_orig = _is_origin_bounds(ocp_bb, p3d_bb, tol=tol)
     rec["origin_rel_diff"] = round(rel_orig, 4) if rel_orig is not None else None
     if is_orig:
         rec["category"] = "origin-bounds"
         return rec
 
-    # Check Plant 3D 2026 rotated-host loose AABB
+    # 2. Check Plant 3D 2026 rotated-host loose AABB
     if _is_loose_rotated_bounds(ocp_bb, p3d_bb, ocp_d, p3d_d):
         rec["category"] = "loose-rotated-bounds"
         return rec
 
+    # 3. Exact match within tolerance
+    if rel_axis <= tol:
+        rec["category"] = "exact"
+        return rec
+
+    # 4. Real dimension / port difference
     rec["category"] = "dim-diff"
     return rec
 
@@ -199,7 +209,7 @@ def run_compare(p3d_path=None, ocp_path=None, merged_path=None, tol=0.08):
     if merged_path:
         with open(merged_path, "r", encoding="utf-8") as fp:
             data = json.load(fp)
-        for row in data.get("rows", []):
+        for row in (data.get("rows") or data.get("records") or []):
             name = _norm_name(row.get("script") or row.get("name") or "")
             records.append(classify_pair(
                 name=name,

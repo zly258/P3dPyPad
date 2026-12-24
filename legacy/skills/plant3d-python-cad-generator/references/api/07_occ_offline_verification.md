@@ -305,17 +305,23 @@ python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.p
 
 ### 几何核验高频陷阱（真实修复沉淀）
 
-1. **`ELLIPSOIDHEAD` 参数陷阱（只认 `H=`，不认 `A=`；源自 `0f9a9f3`）**
-   - **错误症状**：立式容器/双层低温储罐顶置接管被封头完全吞没，包围盒顶高远超设计值（`EQ_TANK_CRYO_DOUBLE_WALL` 实测顶高由 `17650` 意外涨到 `18480`）。
-   - **根因**：`ELLIPSOIDHEAD` 只认 `(s, R, H)`，传 `A=H_DOME / r_v` 会被静默忽略，封头高退回默认 `R * 0.5`（如 `4500` 而非 `H_DOME=3200`）。
+1. **`ELLIPSOIDHEAD` 真机矩阵实测：只认关键字 `R=`，高度恒为 `0.5089454 × R`**
+   - **实测证据（Plant 3D 2026 `PYBATCH_RUN` 矩阵）**：
+     - 位置参数（如 `ELLIPSOIDHEAD(s, 800, 400)`）全部报 `TypeError: p3dprimitive() takes exactly 1 argument`；
+     - 传 `H=`（0/100/400/1200）、`A=`（0.25/0.5）、`R2=`、`BOGUS=` 均被**静默忽略**；
+     - 真实高度恒为 **`0.5089454 × R`**（R=800→`407.156`、R=1200→`610.735`、R=100000→`50894.546`、R=1234.567→`628.327`），非 `0.5 × R`。
+   - **错误症状**：`EQ_TANK_CRYO_DOUBLE_WALL.py`（真机 Z_max=`18560.509`）与 `EQ_HEAD_LIBRARY.py`（真机 Z_max=`445.156`）曾因旧版 OCP 错误采纳 `H=` / `0.5*R` 而与真机产生 1.6%–4.9% 偏差；`legacy/plant3d_occ` 现已完全对齐真机。
    - **正确写法**：
      ```python
-     # ❌ 错误写法：A= 被静默忽略，封头高退回 R*0.5 吞掉顶置接管
-     o_dome = ELLIPSOIDHEAD(s, R=r_v, A=H_DOME / r_v).translate((0.0, 0.0, H_WALL - 20.0))
-
-     # ✅ 正确写法：显式传 H= 控高（不传 H 时须用 o_dome.parameters()['H'] 回读实际高）
+     # ❌ 错误写法：H= / A= 在真机与新版 legacy 中均被静默忽略；位置参数会直接报 TypeError
      o_dome = ELLIPSOIDHEAD(s, R=r_v, H=H_DOME).translate((0.0, 0.0, H_WALL - 20.0))
+
+     # ✅ 正确写法：只传关键字 R=，用 parameters()['H'] 读取真实高度定位顶置接管
+     o_dome = ELLIPSOIDHEAD(s, R=r_v)
+     h_dome_real = float(o_dome.parameters()['H'])  # ≈ 0.5089454 * r_v
+     o_dome.translate((0.0, 0.0, H_WALL - 20.0))
      ```
+   - 如需自定义封头高度，请换用可参数化体素（如 `ELLIPSOIDSEGMENT` / `HALFSPHERE` / `TORISPHERICHEAD`；注：`ELLIPSOIDHEAD2` 与 `TORISPHERICHEAD*` 尚未做真机矩阵验证）。`check_scripts.py` 已内置 `ELLIPSOIDHEAD_EXTRA_KW`（告警）与 `ELLIPSOIDHEAD_POS_ARGS`（报错）。
 
 2. **端面切刀冗余检查（`ARC3D` 禁止重复端面切割；源自 `ff2993f`）**
    - **错误症状**：对焊弯头端口倒角处被啃掉一圈材料，或端口外侧多出残留实体（穿模），体积偏离解析值。
@@ -371,15 +377,16 @@ python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.p
      python tools/auto_validate/plant3d_suite.py --year 2026 --scripts-dir <dir> --output-dir <out>
      # ② 离线 OCP 批测（同首行 CSV 预设生成 ocp_report.json）
      python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root <dir> --json > ocp_report.json
-     # ③ 自动归类对比（exact / origin-bounds / loose-rotated-bounds / dim-diff / host-fail / ocp-fail）
-     python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.py --p3d <out>/batch_report.json --ocp ocp_report.json --tol 0.08 --out diff_report.json
-     # 也支持直接分析已合并的 flagged JSON：compare_real_machine.py --merged flagged_2026.json
+     # ③ 自动归类对比（判定顺序：host-fail/ocp-fail → origin-bounds → loose-rotated-bounds → exact → dim-diff）
+     #    --tol 0.08 仅用于全量初筛；严格对齐验收必须使用 --tol 0.01（可抓出封头 1.6%~4.9% 级偏差）
+     python legacy/skills/plant3d-python-cad-generator/scripts/compare_real_machine.py --p3d <out>/batch_report.json --ocp ocp_report.json --tol 0.01 --out diff_report.json
+     # 也支持直接分析已合并报告（含 rows 或 records）：compare_real_machine.py --merged compare_tool_2026.json --tol 0.01
      ```
    - **双版本 650 脚本实测结果**：2019 与 2026 均通过 **648/650**（仅 2 个真机硬失败：`YOULI_VALVE_BALL_Q61F_16S` 缺 `var_basic` 导入、`GF_StubEnd_BackingFlange` 负半径+极薄空心环）。2026 标出 41 个差异中：
-     - **`origin-bounds`（34 个，2019 为 29 + 5 个修复大小写后的支吊架）**：Plant 3D `Entity.Bounds` 自动并入原点 `(0,0,0)`；`compare_real_machine.py` 按 `bbox ∪ {(0,0,0)}` 自动归类放行。
+     - **`origin-bounds`（43 个，含 9 个此前被 `--tol 0.08` 掩盖的子阈值原点并入样本，如 `HG_N6`）**：Plant 3D `Entity.Bounds` 自动并入原点 `(0,0,0)`；`compare_real_machine.py` 现将 `origin-bounds` 置于 `exact` 之前判定，按 `bbox ∪ {(0,0,0)}` 精准归类放行。
      - **`loose-rotated-bounds`（4 个，仅 2026 出现：`HG_F19` / `INST_FLAME_DETECTOR` / `OLET_LATROLET_45` / `YOULI_ELBOW_45_SW_GB`）**：2019 与 OCP 精确到 `0.0000 mm`；2026 中当首个旋转后的宿主实体继续接收布尔并/差集时，`Entity.Bounds` 返回的是**宿主未旋转局部系 AABB 的 8 个角点再旋转回世界系后的松包络**（已用 OCP 实体逐项复算，6 坐标最大偏差 `0.0000~0.0010 mm`，证明 `plant3d_occ` 几何完全精确）。
      - **`dim-diff`（1 个：`ELBOW_REDUCING_GBT12459.py`）**：2019 与 2026 完全一致地膨胀到 `[-76.0, -30.225, -30.187, 76.001, 152.0, 30.19]`。实测根因是脚本第 76~79 行在 `try...except Exception: pass` 内调用了 `tuple(o_main.pointAt(1))`；真机 `aqa.math.mPoint` **不可迭代**抛 `TypeError` 被吞掉，Port 2 退回错误公式 `(-76, 152, 0)` 并被 `Entity.Bounds` 并入包围盒！改用 `o_main.pointAt(1)` 直接传给 `s.setPoint(...)` 或 `(p.x(), p.y(), p.z())` 即可消除（`check_scripts.py` 已内置 `MPOINT_TUPLE` 告警）。
-     - 其余 **609/650** 构件在 2026 真机与离线 OCP 精确吻合。
+     - **严格模式验收口径（`--tol 0.01`）**：`--tol 0.08` 仅作真机全量初筛（修正前 2026 报告下为 `origin-bounds=43, loose-rotated-bounds=4, exact=600, dim-diff=1, host-fail=2`）；**严格对齐验收必须使用 `--tol 0.01` + `origin-bounds`/`loose-rotated-bounds` 规则 + `check_scripts.py`**（修正前 `--tol 0.01` 可直接暴露 `EQ_TANK_CRYO_DOUBLE_WALL` 4.91% 与 `EQ_HEAD_LIBRARY` 1.61% 两例封头偏差，修正 `ELLIPSOIDHEAD` 后归零）。
 
 ---
 
