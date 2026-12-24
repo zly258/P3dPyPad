@@ -5,14 +5,13 @@
 
 .DESCRIPTION
     改进版全量发布脚本，移除了作者本机绝对路径硬编码（如 D:\zTEMP 与 D:\tools），
-    统一与 Build-P3dPyPad.ps1 / Publish-Release.ps1 的发布策略：
-    1. 保留绿色便携 ZIP 包（P3dPyPad-v<ver>-Portable-x64.zip），不再删除 .zip 只留 .7z；
-    2. 7z.exe 存在时额外生成 .7z 压缩包（可选）；
-    3. 打包 AI 技能包（Skills ZIP）—— 发布资产固定 3 个：Plugin-Setup.exe / Portable-x64.7z / Skills.zip；
-    4. -IncludeExtras 时额外在本地生成 Scripts 与 CustomCatalog 散包（不上传 Release）。
+    统一与 Build-P3dPyPad.ps1 的发布策略：
+    1. 7z.exe 存在时生成绿色便携 7z 包（P3dPyPad-v<ver>-Portable-x64.7z）；-IncludeExtras 走 pad 安装包构建时同时保留便携 ZIP；
+    2. 发布资产固定 3 个：Plugin-Setup.exe / Portable-x64.7z / Skills.zip；
+    3. -IncludeExtras 时额外打包 Skills ZIP 与 CustomCatalog 散包（不上传 Release）。
 
 .PARAMETER Version
-    发布版本号，默认 1.5.0。
+    发布版本号，默认 1.8.0。
 
 .PARAMETER PythonExe
     显式指定 Python 解释器路径。未指定时按顺序自动探测：
@@ -42,15 +41,12 @@
 .PARAMETER SkipPadExe
     跳过 Manifold 独立工作台构建。
 
-.PARAMETER SkipAllInOne
-    跳过双端二合一安装包构建。
-
 .PARAMETER OpenOutput
     打包完成后打开输出目录。
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Publish-AllRelease.ps1
-    自动探测环境并构建全量发布包（保留 .zip 绿色便携包）。
+    自动探测环境并构建全量发布包（插件 + 工作台 + 7z + Skills/CustomCatalog 扩展）。
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Publish-AllRelease.ps1 -Version 1.5.0 -SkipPadExe
@@ -68,7 +64,6 @@ param(
     [string]$SignTool = '',
     [switch]$SkipPlugin,
     [switch]$SkipPadExe,
-    [switch]$SkipAllInOne,
     [switch]$IncludeExtras,
     [switch]$OpenOutput
 )

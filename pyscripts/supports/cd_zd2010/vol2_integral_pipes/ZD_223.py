@@ -25,26 +25,23 @@ def ZD_223(s, D=159.0, L=320.0, H=240.0, W=120.0, T=14.0, ID=u"ZD_223", **kw):
     arm_l = L if L > R1 + 60.0 else (R1 + L + 120.0)
     if arm_l > R1 + 500.0: arm_l = R1 + 260.0
 
-    # 1. 中心竖直立管管段 (沿 Z 轴，突出立管特征)
-    pipe_t = max(5.0, min(12.0, R1 * 0.12))
-    pipe_h = H * 1.4
-    o1 = CYLINDER(s, R=R1, H=pipe_h, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.35)))
-
-    # 2. 单侧 (+X) 焊接水平承重托板 + 下部直角三角形加劲肋板
-    o_plate = BOX(s, L=W, W=T, H=arm_l).translate((arm_l / 2.0, 0.0, -(T / 2.0)))
-    o1.uniteWith(o_plate); o_plate.erase()
-
-    rib_len = arm_l - R1 * 0.6
-    xc_rib = R1 * 0.6 + rib_len / 2.0
-    o_rib = BOX(s, L=T, W=H, H=rib_len).translate((xc_rib, 0.0, -(T + H / 2.0)))
-    ang = degrees(atan2(rib_len * 0.88, H))
-    o_cut = BOX(s, L=T * 4.0, W=H * 2.5, H=rib_len * 2.0).translate((rib_len, 0.0, 0.0)).rotateY(-ang).translate((xc_rib, 0.0, -(T + H * 0.55)))
+    # Horizontal support plate and triangular gusset in the construction frame.
+    # Plate bottom and gusset top share z=-T. The sloping edge is a true triangle.
+    o_plate = BOX(s, L=W, W=T, H=arm_l).translate((arm_l/2.0,0.0,-T/2.0))
+    x0 = 0.0
+    x1 = arm_l
+    rib_h = H
+    o_rib = BOX(s, L=T, W=rib_h, H=x1-x0).translate(((x0+x1)/2.0,0.0,-T-rib_h/2.0))
+    a = degrees(atan2(rib_h,x1-x0))
+    size = 4.0*(arm_l+rib_h+T)
+    o_cut = BOX(s,L=T*3.0,W=size,H=size).rotateY(-a).translate(((x0+x1)/2.0+sin(radians(a))*size/2.0,0.0,-T-rib_h/2.0-cos(radians(a))*size/2.0))
     o_rib.subtractFrom(o_cut); o_cut.erase()
-    o1.uniteWith(o_rib); o_rib.erase()
-
-    # 3. 切除中心竖直立管内孔
-    o_in = CYLINDER(s, R=R1 - pipe_t, H=pipe_h + 20.0, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.35 + 10.0)))
-    o1.subtractFrom(o_in); o_in.erase()
-
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
-    s.setLinearDimension('L', (0.0, 0.0, 0.0), (arm_l, 0.0, 0.0))
+    # Both components are individually trimmed to the real pipe wall; no process pipe output.
+    for part in (o_plate,o_rib):
+        host = CYLINDER(s,R=R1,H=2.0*(H+T+20.0),O=0.0).translate((0.0,0.0,-H-T-20.0))
+        part.subtractFrom(host); host.erase()
+        part.rotateY(90.0)
+    def _pipe_local(p):
+        return (p[2], p[1], -p[0])
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setLinearDimension('L', _pipe_local((0.0, 0.0, 0.0)), _pipe_local((arm_l, 0.0, 0.0)))

@@ -23,21 +23,37 @@ def HG_N1(s, D=114.3, L=750.0, SH=600.0, B=100.0, T=10.0, ID=u"N1", **kw):
     if SH < 80.0: SH = 200.0
     R1 = D / 2.0
     z_arm = -(R1 + B / 2.0)
-    o1 = BOX(s, L=L, W=B, H=T).translate((0.0, -(L / 2.0), z_arm))
-    o_f1 = BOX(s, L=L, W=T, H=B).translate((0.0, -(L / 2.0), z_arm + B / 2.0 - T / 2.0))
-    o_f2 = BOX(s, L=L, W=T, H=B).translate((0.0, -(L / 2.0), z_arm - B / 2.0 + T / 2.0))
+    o1 = BOX(s, L=L-T*0.8, W=B, H=T).translate((0.0, -(L-T*0.8)/2.0, z_arm))
+    o_f1 = BOX(s, L=L-T*0.8, W=T, H=B).translate((0.0, -(L-T*0.8)/2.0, z_arm + B / 2.0 - T / 2.0))
+    o_f2 = BOX(s, L=L-T*0.8, W=T, H=B).translate((0.0, -(L-T*0.8)/2.0, z_arm - B / 2.0 + T / 2.0))
     o1.uniteWith(o_f1); o_f1.erase()
     o1.uniteWith(o_f2); o_f2.erase()
     o_root = BOX(s, L=T * 1.6, W=SH, H=B * 1.6).translate((0.0, -L, -(SH / 2.0)))
-    o_brace = BOX(s, L=L * 0.45, W=B * 0.6, H=T).rotateX(-35.0).translate((0.0, -(L * 0.78), -(R1 + B + SH * 0.22)))
-    o1.uniteWith(o_root); o_root.erase()
-    o1.uniteWith(o_brace); o_brace.erase()
+    # The brace connects the root front face and arm underside, with mitered ends.
+    y0=-L+T*0.8
+    z1=-(R1+B)
+    z0=z1-(SH+z1)*0.60
+    y1=-L+L*0.58
+    dy=y1-y0;dz=z1-z0
+    theta=degrees(atan2(dz,dy))
+    brace_w=min(B*0.45,(z1-z0)*0.5)
+    extended=sqrt(dy*dy+dz*dz)+brace_w*3.0
+    o_brace=BOX(s,L=extended,W=brace_w,H=T).rotateX(theta).translate((0.0,(y0+y1)/2.0,(z0+z1)/2.0))
+    size=4.0*(L+SH+B)
+    cut=BOX(s,L=size,W=size,H=B*3.0).translate((0.0,y0-size/2.0,0.0))
+    o_brace.subtractFrom(cut);cut.erase()
+    cut=BOX(s,L=size,W=size,H=B*3.0).translate((0.0,0.0,z1+size/2.0))
+    o_brace.subtractFrom(cut);cut.erase()
+    # Root plate and diagonal remain separately modeled at mating faces.
     eq_r = max(400.0, L * 1.2)
     o_eq = CYLINDER(s, R=eq_r + T * 1.5, H=SH * 1.1, O=0.0).translate((0.0, -(L + eq_r), -(SH * 1.05)))
     o_eq_i = CYLINDER(s, R=eq_r, H=SH * 1.1 + 4.0, O=0.0).translate((0.0, -(L + eq_r), -(SH * 1.05 + 2.0)))
     o_eq.subtractFrom(o_eq_i); o_eq_i.erase()
     o_eq_b = BOX(s, L=B * 2.2, W=SH * 1.1, H=B * 2.5).translate((0.0, -L, -(SH * 0.5)))
     o_eq.intersectWith(o_eq_b); o_eq_b.erase()
-    o1.uniteWith(o_eq); o_eq.erase()
+    # The curved equipment attachment backing belongs behind the root front face.
+    trim=BOX(s,L=size,W=size,H=B*4.0).translate((0.0,y0+size/2.0,0.0))
+    o_eq.subtractFrom(trim);trim.erase()
+    o_root.uniteWith(o_eq); o_eq.erase()
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
-    s.setLinearDimension('L', (0.0, 0.0, 0.0), (0.0, 0.0, -L))
+    s.setLinearDimension('L', (0.0, 0.0, 0.0), (0.0, -L, 0.0))

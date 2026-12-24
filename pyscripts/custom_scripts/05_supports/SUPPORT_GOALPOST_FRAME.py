@@ -70,19 +70,15 @@ def SUPPORT_GOALPOST_FRAME(
 
     z_floor = -H_COL
     z_base_top = z_floor + plate_t
-    z_beam_top = -r_p
+    pad_h = 8.0
+    z_beam_top = -r_p - pad_h + 1.0
     z_beam_bot = z_beam_top - CH_H
     col_h = (z_beam_bot + ch_t) - (z_base_top - 1.0)
     if col_h < 4.0:
-        col_h = 4.0
+        raise ValueError("H_COL too small for pipe, beam and bearing plate")
 
-    # 种子体先占住 s，后面的平板都并进来。
-    o_main = CYLINDER(s, R=2.0, H=2.0, O=0.0).translate((0.0, 0.0, z_beam_top - 3.0))
-
-    # 横梁：腹板 + 上下翼缘，长度正好是 W_SPAN。
-    o_web = CORNERBOX(s, L=ch_t, W=W_SPAN, H=CH_H).translate((-ch_t / 2.0, -W_SPAN / 2.0, z_beam_bot))
-    o_main.uniteWith(o_web)
-    o_web.erase()
+    # 横梁腹板作主实体，避免额外种子圆柱。
+    o_main = CORNERBOX(s, L=ch_t, W=W_SPAN, H=CH_H).translate((-ch_t / 2.0, -W_SPAN / 2.0, z_beam_bot))
     o_ft = CORNERBOX(s, L=CH_B, W=W_SPAN, H=ch_t).translate((-CH_B / 2.0, -W_SPAN / 2.0, z_beam_top - ch_t))
     o_main.uniteWith(o_ft)
     o_ft.erase()
@@ -133,9 +129,8 @@ def SUPPORT_GOALPOST_FRAME(
     pad_w = D * 0.55
     if pad_w < 40.0:
         pad_w = 40.0
-    pad_h = 8.0
     o_pad = CORNERBOX(s, L=pad_l, W=pad_w, H=pad_h).translate(
-        (-pad_l / 2.0, -pad_w / 2.0, z_beam_top - pad_h + 1.0))
+        (-pad_l / 2.0, -pad_w / 2.0, -r_p - pad_h))
     o_main.uniteWith(o_pad)
     o_pad.erase()
 

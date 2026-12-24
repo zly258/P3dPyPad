@@ -85,6 +85,8 @@ def HANGER_RIGID_ROD(
     # 2. 吊杆（从管夹上吊耳销孔延伸至顶部生根耳板）
     z_rod_start = r_out + top_ear_h * 0.72
     z_ear_pin = z_plt_bot - max(28.0, ROD_D * 1.8)
+    if z_ear_pin - z_rod_start < 72.0:
+        raise ValueError("H_ROD too small for rod and turnbuckle")
     o_rod = CYLINDER(s, R=ROD_D * 0.5, H=(z_ear_pin - z_rod_start) + 4.0, O=0.0).translate(
         (0.0, 0.0, z_rod_start - 2.0))
     o_main.uniteWith(o_rod)

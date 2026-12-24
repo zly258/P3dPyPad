@@ -100,6 +100,10 @@ def SUPPORT_RISER_CLAMP(
         o_main.uniteWith(o_lug)
         o_lug.erase()
 
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
-    s.setLinearDimension('L_SPAN', (-L_SPAN / 2.0, 0.0, 0.0), (L_SPAN / 2.0, 0.0, 0.0))
-    s.setLinearDimension('CLAMP_H', (0.0, r_out, -CLAMP_H / 2.0), (0.0, r_out, CLAMP_H / 2.0))
+    # Local pipe support frame: rotate the complete +Z-axis assembly onto +X.
+    o_main.rotateY(90.0)
+    def _pipe_local(p):
+        return (p[2], p[1], -p[0])
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setLinearDimension('L_SPAN', _pipe_local((-L_SPAN / 2.0, 0.0, 0.0)), _pipe_local((L_SPAN / 2.0, 0.0, 0.0)))
+    s.setLinearDimension('CLAMP_H', _pipe_local((0.0, r_out, -CLAMP_H / 2.0)), _pipe_local((0.0, r_out, CLAMP_H / 2.0)))

@@ -57,7 +57,9 @@ def SPEC_STEAM_HEADER(
     D_HDR = max(114.0, float(D_HDR))
     R_H = D_HDR * 0.5
     L_HDR = max(800.0, float(L_HDR))
-    n_br = max(2, min(10, int(round(N_BRANCH))))
+    if float(N_BRANCH) != 4:
+        raise ValueError("Port count is fixed for the 4-branch family")
+    n_br = 4
     pitch = max(140.0, float(PITCH))
     BR_DN = max(25.0, float(BR_DN))
     r_br, r_br_fl, t_br_fl = _std_fl(BR_DN)

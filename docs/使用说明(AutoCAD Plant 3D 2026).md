@@ -35,11 +35,18 @@
 | `P3dPyPad Pipes and Fittings Catalog.pcat` | 元件库 | 通用管道、法兰、管件、仪表、支吊架双拆库主库 |
 | `P3dPyPad Valves Catalog.pcat` | 元件库 | 通用阀门双拆库 |
 | `P3dPyPadCustom.pspc/.pspx` | 等级库 | 通用扩展等级库，关联上述双拆库 |
-| `P3dPyPadSHXI.pcat` / `.pspc/.pspx` | 元件库+等级库 | SHXI-LOK 卡套式管件/阀门/过滤器独立库（14 个脚本 / **358 条**，脚本仍位于 `pyscripts/custom_scripts/08_shxi_lok/`，已从 P3dPyPadCustom 与双拆库中拆分出来） |
-| `P3dPyPadCableTray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，共 **362 条**）：含 `Pipe`（15 条，保证布管 ND 下拉正常）、`Nipple`（30 条直段，含 `SKEY=NIBW`）、`Coupling`（30 条工具面板直段，含 `SKEY=COBW`）、左/右弯通区分命名（`CT_ELBOW_H90`/`CT_ELBOW_H90_R`） |
-| `YOULI_GB_PVC.pcat` | 元件库 | 国标 PVC 管件/法兰/阀门/管卡元件库（**540 条**，对应 22 个 `YOULI_*` 脚本） |
-| `YOULI_CPVC_PN16.pspc/.pspx` | 等级库 | YOULI CPVC PN16 等级库（**292 条**） |
-| `YOULI_UPVC_PN16.pspc/.pspx` | 等级库 | YOULI UPVC PN16 等级库（**292 条**） |
+| `P3dPyPadSHXI.pcat` / `.pspc/.pspx` | 元件库+等级库 | SHXI-LOK 卡套式管件/阀门/过滤器独立库（14 个脚本 / **358 条**，脚本位于 `pyscripts/custom_scripts/08_shxi_lok/`） |
+| `P3dPyPadCableTray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，23 个脚本 / **317 条**） |
+| `P3dPyPadPESF.pcat` / `.pspc/.pspx` | 元件库+等级库 | PE 承插热熔管件独立库（7 个脚本 / **95 条**） |
+| `P3dPyPadPERK.pcat` / `.pspc/.pspx` | 元件库+等级库 | PE 管骨架/电熔管件独立库（13 个脚本 / **177 条**） |
+| `P3dPyPadFRP.pcat` / `.pspc/.pspx` | 元件库+等级库 | FRP 玻璃钢管件独立库（14 个脚本 / **401 条**） |
+| `P3dPyPadYLPVC.pcat` | 元件库 | 国标 PVC 管件/法兰/阀门/管卡共享元件库（**519 条**，对应 22 个 `YOULI_*` 脚本） |
+| `P3dPyPadYLCPVC.pspc/.pspx` | 等级库 | YOULI CPVC 等级库（**271 条**） |
+| `P3dPyPadYLUPVC.pspc/.pspx` | 等级库 | YOULI UPVC 等级库（**271 条**） |
+| `P3dPyPadGF.pcat` | 元件库 | GF PROGEF/ecoFIT 共享元件库（**9754 条** / 23 模板） |
+| `P3dPyPadGF*.pspc/.pspx` | 等级库 | GF 10 套等级库（`PE100P10BW/16BW/10EF/16EF`、`PE80P10SW`、`PPNP10WNF`、`PPPP10IR`、`PPHP10BW/10SW/6BW`） |
+| `P3dPyPadHSCPVC.pcat` | 元件库 | 环琪 CPVC 共享元件库（**298 条** / 12 模板） |
+| `P3dPyPadHSCPVCCTS/S40/S80.pspc/.pspx` | 等级库 | 环琪 CPVC 3 套等级库（CTS / SCH40 / SCH80） |
 
 ---
 
@@ -48,7 +55,7 @@
 ### 推荐：插件【一键部署】
 1. 安装 `P3dPyPad-Plugin-Setup-v<ver>.exe`。
 2. 打开 AutoCAD Plant 3D 及您的工程项目，点击顶部 **参数化构件 → 一键部署**（命令 `PYDEPLOY`）。
-3. 重启一次 Plant 3D 即可在当前项目中使用全部扩展元件库、等级库（含 `P3dPyPadCustom`、`P3dPyPadCableTray`、`YOULI_CPVC_PN16`、`YOULI_UPVC_PN16`）与设备模板。
+3. 重启一次 Plant 3D 即可在当前项目中使用全部扩展元件库与 21 套 `P3dPyPad*` 等级库及设备模板。
 
 ### 手动部署
 1. 将 `pyscripts/_libs/` 中的 `.pcat`/`.acat` 及同名缩略图目录拷贝至 `C:\AutoCAD Plant 3D <版本> Content\CPak Common\`。

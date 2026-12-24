@@ -44,7 +44,9 @@ def SPEC_TRACING_MANIFOLD(
     l_tot = max(L, 360.0)
     r_flg = max(FLG_D * 0.5, r_hdr + 20.0)
     t_flg = max(FLG_T, 14.0)
-    n_br = max(1, int(round(N_BRANCH)))
+    if float(N_BRANCH) != 4:
+        raise ValueError("Port count is fixed for the 4-branch family")
+    n_br = 4
     pitch = max(PITCH, 65.0)
     r_br = max(BR_D * 0.5, 8.0)
     h_br = max(BR_H, 80.0)

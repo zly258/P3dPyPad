@@ -169,8 +169,8 @@ pwsh -File installer/Publish-PluginExe.ps1
 # Standalone Manifold workbench (portable ZIP + installer EXE)
 pwsh -File installer/Publish-PadExe.ps1
 
-# All release packages
-pwsh -File installer/Publish-Release.ps1
+# Full release packages (plugin + workbench + 7z/ZIP + Skills/CustomCatalog extras)
+pwsh -File installer/Publish-AllRelease.ps1 -IncludeExtras
 ```
 
 ## Quick Start

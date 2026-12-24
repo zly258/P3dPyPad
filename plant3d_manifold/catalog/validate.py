@@ -228,6 +228,35 @@ def validate_script(path, params=None, lib=None):
         solids += _iter_solids(shape)
         boxes.extend(_solid_boxes(shape))
     result["solids"] = solids
+    # A positive bounding box is not a valid solid.  Root bodies now remain
+    # independent so their material and interference diagnostics survive.
+    invalid_count = sum(
+        1 for b in shapes
+        if not getattr(getattr(b, "shape", b), "is_valid", lambda: False)()
+    )
+    if invalid_count:
+        result["issues"].append("Invalid Manifold bodies: %d" % invalid_count)
+    result["intersections"] = []
+    for i, a in enumerate(shapes):
+        sa = getattr(a, "shape", a)
+        ba = sa.bounding_box() if hasattr(sa, "bounding_box") else None
+        if ba is None or getattr(sa, "manifold", None) is None:
+            continue
+        for j in range(i + 1, len(shapes)):
+            sb = getattr(shapes[j], "shape", shapes[j])
+            bb = sb.bounding_box() if hasattr(sb, "bounding_box") else None
+            if bb is None or getattr(sb, "manifold", None) is None:
+                continue
+            if any(min(ba[k + 3], bb[k + 3]) <= max(ba[k], bb[k]) for k in range(3)):
+                continue
+            vol = float((sa.manifold ^ sb.manifold).volume())
+            if vol > 0.1:
+                result["intersections"].append({"a": i, "b": j, "volume_mm3": round(vol, 6)})
+    if result["intersections"]:
+        result["warnings"].append(
+            "Positive-volume part intersections: %d; verify designed fits."
+            % len(result["intersections"])
+        )
     if solids == 0:
         result["issues"].append(u"实体里没有有效的 SOLID")
         return result
@@ -253,6 +282,21 @@ def validate_script(path, params=None, lib=None):
 
     ports = list(getattr(session, "ports", []) or [])
     result["ports"] = len(ports)
+    try:
+        import re as _re
+        from .model import activate_body
+        with open(path, "r", encoding="utf-8", errors="ignore") as _fp:
+            _body = activate_body(_fp.read())
+        _m = _re.search(r'Ports\s*=\s*["\']?(\d+)["\']?', _body) if _body else None
+        expected_ports = int(_m.group(1)) if _m else int((job or {}).get("ports") or 0)
+    except Exception:
+        try:
+            expected_ports = int((job or {}).get("ports") or 0)
+        except (TypeError, ValueError):
+            expected_ports = 0
+    result["expected_ports"] = expected_ports
+    if expected_ports and len(ports) != expected_ports:
+        result["issues"].append("Declared ports %d, actual ports %d" % (expected_ports, len(ports)))
     if not ports:
         result["issues"].append(u"没有注册端口（s.setPoint），Plant 3D 里接不上管道")
 

@@ -73,6 +73,11 @@ SINGLE_ROW_WHITELIST = {
     "06_equipment/EQ_TOWER_TRAY",
     "06_equipment/EQ_VERT_EXCHANGER",
     "06_equipment/EQ_VESSEL_JACKETED_V",
+    "07_specialty/SPEC_TRACING_MANIFOLD",
+    "07_specialty/SPEC_TRACING_MANIFOLD_6BR",
+    "07_specialty/SPEC_TRACING_MANIFOLD_10BR",
+    "07_specialty/SPEC_TRACING_MANIFOLD_12BR",
+    "13_GF_Hershey/GF_Branch_Saddle",
 }
 
 

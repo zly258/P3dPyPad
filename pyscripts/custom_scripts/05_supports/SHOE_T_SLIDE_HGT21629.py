@@ -47,6 +47,8 @@ def SHOE_T_SLIDE_HGT21629(
         B1 = 1.0
     T_PLT = max(6.0, float(T_PLT))
 
+    if H1 <= T_PLT:
+        raise ValueError("H1 must exceed base plate thickness")
     z_bot = -(r_p + H1)
     z_base_top = z_bot + T_PLT
 

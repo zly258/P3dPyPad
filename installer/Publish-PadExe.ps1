@@ -1,78 +1,51 @@
 ﻿#Requires -Version 7.0
+<#
+.SYNOPSIS
+    打包 Manifold 独立桌面工作台（统一入口 => Build-P3dPyPad.ps1 -PackageType pad）。
+
+.DESCRIPTION
+    保留为单独打包工作台的入口，内部复用 Build-P3dPyPad.ps1 的 PyInstaller 目录构建、
+    绿色版 ZIP 与安装程序 EXE 打包逻辑，避免两份实现漂移。
+
+.PARAMETER PythonExe
+    显式指定用于 PyInstaller 打包的 python.exe 路径；未指定时优先使用 installer\.venv-slim。
+
+.PARAMETER IsccPath
+    显式指定 Inno Setup 6 的 ISCC.exe 路径。
+
+.PARAMETER Version
+    发布版本号，默认从 P3dPyPad.iss 自动读取。
+
+.PARAMETER SignTool
+    可选，传给 Inno Setup 的签名命令。
+
+.PARAMETER OpenOutput
+    打包完成后在资源管理器中打开输出目录。
+
+.EXAMPLE
+    pwsh -File installer/Publish-PadExe.ps1
+#>
 [CmdletBinding()]
 param(
-    [string]$PythonExe,
+    [string]$PythonExe = '',
+    [string]$IsccPath = '',
+    [string]$Version = '',
+    [string]$SignTool = '',
     [switch]$OpenOutput
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$scriptDir = $PSScriptRoot
-$repoRoot = Split-Path -Parent $scriptDir
-$builder = Join-Path $scriptDir 'build_pad_exe.py'
-$outputDir = Join-Path $scriptDir 'output'
-
-function Resolve-Python {
-    param([string]$ExplicitPath)
-    # 优先使用专用的瘦身构建环境（pip 版 numpy 走 OpenBLAS，不拖 conda 的整套 MKL）。
-    $slimVenv = Join-Path $scriptDir '.venv-slim\Scripts\python.exe'
-    $candidates = @($ExplicitPath, $env:P3D_PYTHON_EXE, $(if (Test-Path -LiteralPath $slimVenv) { $slimVenv })) |
-        Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-    foreach ($candidate in $candidates) {
-        if (Test-Path -LiteralPath $candidate) {
-            return (Resolve-Path -LiteralPath $candidate).Path
-        }
-    }
-    $command = Get-Command 'python.exe' -ErrorAction SilentlyContinue
-    if ($command) {
-        return $command.Source
-    }
-    throw '未找到专用构建环境。请先运行 installer\Setup-BuildEnv.ps1，或用 -PythonExe 指定安装了 PySide6、numpy、Pillow 的 python.exe。'
+$buildScript = Join-Path $PSScriptRoot 'Build-P3dPyPad.ps1'
+$buildArgs = @{
+    PackageType = 'pad'
+    PythonExe   = $PythonExe
+    IsccPath    = $IsccPath
+    Version     = $Version
+    SignTool    = $SignTool
+    OpenOutput  = $OpenOutput
 }
 
-$python = Resolve-Python -ExplicitPath $PythonExe
-$previousIoEncoding = $env:PYTHONIOENCODING
-$previousUtf8Mode = $env:PYTHONUTF8
-$env:PYTHONIOENCODING = 'utf-8'
-$env:PYTHONUTF8 = '1'
-Push-Location $repoRoot
-try {
-    Write-Host "[1/1] 使用 Python 打包独立 EXE: $python"
-    & $python $builder
-    if ($LASTEXITCODE -ne 0) {
-        throw "打包失败 (exit $LASTEXITCODE)。"
-    }
-
-    $zip = Get-ChildItem -LiteralPath $outputDir -Filter 'P3dPyPad-*-Portable-*.zip' -File |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    $appDir = Join-Path $outputDir 'P3dPyPad'
-    if (-not $zip -and -not (Test-Path -LiteralPath $appDir)) {
-        throw "打包完成但未在 $outputDir 找到 P3dPyPad 产物。"
-    }
-
-    Write-Host ''
-    if (Test-Path -LiteralPath $appDir) {
-        Write-Host "[完成] 绿色目录: $appDir"
-    }
-    if ($zip) {
-        $sizeMb = [math]::Round($zip.Length / 1MB, 2)
-        Write-Host "[完成] 便携 ZIP: $($zip.FullName) ($sizeMb MB)"
-    }
-
-    if ($OpenOutput) {
-        $target = if ($zip) { $zip.FullName } else { $appDir }
-        if ($zip) {
-            Start-Process explorer.exe -ArgumentList "/select,`"$target`""
-        }
-        else {
-            Start-Process explorer.exe -ArgumentList "`"$target`""
-        }
-    }
-}
-finally {
-    Pop-Location
-    $env:PYTHONIOENCODING = $previousIoEncoding
-    $env:PYTHONUTF8 = $previousUtf8Mode
-}
+& $buildScript @buildArgs
+exit $LASTEXITCODE

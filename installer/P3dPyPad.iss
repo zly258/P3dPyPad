@@ -114,11 +114,6 @@ Type: files; Name: "{app}\PackageContents.xml"
 Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
 #endif
 
-#if PACKAGE_TYPE == "allinone"
-Type: filesandordirs; Name: "{#CanonicalBundleDir}"
-Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-#endif
-
 [Dirs]
 #if PACKAGE_TYPE == "plugin"
 Name: "{app}"; Permissions: users-readexec
@@ -153,13 +148,6 @@ Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\pyscripts"; Flags: ignoreversion
 #if PACKAGE_TYPE == "pad"
 Name: "{autodesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"; Tasks: desktopicon
 Name: "{group}\P3dPyPad 独立工作台"; Filename: "{app}\P3dPyPad.exe"
-Name: "{group}\卸载 P3dPyPad"; Filename: "{uninstallexe}"
-#endif
-
-#if PACKAGE_TYPE == "allinone"
-Name: "{commondesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Tasks: desktopicon; Components: pad
-Name: "{group}\P3dPyPad 独立工作台"; Filename: "{app}\P3dPyPad\P3dPyPad.exe"; Components: pad
-Name: "{group}\内置化工脚本库目录 (pyscripts)"; Filename: "{app}\pyscripts"; Components: scripts
 Name: "{group}\卸载 P3dPyPad"; Filename: "{uninstallexe}"
 #endif
 

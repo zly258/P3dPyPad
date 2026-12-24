@@ -16,22 +16,29 @@ from varmain.custom import *
 @param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_B5(s, D=114.3, H=485.8, B=38.4, T=8.0, d=12.0, ID=u"B5", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
-    if D < 25.0: D = 88.9
+    if D <= 0.0: D = 88.9
     if d < 8.0: d = 12.0
     if T < 6.0: T = 8.0
     if B < 35.0: B = 60.0
     R1 = D / 2.0
     if H < (R1 + 140.0): H = R1 + 300.0
-    lug_h = max(55.0, (H - R1) * 0.25)
-    o1 = BOX(s, L=B, W=lug_h + R1 * 0.3, H=T).translate((0.0, 0.0, R1 * 0.7 + lug_h / 2.0))
-    o_pipe = CYLINDER(s, R=R1, H=T * 4.0, O=0.0).rotateY(90.0).translate((-(T * 2.0), 0.0, 0.0))
-    o1.subtractFrom(o_pipe); o_pipe.erase()
-    o_clev = BOX(s, L=d * 2.4, W=d * 3.0, H=T * 2.6).translate((0.0, 0.0, R1 + lug_h))
-    o_rod = CYLINDER(s, R=d / 2.0, H=H - (R1 + lug_h), O=0.0).translate((0.0, 0.0, R1 + lug_h))
-    z_tb = R1 + lug_h + (H - R1 - lug_h) * 0.52
-    o_tb = CYLINDER(s, R=d * 1.05, H=d * 4.2, O=0.0).translate((0.0, 0.0, z_tb - d * 2.1))
-    o_top = BOX(s, L=B * 0.85, W=d * 2.5, H=T).translate((0.0, 0.0, H - d * 1.25))
-    for p in (o_clev, o_rod, o_tb, o_top):
-        o1.uniteWith(p); p.erase()
+    lug_h=max(55.0,(H-R1)*0.25)
+    clev_h=d*3.0
+    z_joint=R1+lug_h
+    z_lug_top=z_joint-clev_h/2.0
+    z_lug_bottom=R1*0.60
+    lug=BOX(s,L=B,W=z_lug_top-z_lug_bottom,H=T).translate((0.0,0.0,(z_lug_top+z_lug_bottom)/2.0))
+    host=CYLINDER(s,R=R1,H=T+4.0,O=0.0).rotateY(90.0).translate((-(T/2.0+2.0),0.0,0.0))
+    lug.subtractFrom(host);host.erase()
+    # Lower connector sits at plate top. Rod and turnbuckle meet at distinct end planes.
+    clev=BOX(s,L=d*2.4,W=clev_h,H=T*2.6).translate((0.0,0.0,z_joint))
+    z_clev_top=z_joint+clev_h/2.0
+    z_top_bottom=H-d*2.5
+    tb_h=min(d*4.2,(z_top_bottom-z_clev_top)*0.5)
+    z_tb0=z_clev_top+(z_top_bottom-z_clev_top-tb_h)/2.0
+    rod1=CYLINDER(s,R=d/2.0,H=z_tb0-z_clev_top,O=0.0).translate((0.0,0.0,z_clev_top))
+    tb=CYLINDER(s,R=d*1.05,H=tb_h,O=0.0).translate((0.0,0.0,z_tb0))
+    rod2=CYLINDER(s,R=d/2.0,H=z_top_bottom-z_tb0-tb_h,O=0.0).translate((0.0,0.0,z_tb0+tb_h))
+    top=BOX(s,L=B*0.85,W=d*2.5,H=T).translate((0.0,0.0,H-d*1.25))
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H', (0.0, 0.0, 0.0), (0.0, 0.0, H))

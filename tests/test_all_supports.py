@@ -30,7 +30,6 @@ class TestSupportsAutomated(unittest.TestCase):
     KNOWN_DETACHED = {
         "HG_C18": 143.1,
         "HG_E6": 103.52,
-        "HG_G10": 554.39,
         "ZD_6T": 278.27,
     }
 
@@ -42,6 +41,42 @@ class TestSupportsAutomated(unittest.TestCase):
                 continue
             cnt += len(shape.decompose())
         return cnt
+
+    def _connected_groups_all(self, shapes):
+        """跨全部独立根实体检查连通分量（适配根体不再自动并集的新契约）。"""
+        parts = []
+        for b in shapes:
+            sh = b.shape if hasattr(b, 'shape') else b
+            if sh is None or (hasattr(sh, 'IsNull') and sh.IsNull()):
+                continue
+            parts.extend(sh.decompose())
+        if len(parts) <= 1:
+            return 1, 0.0
+        def _box_gap(a, b):
+            dx = max(0.0, max(a[0] - b[3], b[0] - a[3]))
+            dy = max(0.0, max(a[1] - b[4], b[1] - a[4]))
+            dz = max(0.0, max(a[2] - b[5], b[2] - a[5]))
+            return (dx * dx + dy * dy + dz * dz) ** 0.5
+        boxes = [p.bounding_box() for p in parts]
+        parent = list(range(len(parts)))
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                if _box_gap(boxes[i], boxes[j]) <= self.CONNECT_TOL_MM:
+                    ri, rj = find(i), find(j)
+                    if ri != rj:
+                        parent[ri] = rj
+        groups = len({find(i) for i in range(len(boxes))})
+        worst = 0.0
+        if groups > 1:
+            for i in range(len(boxes)):
+                g = min(_box_gap(boxes[i], boxes[j]) for j in range(len(boxes)) if j != i)
+                worst = max(worst, g)
+        return groups, worst
 
     def _connected_groups(self, shape):
         """把一个构件里的连通分量按包围盒间距聚类，返回 (连通组数, 最大间距)。
@@ -108,10 +143,8 @@ class TestSupportsAutomated(unittest.TestCase):
                     failed.append((name, "未产生任何 3D 实体"))
                     continue
                 cnt = self._count_solids(shapes)
-                groups, worst = self._connected_groups(shapes[0].shape if hasattr(shapes[0], 'shape') else shapes[0])
-                if len(shapes) != 1:
-                    split_solids.append((name, len(shapes), cnt, groups, round(worst, 2)))
-                elif groups != 1:
+                groups, worst = self._connected_groups_all(shapes)
+                if groups != 1:
                     if worst > self.DETACHED_MM and name not in self.KNOWN_DETACHED:
                         split_solids.append((name, len(shapes), cnt, groups, round(worst, 2)))
                 if not s.ports:
@@ -148,10 +181,8 @@ class TestSupportsAutomated(unittest.TestCase):
                     failed.append((name, "未产生任何 3D 实体"))
                     continue
                 cnt = self._count_solids(shapes)
-                groups, worst = self._connected_groups(shapes[0].shape if hasattr(shapes[0], 'shape') else shapes[0])
-                if len(shapes) != 1:
-                    split_solids.append((name, len(shapes), cnt, groups, round(worst, 2)))
-                elif groups != 1:
+                groups, worst = self._connected_groups_all(shapes)
+                if groups != 1:
                     if worst > self.DETACHED_MM and name not in self.KNOWN_DETACHED:
                         split_solids.append((name, len(shapes), cnt, groups, round(worst, 2)))
                 if not s.ports:

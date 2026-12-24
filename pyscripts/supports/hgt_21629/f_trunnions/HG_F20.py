@@ -21,20 +21,22 @@ def HG_F20(s, D=42.4, SH=141.2, LEG_D=26.9, ST=6.0, ID=u"F20", **kw):
     R1 = D / 2.0
     if SH < (R1 + 80.0): SH = R1 + 160.0
     R_leg = LEG_D / 2.0
-    tee_l = max(100.0, D * 2.4)
-    # 1. 上部水平小口径三通管件（沿 X 轴主管 + 沿 +Z 轴向上引出支管口，O=0.0）
-    o1 = CYLINDER(s, R=R1, H=tee_l, O=0.0).rotateY(90.0).translate((-(tee_l / 2.0), 0.0, 0.0))
-    o_br = CYLINDER(s, R=R1 * 0.9, H=R1 * 2.2, O=0.0).translate((0.0, 0.0, 0.0))
-    o1.uniteWith(o_br); o_br.erase()
-    # 2. 三通底部方形承重托板 + 竖直圆管立柱 + 下部圆锥台（CONE）扩口底座与底板
-    z_top_p = -(R1 + ST * 0.6)
-    o_top_p = BOX(s, L=LEG_D * 1.6, W=ST * 1.2, H=LEG_D * 1.6).translate((0.0, 0.0, z_top_p))
-    cone_h = (SH - R1) * 0.38
-    post_h = max(25.0, SH - R1 - ST * 2.4 - cone_h)
-    o_post = CYLINDER(s, R=R_leg * 0.85, H=post_h + ST, O=0.0).translate((0.0, 0.0, -(R1 + ST + post_h)))
-    o_cone = CONE(s, R1=R_leg * 1.65, R2=R_leg * 0.85, H=cone_h, E=0.0).translate((0.0, 0.0, -(SH - ST * 1.2)))
-    o_base = BOX(s, L=LEG_D * 2.2, W=ST * 1.2, H=LEG_D * 2.2).translate((0.0, 0.0, -(SH - ST * 0.6)))
-    for p in (o_top_p, o_post, o_cone, o_base):
-        o1.uniteWith(p); p.erase()
+    # Actual pipe bottom is z=-R1; support surfaces share exact mating planes.
+    plate_t=ST*1.2
+    z_top=-R1
+    z_cap_bottom=z_top-plate_t
+    z_base_top=-SH+plate_t
+    free_h=z_cap_bottom-z_base_top
+    cone_h=free_h*0.42
+    post_r=R_leg*0.85
+    z_join=z_base_top+cone_h
+    # Concave mating face follows the pipe underside rather than touching only at a line.
+    crown=min(ST*0.65,R1*0.25)
+    cap=BOX(s,L=LEG_D*1.6,W=plate_t+crown,H=LEG_D*1.6).translate((0.0,0.0,z_top+(crown-plate_t)/2.0))
+    fitting=CYLINDER(s,R=R1,H=LEG_D*2.0+10.0,O=0.0).rotateY(90.0).translate((-(LEG_D+5.0),0.0,0.0))
+    cap.subtractFrom(fitting);fitting.erase()
+    post=CYLINDER(s,R=post_r,H=z_cap_bottom-z_join,O=0.0).translate((0.0,0.0,z_join))
+    cone=CONE(s,R1=R_leg*1.65,R2=post_r,H=cone_h,E=0.0).translate((0.0,0.0,z_base_top))
+    base=BOX(s,L=LEG_D*3.5,W=plate_t,H=LEG_D*3.5).translate((0.0,0.0,-SH+plate_t/2.0))
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

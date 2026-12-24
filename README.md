@@ -138,7 +138,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Doctor-P3dPyPad.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Install-P3dPyPad.ps1 -DryRun
 powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Install-P3dPyPad.ps1 -Scope CurrentUser
 
-# 3) 一条命令构建全部发布包（插件 + 桌面端 + 二合一 + 绿色 ZIP，含 SHA256 清单）
+# 3) 一条命令构建全部发布包（插件 + 桌面端 + 绿色便携 ZIP，含 SHA256 清单）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Build-P3dPyPad.ps1
 ```
 
@@ -195,8 +195,8 @@ pwsh -File installer/Publish-PluginExe.ps1
 # 打包 Manifold 独立工作台（绿色版 ZIP + 安装程序 EXE）
 pwsh -File installer/Publish-PadExe.ps1
 
-# 一键打包全部发布包
-pwsh -File installer/Publish-Release.ps1
+# 一键打包全量发布包（插件 + 工作台 + 7z/ZIP + Skills 与 CustomCatalog 扩展）
+pwsh -File installer/Publish-AllRelease.ps1 -IncludeExtras
 ```
 
 ## 快速开始

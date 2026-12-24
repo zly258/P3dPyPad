@@ -4,12 +4,12 @@
     P3dPyPad 一键构建与发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
 
 .DESCRIPTION
-    统一构建 AutoCAD Plant 3D 插件安装包、Manifold 独立桌面工作台（绿色版 ZIP + 安装版 EXE）
-    以及双端二合一安装包，并自动输出构建日志、产物清单 JSON 与 SHA256SUMS.txt。
+    统一构建 AutoCAD Plant 3D 插件安装包与 Manifold 独立桌面工作台（绿色版 ZIP + 安装版 EXE），
+    并自动输出构建日志、产物清单 JSON 与 SHA256SUMS.txt。
     核心特性：
     1. 自动探测 dotnet SDK、Inno Setup 6 (ISCC.exe)、Python + Manifold/PySide6/PyInstaller、Node.js，
        缺失必需工具时输出中文获取指引并以非 0 退出码中止，缺失可选工具时仅提示不阻断；
-    2. 支持按需构建 plugin / pad / allinone / all（默认 all）；
+    2. 支持按需构建 plugin / pad / all（默认 all = plugin + pad）；
     3. 支持 -SkipBuild 跳过 C# 编译、-OutDir 自定义输出目录、-SignTool 接入代码签名；
     4. 严禁硬编码任何个人磁盘路径，全程落盘构建日志并计算所有产物大小与 SHA256。
 
@@ -17,8 +17,7 @@
     构建目标类型：
     - plugin   : 仅构建 AutoCAD Plant 3D 插件安装包 (P3dPyPad-Plugin-Setup-v<ver>.exe)
     - pad      : 仅构建 Manifold 独立桌面工作台 (P3dPyPad-v<ver>-Portable-x64.zip + P3dPyPad-Setup-v<ver>.exe)
-    - allinone : 仅构建双端二合一安装包 (P3dPyPad-AllInOne-Setup-v<ver>.exe，需先有 plugin 与 pad 产物)
-    - all      : 构建上述全部三种安装包与绿色便携 ZIP（默认）
+    - all      : 同时构建 plugin 与 pad 两类安装包及绿色便携 ZIP（默认）
 
 .PARAMETER SkipBuild
     跳过 dotnet build C# 插件编译步骤（复用 build\bin\Release 下已有双框架 DLL）。
@@ -38,14 +37,14 @@
     留空时默认不启用代码签名。
 
 .PARAMETER Version
-    发布版本号，默认 1.5.0（与 P3dPyPad.iss / PackageContents.xml 保持一致）。
+    发布版本号，默认从 P3dPyPad.iss 的 MyAppVersion 自动读取（当前 1.8.0），无需手工维护。
 
 .PARAMETER OpenOutput
     构建完成后在资源管理器中打开输出目录。
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Build-P3dPyPad.ps1
-    构建全部发布包（plugin + pad + allinone + 绿色便携 ZIP）并生成 SHA256 清单。
+    构建全部发布包（plugin + pad + 绿色便携 ZIP）并生成 SHA256 清单。
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Build-P3dPyPad.ps1 -PackageType plugin -SkipBuild
@@ -57,14 +56,14 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('plugin', 'pad', 'allinone', 'all')]
+    [ValidateSet('plugin', 'pad', 'all')]
     [string]$PackageType = 'all',
     [switch]$SkipBuild,
     [string]$OutDir = '',
     [string]$IsccPath = '',
     [string]$PythonExe = '',
     [string]$SignTool = '',
-    [string]$Version = '1.5.0',
+    [string]$Version = '',
     [switch]$OpenOutput
 )
 
@@ -74,6 +73,14 @@ $ErrorActionPreference = 'Stop'
 $scriptDir = $PSScriptRoot
 $repoRoot  = Split-Path -Parent $scriptDir
 $issPath   = [System.IO.Path]::Combine($scriptDir, 'P3dPyPad.iss')
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    $issText = Get-Content -LiteralPath $issPath -Raw -Encoding UTF8
+    if ($issText -match '#define\s+MyAppVersion\s+"([^"]+)"') {
+        $Version = $Matches[1]
+    } else {
+        throw ("无法从 {0} 读取 MyAppVersion，请用 -Version 显式指定版本号。" -f $issPath)
+    }
+}
 $builderPy = [System.IO.Path]::Combine($scriptDir, 'build_pad_exe.py')
 $releaseDir = [System.IO.Path]::Combine($repoRoot, 'build\bin\Release')
 $defaultOutDir = [System.IO.Path]::Combine($scriptDir, 'output')
@@ -187,8 +194,8 @@ try {
     Write-BuildLog ("构建目标: {0} | 跳过 C# 编译: {1} | 输出目录: {2}" -f $PackageType, [bool]$SkipBuild, $OutDir) 'INFO'
 
     # 1. 探测依赖工具
-    $needPlugin   = ($PackageType -eq 'plugin' -or $PackageType -eq 'allinone' -or $PackageType -eq 'all')
-    $needPad      = ($PackageType -eq 'pad'    -or $PackageType -eq 'allinone' -or $PackageType -eq 'all')
+    $needPlugin   = ($PackageType -eq 'plugin' -or $PackageType -eq 'all')
+    $needPad      = ($PackageType -eq 'pad' -or $PackageType -eq 'all')
     $needIscc     = $true
 
     $dotnetExe = Resolve-CandidateTool -ExplicitPath '' -CandidatePaths @() -CommandName 'dotnet.exe'
@@ -313,7 +320,7 @@ try {
 
         # 4. 构建 pad 绿色版 ZIP + 安装包 EXE
         $padAppDir = [System.IO.Path]::Combine($defaultOutDir, 'P3dPyPad')
-        if ($PackageType -eq 'pad' -or $PackageType -eq 'all' -or ($PackageType -eq 'allinone' -and -not (Test-Path -LiteralPath $padAppDir))) {
+        if ($PackageType -eq 'pad' -or $PackageType -eq 'all') {
             if (-not (Test-Path -LiteralPath $builderPy)) {
                 throw ("未找到工作台打包脚本: {0}" -f $builderPy)
             }
@@ -355,18 +362,6 @@ try {
             }
         }
 
-        # 5. 构建 allinone 二合一安装包
-        if ($PackageType -eq 'allinone' -or $PackageType -eq 'all') {
-            if (-not (Test-Path -LiteralPath $padAppDir)) {
-                throw ("构建 allinone 需要先存在独立工作台目录 {0}，请改用 -PackageType all。" -f $padAppDir)
-            }
-            Invoke-InnoSetup -IsccExe $isccExe -TypeArg 'allinone' -TargetOutDir $OutDir -SignCmd $SignTool
-            $aioExe = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-AllInOne-Setup-v{0}.exe" -f $Version))
-            if (Test-Path -LiteralPath $aioExe) {
-                [void]$builtArtifacts.Add($aioExe)
-                Write-BuildLog ("产出双端二合一安装包: {0}" -f $aioExe) 'OK'
-            }
-        }
     } finally {
         Pop-Location
     }

@@ -11,7 +11,7 @@ directory under ``<repo>/pyscripts/_libs`` (or ``--libs-dir``):
 5. Every ``.pspc`` ``CatalogId`` hits a same-package ``.pcat`` ``RepositoryDescriptor.Name``,
    and every ``CatalogPartFamilyId`` hits that catalog's ``EngineeringItems.PartFamilyId``
 6. Non-empty ``ContentGeometryTemplate`` existing in the repository script corpus, plus
-   expected per-library template coverage (Custom 216 [Pipes 148 + Valves 68], SHXI 14,
+   expected per-library template coverage (Custom 222 [Pipes 148 + Valves 74], SHXI 14,
    CableTray 23, PESF 7, PERK 13, FRP 14, YOULI 22, GF 23, Hershey)
 7. ``ContentGeometryParamDefinition`` parseable by ``plant3d_manifold.catalog.store.parse_param_definition``
 8. ``.pspx`` is a valid OPC ZIP containing ``_rels/.rels`` pointing to the companion ``.pspc``,
@@ -59,6 +59,19 @@ LEGACY_CATALOG_IDS = frozenset({
     "ChemicalPlant170",
     "P3dPyPadCustom",
     "CustomParts Metric Catalog",
+    "YOULI_GB_PVC",
+    "GF_PipingSystems_PROGEF_ecoFIT_Metric",
+    "Hershey_CPVC_SCH40_SCH80_CTS_Metric",
+    "P3dPyPad_Pipes",
+    "P3dPyPad_Valves",
+    "P3dPyPad_SHXI",
+    "P3dPyPad_CT",
+    "P3dPyPad_PESF",
+    "P3dPyPad_PERK",
+    "P3dPyPad_FRP",
+    "P3dPyPad_YL_PVC",
+    "P3dPyPad_GF",
+    "P3dPyPad_HS_CPVC",
 })
 LEGACY_TEMPLATES = frozenset({"CPP", "CPMGP"})
 
@@ -71,8 +84,8 @@ GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})
 # Expected template coverage for standard project libraries when present
 EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
     "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 148, "exact_templates": 148, "exact_rows": 1700},
-    "P3dPyPad Valves Catalog.pcat": {"min_templates": 68, "exact_templates": 68, "exact_rows": 582},
-    "P3dPyPadCustom.pspc": {"min_templates": 216, "exact_templates": 216, "exact_rows": 2282},
+    "P3dPyPad Valves Catalog.pcat": {"min_templates": 74, "exact_templates": 74, "exact_rows": 582},
+    "P3dPyPadCustom.pspc": {"min_templates": 222, "exact_templates": 222, "exact_rows": 2282},
     "P3dPyPadSHXI.pcat": {"min_templates": 14, "exact_templates": 14, "exact_rows": 358},
     "P3dPyPadSHXI.pspc": {"min_templates": 14, "exact_templates": 14, "exact_rows": 358},
     "P3dPyPadCableTray.pcat": {"min_templates": 23, "exact_templates": 23, "exact_rows": 317},
@@ -83,9 +96,9 @@ EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
     "P3dPyPadPERK.pspc": {"min_templates": 13, "exact_templates": 13, "exact_rows": 177},
     "P3dPyPadFRP.pcat": {"min_templates": 14, "exact_templates": 14, "exact_rows": 401},
     "P3dPyPadFRP.pspc": {"min_templates": 14, "exact_templates": 14, "exact_rows": 401},
-    "YOULI_GB_PVC.pcat": {"min_templates": 22, "exact_templates": 22, "exact_rows": 519},
-    "YOULI_CPVC_PN16.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
-    "YOULI_UPVC_PN16.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
+    "P3dPyPadYLPVC.pcat": {"min_templates": 22, "exact_templates": 22, "exact_rows": 519},
+    "P3dPyPadYLCPVC.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
+    "P3dPyPadYLUPVC.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
 }
 
 UUID_RE = re.compile(
@@ -277,7 +290,9 @@ def _check_sqlite_db(
             "P3dPyPadCustom.pspc",
         }
         is_gf_or_hershey = (
-            db_path.name.startswith("GF_")
+            db_path.name.startswith("P3dPyPadGF")
+            or db_path.name.startswith("P3dPyPadHS")
+            or db_path.name.startswith("GF_")
             or db_path.name.startswith("Hershey_")
             or db_path.name.startswith("HERSHEY_")
         )
@@ -640,13 +655,9 @@ def audit_libraries(
                 )
 
         # Check GF exemption note
-        if pcat.name.startswith("GF_"):
+        if pcat.name.startswith("P3dPyPadGF") or pcat.name.startswith("GF_"):
             known_exemptions.append(
                 f"{pcat.name}: GF_BallValve_Pneumatic_PPA is a single-row whitelist script exempt from source GF catalog"
-            )
-        if pcat.name.startswith("Hershey_"):
-            known_exemptions.append(
-                f"{pcat.name}: Catalog uses 'Hershey_' prefix while specs use 'HERSHEY_' prefix (preserved from vendor)"
             )
 
         known_exemptions.extend(rep["exemptions"])

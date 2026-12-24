@@ -4,14 +4,14 @@
 
 Rebuilds from pyscripts/custom_scripts/** + companion CSVs using plant3d_manifold.catalog.store:
   - Custom: P3dPyPad Pipes and Fittings Catalog.pcat (non-Valve, 148/1700),
-            P3dPyPad Valves Catalog.pcat (Valve, 68/582),
-            P3dPyPadCustom.pspc/.pspx (union, 216/2282)
+            P3dPyPad Valves Catalog.pcat (Valve, 74/582),
+            P3dPyPadCustom.pspc/.pspx (union, 222/2282)
   - Standalone: P3dPyPadSHXI (14/358), P3dPyPadCableTray (23/317),
                 P3dPyPadPESF (7/95), P3dPyPadPERK (13/177), P3dPyPadFRP (14/401)
-  - YOULI: YOULI_GB_PVC.pcat (519 rows: 248 CPVC + 248 UPVC + 23 shared),
-           YOULI_CPVC_PN16.pspc/.pspx (271 rows),
-           YOULI_UPVC_PN16.pspc/.pspx (271 rows)
-  - GF / Hershey: NEVER modified; left untouched (verified only).
+  - YOULI: P3dPyPadYLPVC.pcat (519 rows: 248 CPVC + 248 UPVC + 23 shared),
+           P3dPyPadYLCPVC.pspc/.pspx (271 rows),
+           P3dPyPadYLUPVC.pspc/.pspx (271 rows)
+  - GF / Hershey (P3dPyPadGF / P3dPyPadHSCPVC*): NEVER rebuilt from script; left untouched (verified only).
 
 Default mode is dry-run (plan only, no files modified). Pass --apply to backup and write.
 """
@@ -649,19 +649,19 @@ def build_plan(groups: dict, only: set | None = None) -> dict:
             else:
                 cat_rows += n * 2
                 cat_fams += 2
-        plan["YOULI_GB_PVC.pcat"] = {
+        plan["P3dPyPadYLPVC.pcat"] = {
             "group": "youli",
             "templates": len(groups["youli"]),
             "families": cat_fams,
             "rows": cat_rows,
         }
-        plan["YOULI_CPVC_PN16.pspc"] = {
+        plan["P3dPyPadYLCPVC.pspc"] = {
             "group": "youli",
             "templates": len(groups["youli"]),
             "families": len(groups["youli"]),
             "rows": spec_rows,
         }
-        plan["YOULI_UPVC_PN16.pspc"] = {
+        plan["P3dPyPadYLUPVC.pspc"] = {
             "group": "youli",
             "templates": len(groups["youli"]),
             "families": len(groups["youli"]),
@@ -876,11 +876,11 @@ def rebuild_libraries(
                     "delta_rows": (st["rows"] - prev["rows"]) if prev and prev["rows"] >= 0 else st["rows"],
                 }
 
-        # 3. YOULI: shared catalog YOULI_GB_PVC.pcat + YOULI_CPVC_PN16 / YOULI_UPVC_PN16 specs
+        # 3. YOULI: shared catalog P3dPyPadYLPVC.pcat + P3dPyPadYLCPVC / P3dPyPadYLUPVC specs
         if want("youli"):
-            youli_cat_name = "YOULI_GB_PVC"
-            cpvc_spec_name = "YOULI_CPVC_PN16"
-            upvc_spec_name = "YOULI_UPVC_PN16"
+            youli_cat_name = "P3dPyPadYLPVC"
+            cpvc_spec_name = "P3dPyPadYLCPVC"
+            upvc_spec_name = "P3dPyPadYLUPVC"
             cat_entries = []
             cpvc_entries = []
             upvc_entries = []

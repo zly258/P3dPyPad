@@ -236,9 +236,9 @@ namespace P3dPyPad
             "P3dPyPadPESF",
             "P3dPyPadPERK",
             "P3dPyPadFRP",
-            "YOULI_GB_PVC",
-            "GF_PipingSystems_PROGEF_ecoFIT_Metric",
-            "Hershey_CPVC_SCH40_SCH80_CTS_Metric"
+            "P3dPyPadYLPVC",
+            "P3dPyPadGF",
+            "P3dPyPadHSCPVC"
         };
 
         private static bool IsInsideOwnedSubtree(string dirPath)

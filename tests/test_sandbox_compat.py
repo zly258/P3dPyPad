@@ -64,6 +64,41 @@ class TestSandboxCompatibility(unittest.TestCase):
         self.addCleanup(os.unlink, handle.name)
         return handle.name
 
+    def test_root_keeps_independent_colored_bodies(self):
+        code = textwrap.dedent("""
+            from varmain.primitiv import *
+            from varmain.custom import *
+            @activate(Group="Support", Ports="1")
+            def color_pair(s, **kw):
+                a = BOX(s, L=10, W=10, H=10)
+                a.setColor(1)
+                b = BOX(s, L=10, W=10, H=10).translate((5,0,0))
+                b.setColor(5)
+                s.setPoint((0.,0.,0.),(1.,0.,0.))
+        """)
+        path = self._write(code)
+        session, entry, shapes = run_script_in_sandbox(path)
+        self.assertEqual(len(shapes), 2)
+        self.assertNotEqual(shapes[0].color, shapes[1].color)
+        self.assertGreater((shapes[0].manifold ^ shapes[1].manifold).volume(), 0.0)
+        self.assertEqual(len(session.ports), 1)
+
+    def test_root_keeps_independent_same_color_bodies(self):
+        code = textwrap.dedent("""
+            from varmain.primitiv import *
+            from varmain.custom import *
+            @activate(Group="Support", Ports="1")
+            def same_color_pair(s, **kw):
+                BOX(s, L=10, W=10, H=10)
+                BOX(s, L=10, W=10, H=10).translate((5,0,0))
+                s.setPoint((0.,0.,0.),(1.,0.,0.))
+        """)
+        path = self._write(code)
+        session, entry, shapes = run_script_in_sandbox(path)
+        self.assertEqual(len(shapes), 2)
+        self.assertGreater((shapes[0].manifold ^ shapes[1].manifold).volume(), 0.0)
+        self.assertEqual(len(session.ports), 1)
+
     def test_python2_header_no_longer_breaks(self):
         """reload(sys) / sys.setdefaultencoding 是 py2 专用，不该让脚本直接崩。"""
         path = self._write(PY2_HEADER + BODY)

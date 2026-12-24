@@ -47,6 +47,8 @@ def SUPPORT_TRUNNION_ELBOW(
         B1 = 1.0
     T_PLT = max(10.0, float(T_PLT))
 
+    if H1 <= r_p + T_PLT + 28.0:
+        raise ValueError("H1 too small for trunnion saddle and base")
     z_bot = -H1
     z_base_top = z_bot + T_PLT
 

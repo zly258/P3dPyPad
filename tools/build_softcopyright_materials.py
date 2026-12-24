@@ -434,7 +434,7 @@ def manual_story() -> list:
     h2("2.2 插件安装步骤")
     p("安装前请先保存当前图纸并关闭所有正在运行的 AutoCAD Plant 3D 与 Spec Editor 进程。双击运行插件安装包，安装程序默认勾选“安装插件”“部署 pyscripts 脚本库”“部署通用扩展元件库与等级库”等选项，按向导提示连续点击“下一步”即可完成安装。安装完成后，插件会以 .bundle 形式自动注册到 AutoCAD 应用程序插件目录，无需手工配置搜索路径。")
     p("若需要以开发者方式构建与部署，可在仓库根目录执行如下命令，编译后会自动部署插件包（追加 -p:SkipBundleDeploy=true 可跳过自动部署）：")
-    code("dotnet build P3dPyPad.sln -c Release\npwsh -File installer/Publish-PluginExe.ps1\npwsh -File installer/Publish-PadExe.ps1\npwsh -File installer/Publish-Release.ps1")
+    code("dotnet build P3dPyPad.sln -c Release\npwsh -File installer/Publish-PluginExe.ps1\npwsh -File installer/Publish-PadExe.ps1\npwsh -File installer/Publish-AllRelease.ps1 -IncludeExtras")
 
     h2("2.3 一键部署（PYDEPLOY）")
     p("启动 AutoCAD Plant 3D 并打开工程项目后，在顶部 Ribbon 切换到“参数化构件”选项卡，点击“一键部署”按钮，或在命令行输入 PYDEPLOY。插件将自动完成以下五项工作并弹出汇总报告：")
@@ -634,9 +634,9 @@ def manual_story() -> list:
         ["P3dPyPad Pipes and Fittings Catalog.pcat", "元件库", "通用管道、法兰、管件、仪表、支吊架、卡套构件主库"],
         ["P3dPyPad Valves Catalog.pcat", "元件库", "通用阀门双拆库，补齐 Valve 表结构与螺栓组记录"],
         ["P3dPyPadCustom.pspc/.pspx", "等级库", "通用扩展等级库，关联上述双拆库并完成引用校验"],
-        ["P3dPyPadCableTray.pcat 及配套等级库", "元件库+等级库", "槽式电缆桥架 362 条，含 Pipe、Nipple、Coupling 及左右弯通"],
-        ["YOULI_GB_PVC.pcat", "元件库", "国标 PVC 管件、法兰、阀门、管卡，共 540 条"],
-        ["YOULI_CPVC_PN16 / UPVC_PN16", "等级库", "YOULI CPVC 与 UPVC PN16 等级库，各 292 条"],
+        ["P3dPyPadCableTray.pcat 及配套等级库", "元件库+等级库", "槽式电缆桥架 317 条，含 Pipe、Nipple、Coupling 及左右弯通"],
+        ["P3dPyPadYLPVC.pcat", "元件库", "国标 PVC 管件、法兰、阀门、管卡，共 519 条"],
+        ["P3dPyPadYLCPVC / YLUPVC", "等级库", "YOULI CPVC 与 UPVC 等级库，各 271 条"],
     ], [150, 72, W - 222], font_size=8.5))
     p("等级库在导入前执行完整性检查（SQLite 完整性校验与元件库引用检查），确保 CatalogId 与构件族标识能够一一对应，避免在 Plant 3D 中出现整类构件不显示或插入零件报“找不到符号”的问题。")
 

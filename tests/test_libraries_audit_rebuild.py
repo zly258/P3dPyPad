@@ -402,9 +402,9 @@ def test_apply_rebuild_and_audit_end_to_end(tmp_path: Path) -> None:
     assert report_data["mode"] == "apply"
 
     # Verify YOULI standard format: 2 CPVC + 2 UPVC + 1 shared gasket = 5 rows in pcat, 3 each in CPVC/UPVC specs
-    assert report_data["libraries"]["YOULI_GB_PVC.pcat"]["after"]["rows"] == 5
-    assert report_data["libraries"]["YOULI_CPVC_PN16.pspc"]["after"]["rows"] == 3
-    assert report_data["libraries"]["YOULI_UPVC_PN16.pspc"]["after"]["rows"] == 3
+    assert report_data["libraries"]["P3dPyPadYLPVC.pcat"]["after"]["rows"] == 5
+    assert report_data["libraries"]["P3dPyPadYLCPVC.pspc"]["after"]["rows"] == 3
+    assert report_data["libraries"]["P3dPyPadYLUPVC.pspc"]["after"]["rows"] == 3
 
     # Verify all .pspx are valid OPC ZIPs
     for pspx in libs.glob("*.pspx"):

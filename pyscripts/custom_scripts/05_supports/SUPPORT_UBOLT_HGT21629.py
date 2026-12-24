@@ -40,7 +40,8 @@ def SUPPORT_UBOLT_HGT21629(
     r_p = D / 2.0
     BOLT_D = max(8.0, float(BOLT_D))
     r_rod = BOLT_D / 2.0
-    r_bend = r_p + r_rod
+    # 0.25 mm nominal radial fitting clearance; verify project-specific fit.
+    r_bend = r_p + r_rod + 0.25
     T_PLT = max(6.0, float(T_PLT))
     L_LEG = float(L_LEG)
     if L_LEG < 1.0:
@@ -50,6 +51,8 @@ def SUPPORT_UBOLT_HGT21629(
     if PLT_B < 1.0:
         PLT_B = 1.0
 
+    if L_LEG < r_p + T_PLT + BOLT_D * 1.64 - 0.5:
+        raise ValueError("L_LEG too short to pass through plate and nuts")
     z_plt_top = -r_p
     z_plt_bot = z_plt_top - T_PLT
 

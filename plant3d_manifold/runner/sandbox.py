@@ -130,10 +130,11 @@ def _wrap_activated_function(fn, meta=None):
                 result_body = ret
             elif ret is None:
                 result_body = new_bodies[0] if new_bodies else None
-                # A top-level multicolour assembly has no parent needing one CSG operand.
-                # Fusing here destroys the material boundaries before the GUI sees them.
-                separate = s._call_depth == 1 and len({b.color for b in new_bodies}) > 1
-                if result_body is not None and not separate:
+                # The root component owns every non-erased body.  Automatically
+                # fusing root bodies destroys explicit materials and conceals
+                # inter-part interference.  Only nested vendor helpers use the
+                # legacy single-return-body convention.
+                if result_body is not None and s._call_depth > 1:
                     for extra_b in new_bodies[1:]:
                         result_body.uniteWith(extra_b)
                         extra_b.erase()

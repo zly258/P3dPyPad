@@ -20,38 +20,62 @@ def HG_G10(s, D=114.3, SPAN=750.0, SH=600.0, B=100.0, T=10.0, ID=u"G10", **kw):
     if T < 4.0: T = 8.0
     if SPAN < 280.0: SPAN = 600.0
     if SH < 400.0: SH = 1100.0
-    r_post = max(20.0, B * 0.42)
-    r_post_in = max(10.0, r_post - T * 0.6)
-    R_saddle = SPAN * 0.46
-    sad_w = max(140.0, B * 2.5)
-    # 1. 下部左右两根竖直圆管立柱（Y = ±SPAN/2，从 Z = -SH 延伸至顶部 Z = 0）与各自柱底方形 4 孔法兰板
-    o1 = CYLINDER(s, R=0.1, H=0.1, O=0.0)
-    base_w = max(180.0, r_post * 6.5)
-    for sy in (-1.0, 1.0):
-        yc = sy * (SPAN / 2.0)
-        o_col = CYLINDER(s, R=r_post, H=SH, O=0.0).translate((0.0, yc, -SH))
-        o_col_i = CYLINDER(s, R=r_post_in, H=SH + 4.0, O=0.0).translate((0.0, yc, -(SH + 2.0)))
-        o_col.subtractFrom(o_col_i); o_col_i.erase()
-        o_bp = BOX(s, L=base_w, W=T * 1.4, H=base_w).translate((0.0, yc, -(SH - T * 0.7)))
-        o1.uniteWith(o_col); o_col.erase()
-        o1.uniteWith(o_bp); o_bp.erase()
-    # 2. 门式框架顶部横管（Z = -r_post）与中部横档圆管（Z = -SH * 0.38）
-    for z_bar in (-r_post, -(SH * 0.38)):
-        o_hbar = CYLINDER(s, R=r_post * 0.88, H=SPAN, O=0.0).rotateX(90.0).translate((0.0, SPAN / 2.0, z_bar))
-        o1.uniteWith(o_hbar); o_hbar.erase()
-    # 3. 顶部半圆弧形软管挂架鞍板（圆心在 Z = -(R_saddle + r_post*1.5)，上半圆弧托槽 + 3根防滑圆钢档杆）
-    z_sc = -(R_saddle * 0.95)
-    o_sad = CYLINDER(s, R=R_saddle, H=sad_w, O=0.0).rotateY(90.0).translate((-(sad_w / 2.0), -r_post * 1.2, z_sc))
-    o_sad_i = CYLINDER(s, R=R_saddle - T, H=sad_w + 4.0, O=0.0).rotateY(90.0).translate((-(sad_w / 2.0 + 2.0), -r_post * 1.2, z_sc))
-    o_sad.subtractFrom(o_sad_i); o_sad_i.erase()
-    o_low_cut = BOX(s, L=R_saddle * 2.5, W=R_saddle * 1.5, H=sad_w + 10.0).translate((0.0, -r_post * 1.2, z_sc - R_saddle * 0.75))
-    o_sad.subtractFrom(o_low_cut); o_low_cut.erase()
-    o1.uniteWith(o_sad); o_sad.erase()
-    for ang_r in (-50.0, 0.0, 50.0):
-        rad_a = radians(ang_r)
-        yr = -r_post * 1.2 + (R_saddle + T * 0.8) * sin(rad_a)
-        zr = z_sc + (R_saddle + T * 0.8) * cos(rad_a)
-        o_rod = CYLINDER(s, R=T * 0.75, H=sad_w + T * 4.0, O=0.0).rotateY(90.0).translate((-(sad_w / 2.0 + T * 2.0), yr, zr))
-        o1.uniteWith(o_rod); o_rod.erase()
+    r_post=max(20.0,B*0.42)
+    r_post_in=max(10.0,r_post-T*0.6)
+    r_bar=r_post*0.88
+    base_t=T*1.4
+    base_w=min(max(180.0,r_post*6.5),SPAN*0.85)
+    base_top=-SH+base_t
+    post_h=-base_top
+    for sy in (-1.0,1.0):
+        yc=sy*SPAN/2.0
+        post=CYLINDER(s,R=r_post,H=post_h,O=0.0).translate((0.0,yc,base_top))
+        bore=CYLINDER(s,R=r_post_in,H=post_h+4.0,O=0.0).translate((0.0,yc,base_top-2.0))
+        post.subtractFrom(bore);bore.erase()
+        base=BOX(s,L=base_w,W=base_t,H=base_w).translate((0.0,yc,-SH+base_t/2.0))
+        for sx in (-1.0,1.0):
+            for sq in (-1.0,1.0):
+                hole=CYLINDER(s,R=T*0.9,H=base_t+4.0,O=0.0).translate((sx*base_w*0.36,yc+sq*base_w*0.36,-SH-2.0))
+                base.subtractFrom(hole);hole.erase()
+    # Horizontal hollow members use real fish-mouth ends, not intersecting solid cylinders.
+    R_saddle=min(SPAN*0.46,SH*0.46)
+    z_sc=-R_saddle
+    upper_z=z_sc-r_bar+T*0.25
+    lower_z=max(base_top+r_bar,min(-SH*0.82,upper_z-2.1*r_bar))
+    bar_z=(upper_z,lower_z)
+    bars=[]
+    for z_bar in bar_z:
+        bar=CYLINDER(s,R=r_bar,H=SPAN,O=0.0).rotateX(90.0).translate((0.0,SPAN/2.0,z_bar))
+        inner=CYLINDER(s,R=max(r_bar-T*0.65,r_bar*0.50),H=SPAN+4.0,O=0.0).rotateX(90.0).translate((0.0,SPAN/2.0+2.0,z_bar))
+        bar.subtractFrom(inner);inner.erase()
+        for sy in (-1.0,1.0):
+            post_env=CYLINDER(s,R=r_post,H=SH+4.0,O=0.0).translate((0.0,sy*SPAN/2.0,-SH-2.0))
+            bar.subtractFrom(post_env);post_env.erase()
+        bars.append(bar)
+    # Saddle centered between columns, crown seated on the top crossbar.
+    sad_w=max(140.0,B*2.5)
+    saddle=CYLINDER(s,R=R_saddle,H=sad_w,O=0.0).rotateY(90.0).translate((-sad_w/2.0,0.0,z_sc))
+    inner=CYLINDER(s,R=R_saddle-T,H=sad_w+4.0,O=0.0).rotateY(90.0).translate((-(sad_w/2.0+2.0),0.0,z_sc))
+    saddle.subtractFrom(inner);inner.erase()
+    lower=BOX(s,L=R_saddle*2.5,W=R_saddle*2.0,H=sad_w+10.0).translate((0.0,0.0,z_sc-R_saddle))
+    saddle.subtractFrom(lower);lower.erase()
+    for z_bar in bar_z:
+        bar_env=CYLINDER(s,R=r_bar,H=SPAN,O=0.0).rotateX(90.0).translate((0.0,SPAN/2.0,z_bar))
+        saddle.subtractFrom(bar_env);bar_env.erase()
+    for sy in (-1.0,1.0):
+        post_env=CYLINDER(s,R=r_post,H=SH+4.0,O=0.0).translate((0.0,sy*SPAN/2.0,-SH-2.0))
+        saddle.subtractFrom(post_env);post_env.erase()
+    # Round stops sit in a machined notch against the actual saddle; trim to eliminate penetration.
+    for angle in (-50.0,0.0,50.0):
+        a=radians(angle);rr=R_saddle+T*0.65
+        yr=rr*sin(a);zr=z_sc+rr*cos(a)
+        stop=CYLINDER(s,R=T*0.75,H=sad_w+T*4.0,O=0.0).rotateY(90.0).translate((-(sad_w/2.0+T*2.0),yr,zr))
+        stop.subtractFrom(saddle)
+        for z_bar in bar_z:
+            env=CYLINDER(s,R=r_bar,H=SPAN,O=0.0).rotateX(90.0).translate((0.0,SPAN/2.0,z_bar))
+            stop.subtractFrom(env);env.erase()
+        for sy in (-1.0,1.0):
+            env=CYLINDER(s,R=r_post,H=SH+4.0,O=0.0).translate((0.0,sy*SPAN/2.0,-SH-2.0))
+            stop.subtractFrom(env);env.erase()
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))

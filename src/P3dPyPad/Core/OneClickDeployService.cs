@@ -130,6 +130,8 @@ namespace P3dPyPad
                 result.CatalogSourceDir = catalogSrc;
                 if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
                 {
+                    progress?.Invoke(43, "清理旧版元件库残留");
+                    CleanupLegacyLibraryFiles(targetCpak, new[] { ".pcat", ".acat" }, removeThumbDirs: true, snapshot);
                     progress?.Invoke(44, "复制元件库 " + catalogSrc);
                     result.CatalogsCopied = CopyFilesByExtension(
                         catalogSrc,
@@ -166,6 +168,8 @@ namespace P3dPyPad
                 if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
                 {
                     CheckSpecPairs(specSrc, result.Warnings);
+                    progress?.Invoke(59, "清理旧版等级库残留");
+                    CleanupLegacyLibraryFiles(targetCpak, new[] { ".pspc", ".pspx" }, removeThumbDirs: false, snapshot);
                     progress?.Invoke(60, "复制等级库至 CPak Common");
                     result.CpakSpecsCopied = CopyFilesByExtension(
                         specSrc,
@@ -189,6 +193,8 @@ namespace P3dPyPad
                 if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
                     !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
                 {
+                    progress?.Invoke(67, "清理项目目录旧版等级库残留");
+                    CleanupLegacyLibraryFiles(projectSpecDir, new[] { ".pspc", ".pspx" }, removeThumbDirs: false, snapshot);
                     progress?.Invoke(68, "复制等级库至当前项目 Spec Sheets");
                     result.SpecsCopied = CopyFilesByExtension(
                         specSrc,
@@ -673,7 +679,7 @@ namespace P3dPyPad
             {
             }
 
-            // 方式 2：从当前活动图纸路径向上探测 Project.xml + Spec Sheets
+            // 方式 2：从当前活动图纸路径向上探测 Project.xml + Spec Sheets（兼容中文“等级库工作表”）
             if (doc != null && !string.IsNullOrEmpty(doc.Name) && File.Exists(doc.Name))
             {
                 var dir = Path.GetDirectoryName(doc.Name);
@@ -681,10 +687,13 @@ namespace P3dPyPad
                 {
                     if (File.Exists(Path.Combine(dir, "Project.xml")))
                     {
-                        var specDir = Path.Combine(dir, "Spec Sheets");
-                        if (Directory.Exists(specDir))
+                        foreach (var sub in new[] { "Spec Sheets", "等级库工作表" })
                         {
-                            return specDir;
+                            var specDir = Path.Combine(dir, sub);
+                            if (Directory.Exists(specDir))
+                            {
+                                return specDir;
+                            }
                         }
                     }
                     dir = Directory.GetParent(dir)?.FullName;
@@ -803,22 +812,51 @@ namespace P3dPyPad
                     }
                 }
 
-                var addMethod = t.GetMethod("AddPnPSpecFile", new[] { typeof(string) });
+                // PipingProject.AddPnPSpecFile 的真实签名（Plant 3D 2019-2027）：
+                //   string AddPnPSpecFile(string sFile, string parentGuid, string sTitle, ref bool FileAlreadyExists)
+                // 原实现只按 (string) 查找，永远找不到方法，导致新等级库只拷文件、不挂载到项目
+                // Piping.dcf -> PnPDrawings，项目管理器 / Spec Editor 里看不到。
+                var addMethod = t.GetMethod(
+                    "AddPnPSpecFile",
+                    BindingFlags.Public | BindingFlags.Instance,
+                    null,
+                    new[] { typeof(string), typeof(string), typeof(string), typeof(bool).MakeByRefType() },
+                    null);
                 if (addMethod != null)
                 {
                     for (var i = 0; i < missingSpecs.Count; i++)
                     {
                         var pspc = missingSpecs[i];
+                        var pspx = Path.ChangeExtension(pspc, ".pspx");
+                        var specFile = File.Exists(pspx) ? pspx : pspc;
                         var pct = 75 + (int)Math.Round(3.0 * (i + 1) / Math.Max(1, missingSpecs.Count));
-                        progress?.Invoke(pct, $"挂载项目等级库 {i + 1}/{missingSpecs.Count}：{Path.GetFileName(pspc)}");
+                        progress?.Invoke(pct, $"挂载项目等级库 {i + 1}/{missingSpecs.Count}：{Path.GetFileName(specFile)}");
                         try
                         {
-                            addMethod.Invoke(pipingPart, new object[] { pspc });
-                            attached++;
+                            var invokeArgs = new object[]
+                            {
+                                specFile,
+                                string.Empty,
+                                Path.GetFileNameWithoutExtension(specFile),
+                                false
+                            };
+                            var result = addMethod.Invoke(pipingPart, invokeArgs);
+                            var alreadyExists = invokeArgs[3] is bool b && b;
+                            var guid = result as string;
+                            if (!alreadyExists && string.IsNullOrEmpty(guid))
+                            {
+                                var msg = "挂载失败 " + Path.GetFileName(specFile) + "：AddPnPSpecFile 返回空 GUID";
+                                warnings?.Add(msg);
+                                progress?.Invoke(pct, msg);
+                            }
+                            else
+                            {
+                                attached++;
+                            }
                         }
                         catch (Exception ex)
                         {
-                            var msg = "挂载失败 " + Path.GetFileName(pspc) + "：" + ex.GetBaseException().Message;
+                            var msg = "挂载失败 " + Path.GetFileName(specFile) + "：" + ex.GetBaseException().Message;
                             warnings?.Add(msg);
                             progress?.Invoke(pct, msg);
                         }
@@ -826,7 +864,7 @@ namespace P3dPyPad
                 }
                 else
                 {
-                    warnings?.Add("当前项目 PipingPart 未暴露 AddPnPSpecFile 接口，跳过自动挂载。");
+                    warnings?.Add("当前项目 PipingPart 未暴露 AddPnPSpecFile(string,string,string,ref bool) 接口，跳过自动挂载。");
                     progress?.Invoke(78, "当前项目没有 AddPnPSpecFile 接口");
                 }
             }
@@ -1066,8 +1104,8 @@ namespace P3dPyPad
             if (pipingPart == null) return names;
             var t = pipingPart.GetType();
 
-            // 方式 A：读取 PipingProject 上的 Spec 集合属性或无参方法
-            foreach (var propName in new[] { "SpecFiles", "Specs", "ProjectSpecs", "PnPSpecFiles" })
+            // 方式 A：读取 PipingProject 上的 Spec 集合属性或无参方法（含真实 API：SpecFileNames / GetSpecs）
+            foreach (var propName in new[] { "SpecFileNames", "SpecFiles", "Specs", "ProjectSpecs", "PnPSpecFiles" })
             {
                 try
                 {
@@ -1077,7 +1115,7 @@ namespace P3dPyPad
                 catch { }
             }
 
-            foreach (var methodName in new[] { "GetAllSpecFiles", "GetSpecFiles", "GetProjectFiles" })
+            foreach (var methodName in new[] { "GetSpecs", "GetAllSpecFiles", "GetSpecFiles", "GetProjectFiles" })
             {
                 try
                 {
@@ -1123,7 +1161,9 @@ namespace P3dPyPad
                         ?? TryReadPathProperty(item, "FileName")
                         ?? TryReadPathProperty(item, "Name");
                 }
-                if (!string.IsNullOrEmpty(path) && path.EndsWith(".pspc", StringComparison.OrdinalIgnoreCase))
+                if (!string.IsNullOrEmpty(path) &&
+                    (path.EndsWith(".pspc", StringComparison.OrdinalIgnoreCase) ||
+                     path.EndsWith(".pspx", StringComparison.OrdinalIgnoreCase)))
                 {
                     names.Add(Path.GetFileName(path));
                 }
@@ -1341,6 +1381,63 @@ namespace P3dPyPad
             using (var a = File.OpenRead(source))
             using (var b = File.OpenRead(target))
                 return hash.ComputeHash(a).SequenceEqual(hash.ComputeHash(b));
+        }
+
+        // 仅清理原先不带 P3dPyPad 前缀的旧名库（YOULI_/GF_/HERSHEY_/Hershey_），
+        // 绝不删除原有 P3dPyPadCustom/CableTray/FRP/PERK/PESF/SHXI 及双拆库，保障旧项目兼容。
+        private static readonly string[] LegacyLibraryStems =
+        {
+            "YOULI_GB_PVC",
+            "YOULI_CPVC_PN16",
+            "YOULI_UPVC_PN16",
+            "GF_PipingSystems_PROGEF_ecoFIT_Metric",
+            "GF_ECOFIT_PE100_PN10_BW",
+            "GF_ECOFIT_PE100_PN16_BW",
+            "GF_ECOFIT_PE80_PN10_SW",
+            "GF_ELGEF_PE100_PN10_EF",
+            "GF_ELGEF_PE100_PN16_EF",
+            "GF_PROGEF_NATURAL_PN10_WNF",
+            "GF_PROGEF_PLUS_PN10_IR",
+            "GF_PROGEF_PPH_PN10_BW",
+            "GF_PROGEF_PPH_PN10_SW",
+            "GF_PROGEF_PPH_PN6_BW",
+            "Hershey_CPVC_SCH40_SCH80_CTS_Metric",
+            "HERSHEY_CPVC_CTS",
+            "HERSHEY_CPVC_SCH40",
+            "HERSHEY_CPVC_SCH80"
+        };
+
+        private static void CleanupLegacyLibraryFiles(
+            string targetDir,
+            string[] extensions,
+            bool removeThumbDirs,
+            DeploySnapshotStore snapshot)
+        {
+            if (string.IsNullOrEmpty(targetDir) || !Directory.Exists(targetDir)) return;
+            foreach (var stem in LegacyLibraryStems)
+            {
+                foreach (var ext in extensions)
+                {
+                    var fp = Path.Combine(targetDir, stem + ext);
+                    if (File.Exists(fp))
+                    {
+                        try
+                        {
+                            snapshot?.PrepareLegacyOwnedDelete(fp);
+                            File.Delete(fp);
+                        }
+                        catch { }
+                    }
+                }
+                if (removeThumbDirs)
+                {
+                    var dir = Path.Combine(targetDir, stem);
+                    if (Directory.Exists(dir))
+                    {
+                        try { Directory.Delete(dir, true); } catch { }
+                    }
+                }
+            }
         }
 
         private static int CopyFilesByExtension(

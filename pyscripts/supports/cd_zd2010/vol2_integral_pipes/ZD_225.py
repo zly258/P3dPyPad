@@ -23,48 +23,37 @@ def ZD_225(s, D=273.0, L=450.0, H=460.0, W=180.0, Rib_T=16.0, d=39.0, ID=u"ZD_22
     if H < 160.0: H = 260.0
     if L <= R1 + d * 2.5 + 40.0: L = R1 + d * 4.5 + 100.0
 
-    # 1. 中心竖直立管管段 (沿 Z 轴，突出立管特征)
-    pipe_t = max(7.0, min(16.0, R1 * 0.12))
-    pipe_h = H * 1.45
-    o1 = CYLINDER(s, R=R1, H=pipe_h, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.3)))
-
-    # 2. 左右两侧 (±Y) 对称焊接水平双槽钢横臂 (总跨 tot_span，前后两根槽钢位于 X = ±xc_ch)
-    tot_span = (L + d * 1.8) * 2.0
-    ch_h = max(80.0, W * 0.55)
-    ch_w = max(42.0, W * 0.28)
-    ch_t = max(6.5, ch_h * 0.085)
-    xc_ch = min(W / 2.0 - ch_w / 2.0, R1 + ch_w * 0.35)
-    for sx in (-1.0, 1.0):
-        xc = sx * xc_ch
-        o_ch = BOX(s, L=tot_span, W=ch_h, H=ch_w).translate((xc, 0.0, -(ch_h / 2.0)))
-        o_cut_ch = BOX(s, L=tot_span + 4.0, W=ch_h - 2.0 * ch_t, H=ch_w - ch_t).translate((xc + sx * (ch_t / 2.0), 0.0, -(ch_h / 2.0)))
-        o_ch.subtractFrom(o_cut_ch); o_cut_ch.erase()
-        o1.uniteWith(o_ch); o_ch.erase()
-
-    # 3. 顶部斜拉三角形加强筋板 (位于槽钢横臂上方 Z >= 0，双平行筋板夹持立管外壁)
-    arm_w = (tot_span / 2.0) - R1 * 0.65
-    rib_h = H - ch_h
-    if rib_h < 80.0: rib_h = 120.0
-    for sy in (-1.0, 1.0):
-        yc = sy * (R1 * 0.65 + arm_w / 2.0)
-        for sx in (-1.0, 1.0):
-            xr = sx * (W / 2.0 - ch_w + Rib_T / 2.0)
-            o_r = BOX(s, L=arm_w, W=rib_h, H=Rib_T).translate((xr, yc, rib_h / 2.0))
-            ang = degrees(atan2(arm_w * 0.85, rib_h))
-            o_cr = BOX(s, L=arm_w * 2.0, W=rib_h * 2.0, H=Rib_T * 4.0).translate((0.0, sy * arm_w, 0.0)).rotateX(-sy * ang).translate((xr, yc, rib_h * 0.55))
-            o_r.subtractFrom(o_cr); o_cr.erase()
-            o1.uniteWith(o_r); o_r.erase()
-
-        # 横臂外端承重垫板与中心吊孔 Ød (Z向穿透)
-        yh = sy * L
-        o_pad = BOX(s, L=d * 2.6, W=ch_h, H=W * 0.85).translate((0.0, yh, -(ch_h / 2.0)))
-        o1.uniteWith(o_pad); o_pad.erase()
-        o_hole = CYLINDER(s, R=d / 2.0, H=ch_h + 20.0, O=0.0).translate((0.0, yh, -(ch_h + 10.0)))
-        o1.subtractFrom(o_hole); o_hole.erase()
-
-    # 4. 切除中心竖直立管内孔
-    o_in = CYLINDER(s, R=R1 - pipe_t, H=pipe_h + 20.0, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.3 + 10.0)))
-    o1.subtractFrom(o_in); o_in.erase()
-
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
-    s.setLinearDimension('L', (0.0, 0.0, 0.0), (0.0, L, 0.0))
+    span=L+1.8*d
+    ch_h=max(80.0,W*0.55);ch_w=max(42.0,W*0.28);ch_t=max(6.5,ch_h*0.085)
+    xc_ch=min(W/2.0-ch_w/2.0,R1+ch_w*0.35)
+    rib_h=max(80.0,H-ch_h)
+    rib_end=L-d*1.3
+    for sy in (-1.0,1.0):
+        parts=[]
+        # Each structural channel is a real C section with two flanges and its web.
+        for sx in (-1.0,1.0):
+            xc=sx*xc_ch
+            beam=BOX(s,L=span,W=ch_h,H=ch_w).translate((xc,span/2.0,-ch_h/2.0))
+            cavity=BOX(s,L=span+4.0,W=ch_h-2.0*ch_t,H=ch_w).translate((xc+sx*ch_t,span/2.0,-ch_h/2.0))
+            beam.subtractFrom(cavity);cavity.erase()
+            # Rib stands on the channel top flange, aligned over the web.
+            xr=xc-sx*(ch_w/2.0-ch_t/2.0)
+            rib=BOX(s,L=rib_end,W=rib_h,H=Rib_T).translate((xr,rib_end/2.0,rib_h/2.0))
+            a=degrees(atan2(rib_h,rib_end));size=4.0*(span+rib_h+ch_h)
+            cut=BOX(s,L=size,W=size,H=Rib_T*3.0).rotateX(-a).translate((xr,rib_end/2.0+sin(radians(a))*size/2.0,rib_h/2.0+cos(radians(a))*size/2.0))
+            rib.subtractFrom(cut);cut.erase()
+            parts.extend((beam,rib))
+        # Local cross plate on the channel tops. It starts beyond the ribs and carries the hole.
+        pad_len=2.4*d
+        pad=BOX(s,L=pad_len,W=ch_t,H=W).translate((0.0,L,ch_t/2.0))
+        hole=CYLINDER(s,R=d/2.0,H=ch_t+4.0,O=0.0).translate((0.0,L,-2.0))
+        pad.subtractFrom(hole);hole.erase();parts.append(pad)
+        for part in parts:
+            host=CYLINDER(s,R=R1,H=2.0*(H+ch_h+20.0),O=0.0).translate((0.0,0.0,-H-ch_h-20.0))
+            part.subtractFrom(host);host.erase()
+            if sy<0:part.rotateZ(180.0)
+            part.rotateY(90.0)
+    def _pipe_local(p):
+        return (p[2], p[1], -p[0])
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setLinearDimension('L', _pipe_local((0.0, 0.0, 0.0)), _pipe_local((0.0, L, 0.0)))

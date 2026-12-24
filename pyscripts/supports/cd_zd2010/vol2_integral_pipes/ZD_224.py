@@ -23,39 +23,34 @@ def ZD_224(s, D=219.0, L=395.0, H=328.0, W=120.0, d=22.0, ID=u"ZD_224", **kw):
     t_pl = max(12.0, d * 0.6)
     t_rib = max(10.0, d * 0.45)
 
-    # 1. 中心竖直立管短段 (沿 Z 轴，突出立管特征)
-    pipe_t = max(6.0, min(14.0, R1 * 0.12))
-    pipe_h = H * 1.4
-    o1 = CYLINDER(s, R=R1, H=pipe_h, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.25)))
-
-    # 2. 左右两侧 (±Y) 对称焊接水平底板 (总跨 2*(L + 1.8*d)，宽 W 沿 X，厚 t_pl 沿 Z)
-    tot_span = (L + d * 1.8) * 2.0
-    o_base = BOX(s, L=tot_span, W=t_pl, H=W).translate((0.0, 0.0, -(t_pl / 2.0)))
-    o1.uniteWith(o_base); o_base.erase()
-
-    # 3. 左右两侧底板上方的梯形/三角形竖向加劲肋板 (Z >= 0) + 吊杆通孔与吊杆示意
-    arm_w = (tot_span / 2.0) - R1 * 0.7
-    for sy in (-1.0, 1.0):
-        yc = sy * (R1 * 0.7 + arm_w / 2.0)
-        o_rib = BOX(s, L=arm_w, W=H, H=t_rib).translate((0.0, yc, H / 2.0))
-        ang = degrees(atan2(arm_w * 0.78, H * 0.85))
-        o_cut = BOX(s, L=arm_w * 2.0, W=H * 2.0, H=t_rib * 4.0).translate((0.0, sy * arm_w, 0.0)).rotateX(-sy * ang).translate((0.0, yc, H * 0.62))
-        o_rib.subtractFrom(o_cut); o_cut.erase()
-        o1.uniteWith(o_rib); o_rib.erase()
-
-        # 两侧底板外端吊孔及穿入的竖向吊杆短段 (与图集 224 完全一致)
-        yh = sy * L
-        for sx in (-1.0, 1.0):
-            xh = sx * (W * 0.28)
-            o_h = CYLINDER(s, R=d / 2.0, H=t_pl * 4.0, O=0.0).translate((xh, yh, -(t_pl * 2.0)))
-            o1.subtractFrom(o_h); o_h.erase()
-        # 竖向吊杆与螺母示意
-        o_rod = CYLINDER(s, R=(d / 2.0) * 0.82, H=H * 0.95, O=0.0).translate((0.0, yh, -(t_pl * 2.2)))
-        o1.uniteWith(o_rod); o_rod.erase()
-
-    # 4. 切除中心竖直立管内孔
-    o_in = CYLINDER(s, R=R1 - pipe_t, H=pipe_h + 20.0, O=0.0).translate((0.0, 0.0, -(pipe_h * 0.25 + 10.0)))
-    o1.subtractFrom(o_in); o_in.erase()
-
-    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
-    s.setLinearDimension('L', (0.0, 0.0, 0.0), (0.0, L, 0.0))
+    span = L + 1.8*d
+    rib_end = L-d*1.3
+    # Form two matching supports about the pipe; the plate and rib are individually welded parts.
+    for sy in (-1.0,1.0):
+        plate = BOX(s,L=span,W=t_pl,H=W).translate((0.0,span/2.0,-t_pl/2.0))
+        rib = BOX(s,L=rib_end,W=H,H=t_rib).translate((0.0,rib_end/2.0,H/2.0))
+        a=degrees(atan2(H,rib_end)); size=4.0*(span+H+t_pl)
+        cut=BOX(s,L=size,W=size,H=t_rib*3.0).rotateX(-a).translate((0.0,rib_end/2.0+sin(radians(a))*size/2.0,H/2.0+cos(radians(a))*size/2.0))
+        rib.subtractFrom(cut);cut.erase()
+        parts=[plate,rib]
+        # Each hole has its own coaxial independent threaded rod and nut; rib ends before holes.
+        for sx in (-1.0,1.0):
+            xh=sx*W*0.28
+            hole=CYLINDER(s,R=d/2.0,H=t_pl+4.0,O=0.0).translate((xh,L,-t_pl-2.0))
+            plate.subtractFrom(hole);hole.erase()
+            rod_r=d*0.41
+            rod=CYLINDER(s,R=rod_r,H=H*0.95+t_pl+d,O=0.0).translate((xh,L,-t_pl-d))
+            nut=CYLINDER(s,R=d*0.74,H=d*0.6,O=0.0).translate((xh,L,-t_pl-d*0.6))
+            bore=CYLINDER(s,R=rod_r,H=d*0.6+2.0,O=0.0).translate((xh,L,-t_pl-d*0.6-1.0))
+            nut.subtractFrom(bore);bore.erase()
+            parts.extend((rod,nut))
+        for part in (plate,rib):
+            host=CYLINDER(s,R=R1,H=2.0*(H+t_pl+20.0),O=0.0).translate((0.0,0.0,-H-t_pl-20.0))
+            part.subtractFrom(host);host.erase()
+        for part in parts:
+            if sy<0:part.rotateZ(180.0)
+            part.rotateY(90.0)
+    def _pipe_local(p):
+        return (p[2], p[1], -p[0])
+    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
+    s.setLinearDimension('L', _pipe_local((0.0, 0.0, 0.0)), _pipe_local((0.0, L, 0.0)))
