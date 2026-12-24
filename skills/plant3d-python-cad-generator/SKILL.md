@@ -29,6 +29,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `07_manifold_offline_verification.md` | `plant3d_manifold` 离线沙箱（`run_script_in_sandbox`）、`validate.validate_script` 五条判定与"悬空/焊合"口径、预览与 HLR 渲染、CSV 与 `.acat/.peqx` 元数据、`.peqx` 设备包细则 |
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
 | `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
+| `10_catalog_and_spec_generation.md` | **元件库 `.pcat` / 等级库 `.pspc/.pspx` 完整生成规范**：文件角色、SQLite 表与字段字典（`RepositoryDescriptor/PnPBase/EngineeringItems/Port/PartPort/PnPRowRelations`）、全员 `<Class>_PNP` 视图检查、CSV Schema（`PartNumber`+`DataSource`）、发布门禁与 2026-12-24 新增踩坑（`Nipple_PNP` 缺失、`setColor`、桥架 UP/DOWN 方向） |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
 
@@ -120,11 +121,11 @@ if R <= (D / 2.0):
 两套内核都把 `O` 当内孔半径。仅当 `0 < O < R-1e-4` 挖孔；`O>=R` 或 `O<=0` 为实心。壁厚 `t` 用 `O = R - t` 反算。只有喂给**非本仓库**的其他解析器时，才退回 `O=0.0` + 内圆柱差集。
 
 ### 铁律 12：同形构件去重 + CSV 预设驱动与数据完整性防御
-图集中外形一致、只因材质/温度/附件差异而多代号的构件，合并为 1 个 `.py` + 1 个同名 `.csv`（首列 `预设名` 含代号，如 `ZD_80030_10`），并附 `DEDUP_INDEX.csv` 映射。
+图集中外形一致、只因材质/温度/附件差异而多代号的构件，合并为 1 个 `.py` + 1 个同名 `.csv`（首列 **`PartNumber`** 含代号，如 `ZD_80030_10`；必须含 **`DataSource`** 列，UTF-8 无 BOM），并附 `DEDUP_INDEX.csv` 映射。旧文件里的 `预设名` 列读取端仍兼容，但新/改 CSV 与 `verify_catalog.py --strict` 一律按 `PartNumber` 口径。
 - **数据完整性防御**（体检清单见 `references/api/07_manifold_offline_verification.md`）：
   - **错误症状**：发布后多规格行退化为同一尺寸、部分规格行被静默跳过、缺少必填列被 `inspect_script` 拒发，或脚本在注册/运行时因缺 `varmain.divsub.*`/`math` 导入报 `NameError`。
   - **根因**：CSV 列名与 `@param` 参数名不一致、参数列整列空白、首行预设与脚本签名默认值脱节、额外列未靠 `**kw` 透传，或遗漏 `varmain.divsub.*`/`import math` 导入（见 `e98c65b`）。
-  - **正确写法**：首列固定 `预设名`，首行作为默认预设与脚本默认值严格一致；所有必填参数（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）列名与参数名逐一对应且**禁止整列空白**（空值会被 `_build_size` 抛 `参数 X 为空` 跳过或退化为硬编码默认）；额外元数据列靠脚本 `**kw` 透传；`EndType` 必须使用官方枚举（`PL/SW/TH/THDM/THDF/WF/FL/BV/BW/CL/GR` 等），严禁写未定义的 `WAF`/`WAFER`（如对夹阀 `VALVE_BUTTERFLY_WAFER`/`VALVE_BUTTERFLY_PNEU`/`VALVE_CHECK_WAFER` 已由 `WAF` 修正为 `WF`，并在 `model.py::_end_type` 通过 `_END_TYPE_ALIASES = {"WAF": "WF", "WAFER": "WF"}` 兜底归一化）；DN 递增且无 `D_FL < D` 尺寸倒挂；发布前必跑首行/末行/最小/最大边界行全量规格回归。
+  - **正确写法**：首列固定 `PartNumber`，并保留/补充 `DataSource` 列（可追溯标准/样册来源，单行白名单表须含 `工程参考（单规格）`）；首行作为默认预设与脚本默认值严格一致；所有必填参数（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）列名与参数名逐一对应且**禁止整列空白**（空值会被 `_build_size` 抛 `参数 X 为空` 跳过或退化为硬编码默认）；额外元数据列靠脚本 `**kw` 透传；`EndType` 必须使用官方枚举（`PL/SW/TH/THDM/THDF/WF/FL/BV/BW/CL/GR/EF` 等），严禁写未定义的 `WAF`/`WAFER`（如对夹阀 `VALVE_BUTTERFLY_WAFER`/`VALVE_BUTTERFLY_PNEU`/`VALVE_CHECK_WAFER` 已由 `WAF` 修正为 `WF`，并在 `model.py::_end_type` 通过 `_END_TYPE_ALIASES = {"WAF": "WF", "WAFER": "WF"}` 兜底归一化）；DN 递增且无 `D_FL < D` 尺寸倒挂；发布前必跑首行/末行/最小/最大边界行全量规格回归与 `python tools/verify_catalog.py --strict --strict-defaults`。
 
 ### 铁律 13：图集与 B-Rep 1:1 对照核验
 提交前输出 `<ID>_atlas.png` 与真实 Manifold 渲染 `<ID>_render.png`，拼成 `<ID>_compare.png` 同屏对照。
@@ -146,8 +147,9 @@ if R <= (D / 2.0):
   ```
 - 英文结构标识符（`Group/LengthUnit/Ports/D=LENGTH`）保持纯 ASCII。`u"..."` 与 `try: reload(sys)` 在 2.7/3.x 都安全。
 
-### 铁律 15：`s.setLinearDimension` 只用 3 个位置参数
+### 铁律 15：`s.setLinearDimension` 只用 3 个位置参数 + 必须声明 `Ask4Dist=True`
 `s.setLinearDimension('ParamName', pt1, pt2)`。严禁关键字参数（宿主 `METH_VARARGS` 会抛 `TypeError: takes no keyword arguments`）。`pt1/pt2` 为三维元组，几何距离等于参数值。
+- **凡调用 `s.setLinearDimension` 的脚本，其对应尺寸参数的 `@param(...)` 必须写 `Ask4Dist=True`**（如 `@param(L=LENGTH, ..., Ask4Dist=True)`）；`verify_catalog.py` 缺少时会报 `[7-Ask4Dist]` 阻断。PE/FRP 34 个脚本曾因漏写被门禁拦下。
 
 ### 铁律 16：发布元数据五件套完整
 
@@ -156,7 +158,7 @@ if R <= (D / 2.0):
 | `@activate` | 含 `Group/TooltipShort/TooltipLong/LengthUnit="mm"/Ports` | 没有 `Group` 会被 GUI 过滤，不进发布列表 |
 | `@group` | `@group("MainDimensions", TooltipLong="…")`，`TooltipLong` 不可省 | 参数分组说明为空 |
 | `@param` | 每个参数都有 `TooltipShort` **和** `TooltipLong` | 属性面板空白，`.peqx` 描述退化为脚本名 |
-| 同名 CSV | `<脚本名>.csv`（UTF-8 无 BOM），首列 `预设名`，其余列与参数名逐一对应 | 校验拒绝：`不可发布：没有同名 CSV` |
+| 同名 CSV | `<脚本名>.csv`（UTF-8 无 BOM），首列 **`PartNumber`**、含 **`DataSource`** 列，其余列与参数名逐一对应 | 校验拒绝：`不可发布：没有同名 CSV`；`verify_catalog` 报 `[2-Schema]` / `[2-BOM]` |
 | 端口 | 至少 1 个 `s.setPoint(...)` | 校验拒绝：`没有注册端口` |
 
 `TooltipShort/TooltipLong` 允许括号（按引号状态扫描，不会截断）。设备另有 `PartType/PartSubType` 与 `.peqx` 约束，见 `07_manifold_offline_verification.md`。参数默认值应与 CSV 首行一致；`STRING` 参数（如 `@param(ID=STRING)`）在 `.peqx` 中无对应类型会被跳过，**且严禁写入元件库/等级库的 `ContentGeometryParamDefinition`**（写成未加引号的裸标识符如 `ID=BUTTERFLY_VALVE_HANDLE` 会导致 Spec Editor 解析失败、零件/尺寸特性全空并点击崩溃），只保留在脚本参数默认值里生效（`model.py::_build_size` 已跳过 `STRING`）。
@@ -170,6 +172,7 @@ if R <= (D / 2.0):
 - `EngineeringItems` 承载 S1（`PortName='S1'`）；`PartPort` 从 `S2` 起，行数 = `ConnectionPortCount - 1`；单口零件（支吊架/管帽/盲板）没有 `PartPort` 行。
 - 禁止把 S1 补进 `PartPort`，否则双口弯头会被 Plant 当成 3 口。支吊架 `EndType='Undefined_ET'`、`PartCategory='Default'` 是原厂行为，不是符号丢失。
 - 新建等级库（`.pspc`）若从无 `Valve` 表的纯管道 donor 抄来，加阀门或其他子类表后必须同步创建/重建 `<表名>_PNP` 视图（如 `Valve_PNP`、`Support_PNP`，见 `catalog/manager.py` 调用 `_ensure_pnp_view`），否则 Spec Editor / 工具选项板查 `<PnPClassName>_PNP` 报 `no such table`、整类零件不显示（只剩 Pipe）；且 `.pspc` 应从公制标准等级库模板构建并保持 `CatalogId`/`CatalogPartFamilyId` 与同包 `.pcat` 一致。
+- **`_PNP` 视图必须覆盖全部 `PnPBase.PnPClassName`，不只 Valve/Support**：`Nipple_PNP`、`Coupling_PNP`、`Elbow_PNP`、`Tee_PNP`、`Cross_PNP`、`Reducer_PNP`、`Pipe_PNP` 等缺任意一个，`PartRepository.SelectParts("<Class>")` 会**静默返回空**（不抛异常）——桥架库 `P3dPyPadCableTray` 就是因缺 `Nipple_PNP`/`Coupling_PNP` 导致 `PYTRAYCONV` 反复误报"未找到 Nipple 类别零件"（表里实际有 30 行）。发布前跑 `10_catalog_and_spec_generation.md §2.5` 的检查 SQL，用 `_ensure_pnp_view(con, cls, force_recreate=True)` 补齐。
 - **`.pcat` 与 `.pspc` 的 `Valve` 物理表列数不同**：原厂 `.pcat`（元件库）的 `Valve` 表为 **17 列**（`_VALVE_CATALOG_SQL`），`.pspc`（等级库）为 **23 列**（`_VALVE_SQL`，多出 `ValveCode/Normally/Failure/EndConnections/Number/Code` 6 个等级专有列）。物理表列必须与当前库 `PnPProperties` 完全对齐（`_ensure_chain` 通过 `_pnp_properties` 判定），在 `.pcat` 中建 23 列 `Valve` 表会导致 Spec Editor 隐藏全部 Valve 族（细则见 `references/api/07_manifold_offline_verification.md`）。
 
 ### 铁律 19：端口方向必须与被支撑件轴线及真实端面一致（对照见 `references/api/06_ports_and_interactive_grips.md` §2.3）
@@ -226,7 +229,7 @@ if R <= (D / 2.0):
    - sitecustomize.py、DEV_PROXY.py 不是构件脚本：体检和几何批跑要把它们排除或单独说明，不能算构件失败；DEV_PROXY.py 存在时，variants.map 必须保留 DEV_PROXY=DEV_PROXY，否则插件热更新测试找不到它。
 
 2. **部署布局一致**
-   - 2019、2026 以及发布目录的 CustomScripts 必须是同一布局：8 个纯英文 ASCII 分类子目录（`p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`），每个脚本旁边放 `<stem>.xml` 和 `_32/_64/_200/_640.png`。禁止中文子目录名（Plant 3D 2026 Python 3 `dumpAll()` 在中文 Windows 下以 GBK 写 `variants.map` 会导致乱码）。
+   - 2019、2026 以及发布目录的 CustomScripts 必须是同一布局：全部纯英文 ASCII 分类子目录（`p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`/`p3d_cable_tray`/`p3d_pe_sf`/`p3d_pe_rk`/`p3d_frp`），每个脚本旁边放 `<stem>.xml` 和 `_32/_64/_200/_640.png`。禁止中文子目录名（Plant 3D 2026 Python 3 `dumpAll()` 在中文 Windows 下以 GBK 写 `variants.map` 会导致乱码）。
    - 根目录必须有 ScriptGroup.xml、variants.map、variants.xml，三者都要覆盖**全部分类**里的可注册脚本，包括支吊架（supports 来源）和新增脚本。
    - 不允许留下根目录平铺副本或旧的 custom_scripts、supports 嵌套目录，否则同名脚本重复注册。清理前先备份，移出而不是直接删除。
    - variants.map 的官方格式由 PLANTREGISTERCUSTOMSCRIPTS（varmain.custom.dumpAll，用 os.walk 递归子目录）生成：根目录脚本写 STEM=STEM，子目录脚本写 STEM=分类\STEM。Repair() 补写时必须用同一格式。
@@ -236,9 +239,10 @@ if R <= (D / 2.0):
 
 3. **修复必须进源码和发布包**
    - 只改部署目录不算修复：下次一键部署、重建目录库或重新安装会把旧逻辑带回来。
-   - 修复要同时落到：源码（生成库、部署、发布、注册表修复的代码）、仓库 pyscripts、installer\output 的库、dist\<当前版本> 的库和脚本。旧版本发布目录（v1.5/v1.6.x）不动。
+   - 修复要同时落到：源码（生成库、部署、发布、注册表修复的代码）、仓库 `pyscripts/_libs/`（**唯一库文件源头**，全部 `.pcat/.pspc/.pspx`、缩略图与 manifest 都在此）、仓库 pyscripts 脚本；打包时由脚本暂存到 `installer/output/catalog|specs`，旧版本发布目录（v1.5/v1.6.x）不动。
    - 已发布的 zip/exe/便携包不会自动更新，必须重新打包后才包含修复；汇报时要说明哪些发布包仍是旧数据。
    - 修改任何 Plant 内容目录、库文件或 skill 之前，先做带时间戳的备份。
+   - 运行时副本至少包括：`CPak Common`（2019 与 2026）、`%LOCALAPPDATA%\P3dPyPad\catalog|specs`、插件 Bundle `Contents\catalog|specs`、当前项目 `等级库工作表`；改库（尤其补 `_PNP` 视图）后需全部同步并重启 Plant 3D。
 
 4. **多条写入路径不能互相覆盖**
    - 目录库重建（build_custom_catalog_bundle.py）、一键部署（OneClickDeployService）、GUI 发布（publish.py）、静默 Repair() 都会写脚本、缩略图和注册表。任何一条路径的落盘规则（分类目录、四档缩略图、<stem>.xml 位置、注册表格式）改了，其余路径必须同步改。

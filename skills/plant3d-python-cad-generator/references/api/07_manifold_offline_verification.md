@@ -193,12 +193,12 @@ job = inspect_script(path)
 
 | # | 检查项 | 判定标准 / 执行口径 | 缺失后果 |
 | :--- | :--- | :--- | :--- |
-| 1 | **列名对齐脚本参数** | 首列固定 `预设名`；所有必填 `@param`（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）均在表头存在；额外元数据列靠脚本 `**kw` 透传 | `inspect_script` 拒发（`CSV 缺少参数: ...`），或执行报 `unexpected keyword argument` |
+| 1 | **列名对齐脚本参数** | 首列固定 **`PartNumber`** 且必须有 **`DataSource`** 列（UTF-8 无 BOM）；所有必填 `@param`（`LENGTH/LENGTH0/ANGLE/INT/BOOL/ENUM`）均在表头存在；额外元数据列靠脚本 `**kw` 透传 | `inspect_script` 拒发（`CSV 缺少参数: ...`），或 `verify_catalog --strict` 报 `[2-Schema]` / `[2-BOM]` |
 | 2 | **逐列非空率与首行默认** | 每个必填参数列非空率 100%（禁止整列空白）；首行默认预设与脚本 `def` 默认值一致 | 单行空值被 `_build_size` 抛 `参数 X 为空` 跳过；整列空白或退化使所有规格行落回同一硬编码默认 |
 | 3 | **表头合法与尺寸单调** | 通过 `_validate_csv_table`：无空列名、无重复列、`DN` 递增、`D > 0` 且无 `D_FL < D` 尺寸倒挂 | 写盘校验报错，或生成法兰/管体尺寸倒挂穿模 |
 | 4 | **边界行与基准端口回归** | 首行、末行、最小与最大边界行均能生成有效实体；设备脚本不可 `Ports="0"` 且至少注册 1 个 `s.setPoint`（`72fb1ff` 补齐 5 个设备基准端口） | 极端管径退化崩溃，或设备因 0 端口在发布/接管时失败 |
 | 5 | **`varmain` / `math` 导入完整** | 调用六角螺母/型钢/数学函数时显式导入 `from varmain.divsub.cnut6_001 import *`、`cste_l`、`cste_u`、`import math`（`e98c65b` 修复 7 个脚本） | `PLANTREGISTERCUSTOMSCRIPTS` 注册或沙箱执行直接报 `NameError` |
-| 6 | **donor 表与 `_PNP` 视图存在性** | 新建 `.pspc` 优先从公制标准模板构建；建/改 `Valve`/`Support` 等子类表后必须调 `_ensure_pnp_view` 补 `<表名>_PNP` 视图，并用 `validate_spec_catalog_links()` 核对 `CatalogId`/`CatalogPartFamilyId` | donor 为纯管道等级时整类阀门/支吊架在工具选项板消失（只剩 Pipe），或 Spec Editor 报 `no such table` / 重复挂载 |
+| 6 | **donor 表与全员 `_PNP` 视图存在性** | 新建 `.pspc` 优先从公制标准模板构建；**`PnPBase.PnPClassName` 中每一个类**（含 `Valve`/`Support`/`Nipple`/`Coupling`/`Elbow`/`Tee`/`Cross`/`Reducer`/`Pipe`）都必须存在对应 `<Class>_PNP` 视图，缺失时调 `_ensure_pnp_view(con, cls, force_recreate=True)` 补齐；并用 `validate_spec_catalog_links()` 核对 `CatalogId`/`CatalogPartFamilyId` | 缺视图时 Spec Editor 报 `no such table`、整类零件不显示；更隐蔽的是 `PartRepository.SelectParts("<Class>")` **静默返回空**（不抛异常），表里有行也查不到（如 `P3dPyPadCableTray` 缺 `Nipple_PNP`/`Coupling_PNP` 导致 `PYTRAYCONV` 报"未找到 Nipple"） |
 
 ---
 
@@ -282,6 +282,18 @@ preview/<name>.png                   200×200 参数示意图（可缺）
    - **错误症状**：Spec Editor 打开等级库时整类阀门消失，或点击零件后零件特性/尺寸特性全空。
    - **根因**：除 `STRING` 参数写入 `ContentGeometryParamDefinition` 外，拆库（如拆分为管道管件库 + 阀门库）后等级库的 `CatalogId` 仍指向旧单库或缺失 `.pcat`，导致 `CatalogPartFamilyId` 链接断裂。
    - **正确写法**：打包前强制执行 `validate_spec_catalog_links()` 门禁，校验 `.pspc` 中每个 `CatalogId` 在同包 `CPak Common` 均存在同名 `.pcat` 且每个 `CatalogPartFamilyId` 能在对应 `.pcat` 的 `PartFamilyId` 中命中，不通过则中止打包。
+9. **任意子类的 `<Class>_PNP` 缺失会让 `SelectParts` 静默返回空（2026-12-24 实测）**：
+   - **错误症状**：`PYTRAYCONV` 报 `P3dPyPadCableTray.pspc 中未找到 Nipple 类别零件`，但 `Nipple` 表实际有 30 行、工具选项板也能看到。
+   - **根因**：Plant 3D 的 `PartRepository.SelectParts("Nipple", ...)` 查询 `Nipple_PNP` 视图；库中缺 `Nipple_PNP` 与 `Coupling_PNP` 时不抛异常、只返回空列表。
+   - **正确写法**：对 `SELECT DISTINCT PnPClassName FROM PnPBase` 的每个类检查 `sqlite_master` 是否有 `<Class>_PNP`，用 `_ensure_pnp_view` 补齐；已有库修复后需同步全部运行时副本并重启 Plant 3D。
+10. **`.pspx` 不能用 SQLite 头判断可用性（2026-12-24 实测）**：
+   - **错误症状**：`PYTRAYCONV` 报 `PartRepositoryException: 储存库不存在`。
+   - **根因**：校验逻辑把 `.pspx`（OPC/ZIP，`PK` 文件头）误判为坏文件而跳过，退而打开 `.pspc`。
+   - **正确写法**：`.pspx` 按 `PK\x03\x04` 校验并优先作为 `OpenSpecification` 入参；`.pspc` 才按 `SQLite format 3\0` 校验；全目录无可用 `.pspx` 才回退 `.pspc`。
+11. **垂直变体 UP/DOWN 方向与名称/端口不一致（2026-12-24 实测）**：
+   - **错误症状**：选"左上/右上弯通"实际生成朝下的桥架弯头。
+   - **根因**：`CT_ELBOW_VL_UP`/`CT_ELBOW_VR_UP` 的几何与 2 号端口法向实际为 `-Z`，而 `DOWN` 变体为 `+Z`（上下写反）；同批生成的垂直三通/四通（`CT_TEE_V_*`、`CT_TEE_VS_*`、`CT_TEE_VC_*`、`CT_CROSS_V_UP`）也存在同类反转待审计。
+   - **正确写法**：对每个 `UP`/`DOWN` 变体在沙箱执行后断言 `bbox.zmax > 0`（UP）/ `bbox.zmin < 0`（DOWN）且对应端口 `dir.z` 符号一致；重出四档预览图与元件库缩略图。
 
 ---
 

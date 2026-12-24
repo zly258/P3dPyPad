@@ -17,11 +17,11 @@ using Exception = System.Exception;
 namespace P3dPyPad
 {
     /// <summary>
-    /// 桥架直段手动转换命令 (PYTRAYCONV)：
-    /// 真正从 P3dPyPadCableTray.pspc 读取 Nipple (CT_STRAIGHT / CT_STRAIGHT_LONGSPAN) 原生 Plant 3D 构件并插入模型，
-    /// 绝不生成假 Solid3d 外壳。
+    /// 桥架直段一键转换命令 (PYTRAYCONV)：
+    /// 选中管道后直接从 P3dPyPadCableTray 读取 Nipple 直段 (CT_STRAIGHT) 原生 Plant 3D 构件，
+    /// 按原管位置/方向自动放置并删除原管道（无需再输入直段类型、保留/删除选项或手动插入）。
     /// - 零编译期 Plant 3D DLL 依赖，复用 PlantSpecTest 反射通道兼容 2019–2027。
-    /// - 默认保留原管（可选删除原管），无损可逆。
+    /// - 只有放置成功的管段才会删除；放置失败自动保留原管并计入失败数，避免数据丢失。
     /// </summary>
     public sealed class CableTrayConvertCommand
     {
@@ -52,7 +52,7 @@ namespace P3dPyPad
             // 1. 选择要替换的圆管或指定放置位置
             var selOpts = new PromptSelectionOptions
             {
-                MessageForAdding = "\n选择要转换为真实 Nipple 直段桥架的管道 (回车则直接手动选择 Nipple 规格插入): "
+                MessageForAdding = "\n选择要直接转换为桥架直段的管道: "
             };
             var selRes = ed.GetSelection(selOpts);
 
@@ -86,57 +86,32 @@ namespace P3dPyPad
                 return;
             }
 
-            // 按优先选择 CT_STRAIGHT（普通直段）或 CT_STRAIGHT_LONGSPAN（大跨距直段）
-            var famOpt = new PromptKeywordOptions("\n选择桥架直段类型 [普通直段(S)/大跨距直段(L)] <S>: ");
-            famOpt.Keywords.Add("S", "S", "普通直段(S)");
-            famOpt.Keywords.Add("L", "L", "大跨距直段(L)");
-            famOpt.Keywords.Default = "S";
-            var famRes = ed.GetKeywords(famOpt);
-            string preferredTemplate = (famRes.Status == PromptStatus.OK && famRes.StringResult == "L")
-                ? "CT_STRAIGHT_LONGSPAN"
-                : "CT_STRAIGHT";
-
+            // 直接使用普通直段 CT_STRAIGHT；如果库中不存在再回退到全部 Nipple 候选
+            const string preferredTemplate = "CT_STRAIGHT";
             var candidates = nippleParts
                 .Where(p => string.Equals(GetStringProp(p, "ContentGeometryTemplate"), preferredTemplate, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             if (candidates.Count == 0) candidates = nippleParts;
 
-            // 如果用户未选择管道，直接调用 Plant 3D 原生 InsertInModel 交互插入所选 Nipple
+            // 未选择管道则直接结束，不再进入手动绘制 Nipple 的交互流程
             if (selRes.Status != PromptStatus.OK || selRes.Value == null || selRes.Value.Count == 0)
             {
-                var chosen = PromptPickNipplePart(ed, candidates);
-                if (chosen == null) return;
-                try
-                {
-                    PlantSpecTest.InsertPartIntoModel(chosen);
-                    ed.WriteMessage("\n[PYTRAYCONV] 已启动原生 Plant 3D Nipple 插入: " + FormatPartSummary(chosen));
-                }
-                catch (Exception ex)
-                {
-                    ed.WriteMessage("\n[PYTRAYCONV] 调用 InsertInModel 失败: " + ex.Message);
-                }
+                ed.WriteMessage("\n[PYTRAYCONV] 未选择管道，已取消。");
                 return;
             }
 
-            // 3. 批量读取选中管道的起终点与 ND，并逐段调用原生 Nipple 放置
-            var modeOpt = new PromptKeywordOptions("\n转换后如何处理原管道 [保留原管(K)/删除原管(D)] <K>: ");
-            modeOpt.Keywords.Add("K", "K", "保留原管(K)");
-            modeOpt.Keywords.Add("D", "D", "删除原管(D)");
-            modeOpt.Keywords.Default = "K";
-            var modeRes = ed.GetKeywords(modeOpt);
-            bool deleteSource = modeRes.Status == PromptStatus.OK && string.Equals(modeRes.StringResult, "D", StringComparison.OrdinalIgnoreCase);
-
+            // 3. 批量读取选中管道的起终点与 ND，逐段调用原生 Nipple 放置；
+            //    放置成功后直接删除原管道（替换为桥架直段），无需再询问保留/删除。
             int placedCount = 0;
-            int fallbackInsertCount = 0;
+            int failedCount = 0;
             int skippedCount = 0;
-            object firstFallbackPart = null;
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
                 foreach (SelectedObject so in selRes.Value)
                 {
                     if (so == null || so.ObjectId.IsNull || so.ObjectId.IsErased) continue;
-                    var ent = tr.GetObject(so.ObjectId, deleteSource ? OpenMode.ForWrite : OpenMode.ForRead) as Entity;
+                    var ent = tr.GetObject(so.ObjectId, OpenMode.ForWrite) as Entity;
                     if (ent == null) continue;
 
                     if (!TryExtractSegment(ent, out var p1, out var p2, out var pipeNd) || p1.DistanceTo(p2) < 5.0)
@@ -158,18 +133,15 @@ namespace P3dPyPad
                     var err = string.Empty;
                     if (TryPlaceNativeNipple(db, tr, matched, p1, dir, length, out err))
                     {
-                        if (deleteSource)
-                        {
-                            try { ent.Erase(); } catch { }
-                        }
+                        try { ent.Erase(); } catch { }
                         placedCount++;
                     }
                     else
                     {
-                        if (firstFallbackPart == null) firstFallbackPart = matched;
-                        fallbackInsertCount++;
+                        failedCount++;
+                        // 放置失败时保留原管道，避免丢失已有管线
                         ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                            "\n[PYTRAYCONV] 程序化插入 {0} 未直接完成 ({1})",
+                            "\n[PYTRAYCONV] 放置 {0} 失败，已保留原管道 ({1})",
                             FormatPartSummary(matched), err));
                     }
                 }
@@ -179,25 +151,13 @@ namespace P3dPyPad
             if (placedCount > 0)
             {
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                    "\n[PYTRAYCONV] 已通过 Plant 3D 原生 Nipple 转换 {0} 段 ({1})，跳过 {2} 个对象。",
-                    placedCount, preferredTemplate, skippedCount));
-            }
-            else if (firstFallbackPart != null)
-            {
-                ed.WriteMessage("\n[PYTRAYCONV] 已切换至 Plant 3D 原生 InsertInModel 交互插入对应的 Nipple 构件: " + FormatPartSummary(firstFallbackPart));
-                try
-                {
-                    PlantSpecTest.InsertPartIntoModel(firstFallbackPart);
-                }
-                catch (Exception ex)
-                {
-                    ed.WriteMessage("\n[PYTRAYCONV] InsertInModel 失败: " + ex.Message);
-                }
+                    "\n[PYTRAYCONV] 已直接转换 {0} 段管道为桥架直段 ({1})，原管道已删除，跳过 {2} 个对象，失败 {3} 个。",
+                    placedCount, preferredTemplate, skippedCount, failedCount));
             }
             else
             {
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                    "\n[PYTRAYCONV] 未找到可转换的直段管道（跳过 {0} 个对象）。", skippedCount));
+                    "\n[PYTRAYCONV] 没有成功转换的直段管道（跳过 {0} 个，失败 {1} 个）。", skippedCount, failedCount));
             }
         }
 
@@ -333,27 +293,6 @@ namespace P3dPyPad
                 }
             }
             return string.Empty;
-        }
-
-        private static object PromptPickNipplePart(Editor ed, List<object> candidates)
-        {
-            var sorted = candidates.OrderBy(GetNominalDiameter).ToList();
-            ed.WriteMessage("\n可选 Nipple 桥架直段规格:");
-            for (int i = 0; i < sorted.Count; i++)
-            {
-                ed.WriteMessage(string.Format(CultureInfo.InvariantCulture, "\n  [{0}] {1}", i + 1, FormatPartSummary(sorted[i])));
-            }
-            var iOpt = new PromptIntegerOptions(
-                string.Format(CultureInfo.InvariantCulture, "\n输入编号 (1-{0}) <1>: ", sorted.Count))
-            {
-                LowerLimit = 1,
-                UpperLimit = sorted.Count,
-                DefaultValue = 1,
-                UseDefaultValue = true
-            };
-            var res = ed.GetInteger(iOpt);
-            if (res.Status != PromptStatus.OK) return null;
-            return sorted[res.Value - 1];
         }
 
         private static object MatchByNominalDiameter(List<object> candidates, double pipeNd)
