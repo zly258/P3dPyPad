@@ -62,8 +62,6 @@ class ManifoldSession:
         self.grips = []
         self.linear_dimensions = self.grips
         self._call_depth = 0
-        # 会话级默认颜色（脚本调用 s.setColor(...) 时生效；实体未单独着色时继承）
-        self.color = None
 
     def add_body(self, body):
         self.bodies.append(body)
@@ -91,18 +89,6 @@ class ManifoldSession:
     def setEndpoints(self, *args, **kw):
         return self
 
-    def setColor(self, *args, **kw):
-        """Plant 3D 兼容：设置会话默认颜色（实体未显式 setColor 时继承）。"""
-        from .color import normalize_color
-
-        rgb = normalize_color(*args, **kw)
-        if rgb is not None:
-            self.color = rgb
-        return self
-
-    def SetColor(self, *args, **kw):
-        return self.setColor(*args, **kw)
-
     def setLinearDimension(self, name, pt1, pt2, ext_dir=None, style=None):
         """注册线性尺寸动态拉伸夹点与轴测尺寸标注点 (Grip & Isometric Dimension)。
 
@@ -129,7 +115,7 @@ class ManifoldSession:
     def get_final_shapes(self):
         """提取所有未被 .erase() 销毁的最终保留三维实体，经 Manifold finalize_shape 清理退化种子体。
 
-        同时把 Plant 3D 脚本通过实体/会话 ``setColor`` 指定的颜色挂到返回的形状上，
+        同时把 Plant 3D 脚本通过实体 ``setColor`` 指定的颜色挂到返回的形状上，
         供视口与预览渲染按实体着色。
         """
         from .geometry_backend import get_geometry_backend
@@ -142,7 +128,7 @@ class ManifoldSession:
             if hasattr(b.shape, "IsNull") and b.shape.IsNull():
                 continue
             sh = backend.finalize_shape(b.shape)
-            rgb = getattr(b, "color", None) or self.color
+            rgb = getattr(b, "color", None)
             if rgb is not None:
                 try:
                     sh.color = rgb

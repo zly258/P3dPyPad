@@ -879,7 +879,7 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
   const mergedAll = coloredShapes.length === 1 ? coloredShapes[0].shape : null;
   const finalShape = mergedAll || session.getMergedShape() || (retBody && retBody.shape);
   if (coloredShapes.length === 0 && finalShape) {
-    coloredShapes = [{ color: session.color || null, shape: finalShape }];
+    coloredShapes = [{ color: null, shape: finalShape }];
   } else if (coloredShapes.length === 1 && !coloredShapes[0].shape) {
     coloredShapes[0].shape = finalShape;
   }

@@ -10,7 +10,7 @@ from .geometry_backend import (
 )
 from .math3d import mPoint, mVector
 from .session import ManifoldSession
-from .color import normalize_color
+from .color import parse_aci_call
 
 install_backend()
 
@@ -380,8 +380,8 @@ class ManifoldBody(object):
         return self
 
     def setColor(self, *args, **kw):
-        """Plant 3D 兼容：记录实体颜色，支持 ACI 索引、RGB 分量、十六进制字符串。"""
-        rgb = normalize_color(*args, **kw)
+        """Plant 3D 兼容：仅接受单个 ACI 颜色索引整数（1..255），其余形式抛 TypeError。"""
+        rgb = parse_aci_call(args, kw)
         if rgb is not None:
             self.color = rgb
         return self

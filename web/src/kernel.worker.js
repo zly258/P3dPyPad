@@ -79,7 +79,7 @@ self.onmessage = async event => {
         if (res.success && res.shape) {
           const groups = Array.isArray(res.coloredShapes) && res.coloredShapes.length
             ? res.coloredShapes
-            : [{ color: res.session ? res.session.color : null, shape: res.shape }];
+            : [{ color: null, shape: res.shape }];
           if (groups.length === 1) {
             const md = manifoldKernel.meshShape(groups[0].shape, deflection);
             meshData = md;

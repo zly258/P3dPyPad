@@ -657,7 +657,6 @@ export class ManifoldSession {
     this.dimensions = [];
     this.grips = this.dimensions;
     this.endpoints = null;
-    this.color = null;
     this.scope = new SessionScope();
   }
 
@@ -685,12 +684,6 @@ export class ManifoldSession {
     };
   }
 
-  setColor(color) {
-    const hex = normalizePlantColor(color);
-    if (hex) this.color = hex;
-    return this;
-  }
-
   getActiveBodies() {
     return this.bodies.filter(b => !b.erased && b.shape && !b.shape.IsNull());
   }
@@ -714,7 +707,7 @@ export class ManifoldSession {
     if (active.length === 0) return [];
     const groups = new Map();
     for (const b of active) {
-      const color = b.color || this.color || null;
+      const color = b.color || null;
       const key = color || '__default__';
       if (!groups.has(key)) groups.set(key, { color, shapes: [] });
       groups.get(key).shapes.push(b.shape);

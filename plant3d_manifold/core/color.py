@@ -1,19 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Plant 3D Python 颜色语义解析与归一化。
+"""Plant 3D ``setColor`` 语义解析（真机实测：仅接受单个 ACI 整数索引）。
 
-Plant 3D 参数化脚本的 ``setColor`` 支持多种调用形式，独立引擎需要与之对齐：
+AutoCAD Plant 3D 2026 真机验证结果：
 
-- ``setColor(aci)``          单个整数 1..255 → AutoCAD 颜色索引（ACI）调色板；
-                             0 / 256 分别表示 ByBlock / ByLayer（视为“不显式着色”）；
-- ``setColor(r, g, b)``      三个分量：若任一分量 > 1 按 0..255 解释，否则按 0..1 浮点解释；
-- ``setColor((r, g, b))``    三元组 / 四元组（忽略 alpha）；
-- ``setColor("#rrggbb")``    十六进制字符串（也支持 ``#rgb``）；
-- ``setColor("red")``        常用英文颜色名。
+- ``b.setColor(1)``（ACI 索引 1..255） ✅ 正常工作；
+- ``b.setColor(255, 0, 0)``            ❌ TypeError: setColor() takes exactly 1 argument (3 given)；
+- ``b.setColor("red")`` / ``"#ff0000"`` ❌ TypeError: 'str' object cannot be interpreted as an integer；
+- ``b.setColor((255, 0, 0))``           ❌ TypeError: 'tuple' object cannot be interpreted as an integer；
+- ``s.setColor(5)``                     ❌ 非 Plant 3D API（会话对象不支持，调用会触发 ARX 异常）。
 
-统一输出 ``(r, g, b)`` 浮点元组（0.0~1.0）；无法识别或表示 ByLayer/ByBlock 时返回 ``None``。
+因此独立引擎与 Web 工作台严格对齐该语义：只接受单个整数 ACI 索引（0/256 表示
+ByBlock/ByLayer，忽略），其余调用形式按 Plant 3D 同样抛出 ``TypeError``。
+ACI 1..255 转换为渲染用 RGB（0..1 浮点元组）。
 """
-
-import re
 
 # ACI 1..9 基础色（AutoCAD 标准）
 _ACI_BASIC = {
@@ -23,7 +22,7 @@ _ACI_BASIC = {
     4: (0, 255, 255),    # cyan
     5: (0, 0, 255),      # blue
     6: (255, 0, 255),    # magenta
-    7: (255, 255, 255),  # white / black (随背景反转，独立引擎统一按白)
+    7: (255, 255, 255),  # white / black
     8: (128, 128, 128),  # dark gray
     9: (192, 192, 192),  # light gray
 }
@@ -43,13 +42,6 @@ _SHADE_LEVELS = (
     (255, 1.00), (255, 0.50), (204, 1.00), (204, 0.50), (153, 1.00),
     (153, 0.50), (127, 1.00), (127, 0.50), (76, 1.00), (76, 0.50),
 )
-
-_NAMED_COLORS = {
-    "red": (1, 0, 0), "green": (0, 1, 0), "blue": (0, 0, 1),
-    "yellow": (1, 1, 0), "cyan": (0, 1, 1), "magenta": (1, 0, 1),
-    "white": (1, 1, 1), "black": (0, 0, 0), "gray": (0.5, 0.5, 0.5),
-    "grey": (0.5, 0.5, 0.5), "orange": (1, 0.65, 0), "purple": (0.5, 0, 0.5),
-}
 
 
 def _hsv_to_rgb(h: float, s: float, v: float):
@@ -96,89 +88,26 @@ def _clamp01(v: float) -> float:
     return 0.0 if v < 0.0 else (1.0 if v > 1.0 else v)
 
 
-def _from_components(vals):
-    """把 3~4 个数值分量归一化为 (r, g, b) 0..1。"""
-    try:
-        nums = [float(v) for v in vals[:3]]
-    except (TypeError, ValueError):
-        return None
-    if len(nums) < 3:
-        return None
-    if any(v > 1.0 for v in nums):
-        nums = [v / 255.0 for v in nums]
-    return tuple(_clamp01(v) for v in nums)
+def parse_aci_call(args, kwargs=None):
+    """按 Plant 3D 语义解析 ``setColor`` 调用，返回归一化 RGB 元组或 None。
 
-
-def normalize_color(*args, **kwargs):
-    """把 Plant 3D ``setColor`` 的任意合法调用形式归一化为 (r, g, b) 0..1。
-
-    返回 ``None`` 表示未显式着色（ByBlock/ByLayer/无法识别）。
+    仅接受单个整数 ACI 索引（0/256 = ByBlock/ByLayer → None）；
+    参数个数或类型非法时抛出与 Plant 3D 一致的 ``TypeError``。
     """
+    kwargs = kwargs or {}
     if not args:
-        arg = kwargs.get("color", kwargs.get("colour"))
-        if arg is None:
-            return None
-        args = (arg,)
-
-    # 单参数
-    if len(args) == 1:
-        c = args[0]
-        if c is None:
-            return None
-        if isinstance(c, bool):
-            return None
-        if isinstance(c, int):
-            if c <= 0 or c >= 256:
-                return None
-            rgb255 = aci_to_rgb255(c)
-            return tuple(v / 255.0 for v in rgb255) if rgb255 else None
-        if isinstance(c, float):
-            # 单浮点无法区分 ACI 与灰度，按 ACI 整数语义处理
-            return normalize_color(int(c))
-        if isinstance(c, str):
-            s = c.strip().lower()
-            if s in _NAMED_COLORS:
-                return _NAMED_COLORS[s]
-            if s.startswith("#"):
-                hx = s[1:]
-                if len(hx) == 3:
-                    hx = "".join(ch * 2 for ch in hx)
-                if len(hx) >= 6 and re.fullmatch(r"[0-9a-f]{6}([0-9a-f]{2})?", hx):
-                    return tuple(int(hx[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
-                return None
-            if s.isdigit():
-                return normalize_color(int(s))
-            return None
-        # 带 rgb 属性的对象
-        rgb = getattr(c, "rgb", None)
-        if rgb is not None:
-            return normalize_color(rgb)
-        try:
-            return _from_components(list(c))
-        except TypeError:
-            return None
-
-    # 多参数：setColor(r, g, b [, a])
-    if len(args) >= 3:
-        return _from_components(args)
-
-    # setColor(r, g) 等两参数形式无意义
-    return None
-
-
-def rgb_to_hex(rgb):
-    """(r, g, b) 0..1 → ``#rrggbb`` 字符串；None 返回 None。"""
-    if rgb is None:
-        return None
-    try:
-        r, g, b = [max(0, min(255, int(round(float(v) * 255.0)))) for v in rgb[:3]]
-    except (TypeError, ValueError):
-        return None
-    return "#%02x%02x%02x" % (r, g, b)
-
-
-def hex_to_rgb(hex_str):
-    """``#rrggbb`` → (r, g, b) 0..1；失败返回 None。"""
-    if not isinstance(hex_str, str):
-        return None
-    return normalize_color(hex_str)
+        if "color" in kwargs:
+            args = (kwargs["color"],)
+        elif "colour" in kwargs:
+            args = (kwargs["colour"],)
+        else:
+            raise TypeError("setColor() takes exactly 1 argument (0 given)")
+    if len(args) != 1:
+        raise TypeError("setColor() takes exactly 1 argument (%d given)" % len(args))
+    c = args[0]
+    if isinstance(c, bool) or not isinstance(c, int):
+        raise TypeError("'%s' object cannot be interpreted as an integer" % type(c).__name__)
+    if c <= 0 or c >= 256:
+        return None  # ByBlock / ByLayer
+    rgb255 = aci_to_rgb255(c)
+    return tuple(v / 255.0 for v in rgb255) if rgb255 else None

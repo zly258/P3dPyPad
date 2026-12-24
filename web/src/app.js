@@ -1077,7 +1077,7 @@ async function executeCurrentCode(customLoadingMsg) {
         meshData = res.meshData;
         meshes = (Array.isArray(res.meshes) && res.meshes.length > 0)
           ? res.meshes
-          : (meshData ? [{ color: res.session ? res.session.color : null, meshData }] : []);
+          : (meshData ? [{ color: null, meshData }] : []);
         currentShape = null;
         currentSession = res.session;
         currentMetadata = res.meta;
@@ -1119,7 +1119,7 @@ async function executeCurrentCode(customLoadingMsg) {
       // 按脚本 setColor 分组提取网格（不同颜色分别着色，未指定颜色回退默认材质色）
       const groups = (Array.isArray(res.coloredShapes) && res.coloredShapes.length > 0)
         ? res.coloredShapes
-        : [{ color: res.session ? res.session.color : null, shape: res.shape }];
+        : [{ color: null, shape: res.shape }];
       for (const g of groups) {
         if (!g.shape) continue;
         const md = kernel.meshShape(g.shape, 0.5);

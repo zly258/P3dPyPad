@@ -2,14 +2,11 @@
 /**
  * Plant 3D Python 颜色语义解析（Web 端与桌面 plant3d_manifold/core/color.py 保持一致）。
  *
- * 支持:
- *   setColor(aci)          单个整数 1..255 → AutoCAD 颜色索引（ACI）
- *   setColor(r, g, b)      三分量：任一分量 > 1 按 0..255，否则按 0..1
- *   setColor([r, g, b])    数组 / 三元组
- *   setColor('#rrggbb')    十六进制颜色字符串（支持 #rgb）
- *   setColor('red')        常用英文颜色名
+ * 真机 AutoCAD Plant 3D 2026 实测：`setColor` 只接受单个 ACI 整数索引
+ * （1..255；0/256 = ByBlock/ByLayer 忽略）；字符串、元组、多参数均抛 TypeError，
+ * `s.setColor` 不是 Plant 3D API。
  *
- * 返回 `#rrggbb` 字符串；无法识别或 ByLayer/ByBlock(0/256) 返回 null。
+ * 返回 `#rrggbb` 字符串；ByBlock/ByLayer 返回 null。
  */
 
 const ACI_BASIC = {
@@ -39,13 +36,6 @@ const SHADE_LEVELS = [
   [153, 0.5], [127, 1.0], [127, 0.5], [76, 1.0], [76, 0.5]
 ];
 
-const NAMED_COLORS = {
-  red: '#ff0000', green: '#00ff00', blue: '#0000ff',
-  yellow: '#ffff00', cyan: '#00ffff', magenta: '#ff00ff',
-  white: '#ffffff', black: '#000000', gray: '#808080',
-  grey: '#808080', orange: '#ffa600', purple: '#800080'
-};
-
 function hsvToRgb255(h, s, v) {
   const i = Math.floor(h * 6) % 6;
   const f = h * 6 - Math.floor(h * 6);
@@ -63,22 +53,17 @@ function hsvToRgb255(h, s, v) {
 }
 
 export function aciToRgb255(index) {
-  const n = Number(index);
+  const n = Math.trunc(Number(index));
   if (!Number.isFinite(n)) return null;
-  const ni = Math.trunc(n);
-  if (ACI_BASIC[ni]) return ACI_BASIC[ni];
-  if (ACI_GRAY[ni]) return ACI_GRAY[ni];
-  if (ni >= 10 && ni <= 249) {
-    const hueIdx = Math.floor((ni - 10) / 10);
-    const shadeIdx = (ni - 10) % 10;
+  if (ACI_BASIC[n]) return ACI_BASIC[n];
+  if (ACI_GRAY[n]) return ACI_GRAY[n];
+  if (n >= 10 && n <= 249) {
+    const hueIdx = Math.floor((n - 10) / 10);
+    const shadeIdx = (n - 10) % 10;
     const [val, sat] = SHADE_LEVELS[shadeIdx];
     return hsvToRgb255(hueIdx / 24.0, sat, val / 255.0);
   }
   return null;
-}
-
-function clamp01(v) {
-  return v < 0 ? 0 : (v > 1 ? 1 : v);
 }
 
 function rgb255ToHex(rgb) {
@@ -86,58 +71,25 @@ function rgb255ToHex(rgb) {
   return '#' + toHex(rgb[0]) + toHex(rgb[1]) + toHex(rgb[2]);
 }
 
-function fromComponents(vals) {
-  if (!vals || vals.length < 3) return null;
-  let nums;
-  try {
-    nums = [Number(vals[0]), Number(vals[1]), Number(vals[2])];
-  } catch (_e) {
-    return null;
+/**
+ * 解析 Plant 3D `setColor` 调用。参数形式非法时抛出与 Plant 3D 一致的 TypeError。
+ * @returns {string|null} `#rrggbb` 或 null（ByBlock/ByLayer）
+ */
+export function parsePlantColorCall(args) {
+  const list = Array.isArray(args) ? args : [args];
+  if (list.length !== 1) {
+    throw new TypeError(`setColor() takes exactly 1 argument (${list.length} given)`);
   }
-  if (nums.some(v => !Number.isFinite(v))) return null;
-  if (nums.some(v => v > 1)) {
-    nums = nums.map(v => v / 255.0);
+  const c = list[0];
+  if (typeof c !== 'number' || !Number.isFinite(c) || !Number.isInteger(c)) {
+    const typeName = Array.isArray(c) ? 'list' : (c === null ? 'NoneType' : typeof c);
+    throw new TypeError(`'${typeName}' object cannot be interpreted as an integer`);
   }
-  return rgb255ToHex(nums.map(v => clamp01(v) * 255.0));
+  if (c <= 0 || c >= 256) return null;
+  const rgb = aciToRgb255(c);
+  return rgb ? rgb255ToHex(rgb) : null;
 }
 
 export function normalizePlantColor(...args) {
-  let vals = args;
-  if (vals.length === 1 && vals[0] !== null && typeof vals[0] === 'object' && vals[0].color !== undefined) {
-    vals = [vals[0].color];
-  }
-  if (!vals || vals.length === 0) return null;
-
-  if (vals.length === 1) {
-    const c = vals[0];
-    if (c === null || c === undefined || typeof c === 'boolean') return null;
-    if (typeof c === 'number') {
-      if (!Number.isFinite(c)) return null;
-      const n = Math.trunc(c);
-      if (n <= 0 || n >= 256) return null;
-      const rgb = aciToRgb255(n);
-      return rgb ? rgb255ToHex(rgb) : null;
-    }
-    if (typeof c === 'string') {
-      const s = c.trim().toLowerCase();
-      if (NAMED_COLORS[s]) return NAMED_COLORS[s];
-      if (s.startsWith('#')) {
-        let hx = s.slice(1);
-        if (hx.length === 3) hx = hx.split('').map(ch => ch + ch).join('');
-        if (/^[0-9a-f]{6}([0-9a-f]{2})?$/.test(hx)) return '#' + hx.slice(0, 6);
-        return null;
-      }
-      if (/^\d+$/.test(s)) return normalizePlantColor(Number(s));
-      return null;
-    }
-    if (Array.isArray(c)) return fromComponents(c);
-    if (typeof c === 'object') {
-      if (Array.isArray(c.rgb)) return fromComponents(c.rgb);
-      if (c.r !== undefined && c.g !== undefined && c.b !== undefined) {
-        return fromComponents([c.r, c.g, c.b]);
-      }
-    }
-    return null;
-  }
-  return fromComponents(vals);
+  return parsePlantColorCall(args);
 }
