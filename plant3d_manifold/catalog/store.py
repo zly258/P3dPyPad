@@ -488,6 +488,7 @@ _SCRIPT_CATEGORY_PREFIXES = (
     ("custom_scripts/10_pe_socket_fusion/", "p3d_pe_sf"),
     ("custom_scripts/11_pe_pipe_rack/", "p3d_pe_rk"),
     ("custom_scripts/12_frp_hgt21633/", "p3d_frp"),
+    ("custom_scripts/13_gf_hershey/", "p3d_gf_hershey"),
     ("supports/", "p3d_supports"),
     ("custom_scripts/", "p3d_others"),
 )

@@ -634,14 +634,9 @@ function processStatement(stmtStr, declaredVars) {
       const undeclared = vars.filter(v => !declaredVars.has(v));
       undeclared.forEach(v => declaredVars.add(v));
       const varPrefix = undeclared.length > 0 ? `var ${undeclared.join(', ')}; ` : '';
-      let wrappedExpr = expr;
-      if (expr.startsWith('[') && expr.endsWith(']')) {
-        wrappedExpr = expr;
-      } else if (expr.startsWith('(') && expr.endsWith(')')) {
-        wrappedExpr = '[' + expr.slice(1, -1) + ']';
-      } else if (expr.includes(',') && !/^[A-Za-z0-9_.]+\s*\(/.test(expr)) {
-        wrappedExpr = `[${expr}]`;
-      }
+      // A pair of calls (cos(a), sin(a)) and a single call f(a, b)
+      // differ only in whether a comma occurs at the outermost level.
+      const wrappedExpr = hasOuterComma(expr) ? `[${expr}]` : expr;
       return `${varPrefix}[${vars.join(', ')}] = ${wrappedExpr}`;
     }
 
@@ -650,14 +645,7 @@ function processStatement(stmtStr, declaredVars) {
     if (retTupleMatch) {
       const retBody = retTupleMatch[1].trim();
       if (!retBody.startsWith('[') && !retBody.startsWith('{')) {
-        let d = 0, hasTopComma = false;
-        for (let ci = 0; ci < retBody.length; ci++) {
-          const ch = retBody[ci];
-          if (ch === '(' || ch === '[' || ch === '{') d++;
-          else if (ch === ')' || ch === ']' || ch === '}') d--;
-          else if (ch === ',' && d === 0) { hasTopComma = true; break; }
-        }
-        if (hasTopComma) {
+        if (hasOuterComma(retBody)) {
           return `return [${retBody}]`;
         }
       }
@@ -782,6 +770,10 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
   const startTime = performance.now();
 
   const meta = extractScriptMetadata(pyCode);
+  const decorators = pyCode.match(/@activate\s*\((?:[^()"']|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')*\)/g) || [];
+  if (decorators.some(d => /[(,]\s*Tooltip\s*=/.test(d.replace(/"[^"]*"|'[^']*'/g, '')))) {
+    throw new TypeError("@activate: unexpected keyword 'Tooltip'. Use TooltipShort or TooltipLong.");
+  }
   const { jsCode, functionName } = transpilePythonToJs(pyCode);
 
   const session = new kernel.ManifoldSession();
@@ -896,4 +888,20 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
     finalParams,
     executionTimeMs
   };
+}
+
+
+function hasOuterComma(expr) {
+  let depth = 0, quote = '';
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === "'" || ch === '"') quote = ch;
+    else if ('([{'.includes(ch)) depth++;
+    else if (')]}'.includes(ch)) depth--;
+    else if (ch === ',' && depth === 0) return true;
+  }
+  return false;
 }
