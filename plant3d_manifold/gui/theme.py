@@ -26,6 +26,54 @@ STYLE_THUMB_BOX = "background: #FFFFFF; border: 1px solid #D9E2EC; border-radius
 STYLE_THUMB_PATH = "color: #627D98; font-size: 11px;"
 
 
+def apply_light_color_scheme(app):
+    """强制 Qt 使用浅色配色，避免 Windows 深色模式导致原生控件/窗口配色错乱。
+
+    仅调整颜色方案与调色板，不改变控件风格（不强制 Fusion），也不引入 QSS。
+    在任何窗口创建前调用一次即可；兼容 Qt 6.8+ / 旧版 PySide6。
+    """
+    try:
+        from PySide6 import QtCore, QtGui
+
+        hints = app.styleHints()
+        if hasattr(hints, "setColorScheme"):
+            try:
+                hints.setColorScheme(QtCore.Qt.ColorScheme.Light)
+            except Exception:
+                pass
+
+        pal = app.palette()
+        QPalette = QtGui.QPalette
+        QColor = QtGui.QColor
+        roles = {
+            QPalette.ColorRole.Window: "#F0F0F0",
+            QPalette.ColorRole.WindowText: "#000000",
+            QPalette.ColorRole.Base: "#FFFFFF",
+            QPalette.ColorRole.AlternateBase: "#F7F7F7",
+            QPalette.ColorRole.ToolTipBase: "#FFFFFF",
+            QPalette.ColorRole.ToolTipText: "#000000",
+            QPalette.ColorRole.Text: "#000000",
+            QPalette.ColorRole.Button: "#F0F0F0",
+            QPalette.ColorRole.ButtonText: "#000000",
+            QPalette.ColorRole.BrightText: "#FFFFFF",
+            QPalette.ColorRole.Link: "#0066CC",
+            QPalette.ColorRole.Highlight: "#0078D7",
+            QPalette.ColorRole.HighlightedText: "#FFFFFF",
+        }
+        try:
+            roles[QPalette.ColorRole.PlaceholderText] = "#808080"
+        except Exception:
+            pass
+        for role, color in roles.items():
+            pal.setColor(role, QColor(color))
+        for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text,
+                     QPalette.ColorRole.ButtonText):
+            pal.setColor(QPalette.ColorGroup.Disabled, role, QColor("#787878"))
+        app.setPalette(pal)
+    except Exception:
+        pass
+
+
 def style_widget(widget, style: str):
     """统一应用内联样式（样式集中定义于 theme.py，业务模块不再直接调用 setStyleSheet）。"""
     widget.setStyleSheet(style)

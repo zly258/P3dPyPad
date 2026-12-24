@@ -476,7 +476,7 @@ def main():
 
     from PySide6 import QtWidgets, QtCore
     from plant3d_manifold.gui.app_window import Plant3dPadAppWindow
-    from plant3d_manifold.gui.theme import apply_theme, get_app_icon
+    from plant3d_manifold.gui.theme import apply_light_color_scheme, apply_theme, get_app_icon
 
     QtWidgets.QApplication.setHighDpiScaleFactorRoundingPolicy(
         QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
@@ -488,6 +488,9 @@ def main():
 
     # 全局异常兜底：未捕获异常记入崩溃日志并弹窗提示，避免直接闪退
     _install_global_exception_hooks()
+
+    # 强制浅色配色，避免 Windows 深色模式导致原生控件/窗口出现混合主题
+    apply_light_color_scheme(app)
 
     # 应用严格遵循 $wpf-ui-style 工业CAD规范的 QSS 样式与图标
     apply_theme(app)
