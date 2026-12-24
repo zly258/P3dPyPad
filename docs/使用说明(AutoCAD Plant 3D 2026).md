@@ -10,8 +10,8 @@
 
 | 类型 | 仓库相对路径 | 包含文件 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **元件库 (Catalog)** | `installer/output/catalog/` | `P3dPyPad Pipes and Fittings Catalog.pcat`<br>`P3dPyPad Valves Catalog.pcat`<br>`P3dPyPadCableTray.pcat`<br>`YOULI_GB_PVC.pcat` | 另含同名缩略图子目录（`32 / 64 / 200 / 640`） |
-| **等级库 (Spec)** | `installer/output/specs/` | `P3dPyPadCustom.pspc/.pspx`<br>`P3dPyPadCableTray.pspc/.pspx`<br>`YOULI_CPVC_PN16.pspc/.pspx`<br>`YOULI_UPVC_PN16.pspc/.pspx` | 与元件库配套，均已通过 `PRAGMA integrity_check = ok` |
+| **元件库 (Catalog)** | `installer/output/catalog/` | `P3dPyPad Pipes and Fittings Catalog.pcat`<br>`P3dPyPad Valves Catalog.pcat`<br>`P3dPyPadSHXI.pcat`<br>`P3dPyPadCableTray.pcat`<br>`YOULI_GB_PVC.pcat` | 另含同名缩略图子目录（`32 / 64 / 200 / 640`） |
+| **等级库 (Spec)** | `installer/output/specs/` | `P3dPyPadCustom.pspc/.pspx`<br>`P3dPyPadSHXI.pspc/.pspx`<br>`P3dPyPadCableTray.pspc/.pspx`<br>`YOULI_CPVC_PN16.pspc/.pspx`<br>`YOULI_UPVC_PN16.pspc/.pspx` | 与元件库配套，均已通过 `PRAGMA integrity_check = ok` |
 | **参数化脚本库** | `pyscripts/custom_scripts/` | `01_flanges` ~ `09_cable_tray` | 含 `.py`、规格 `.csv` 与四档缩略图 `_32/_64/_200/_640.png` |
 | **支吊架脚本库** | `pyscripts/supports/` | `cd_zd2010`、`hgt_21629` | 标准支吊架图集脚本 |
 | **离线索引页** | `pyscripts/index.html` | 静态检索页 | 浏览器双击即可检索全部构件、预览图与 CSV |
@@ -33,9 +33,10 @@
 
 | 库名 | 类型 | 数据规模与要点 |
 | :--- | :--- | :--- |
-| `P3dPyPad Pipes and Fittings Catalog.pcat` | 元件库 | 通用管道、法兰、管件、仪表、支吊架、SHXI-LOK 双拆库主库 |
+| `P3dPyPad Pipes and Fittings Catalog.pcat` | 元件库 | 通用管道、法兰、管件、仪表、支吊架双拆库主库 |
 | `P3dPyPad Valves Catalog.pcat` | 元件库 | 通用阀门双拆库 |
 | `P3dPyPadCustom.pspc/.pspx` | 等级库 | 通用扩展等级库，关联上述双拆库 |
+| `P3dPyPadSHXI.pcat` / `.pspc/.pspx` | 元件库+等级库 | SHXI-LOK 卡套式管件/阀门/过滤器独立库（14 个脚本 / **358 条**，脚本仍位于 `pyscripts/custom_scripts/08_shxi_lok/`，已从 P3dPyPadCustom 与双拆库中拆分出来） |
 | `P3dPyPadCableTray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，共 **362 条**）：含 `Pipe`（15 条，保证布管 ND 下拉正常）、`Nipple`（30 条直段，含 `SKEY=NIBW`）、`Coupling`（30 条工具面板直段，含 `SKEY=COBW`）、左/右弯通区分命名（`CT_ELBOW_H90`/`CT_ELBOW_H90_R`） |
 | `YOULI_GB_PVC.pcat` | 元件库 | 国标 PVC 管件/法兰/阀门/管卡元件库（**540 条**，对应 22 个 `YOULI_*` 脚本） |
 | `YOULI_CPVC_PN16.pspc/.pspx` | 等级库 | YOULI CPVC PN16 等级库（**292 条**） |
