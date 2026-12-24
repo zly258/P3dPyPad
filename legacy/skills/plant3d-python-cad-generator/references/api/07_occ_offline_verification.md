@@ -37,7 +37,10 @@ session, entry_name, shapes = run_script_in_sandbox(path, kwargs=None)
 - 返回的 `shapes` 是 `OccBody` 列表（不是裸 `TopoDS_Shape`）。取裸形状：`body.shape` 或 `session.get_final_shapes()`。
 - 沙箱会做三件兼容处理，所以**同一份脚本能同时跑在 Plant 3D（Python 2.7）和这里的 Python 3**：
   1. `reload(sys)` / `sys.setdefaultencoding('utf-8')` 被安全改写为 no-op；
-  2. `varmain.primitiv` / `varmain.custom` / `varmain.var_basic` / `varmain.divsub.*` / `aqa.math` / `pyvariant` 提供同名模块；
+  2. `varmain.primitiv` / `varmain.custom` / `varmain.var_basic` / `varmain.divsub.*` / `aqa.math` / `pyvariant` 按真机口径严格拆分导出：
+     - `varmain.primitiv` 与 `pyvariant` **仅导出官方 15 个原生体素**（及 `PIPE`/封头变体/常量），**不含** `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX`；
+     - `varmain.var_basic` 导出上述全部 + `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` + `var_basic` 子函数 + `aqa.math`；
+     - 独立预览脚本 `standalone_occ_preview.py` 同样遵循此拆分且不再向全局命名空间预注入体素，确保缺少 `from varmain.var_basic import *` 的脚本（如 `YOULI_VALVE_BALL_Q61F_16S.py`）在离线阶段就能提前暴露 `NameError`；
   3. `@activate` / `@group` / `@param` / `@enum` 的逆序栈语义被复刻，所以装饰器顺序与空行规则照旧生效。
 - 脚本里出现未实现的系统模块时会抛 `ImportError`——这是**脚本依赖了本机没有的原厂子模块**的信号，不是几何错误。
 
@@ -341,6 +344,33 @@ python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全�
    - **`ARC3D` / `ARC3D2` / `ARC3DS` 与端口 `pointAt()`**：必须按 `mX = R * tan(A/2)`、圆心 `(mX, R, 0)` 放样，且 `pointAt(idx)` / `directionAt(idx)` 需返回同时支持 `.x()/.y()/.z()` 与元组下标的对象（如 `BEND_3D_5D_SHT3408` 会直接调用 `pointAt(0).x()`）。
    - **未支持原语禁止静默降级**：迷你会话对未实现的原语或 `varmain.*` 子函数（如 `EXTRUSION`、`ROTATIONBODY`、`CAM` 等）统一抛出 `NotImplementedError("本独立预览不支持 ...")`，绝不静默产出错形；遇到此类构件请改用完整 `plant3d_occ` 内核或真机 Plant 3D。
 
+4. **原语导入归属：`SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT` 属于 `varmain.var_basic`（2026-12-24 真机批测 A1）**
+   - **错误症状**：脚本仅写 `from varmain.primitiv import *` 却调用 `SPHERE(s, R=...)`（如 `custom_scripts/03_valves/YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 2019 真机直接报 `NameError: global name 'SPHERE' is not defined`。
+   - **根因**：Plant 3D 的 `varmain.primitiv` 仅导出 15 个原生体素，`SPHERE` / `ARC3DS` / `ELLIPSE` / `LOFT` / `CORNERBOX` 均定义/导出在 `varmain.var_basic`。
+   - **正确写法**：凡用到 `SPHERE`/`ARC3DS`/`ELLIPSE`/`LOFT`/`CORNERBOX` 或 `var_basic` 子函数的脚本，文件头必须显式包含 `from varmain.var_basic import *`。
+
+5. **极薄空心圆柱 `CYLINDER(O>0, H<3~5mm)` 在 Plant 3D 2019 ACIS 报 `eInvalidInput`（2026-12-24 真机批测 A2）**
+   - **错误症状**：`custom_scripts/13_GF_Hershey/GF_StubEnd_BackingFlange.py` 中 `CYLINDER(s, R=76.03, H=2.5, O=46.75)` 在离线 OCP 正常通过，但 Plant 3D 2019 真机抛 `RuntimeError: eInvalidInput`。
+   - **根因**：大径极薄空心环（`O > 0` 且 `H < 3~5 mm`）在 Plant 3D 2019 ACIS 内核下容易触发退化校验异常。
+   - **正确写法**：避免 `CYLINDER(O>0, H<3~5mm)`；需要薄环/垫片时改为：① 实心圆柱 `CYLINDER(s, R=R, H=H, O=0.0)` 减去贯穿内孔圆柱 `CYLINDER(s, R=O, H=H+2.0, O=0.0).translate((0,0,-1.0))` 并 `.erase()`；② 或把 `H` 加厚到与壁厚同量级（`≥ 5 mm`）；③ 或改用 `BOX` 拼接。
+
+6. **严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B，60 个支吊架命中）**
+   - **错误症状**：`HG_A5.py` 等 60 个 `supports` 脚本在离线 OCP 正常，但真机包围盒完全失真（如 `HG_A5` OCP `[33.6, 218.3, 196.85]` vs 真机 `[320.04, 1131.57, 708.66]`，`d` 拿到了 `D=114.3` 的值，`2.8 * 114.3 = 320.04`）。
+   - **根因**：P3dPyPad 的 C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建参数字典（同名忽略大小写冲突时保留先出现的列），导致 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 发生串值。
+   - **正确写法**：禁止在同一脚本声明仅大小写不同的参数名，改用语义后缀（如 `d` → `d_rod`/`d_bolt`，`h` → `h_sub`/`H_total`，`l` → `l_sub`）。交付前运行以下扫描命令（输出为空方可通过）：
+     ```bash
+     python -c "import glob, re, sys; hits=[(p, [v for v in {k.lower():[x for x in ps if x.lower()==k.lower()] for k in ps}.values() if len(v)>1]) for p in glob.glob('**/*.py', recursive=True) for ps in [re.findall(r'@param\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*=', open(p, encoding='utf-8', errors='ignore').read())]]; bad=[(p,v) for p,v in hits if v]; print('\n'.join(f'{p}: {v}' for p,v in bad) or 'OK: 0 case-collision params'); sys.exit(1 if bad else 0)"
+     ```
+
+7. **真机批测命令与包围盒对比口径（2026-12-24 真机批测 C & D）**
+   - **真机批测入口**：
+     ```bash
+     python tools/auto_validate/plant3d_suite.py --year 2019 --scripts-dir <dir> --output-dir <out>
+     # 生成 batch_report.json（支持 --year 2019 / 2026）
+     ```
+   - **包围盒对比口径（29 个支吊架如 `HG_P1`/`HG_Y1`）**：Plant 3D 真机 `Entity.Bounds`（`ScriptRunner.CalculateBounds`）会自动并入脚本插入原点 `(0, 0, 0)`，而离线 OCP 计算的是纯几何包围盒；因此悬在 `Z < 0` 或偏移原点的支吊架在真机 Z 跨度会多出 `|z_min|`。自动比对必须采用 **`bbox ∪ {(0, 0, 0)}`**（或比较旋转/平移不变的**三边排序尺寸**）并在 **8% 容差**内连同端口一并核对，切勿把此口径差异误判为几何错误。
+   - **变径弯头 `ELBOW_REDUCING_GBT12459.py`（`DN50x40: D1=60.3, D2=48.3, R=76, A=90, OF=-1`）差异说明**：同批 `ELBOW_RED_90_BW.py`（`ARC3D2(s, D=r1, D2=r2, R=114, A=90.0)`）真机与 OCP 吻合度 `rel=0.2%`，说明 `legacy/plant3d_occ` 的 `ARC3D2` 基础语义准确；而 `ELBOW_REDUCING_GBT12459.py` 真机 `Entity.Bounds` 膨胀至 `[-76, -30.225, -30.187, 76.001, 152, 30.19]`（OCP 为精确 90° 变径弯头 `[-24.22, -30.15, -30.15, 76, 76, 30.15]`），属 Plant 3D 2019 ACIS 对变径 `ARC3D2` + `OF=-1` 共面内腔差集/放样控制包络行为。规避写法：变径弯头默认 `OF=0`（实心，对齐原厂 `PnP3dACPAdapterIgnoreWallThickness=True`），确需空心流道时内腔切刀两端微延出端面避开共面并真机实测。
+
 ---
 
 ## 七、已知内核限制（不是脚本 bug，不要"修"）
@@ -351,3 +381,5 @@ python tools/shape_verify/verify_shapes.py --root <脚本目录> --json   # 全�
 | 某些装配体布尔返回空几何 | OCCT 在退化拓扑上返回"有效但为空"的复合体 | 引擎已加包围盒非空判定并保留上一步结果；不要去改脚本凑几何 |
 | `SetFuzzyValue(1e-4)` 反而产出无效壳 | 容差把相邻面糊在一起 | 引擎按"精确→校验→fuzzy 重试→取最后有效"三态处理 |
 | `ShapeUpgrade_UnifySameDomain` 把输入改坏 | 该 API **原地改写**拓扑 | 引擎在副本上合并，且只在结果有效时采用 |
+| 支吊架真机 `Entity.Bounds` 比 OCP 大出 `|z_min|` | Plant 3D `ScriptRunner.CalculateBounds` 会包含原点 `(0,0,0)` | 对比口径统一用 `bbox ∪ {(0,0,0)}` 或三边排序尺寸（8% 容差）+ 端口核对 |
+| `ELBOW_REDUCING_GBT12459` 变径弯头真机 bbox 膨胀至 `[-R,+R]×[-r1,2R]` | Plant 3D 2019 ACIS 对变径 `ARC3D2` + `OF=-1` 共面内腔差集/放样包络行为（同批 `ELBOW_RED_90_BW` `rel=0.2%` 吻合） | 变径弯头默认 `OF=0`（实心）；需挖孔时内腔切刀微延出端面并在真机复核 |

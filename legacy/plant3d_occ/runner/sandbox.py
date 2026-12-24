@@ -629,11 +629,45 @@ def build_mock_environment():
     varmain_primitiv = DummyModule("varmain.primitiv")
     varmain_var_basic = DummyModule("varmain.var_basic")
 
+    # 真机 Plant 3D 口径拆分（2026-12-24 650 脚本批测对齐）：
+    # - varmain.primitiv 仅导出官方 15 个原生体素及其原厂 primitiv.py 封头变体/常量
+    #   （严禁把 SPHERE / ARC3DS / ELLIPSE / LOFT / CORNERBOX 等 var_basic 符号混入 primitiv）
+    # - varmain.var_basic 导出上述全部 + SPHERE / ARC3DS / ELLIPSE / LOFT + var_basic 子函数 + aqa.math
+    _PRIMITIV_EXPORTS = (
+        "BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
+        "ARC3D", "ARC3D2", "SPHERESEGMENT",
+        "ELLIPSOIDHEAD", "ELLIPSOIDHEAD2", "ELLIPSOIDSEGMENT",
+        "TORISPHERICHEAD", "TORISPHERICHEAD2", "TORISPHERICHEADH",
+        "TORISPERICHEAD", "TORISPERICHEAD2", "TORISPERICHEADH",
+        "PYRAMID", "ROUNDRECT", "EXTRUSION", "ROTATIONBODY",
+        "PIPE", "defaultPipeLength", "defaultNozzleLength", "defaultTolerance",
+    )
+    primitiv_all = []
+    for attr in _PRIMITIV_EXPORTS:
+        if hasattr(primitives, attr):
+            setattr(varmain_primitiv, attr, getattr(primitives, attr))
+            primitiv_all.append(attr)
+    from ..primitives.var_basic import linkFuncToDbman as _link_func_to_dbman
+    setattr(varmain_primitiv, "linkFuncToDbman", _link_func_to_dbman)
+    primitiv_all.append("linkFuncToDbman")
+    varmain_primitiv.__all__ = primitiv_all
+
+    var_basic_all = []
+    for attr in dir(aqa_math):
+        if not attr.startswith("_"):
+            setattr(varmain_var_basic, attr, getattr(aqa_math, attr))
+            var_basic_all.append(attr)
+    for attr in primitiv_all:
+        setattr(varmain_var_basic, attr, getattr(varmain_primitiv, attr))
+        if attr not in var_basic_all:
+            var_basic_all.append(attr)
     for attr in dir(primitives):
         if not attr.startswith("_"):
             val = getattr(primitives, attr)
-            setattr(varmain_primitiv, attr, val)
             setattr(varmain_var_basic, attr, val)
+            if attr not in var_basic_all:
+                var_basic_all.append(attr)
+    varmain_var_basic.__all__ = var_basic_all
     setattr(varmain_var_basic, "_p2_cmp", math3d._p2_cmp)
 
     varmain_custom = DummyModule("varmain.custom")
@@ -686,10 +720,13 @@ def build_mock_environment():
     varmain_custom.STRING = "STRING"
 
     pyvariant_mod = DummyModule("pyvariant")
-    for k in dir(varmain_primitiv):
-        if not k.startswith("_"):
-            setattr(pyvariant_mod, k, getattr(varmain_primitiv, k))
+    pyv_all = []
+    for k in varmain_primitiv.__all__:
+        setattr(pyvariant_mod, k, getattr(varmain_primitiv, k))
+        pyv_all.append(k)
     pyvariant_mod.activate = activate
+    pyv_all.append("activate")
+    pyvariant_mod.__all__ = pyv_all
     sys.modules["pyvariant"] = pyvariant_mod
 
     varmain_divsub = DummyModule("varmain.divsub")

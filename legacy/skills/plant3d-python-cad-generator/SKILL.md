@@ -30,7 +30,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
 | `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 | `10_catalog_and_spec_generation.md` | 元件库（`.pcat`）与等级库（`.pspc/.pspx`）生成规范、SQLite 表与字段字典、`<Class>_PNP` 视图、CSV Schema 与真机发布踩坑 |
-| `11_modeling_rules.md` | 建模与元数据 26 条防错铁律汇总（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
+| `11_modeling_rules.md` | 建模与元数据 29 条防错铁律汇总（含真机批测导入归属、大小写冲突参数与极薄空心圆柱防错）（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
 | `12_deployment_checks.md` | 部署目录结构（`p3d_*` 纯 ASCII）、`variants.map`/`variants.xml` 注册表核对、四档缩略图完整性与离线/真机验收清单 |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
@@ -283,6 +283,18 @@ if R <= (D / 2.0):
   2. 比较与连接词一律改写为安全中文或英文：`<=0` → `小于等于0` / `不大于0`、`>0` → `大于0`、`&` → `与` / `及` / `and`（如 `OS and Y` 或 `明杆支架式`、`Double Block and Bleed`、`浮球热静力式(F/T)`）；
   3. **部署子目录强制纯 ASCII（`p3d_*`）**：从 `v1.7.2` 起，部署目录统一改为纯英文 `p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`，使 `variants.map` 全文件纯 ASCII（GBK 与 UTF-8 字节完全一致），即使客户手动执行 `PLANTREGISTERCUSTOMSCRIPTS` 也不会再写坏。`OneClickDeployService` 与 `CustomScriptRegistry.Repair()` 会自动无损迁移旧中文目录，绝不触碰用户自建目录与已有元件库/等级库。
 
+### 铁律 27：原语导入归属区分 `varmain.primitiv` 与 `varmain.var_basic`（2026-12-24 真机批测 A1）
+- `varmain.primitiv`（及 `pyvariant`）**只导出官方 15 个原生体素**（及 `PIPE`/常量）；**`SPHERE`、`ARC3DS`、`ELLIPSE`、`LOFT`、`CORNERBOX` 属于 `varmain.var_basic`**。
+- 只写 `from varmain.primitiv import *` 却调 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`）会在真机与离线沙箱均抛 `NameError`；凡使用上述扩展原语必须显式 `from varmain.var_basic import *`。
+
+### 铁律 28：严禁同脚本声明仅大小写不同的 `@param` 参数名（2026-12-24 真机批测 B）
+- C# `PresetReader` 使用 `StringComparer.OrdinalIgnoreCase` 建字典，同脚本出现 `D/d`、`H/h`、`L/l`、`B/b`、`T/t`、`R/r`、`A/a`、`ID/id` 会导致真机串值（60 个支吊架如 `HG_A5.py` 命中）。
+- 必须改用语义后缀（如 `d_rod`/`d_bolt`/`H_total`），交付前用 `07_occ_offline_verification.md` §六.6 的扫描脚本清零。
+
+### 铁律 29：禁止极薄空心圆柱 `CYLINDER(O>0, H<3~5mm)`（2026-12-24 真机批测 A2）
+- 大径极薄空心环（如 `GF_StubEnd_BackingFlange.py` 中 `R≈76.03, O≈46.75, H=2.5`）在离线 OCP 可过，但 Plant 3D 2019 ACIS 抛 `RuntimeError: eInvalidInput`。
+- 规避：改为实心圆柱 `O=0` + 贯穿内孔布尔挖孔（并 `.erase()`）、把 `H` 加厚到与壁厚同量级、或改用 `BOX` 拼接。
+
 ## 四、用 OCC 离线引擎做建模与外形核验
 
 > **依赖声明**：几何核验统一使用 `plant3d_occ`（基于 `cadquery-ocp` / `OCP` 的 OpenCASCADE B-Rep 绑定，安装：`pip install cadquery-ocp`），**没有纯 Python 兜底内核**；缺少 `cadquery-ocp` 会直接抛 `ImportError`（旧版 `pythonocc-core` 依赖已归档替代）。
@@ -369,6 +381,15 @@ python <skill_dir>/scripts/unattended_runner.py --scripts-dir pyscripts/custom_s
 > ⚠️ 安全提示：该脚本会修改当前用户的 AutoCAD 注册表（`SECURELOAD=0`、向 `TRUSTEDPATHS` 注入工程目录），仅用于本地无人值守测试；共享机器请先确认。
 
 机制与故障排查见 `references/api/08_unattended_cad_runner.md`。
+
+真机批量建模与离线 OCP 包围盒对拍：
+
+```bash
+python tools/auto_validate/plant3d_suite.py --year 2019 --scripts-dir <dir> --output-dir <out>
+```
+
+- 产物 `batch_report.json` 记录真机 `Entity.Bounds`（含脚本原点 `(0,0,0)`）；与离线 OCP 对比时须取 **`bbox ∪ {(0,0,0)}`**（或比较三边排序尺寸，容差 **8%**）并核对端口，切勿把含原点的支吊架跨度差（如 `HG_P1`/`HG_Y1`）误判为几何错误。
+- 变径弯头 `ARC3D2(D != D2)` 若与 `OF=-1` 共面内腔差集组合（如 `ELBOW_REDUCING_GBT12459.py`），Plant 3D 2019 ACIS 可能出现包围盒膨胀；默认用 `OF=0`（实心）或外延切刀避开共面（细则见 `references/api/07_occ_offline_verification.md` §六.7）。
 
 ## 六、判断"反编译源码是否真的对齐原厂"
 

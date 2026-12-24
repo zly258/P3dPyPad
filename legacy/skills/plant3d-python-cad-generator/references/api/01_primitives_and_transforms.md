@@ -10,6 +10,8 @@
 
 在 AutoCAD Plant 3D 中，参数化脚本由内嵌的 Python 2.7/3.x 解释器通过 `PnP3dACPAdapter.arx` 执行。所有底层三维几何体素均由 C++ 扩展模块 `pyvariant` 导出，并在 `varmain/primitiv.py` 中通过 `from pyvariant import *` 暴露给上层脚本。
 
+> **模块归属铁律（2026-12-24 650 脚本真机批测对齐）**：`varmain.primitiv`（以及 `pyvariant`）**只导出官方 15 个原生体素**（`BOX/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/SPHERESEGMENT/ELLIPSOIDHEAD/ELLIPSOIDSEGMENT/TORISPHERICHEAD/PYRAMID/ROUNDRECT/EXTRUSION/ROTATIONBODY`，含封头变体/拼写别名与 `PIPE`/常量）；**`SPHERE`、`ARC3DS`、`ELLIPSE`、`LOFT`、`CORNERBOX` 全部属于 `varmain.var_basic`**。脚本若只写 `from varmain.primitiv import *` 而调用 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 真机与离线沙箱都会直接抛 `NameError: name 'SPHERE' is not defined`。
+
 ### 1.1 `varmain/primitiv.py` 原厂反编译源码
 ```python
 from pyvariant import *
@@ -105,6 +107,7 @@ defaultTolerance = 0.001
   - `R`：外半径（必须 `> 0`）。
   - `H`：沿 `+Z` 轴的拉伸高度（必须 `> 0`）。
   - `O`：同心内孔半径（Hole Radius）。当 `O=0.0`（或省略）时为实心圆柱；当 `0 < O < R` 时，底层 ACIS 内核直接生成带通孔的空心圆管，**无需再创建内圆柱做 `.subtractFrom()`**！
+  - **极薄空心环真机限制（Plant 3D 2019 ACIS）**：当 `O > 0` 且高度极薄（`H < 3~5 mm`，如 `GF_StubEnd_BackingFlange.py` 中 `R≈76.03, O≈46.75, H=2.5`）时，Plant 3D 2019 ACIS 会抛 `RuntimeError: eInvalidInput`（离线 OCP 不会报错）。薄垫片/薄环请改用**实心圆柱 `O=0` + 布尔差集挖孔**、把 `H` 加厚到与壁厚同量级、或改用 `BOX` 拼接。
 - **椭圆截面圆柱（Elliptical Cylinder）**：
   ```python
   o2 = CYLINDER(s, R1=a, R2=b, H=L, O=0.0)
@@ -135,6 +138,7 @@ defaultTolerance = 0.001
   3. **局部坐标系与基准点**：
      - 原点 `(0, 0, 0)` 位于弯头两端接口中心延长线的交点（Tangent Intersection Point，当 `A=180°` 时特殊处理）。
      - 弯头自带两个隐藏特征点，可直接通过 `o0.pointAt(0)` / `o0.directionAt(0)` 和 `o0.pointAt(1)` / `o0.directionAt(1)` 获取两端端口的精确坐标与外法向向量（详见第四节内省接口）！
+  4. **变径弯头 `ARC3D2` + `OF=-1` 真机包围盒差异（已知行为）**：同批真机测试中 `ELBOW_RED_90_BW.py`（`ARC3D2(s, D=r1, D2=r2, R=114, A=90.0)`）与 OCP 偏差仅 `0.2%`，证明 `ARC3D2` 语义一致；但 `ELBOW_REDUCING_GBT12459.py`（`DN50x40: D1=60.3, D2=48.3, R=76, A=90, OF=-1`）在 Plant 3D 2019 真机 `Entity.Bounds` 呈 `[-76, -30.225, -30.187, 76.001, 152, 30.19]`（X/Y 膨胀至 `[-R, +R] × [-r1, 2R]`），属 Plant 3D 2019 ACIS 对变径 `ARC3D2` 共面内腔差集（`OF=-1`）/放样控制包络行为。规避方式：变径弯头默认 `OF=0`（实心，对齐原厂 `PnP3dACPAdapterIgnoreWallThickness=True`）；确需内腔挖孔时，将内腔切刀两端微延出端口避开共面并在真机复核包围盒。
 
 #### （5）容器封头家族（`ELLIPSOIDHEAD`, `TORISPHERICHEAD`, `HALFSPHERE`, `SPHERESEGMENT`, `ELLIPSOIDSEGMENT`）
 1. **`ELLIPSOIDHEAD(s, R)` 与 `ELLIPSOIDHEAD2(s, R, SF=...)`**：

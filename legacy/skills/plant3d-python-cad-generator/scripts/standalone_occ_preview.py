@@ -751,41 +751,71 @@ def _install_standalone_mocks(session):
                 f"本独立预览不支持 {self.__name__}.{name}，请使用完整 plant3d_occ 内核或 AutoCAD Plant 3D 真机验证。"
             )
 
+    aqa_math = types.ModuleType("aqa.math")
+    for attr in dir(math):
+        if not attr.startswith("_"):
+            setattr(aqa_math, attr, getattr(math, attr))
+    aqa_math.asRadiants = math.radians
+    aqa_math.asDegrees = math.degrees
+    aqa_math.areEqual = lambda a, b, tol=1e-6: abs(float(a) - float(b)) <= float(tol)
+    aqa_math.mPoint = _Point3
+    aqa_math.mVector = _Point3
+    aqa_pkg = types.ModuleType("aqa")
+    aqa_pkg.__path__ = []
+    aqa_pkg.math = aqa_math
+
+    # 真机 Plant 3D 口径：varmain.primitiv 仅导出官方 15 个原生体素与 primitiv.py 常量，
+    # 不再暴露 SPHERE / ARC3DS / ELLIPSE / LOFT / CORNERBOX（这些属于 varmain.var_basic）。
     prim_mod = _StrictModule("varmain.primitiv")
     prim_names = (
-        "BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE", "SPHERE",
+        "BOX", "CYLINDER", "CONE", "TORUS", "HALFSPHERE",
         "SPHERESEGMENT", "ELLIPSOIDHEAD", "ELLIPSOIDHEAD2", "ELLIPSOIDSEGMENT",
         "TORISPHERICHEAD", "TORISPHERICHEAD2", "TORISPHERICHEADH",
-        "ARC3D", "ARC3D2", "ARC3DS", "PYRAMID", "ROUNDRECT", "CORNERBOX",
-        "ELLIPSE", "PIPE",
+        "ARC3D", "ARC3D2", "PYRAMID", "ROUNDRECT", "PIPE",
     )
     for name in prim_names:
         setattr(prim_mod, name, getattr(session, name))
-    # Plant 3D typo aliases
+    # Plant 3D typo aliases & primitiv.py constants
     prim_mod.TORISPERICHEAD = session.TORISPHERICHEAD
     prim_mod.TORISPERICHEAD2 = session.TORISPHERICHEAD2
     prim_mod.TORISPERICHEADH = session.TORISPHERICHEADH
-    # Explicitly trap unsupported primitives so `from varmain.primitiv import *` never silently fails later
-    for unsup in ("EXTRUSION", "ROTATIONBODY", "CAM", "CONESEG", "CAMSEGMENT", "LOFT"):
+    prim_mod.defaultPipeLength = 100.0
+    prim_mod.defaultNozzleLength = 100.0
+    prim_mod.defaultTolerance = 0.001
+    prim_mod.linkFuncToDbman = lambda func: None
+    # Explicitly trap unsupported native primitives so `from varmain.primitiv import *` fails loudly if called
+    for unsup in ("EXTRUSION", "ROTATIONBODY", "CAM", "CONESEG", "CAMSEGMENT"):
         setattr(prim_mod, unsup, session._unsupported(unsup))
-    prim_mod.__all__ = list(prim_names) + ["TORISPERICHEAD", "TORISPERICHEAD2", "TORISPERICHEADH"]
+    prim_mod.__all__ = list(prim_names) + [
+        "TORISPERICHEAD", "TORISPERICHEAD2", "TORISPERICHEADH",
+        "defaultPipeLength", "defaultNozzleLength", "defaultTolerance", "linkFuncToDbman",
+        "EXTRUSION", "ROTATIONBODY",
+    ]
 
     cust_mod = types.ModuleType("varmain.custom")
     cust_mod.activate = _decorator
     cust_mod.group = _decorator
     cust_mod.param = _decorator
     cust_mod.enum = _decorator
-    for const in ("LENGTH", "LENGTH0", "INT", "INT0", "STRING", "REAL", "ANGLE", "ENUM"):
+    for const in ("LENGTH", "LENGTH0", "INT", "INT0", "BOOL", "STRING", "REAL", "ANGLE", "ENUM"):
         setattr(cust_mod, const, const)
 
     vb_mod = _StrictModule("varmain.var_basic")
-    vb_mod.defaultPipeLength = 100.0
-    vb_mod.defaultNozzleLength = 100.0
-    vb_mod.defaultTolerance = 0.001
+    vb_all = []
+    for attr in dir(aqa_math):
+        if not attr.startswith("_"):
+            setattr(vb_mod, attr, getattr(aqa_math, attr))
+            vb_all.append(attr)
+    for name in prim_mod.__all__:
+        setattr(vb_mod, name, getattr(prim_mod, name))
+        if name not in vb_all:
+            vb_all.append(name)
     vb_mod.PnP3dACPAdapterIgnoreWallThickness = True
+    vb_mod.SPHERE = session.SPHERE
+    vb_mod.ARC3DS = session.ARC3DS
+    vb_mod.ELLIPSE = session.ELLIPSE
     vb_mod.CORNERBOX = session.CORNERBOX
-    vb_mod.PIPE = session.PIPE
-    vb_mod.linkFuncToDbman = lambda func: None
+    vb_mod.LOFT = session._unsupported("LOFT")
     vb_mod.testacpscript = lambda *a, **k: None
 
     def _get_thickness(D=114.3, OF=0.0, Ever=None, mustCalc=False, **kw):
@@ -814,11 +844,13 @@ def _install_standalone_mocks(session):
     vb_mod.ARC3D2_ = lambda s, D=100.0, D2=0.0, R=300.0, A=90.0, **kw: (
         lambda b: (s.setPoint(b.pointAt(0), b.directionAt(0)), s.setPoint(b.pointAt(1), b.directionAt(1)), b)[2]
     )(session.ARC3D2(s, D=D, D2=D2, R=R, A=A))
-    vb_mod.__all__ = [
-        "defaultPipeLength", "defaultNozzleLength", "defaultTolerance",
-        "PnP3dACPAdapterIgnoreWallThickness", "CORNERBOX", "PIPE",
-        "getThickness", "getInsideDiameter", "ARC3D2_", "linkFuncToDbman", "testacpscript",
-    ]
+    for extra in (
+        "PnP3dACPAdapterIgnoreWallThickness", "SPHERE", "ARC3DS", "ELLIPSE",
+        "CORNERBOX", "LOFT", "getThickness", "getInsideDiameter", "ARC3D2_", "testacpscript",
+    ):
+        if extra not in vb_all:
+            vb_all.append(extra)
+    vb_mod.__all__ = vb_all
 
     divsub_mod = _StrictModule("varmain.divsub")
     divsub_mod.__path__ = []
@@ -876,24 +908,18 @@ def _install_standalone_mocks(session):
     var_pkg.var_basic = vb_mod
     var_pkg.divsub = divsub_mod
 
-    aqa_math = types.ModuleType("aqa.math")
-    for attr in dir(math):
-        if not attr.startswith("_"):
-            setattr(aqa_math, attr, getattr(math, attr))
-    aqa_math.asRadiants = math.radians
-    aqa_math.asDegrees = math.degrees
-    aqa_math.areEqual = lambda a, b, tol=1e-6: abs(float(a) - float(b)) <= float(tol)
-    aqa_math.mPoint = _Point3
-    aqa_math.mVector = _Point3
-    aqa_pkg = types.ModuleType("aqa")
-    aqa_pkg.__path__ = []
-    aqa_pkg.math = aqa_math
+    pyvariant_mod = _StrictModule("pyvariant")
+    for name in prim_mod.__all__:
+        setattr(pyvariant_mod, name, getattr(prim_mod, name))
+    pyvariant_mod.activate = _decorator
+    pyvariant_mod.__all__ = list(prim_mod.__all__) + ["activate"]
 
     sys.modules["varmain"] = var_pkg
     sys.modules["varmain.primitiv"] = prim_mod
     sys.modules["varmain.custom"] = cust_mod
     sys.modules["varmain.var_basic"] = vb_mod
     sys.modules["varmain.divsub"] = divsub_mod
+    sys.modules["pyvariant"] = pyvariant_mod
     sys.modules["aqa"] = aqa_pkg
     sys.modules["aqa.math"] = aqa_math
 
@@ -902,25 +928,15 @@ def _exec_script(script_path, session):
     _install_standalone_mocks(session)
     with open(script_path, "r", encoding="utf-8", errors="ignore") as handle:
         source = handle.read()
+    # 不再绕过 import 预注入原语符号；脚本必须通过 varmain.primitiv / varmain.var_basic
+    # 显式导入所需体素，确保离线与真机 Plant 3D 的 NameError 行为一致。
     globals_dict = {
         "__name__": "__plant3d_standalone__",
         "__file__": script_path,
-        "s": session,
-        "BOX": session.BOX, "CYLINDER": session.CYLINDER, "CONE": session.CONE,
-        "TORUS": session.TORUS, "HALFSPHERE": session.HALFSPHERE, "SPHERE": session.SPHERE,
-        "SPHERESEGMENT": session.SPHERESEGMENT,
-        "ELLIPSOIDHEAD": session.ELLIPSOIDHEAD, "ELLIPSOIDHEAD2": session.ELLIPSOIDHEAD2,
-        "ELLIPSOIDSEGMENT": session.ELLIPSOIDSEGMENT,
-        "TORISPHERICHEAD": session.TORISPHERICHEAD, "TORISPHERICHEAD2": session.TORISPHERICHEAD2,
-        "TORISPHERICHEADH": session.TORISPHERICHEADH,
-        "ARC3D": session.ARC3D, "ARC3D2": session.ARC3D2, "ARC3DS": session.ARC3DS,
-        "PYRAMID": session.PYRAMID, "ROUNDRECT": session.ROUNDRECT, "CORNERBOX": session.CORNERBOX,
-        "ELLIPSE": session.ELLIPSE, "PIPE": session.PIPE,
-        "EXTRUSION": session._unsupported("EXTRUSION"),
-        "ROTATIONBODY": session._unsupported("ROTATIONBODY"),
         "activate": _decorator, "group": _decorator, "param": _decorator, "enum": _decorator,
+        "linkFuncToDbman": lambda func: None,
         "LENGTH": "LENGTH", "LENGTH0": "LENGTH0", "INT": "INT", "INT0": "INT0",
-        "STRING": "STRING", "REAL": "REAL", "ANGLE": "ANGLE", "ENUM": "ENUM",
+        "BOOL": "BOOL", "STRING": "STRING", "REAL": "REAL", "ANGLE": "ANGLE", "ENUM": "ENUM",
         "__builtins__": __builtins__,
     }
     exec(compile(source, script_path, "exec"), globals_dict)
