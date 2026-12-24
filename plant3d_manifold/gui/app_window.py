@@ -39,6 +39,7 @@ from .component_publish_page import ComponentPublishPage
 from .equipment_publish_page import EquipmentPublishPage
 from .spec_manager_page import SpecManagerPage
 from .python_highlighter import PythonHighlighter
+from . import theme
 from .theme import apply_theme, get_app_icon
 from .i18n import (
     tr, current_language, set_current_language, register_language_listener,
@@ -2180,7 +2181,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             scroll.setAlignment(QtCore.Qt.AlignCenter)
             lbl = QtWidgets.QLabel(scroll)
             lbl.setAlignment(QtCore.Qt.AlignCenter)
-            lbl.setStyleSheet("background: #ffffff;")
+            theme.style_widget(lbl, theme.STYLE_PREVIEW_WHITE)
             pix, w, h = _render_pixmap(img_640, 640)
             lbl.setPixmap(pix)
             scroll.setWidget(lbl)
@@ -2205,14 +2206,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 card.setSpacing(6)
                 img_lbl = QtWidgets.QLabel(shaded_tab)
                 img_lbl.setAlignment(QtCore.Qt.AlignCenter)
-                img_lbl.setStyleSheet(
-                    "background: #ffffff; border: 1px solid #d0d7de; padding: 6px;"
-                )
+                theme.style_widget(img_lbl, theme.STYLE_PREVIEW_CARD)
                 img_lbl.setPixmap(QtGui.QPixmap(fpath))
                 card.addWidget(img_lbl, alignment=QtCore.Qt.AlignCenter)
                 cap = QtWidgets.QLabel(f"{stem}_{sz}.png ({sz}×{sz})", shaded_tab)
                 cap.setAlignment(QtCore.Qt.AlignCenter)
-                cap.setStyleSheet("color: #57606a; font-size: 12px;")
+                theme.style_widget(cap, theme.STYLE_CAPTION)
                 card.addWidget(cap)
                 cards_row.addLayout(card)
             shaded_lay.addLayout(cards_row)
@@ -2220,13 +2219,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             if img_hd and os.path.isfile(img_hd):
                 hd_lbl = QtWidgets.QLabel(shaded_tab)
                 hd_lbl.setAlignment(QtCore.Qt.AlignCenter)
-                hd_lbl.setStyleSheet("background: #ffffff; border: 1px solid #e5e7eb; padding: 4px;")
+                theme.style_widget(hd_lbl, theme.STYLE_PREVIEW_HD)
                 hd_pix, hw, hh = _render_pixmap(img_hd, 360)
                 hd_lbl.setPixmap(hd_pix)
                 shaded_lay.addWidget(hd_lbl, alignment=QtCore.Qt.AlignCenter)
                 hd_cap = QtWidgets.QLabel(f"高清着色参考 ({hw}×{hh})", shaded_tab)
                 hd_cap.setAlignment(QtCore.Qt.AlignCenter)
-                hd_cap.setStyleSheet("color: #57606a; font-size: 11px;")
+                theme.style_widget(hd_cap, theme.STYLE_CAPTION_SMALL)
                 shaded_lay.addWidget(hd_cap)
 
             tabs.addTab(shaded_tab, f"200/64/32 着色图 ({stem}_200.png)")
@@ -2238,7 +2237,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         lbl_hint = QtWidgets.QLabel(
             f"Plant 3D 发布命名：{stem}_640.png / _200.png / _64.png / _32.png", dlg
         )
-        lbl_hint.setStyleSheet("color: #57606a; font-size: 12px;")
+        theme.style_widget(lbl_hint, theme.STYLE_CAPTION)
         btn_row.addWidget(lbl_hint)
         btn_row.addStretch()
 

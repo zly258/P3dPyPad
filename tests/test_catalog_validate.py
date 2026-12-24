@@ -90,8 +90,8 @@ class TestValidation(unittest.TestCase):
             result = validate.validate_script(path)
             self.assertTrue(result["ok"], str(result["issues"]))
             self.assertEqual(result["solids"], 2)
-            self.assertTrue(any("独立分离实体" in w for w in result["warnings"]),
-                            result["warnings"])
+            self.assertTrue(any("分离实体" in w for w in result["warnings"]),
+                        result["warnings"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

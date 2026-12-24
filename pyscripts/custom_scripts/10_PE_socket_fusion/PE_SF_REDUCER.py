@@ -8,7 +8,7 @@ from varmain.custom import *
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"大端公称外径dn", TooltipLong=u"大端承口配合管材外径，必须大于0")
 @param(DN1=LENGTH, TooltipShort=u"小端公称外径dn1", TooltipLong=u"小端承口配合管材外径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"管件总长L", TooltipLong=u"异径直通总长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"管件总长L", TooltipLong=u"异径直通总长度，必须大于0", Ask4Dist=True)
 def PE_SF_REDUCER(s, DN=25.0, DN1=20.0, L=37.0, ID="PE_SF_REDUCER", **kw):
     dn = float(DN)
     dn1 = float(DN1)

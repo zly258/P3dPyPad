@@ -344,7 +344,7 @@ if (-not $pyCmd) {
     } else {
         Add-Check -Category '运行与编译环境' -Name 'Python + Manifold + PySide6' -Status 'WARN' `
             -Detail ("检测到 {0} 但模块探测未返回预期格式" -f $pyCmd.Source) `
-            -Fix '请确认激活了正确的 Conda 环境后再执行 Doctor-P3dPyPad.ps1。'
+            -Fix '请确认当前 Python 已通过 pip 安装 dependencies（requirements.txt），或激活正确的虚拟环境后再执行 Doctor-P3dPyPad.ps1。'
     }
 }
 

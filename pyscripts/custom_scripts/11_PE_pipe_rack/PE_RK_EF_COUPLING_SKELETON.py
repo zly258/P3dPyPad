@@ -9,7 +9,7 @@ from varmain.custom import *
 @param(DN=LENGTH, TooltipShort=u"公称内径DN", TooltipLong=u"公称通径，必须大于0")
 @param(ID_D=LENGTH, TooltipShort=u"熔区内孔d", TooltipLong=u"电熔套筒熔区内孔基本尺寸，必须大于0")
 @param(WT=LENGTH, TooltipShort=u"壁厚e", TooltipLong=u"套筒壁厚基本尺寸，必须大于0")
-@param(L=LENGTH, TooltipShort=u"长度L", TooltipLong=u"套筒总长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"长度L", TooltipLong=u"套筒总长度，必须大于0", Ask4Dist=True)
 def PE_RK_EF_COUPLING_SKELETON(s, DN=50.0, ID_D=70.5, WT=16.0, L=148.0, ID="PE_RK_EF_COUPLING_SKELETON", **kw):
     d_in = float(ID_D)
     wt = float(WT)

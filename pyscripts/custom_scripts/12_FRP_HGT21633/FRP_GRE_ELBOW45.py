@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Elbow", FirstPortEndtypes="BV", TooltipShort=u"玻璃钢GRE 45度弯头", TooltipLong=u"HG/T 21633-2024表5.2.6玻璃钢GRE 45度弯头(R等于1.0D)，含最小有效长度L与最小壁厚T。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"GRE弯头公称内径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"最小有效长度L", TooltipLong=u"中心到端面最小有效长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"最小有效长度L", TooltipLong=u"中心到端面最小有效长度，必须大于0", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort=u"最小壁厚T", TooltipLong=u"弯头最小壁厚，必须大于0")
 def FRP_GRE_ELBOW45(s, DN=25.0, L=10.0, T=5.0, ID="FRP_GRE_ELBOW45", **kw):
     dn = float(DN)

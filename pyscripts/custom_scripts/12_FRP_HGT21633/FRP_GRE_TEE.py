@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Tee", FirstPortEndtypes="BV", TooltipShort=u"玻璃钢GRE整体缠绕三通", TooltipLong=u"HG/T 21633-2024图5.3.6与表5.3.6玻璃钢GRE整体缠绕三通，含最小有效长度L、高度H与壁厚T。", LengthUnit="mm", Ports="3")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"GRE三通公称内径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"最小有效长度L", TooltipLong=u"主管端到端最小有效长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"最小有效长度L", TooltipLong=u"主管端到端最小有效长度，必须大于0", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort=u"最小有效高度H", TooltipLong=u"主管中心至支管端面最小有效高度，必须大于0")
 @param(T=LENGTH, TooltipShort=u"最小厚度T", TooltipLong=u"对应公称压力下的最小壁厚，必须大于0")
 def FRP_GRE_TEE(s, DN=25.0, L=125.0, H=62.5, T=5.0, ID="FRP_GRE_TEE", **kw):

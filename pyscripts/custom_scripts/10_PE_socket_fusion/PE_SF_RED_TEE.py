@@ -8,7 +8,7 @@ from varmain.custom import *
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"主管公称外径dn", TooltipLong=u"主管承口配合管材外径，必须大于0")
 @param(DN1=LENGTH, TooltipShort=u"支管公称外径dn1", TooltipLong=u"支管承口配合管材外径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"主管总长L", TooltipLong=u"异径三通主管总长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"主管总长L", TooltipLong=u"异径三通主管总长度，必须大于0", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort=u"支管中心高H", TooltipLong=u"主管中心至支管端面高度，必须大于0")
 def PE_SF_RED_TEE(s, DN=25.0, DN1=20.0, L=60.0, H=34.0, ID="PE_SF_RED_TEE", **kw):
     dn = float(DN)

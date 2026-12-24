@@ -121,7 +121,7 @@ class TestPreviewUpdate(unittest.TestCase):
 
         # Exactly 4 PNGs: SHXI_U_640/200/64/32.png (no <stem>_<preset>_<size>.png)
         self.assertEqual(len(res.written_files), 4)
-        cs_dir = os.path.join(self.tmp, "CustomScripts", "卡套")
+        cs_dir = os.path.join(self.tmp, "CustomScripts", "p3d_shxi_lok")
         actual_files = sorted(os.listdir(cs_dir))
         expected_files = sorted("SHXI_U_%d.png" % sz for sz in PREVIEW_SIZES)
         self.assertEqual(actual_files, expected_files)
@@ -169,7 +169,7 @@ class TestPreviewUpdate(unittest.TestCase):
         self.assertIn("simulated render failure", results[0].message)
         self.assertEqual(len(results[1].written_files), 4)
 
-        cs_dir = os.path.join(self.tmp, "CustomScripts", "卡套")
+        cs_dir = os.path.join(self.tmp, "CustomScripts", "p3d_shxi_lok")
         actual_files = sorted(os.listdir(cs_dir))
         self.assertEqual(actual_files, sorted("SHXI_UE_%d.png" % sz for sz in PREVIEW_SIZES))
 

@@ -1,4 +1,4 @@
-﻿Category,ComponentCode,ShortDesc,Plant3DGroup,ScriptFile,CatalogCSV,PreviewPNG,Ports,SpecRows,VerifiedRows,DataSource
+Category,ComponentCode,ShortDesc,Plant3DGroup,ScriptFile,CatalogCSV,PreviewPNG,Ports,SpecRows,VerifiedRows,DataSource
 01_flanges,BLIND_B1647_AB,大直径管道盲板法兰 (ASME B16.47 A/B),Blind,01_flanges/BLIND_B1647_AB.py,01_flanges/BLIND_B1647_AB.csv,01_flanges/BLIND_B1647_AB_640.png,1,4,4,核实标准表:ASME B16.47 A(DN750 CL150)
 01_flanges,BLIND_FIGURE8_HGT21547,8字盲板 (HG/T 21547 PN16 RF),Blind,01_flanges/BLIND_FIGURE8_HGT21547.py,01_flanges/BLIND_FIGURE8_HGT21547.csv,01_flanges/BLIND_FIGURE8_HGT21547_640.png,2,40,40,核实标准表:ASME B16.48 CL150
 01_flanges,BLIND_PADDLE_B1648,插板盲板 (ASME B16.48 Paddle Blind),Blind,01_flanges/BLIND_PADDLE_B1648.py,01_flanges/BLIND_PADDLE_B1648.csv,01_flanges/BLIND_PADDLE_B1648_640.png,2,40,40,核实标准表:ASME B16.48 CL150(Wermac)
@@ -32,6 +32,10 @@
 01_flanges,GASKET_PTFE_FLAT,非金属聚四氟乙烯平垫片 (HG/T 20606 PTFE RF/FF),Flange,01_flanges/GASKET_PTFE_FLAT.py,01_flanges/GASKET_PTFE_FLAT.csv,01_flanges/GASKET_PTFE_FLAT_640.png,2,5,0,标准参考:HG/T 20606-2009(PTFE平垫片)
 01_flanges,GASKET_RTJ_OCTAGONAL,金属八角环垫 RTJ (ASME B16.20 R型),Flange,01_flanges/GASKET_RTJ_OCTAGONAL.py,01_flanges/GASKET_RTJ_OCTAGONAL.csv,01_flanges/GASKET_RTJ_OCTAGONAL_640.png,2,19,19,核实标准表:ASME B16.20 RTJ(Wermac)
 01_flanges,GASKET_SPIRAL_HGT20610,金属缠绕垫片 (HG/T 20610 D型 PN16 RF),Flange,01_flanges/GASKET_SPIRAL_HGT20610.py,01_flanges/GASKET_SPIRAL_HGT20610.csv,01_flanges/GASKET_SPIRAL_HGT20610_640.png,2,38,38,核实标准表:ASME B16.20 CL150(Wermac)
+01_flanges,YOULI_FLANGE_BLIND_GB,上海佑利盲法兰,Flange,01_flanges/YOULI_FLANGE_BLIND_GB.py,01_flanges/YOULI_FLANGE_BLIND_GB.csv,01_flanges/YOULI_FLANGE_BLIND_GB_640.png,1,14,14,上海佑利2024样册
+01_flanges,YOULI_FLANGE_INT_GB,上海佑利一体法兰,Flange,01_flanges/YOULI_FLANGE_INT_GB.py,01_flanges/YOULI_FLANGE_INT_GB.csv,01_flanges/YOULI_FLANGE_INT_GB_640.png,2,14,14,上海佑利2024样册
+01_flanges,YOULI_FLANGE_LJ_GB,上海佑利活套法兰,Flange,01_flanges/YOULI_FLANGE_LJ_GB.py,01_flanges/YOULI_FLANGE_LJ_GB.csv,01_flanges/YOULI_FLANGE_LJ_GB_640.png,2,14,14,上海佑利2024样册
+01_flanges,YOULI_GASKET_GB,上海佑利法兰垫片,Gasket,01_flanges/YOULI_GASKET_GB.py,01_flanges/YOULI_GASKET_GB.csv,01_flanges/YOULI_GASKET_GB_640.png,2,14,14,上海佑利2024样册
 02_pipe_fittings,BEND_3D_5D_SHT3408,3D/5D大半径煨制弯管 90° (SH/T 3408),Elbow,02_pipe_fittings/BEND_3D_5D_SHT3408.py,02_pipe_fittings/BEND_3D_5D_SHT3408.csv,02_pipe_fittings/BEND_3D_5D_SHT3408_640.png,2,20,20,核实标准表:ASME B16.9(3D半径)+直管段工程系列
 02_pipe_fittings,BOSS_WELD_HGT21581,焊接凸台/仪表取源管嘴 (HG/T 21581),Tee,02_pipe_fittings/BOSS_WELD_HGT21581.py,02_pipe_fittings/BOSS_WELD_HGT21581.csv,02_pipe_fittings/BOSS_WELD_HGT21581_640.png,2,5,5,工程参考标准表:HG/T 21581(DN15直焊凸台)
 02_pipe_fittings,BUSHING_HEX_TH,锻钢六角内外丝补芯 Hex Bushing,Reducer,02_pipe_fittings/BUSHING_HEX_TH.py,02_pipe_fittings/BUSHING_HEX_TH.csv,02_pipe_fittings/BUSHING_HEX_TH_640.png,2,16,16,核实标准表:ASME B16.11(Wermac)
@@ -86,6 +90,18 @@
 02_pipe_fittings,TEE_WYE_45_RED,45°异径斜三通 (Reducing Lateral Tee),Tee,02_pipe_fittings/TEE_WYE_45_RED.py,02_pipe_fittings/TEE_WYE_45_RED.csv,02_pipe_fittings/TEE_WYE_45_RED_640.png,3,5,0,工程参考模板(需按项目图校核)
 02_pipe_fittings,UNION_SW_GBT14383,锻钢承插焊活接头 Union (GB/T 14383),Coupling,02_pipe_fittings/UNION_SW_GBT14383.py,02_pipe_fittings/UNION_SW_GBT14383.csv,02_pipe_fittings/UNION_SW_GBT14383_640.png,2,8,8,核实标准表:MSS SP-83(CL3000)
 02_pipe_fittings,UNION_TH_GBT14383,锻钢内螺纹活接头 Union (GB/T 14383),Coupling,02_pipe_fittings/UNION_TH_GBT14383.py,02_pipe_fittings/UNION_TH_GBT14383.csv,02_pipe_fittings/UNION_TH_GBT14383_640.png,2,5,5,核实标准表:MSS SP-83 / GB/T 14383(CL3000)
+02_pipe_fittings,YOULI_BUSHING_SW_GB,上海佑利承插补芯,Reducer,02_pipe_fittings/YOULI_BUSHING_SW_GB.py,02_pipe_fittings/YOULI_BUSHING_SW_GB.csv,02_pipe_fittings/YOULI_BUSHING_SW_GB_640.png,2,12,12,上海佑利2024样册
+02_pipe_fittings,YOULI_CAP_SW_GB,上海佑利承插闷盖,Cap,02_pipe_fittings/YOULI_CAP_SW_GB.py,02_pipe_fittings/YOULI_CAP_SW_GB.csv,02_pipe_fittings/YOULI_CAP_SW_GB_640.png,1,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_COUPLING_SW_GB,上海佑利承插直通,Coupling,02_pipe_fittings/YOULI_COUPLING_SW_GB.py,02_pipe_fittings/YOULI_COUPLING_SW_GB.csv,02_pipe_fittings/YOULI_COUPLING_SW_GB_640.png,2,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_CROSS_EQ_SW_GB,上海佑利等径承插四通,Cross,02_pipe_fittings/YOULI_CROSS_EQ_SW_GB.py,02_pipe_fittings/YOULI_CROSS_EQ_SW_GB.csv,02_pipe_fittings/YOULI_CROSS_EQ_SW_GB_640.png,4,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_ELBOW_45_SW_GB,上海佑利45度承插弯头,Elbow,02_pipe_fittings/YOULI_ELBOW_45_SW_GB.py,02_pipe_fittings/YOULI_ELBOW_45_SW_GB.csv,02_pipe_fittings/YOULI_ELBOW_45_SW_GB_640.png,2,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_ELBOW_90_SW_GB,上海佑利90度承插弯头,Elbow,02_pipe_fittings/YOULI_ELBOW_90_SW_GB.py,02_pipe_fittings/YOULI_ELBOW_90_SW_GB.csv,02_pipe_fittings/YOULI_ELBOW_90_SW_GB_640.png,2,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_PIPE_GB,上海佑利工业直管,Pipe,02_pipe_fittings/YOULI_PIPE_GB.py,02_pipe_fittings/YOULI_PIPE_GB.csv,02_pipe_fittings/YOULI_PIPE_GB_640.png,2,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_REDUCER_CON_SW_GB,上海佑利同心大小头,Reducer,02_pipe_fittings/YOULI_REDUCER_CON_SW_GB.py,02_pipe_fittings/YOULI_REDUCER_CON_SW_GB.csv,02_pipe_fittings/YOULI_REDUCER_CON_SW_GB_640.png,2,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_REDUCER_ECC_SW_GB,上海佑利偏心大小头,Reducer,02_pipe_fittings/YOULI_REDUCER_ECC_SW_GB.py,02_pipe_fittings/YOULI_REDUCER_ECC_SW_GB.csv,02_pipe_fittings/YOULI_REDUCER_ECC_SW_GB_640.png,2,12,12,上海佑利2024样册
+02_pipe_fittings,YOULI_TEE_EQ_SW_GB,上海佑利等径承插三通,Tee,02_pipe_fittings/YOULI_TEE_EQ_SW_GB.py,02_pipe_fittings/YOULI_TEE_EQ_SW_GB.csv,02_pipe_fittings/YOULI_TEE_EQ_SW_GB_640.png,3,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_TEE_RED_SW_GB,上海佑利异径承插三通,Tee,02_pipe_fittings/YOULI_TEE_RED_SW_GB.py,02_pipe_fittings/YOULI_TEE_RED_SW_GB.csv,02_pipe_fittings/YOULI_TEE_RED_SW_GB_640.png,3,14,14,上海佑利2024样册
+02_pipe_fittings,YOULI_UNION_SW_GB,上海佑利承插活接,Coupling,02_pipe_fittings/YOULI_UNION_SW_GB.py,02_pipe_fittings/YOULI_UNION_SW_GB.csv,02_pipe_fittings/YOULI_UNION_SW_GB_640.png,2,9,9,上海佑利2024样册
 03_valves,ACTUATOR_ELECTRIC_MULTI,多回转电动执行机构 (ISO 5210),Valve,03_valves/ACTUATOR_ELECTRIC_MULTI.py,03_valves/ACTUATOR_ELECTRIC_MULTI.csv,03_valves/ACTUATOR_ELECTRIC_MULTI_640.png,1,4,0,工程参考包络(需按采购样本校核)
 03_valves,ACTUATOR_GEAR_PNEU_MANUAL,独立执行机构与操作附件 (齿轮箱/气动/气液/链轮/加长柱),Valve,03_valves/ACTUATOR_GEAR_PNEU_MANUAL.py,03_valves/ACTUATOR_GEAR_PNEU_MANUAL.csv,03_valves/ACTUATOR_GEAR_PNEU_MANUAL_640.png,1,5,5,工程参考标准表:ISO 5211(F14齿轮箱)
 03_valves,VALVE_ANGLE_GLOBE,90度角式截止阀 / 放料阀,Valve,03_valves/VALVE_ANGLE_GLOBE.py,03_valves/VALVE_ANGLE_GLOBE.csv,03_valves/VALVE_ANGLE_GLOBE_640.png,2,4,0,工程参考包络(需按采购样本校核)
@@ -136,6 +152,11 @@
 03_valves,VALVE_STEAM_TRAP_BUCKET,倒吊桶式蒸汽疏水阀 (GB/T 22654 / GB/T 12247),Valve,03_valves/VALVE_STEAM_TRAP_BUCKET.py,03_valves/VALVE_STEAM_TRAP_BUCKET.csv,03_valves/VALVE_STEAM_TRAP_BUCKET_640.png,2,6,6,标准依据 GB/T 22654（技术条件）/ GB/T 12247（分类）；法兰依据 HG/T 20592 PN16；结构长度与桶体外形为公开样本工程参考包络
 03_valves,VALVE_STEAM_TRAP_FAMILY,疏水阀全家族 (热动力圆盘/杠杆浮球/热静力式),Valve,03_valves/VALVE_STEAM_TRAP_FAMILY.py,03_valves/VALVE_STEAM_TRAP_FAMILY.csv,03_valves/VALVE_STEAM_TRAP_FAMILY_640.png,2,4,4,核实标准表:GB/T 22654(DN20 F&T)
 03_valves,VALVE_TANK_BOTTOM,罐底放料阀 (HG/T 3156 / JB/T 7746),Valve,03_valves/VALVE_TANK_BOTTOM.py,03_valves/VALVE_TANK_BOTTOM.csv,03_valves/VALVE_TANK_BOTTOM_640.png,2,5,5,工程参考标准表:HG/T 3156(DN100x80 45°)
+03_valves,YOULI_FILTER_Y_SW_GB,上海佑利Y型过滤器,Strainer,03_valves/YOULI_FILTER_Y_SW_GB.py,03_valves/YOULI_FILTER_Y_SW_GB.csv,03_valves/YOULI_FILTER_Y_SW_GB_640.png,2,9,9,上海佑利2024样册
+03_valves,YOULI_VALVE_BALL_Q61F_16S,上海佑利双由令球阀,Valve,03_valves/YOULI_VALVE_BALL_Q61F_16S.py,03_valves/YOULI_VALVE_BALL_Q61F_16S.csv,03_valves/YOULI_VALVE_BALL_Q61F_16S_640.png,2,9,9,上海佑利2024样册
+03_valves,YOULI_VALVE_BF_D71X_10S,上海佑利手柄蝶阀,Valve,03_valves/YOULI_VALVE_BF_D71X_10S.py,03_valves/YOULI_VALVE_BF_D71X_10S.csv,03_valves/YOULI_VALVE_BF_D71X_10S_640.png,2,7,7,上海佑利2024样册
+03_valves,YOULI_VALVE_CHECK_H62X_10S,上海佑利双由令止回阀,Valve,03_valves/YOULI_VALVE_CHECK_H62X_10S.py,03_valves/YOULI_VALVE_CHECK_H62X_10S.csv,03_valves/YOULI_VALVE_CHECK_H62X_10S_640.png,2,11,11,上海佑利2024样册
+03_valves,YOULI_VALVE_DIAPH_G41X_16S,上海佑利法兰隔膜阀,Valve,03_valves/YOULI_VALVE_DIAPH_G41X_16S.py,03_valves/YOULI_VALVE_DIAPH_G41X_16S.csv,03_valves/YOULI_VALVE_DIAPH_G41X_16S_640.png,2,11,11,上海佑利2024样册
 04_instruments,INST_ANALYZER_PH_COND,在线 pH/电导率过程分析仪总成 (HG/T 20592),Instrument,04_instruments/INST_ANALYZER_PH_COND.py,04_instruments/INST_ANALYZER_PH_COND.csv,04_instruments/INST_ANALYZER_PH_COND_640.png,1,4,0,接口核实(HG/T 20592)+表头外廓为工程包络(需按仪表厂样本替换)
 04_instruments,INST_CONTROL_3WAY,气动薄膜三通调节阀 (GB/T 4213),Instrument,04_instruments/INST_CONTROL_3WAY.py,04_instruments/INST_CONTROL_3WAY.csv,04_instruments/INST_CONTROL_3WAY_640.png,3,4,0,接口核实(HG/T 20592)+表头外廓为工程包络(需按仪表厂样本替换)
 04_instruments,INST_CONTROL_CAGE_HANDWHEEL,带侧装手轮笼式调节阀 (IEC 60534-3-1 / ASME B16.10),Instrument,04_instruments/INST_CONTROL_CAGE_HANDWHEEL.py,04_instruments/INST_CONTROL_CAGE_HANDWHEEL.csv,04_instruments/INST_CONTROL_CAGE_HANDWHEEL_640.png,2,8,8,结构长度依据 IEC 60534-3-1/ASME B16.10，法兰依据 ASME B16.5，执行机构与手轮为厂商样本工程包络
@@ -184,6 +205,7 @@
 05_supports,SUPPORT_TRUNNION_ELBOW,弯头假管支腿/耳轴支座 (HG/T 21629 F1),Support,05_supports/SUPPORT_TRUNNION_ELBOW.py,05_supports/SUPPORT_TRUNNION_ELBOW.csv,05_supports/SUPPORT_TRUNNION_ELBOW_640.png,1,5,0,管径I系列已核实+管架型钢尺寸为工程参考值(需对照HG/T 21629-2021正版图集校核)
 05_supports,SUPPORT_UBOLT_HGT21629,U型螺栓管卡 (HG/T 21629 J1),Support,05_supports/SUPPORT_UBOLT_HGT21629.py,05_supports/SUPPORT_UBOLT_HGT21629.csv,05_supports/SUPPORT_UBOLT_HGT21629_640.png,1,5,0,管径I系列已核实+管架型钢尺寸为工程参考值(需对照HG/T 21629-2021正版图集校核)
 05_supports,SUPPORT_WALL_SLEEVE,穿墙/穿楼板防水套管 (02S404),Support,05_supports/SUPPORT_WALL_SLEEVE.py,05_supports/SUPPORT_WALL_SLEEVE.csv,05_supports/SUPPORT_WALL_SLEEVE_640.png,1,5,0,管径I系列已核实+管架型钢尺寸为工程参考值(需对照HG/T 21629-2021正版图集校核)
+05_supports,YOULI_SUPPORT_CLIP_GB,上海佑利塑料管托,Support,05_supports/YOULI_SUPPORT_CLIP_GB.py,05_supports/YOULI_SUPPORT_CLIP_GB.csv,05_supports/YOULI_SUPPORT_CLIP_GB_640.png,1,9,9,上海佑利2024样册
 06_equipment,EQUIPMENT_VERTICAL_VESSEL,立式裙座化工工艺容器,Equipment,06_equipment/EQUIPMENT_VERTICAL_VESSEL.py,06_equipment/EQUIPMENT_VERTICAL_VESSEL.csv,06_equipment/EQUIPMENT_VERTICAL_VESSEL_640.png,3,1,1,非标设备默认外形模板(不含系列数据;按项目条件图输入)
 06_equipment,EQ_AGITATOR,搅拌器桨型 (HG/T 3796),Equipment,06_equipment/EQ_AGITATOR.py,06_equipment/EQ_AGITATOR.csv,06_equipment/EQ_AGITATOR_640.png,1,1,1,非标设备默认外形模板(不含系列数据;按项目条件图输入)
 06_equipment,EQ_AIR_COOLER_FIN,干式翅片管空冷器 (API 661),Equipment,06_equipment/EQ_AIR_COOLER_FIN.py,06_equipment/EQ_AIR_COOLER_FIN.csv,06_equipment/EQ_AIR_COOLER_FIN_640.png,2,1,0,非标设备默认外形模板(不含系列数据;按项目条件图输入)
@@ -304,37 +326,60 @@
 08_shxi_lok,SHXI_UCR,UCR型卡套式四通接头,Cross,08_shxi_lok/SHXI_UCR.py,08_shxi_lok/SHXI_UCR.csv,08_shxi_lok/SHXI_UCR_640.png,4,16,16,厂商样本:盛兴洛克 SHXI-LOK 样本册
 08_shxi_lok,SHXI_UE,UE型卡套式90度弯头,Elbow,08_shxi_lok/SHXI_UE.py,08_shxi_lok/SHXI_UE.csv,08_shxi_lok/SHXI_UE_640.png,2,20,20,厂商样本:盛兴洛克 SHXI-LOK 样本册
 08_shxi_lok,SHXI_UT,UT型卡套式三通接头,Tee,08_shxi_lok/SHXI_UT.py,08_shxi_lok/SHXI_UT.csv,08_shxi_lok/SHXI_UT_640.png,3,20,20,厂商样本:盛兴洛克 SHXI-LOK 样本册
+09_cable_tray,CT_CROSS_H,槽式水平等径四通,Cross,09_cable_tray/CT_CROSS_H.py,09_cable_tray/CT_CROSS_H.csv,09_cable_tray/CT_CROSS_H_640.png,4,15,15,T/CECS 31-2017
+09_cable_tray,CT_CROSS_V_UP,上垂直等径四通,Cross,09_cable_tray/CT_CROSS_V_UP.py,09_cable_tray/CT_CROSS_V_UP.csv,09_cable_tray/CT_CROSS_V_UP_640.png,4,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_H90,槽式水平等径弯通,Elbow,09_cable_tray/CT_ELBOW_H90.py,09_cable_tray/CT_ELBOW_H90.csv,09_cable_tray/CT_ELBOW_H90_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_H90_R,槽式水平等径右弯通,Elbow,09_cable_tray/CT_ELBOW_H90_R.py,09_cable_tray/CT_ELBOW_H90_R.csv,09_cable_tray/CT_ELBOW_H90_R_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_VL_DOWN,垂直等径左下弯通,Elbow,09_cable_tray/CT_ELBOW_VL_DOWN.py,09_cable_tray/CT_ELBOW_VL_DOWN.csv,09_cable_tray/CT_ELBOW_VL_DOWN_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_VL_UP,垂直等径左上弯通,Elbow,09_cable_tray/CT_ELBOW_VL_UP.py,09_cable_tray/CT_ELBOW_VL_UP.csv,09_cable_tray/CT_ELBOW_VL_UP_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_VR_DOWN,垂直等径右下弯通,Elbow,09_cable_tray/CT_ELBOW_VR_DOWN.py,09_cable_tray/CT_ELBOW_VR_DOWN.csv,09_cable_tray/CT_ELBOW_VR_DOWN_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_VR_UP,垂直等径右上弯通,Elbow,09_cable_tray/CT_ELBOW_VR_UP.py,09_cable_tray/CT_ELBOW_VR_UP.csv,09_cable_tray/CT_ELBOW_VR_UP_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_V_DOWN,槽式垂直等径下弯通,Elbow,09_cable_tray/CT_ELBOW_V_DOWN.py,09_cable_tray/CT_ELBOW_V_DOWN.csv,09_cable_tray/CT_ELBOW_V_DOWN_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_ELBOW_V_UP,槽式垂直等径上弯通,Elbow,09_cable_tray/CT_ELBOW_V_UP.py,09_cable_tray/CT_ELBOW_V_UP.csv,09_cable_tray/CT_ELBOW_V_UP_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_REDUCER_BL,异径接头_左下,Reducer,09_cable_tray/CT_REDUCER_BL.py,09_cable_tray/CT_REDUCER_BL.csv,09_cable_tray/CT_REDUCER_BL_640.png,2,8,8,T/CECS 31-2017
+09_cable_tray,CT_REDUCER_BR,异径接头_右下,Reducer,09_cable_tray/CT_REDUCER_BR.py,09_cable_tray/CT_REDUCER_BR.csv,09_cable_tray/CT_REDUCER_BR_640.png,2,8,8,T/CECS 31-2017
+09_cable_tray,CT_REDUCER_TL,异径接头_左上,Reducer,09_cable_tray/CT_REDUCER_TL.py,09_cable_tray/CT_REDUCER_TL.csv,09_cable_tray/CT_REDUCER_TL_640.png,2,8,8,T/CECS 31-2017
+09_cable_tray,CT_REDUCER_TR,异径接头_右上,Reducer,09_cable_tray/CT_REDUCER_TR.py,09_cable_tray/CT_REDUCER_TR.csv,09_cable_tray/CT_REDUCER_TR_640.png,2,8,8,T/CECS 31-2017
+09_cable_tray,CT_STRAIGHT,槽式直通,Pipe,09_cable_tray/CT_STRAIGHT.py,09_cable_tray/CT_STRAIGHT.csv,09_cable_tray/CT_STRAIGHT_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_STRAIGHT_LONGSPAN,槽式大跨距电缆桥架,Pipe,09_cable_tray/CT_STRAIGHT_LONGSPAN.py,09_cable_tray/CT_STRAIGHT_LONGSPAN.csv,09_cable_tray/CT_STRAIGHT_LONGSPAN_640.png,2,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_H,槽式水平等径三通,Tee,09_cable_tray/CT_TEE_H.py,09_cable_tray/CT_TEE_H.csv,09_cable_tray/CT_TEE_H_640.png,3,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_VC_DOWN,下角垂直等径三通,Tee,09_cable_tray/CT_TEE_VC_DOWN.py,09_cable_tray/CT_TEE_VC_DOWN.csv,09_cable_tray/CT_TEE_VC_DOWN_640.png,3,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_VC_UP,上角垂直等径三通,Tee,09_cable_tray/CT_TEE_VC_UP.py,09_cable_tray/CT_TEE_VC_UP.csv,09_cable_tray/CT_TEE_VC_UP_640.png,3,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_VS_DOWN,下边垂直等径三通,Tee,09_cable_tray/CT_TEE_VS_DOWN.py,09_cable_tray/CT_TEE_VS_DOWN.csv,09_cable_tray/CT_TEE_VS_DOWN_640.png,3,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_VS_UP,上边垂直等径三通,Tee,09_cable_tray/CT_TEE_VS_UP.py,09_cable_tray/CT_TEE_VS_UP.csv,09_cable_tray/CT_TEE_VS_UP_640.png,3,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_V_DOWN,下垂直等径三通,Tee,09_cable_tray/CT_TEE_V_DOWN.py,09_cable_tray/CT_TEE_V_DOWN.csv,09_cable_tray/CT_TEE_V_DOWN_640.png,3,15,15,T/CECS 31-2017
+09_cable_tray,CT_TEE_V_UP,上垂直等径三通,Tee,09_cable_tray/CT_TEE_V_UP.py,09_cable_tray/CT_TEE_V_UP.csv,09_cable_tray/CT_TEE_V_UP_640.png,3,15,15,T/CECS 31-2017
 10_PE_socket_fusion,PE_SF_COUPLING,PE承插等径直通,Coupling,10_PE_socket_fusion/PE_SF_COUPLING.py,10_PE_socket_fusion/PE_SF_COUPLING.csv,10_PE_socket_fusion/PE_SF_COUPLING_640.png,2,9,9,PE管件尺寸.doc p.1 承插等径直通
-10_PE_socket_fusion,PE_SF_REDUCER,PE承插异径直通,Reducer,10_PE_socket_fusion/PE_SF_REDUCER.py,10_PE_socket_fusion/PE_SF_REDUCER.csv,10_PE_socket_fusion/PE_SF_REDUCER_640.png,2,27,27,PE管件尺寸.doc p.1 承插异径直通
-10_PE_socket_fusion,PE_SF_TEE,PE承插正三通,Tee,10_PE_socket_fusion/PE_SF_TEE.py,10_PE_socket_fusion/PE_SF_TEE.csv,10_PE_socket_fusion/PE_SF_TEE_640.png,3,9,9,PE管件尺寸.doc p.2 承插正三通
-10_PE_socket_fusion,PE_SF_RED_TEE,PE承插异径三通,Tee,10_PE_socket_fusion/PE_SF_RED_TEE.py,10_PE_socket_fusion/PE_SF_RED_TEE.csv,10_PE_socket_fusion/PE_SF_RED_TEE_640.png,3,27,27,PE管件尺寸.doc p.2 承插异径三通
-10_PE_socket_fusion,PE_SF_ELBOW90,PE承插90度弯头,Elbow,10_PE_socket_fusion/PE_SF_ELBOW90.py,10_PE_socket_fusion/PE_SF_ELBOW90.csv,10_PE_socket_fusion/PE_SF_ELBOW90_640.png,2,9,9,PE管件尺寸.doc p.3 承插90度弯头
 10_PE_socket_fusion,PE_SF_ELBOW45,PE承插45度弯头,Elbow,10_PE_socket_fusion/PE_SF_ELBOW45.py,10_PE_socket_fusion/PE_SF_ELBOW45.csv,10_PE_socket_fusion/PE_SF_ELBOW45_640.png,2,9,9,PE管件尺寸.doc p.3 承插45度弯头
+10_PE_socket_fusion,PE_SF_ELBOW90,PE承插90度弯头,Elbow,10_PE_socket_fusion/PE_SF_ELBOW90.py,10_PE_socket_fusion/PE_SF_ELBOW90.csv,10_PE_socket_fusion/PE_SF_ELBOW90_640.png,2,9,9,PE管件尺寸.doc p.3 承插90度弯头
 10_PE_socket_fusion,PE_SF_FLANGE,PE承插法兰头,Flange,10_PE_socket_fusion/PE_SF_FLANGE.py,10_PE_socket_fusion/PE_SF_FLANGE.csv,10_PE_socket_fusion/PE_SF_FLANGE_640.png,2,5,5,PE管件尺寸.doc p.3 承插法兰头
-11_PE_pipe_rack,PE_RK_TEE,管骨架PE等径三通,Tee,11_PE_pipe_rack/PE_RK_TEE.py,11_PE_pipe_rack/PE_RK_TEE.csv,11_PE_pipe_rack/PE_RK_TEE_640.png,3,14,14,管骨架PE管件尺寸.doc 表1 p.4 + p.5 DN600
-11_PE_pipe_rack,PE_RK_ELBOW90,管骨架PE 90度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW90.py,11_PE_pipe_rack/PE_RK_ELBOW90.csv,11_PE_pipe_rack/PE_RK_ELBOW90_640.png,2,10,10,管骨架PE管件尺寸.doc 附表2 p.6 + p.5 DN600
-11_PE_pipe_rack,PE_RK_ELBOW45,管骨架PE 45度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW45.py,11_PE_pipe_rack/PE_RK_ELBOW45.csv,11_PE_pipe_rack/PE_RK_ELBOW45_640.png,2,14,14,管骨架PE管件尺寸.doc 附表3 p.7 + p.5 DN600
-11_PE_pipe_rack,PE_RK_ELBOW225,管骨架PE 22.5度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW225.py,11_PE_pipe_rack/PE_RK_ELBOW225.csv,11_PE_pipe_rack/PE_RK_ELBOW225_640.png,2,6,6,管骨架PE管件尺寸.doc 附表6 p.10 + p.5 DN600
-11_PE_pipe_rack,PE_RK_ELBOW1125,管骨架PE 11.25度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW1125.py,11_PE_pipe_rack/PE_RK_ELBOW1125.csv,11_PE_pipe_rack/PE_RK_ELBOW1125_640.png,2,3,3,管骨架PE管件尺寸.doc 附表7 p.10 + p.5 DN600
-11_PE_pipe_rack,PE_RK_RED_TEE,管骨架PE变径三通,Tee,11_PE_pipe_rack/PE_RK_RED_TEE.py,11_PE_pipe_rack/PE_RK_RED_TEE.csv,11_PE_pipe_rack/PE_RK_RED_TEE_640.png,3,26,26,管骨架PE管件尺寸.doc 附表4 p.7-8 + p.6 DN600
-11_PE_pipe_rack,PE_RK_REDUCER,管骨架PE异径管(变径直通),Reducer,11_PE_pipe_rack/PE_RK_REDUCER.py,11_PE_pipe_rack/PE_RK_REDUCER.csv,11_PE_pipe_rack/PE_RK_REDUCER_640.png,2,32,32,管骨架PE管件尺寸.doc 附表5 p.8-9 + p.5 DN600
-11_PE_pipe_rack,PE_RK_EF_COUPLING_PLASTIC,管骨架PE纯塑电熔套筒,Coupling,11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC.py,11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC.csv,11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC_640.png,2,6,6,管骨架PE管件尺寸.doc 附表8 p.11
-11_PE_pipe_rack,PE_RK_EF_COUPLING_SKELETON,管骨架PE带骨架电熔套筒,Coupling,11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON.py,11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON.csv,11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON_640.png,2,15,15,管骨架PE管件尺寸.doc 附表9 p.11
-11_PE_pipe_rack,PE_RK_EF_RED_COUPLING,管骨架PE变径与抢修电熔套筒,Reducer,11_PE_pipe_rack/PE_RK_EF_RED_COUPLING.py,11_PE_pipe_rack/PE_RK_EF_RED_COUPLING.csv,11_PE_pipe_rack/PE_RK_EF_RED_COUPLING_640.png,2,5,5,管骨架PE管件尺寸.doc p.11-12 抢修电熔 + p.14 变径电熔
-11_PE_pipe_rack,PE_RK_EF_FLANGE,管骨架PE成品电熔法兰管件,Flange,11_PE_pipe_rack/PE_RK_EF_FLANGE.py,11_PE_pipe_rack/PE_RK_EF_FLANGE.csv,11_PE_pipe_rack/PE_RK_EF_FLANGE_640.png,2,11,11,管骨架PE管件尺寸.doc p.13 成品电熔法兰管件尺寸表
+10_PE_socket_fusion,PE_SF_REDUCER,PE承插异径直通,Reducer,10_PE_socket_fusion/PE_SF_REDUCER.py,10_PE_socket_fusion/PE_SF_REDUCER.csv,10_PE_socket_fusion/PE_SF_REDUCER_640.png,2,27,27,PE管件尺寸.doc p.1 承插异径直通
+10_PE_socket_fusion,PE_SF_RED_TEE,PE承插异径三通,Tee,10_PE_socket_fusion/PE_SF_RED_TEE.py,10_PE_socket_fusion/PE_SF_RED_TEE.csv,10_PE_socket_fusion/PE_SF_RED_TEE_640.png,3,27,27,PE管件尺寸.doc p.2 承插异径三通
+10_PE_socket_fusion,PE_SF_TEE,PE承插正三通,Tee,10_PE_socket_fusion/PE_SF_TEE.py,10_PE_socket_fusion/PE_SF_TEE.csv,10_PE_socket_fusion/PE_SF_TEE_640.png,3,9,9,PE管件尺寸.doc p.2 承插正三通
 11_PE_pipe_rack,PE_RK_BACKING_FLANGE,管骨架PE背压法兰盘,Flange,11_PE_pipe_rack/PE_RK_BACKING_FLANGE.py,11_PE_pipe_rack/PE_RK_BACKING_FLANGE.csv,11_PE_pipe_rack/PE_RK_BACKING_FLANGE_640.png,2,30,30,管骨架PE管件尺寸.doc p.22 法兰螺栓表
 11_PE_pipe_rack,PE_RK_CAP,管骨架PE管帽,Cap,11_PE_pipe_rack/PE_RK_CAP.py,11_PE_pipe_rack/PE_RK_CAP.csv,11_PE_pipe_rack/PE_RK_CAP_640.png,1,5,5,管骨架PE管件尺寸.doc p.15 管帽规格 + 表1管径壁厚
-12_FRP_HGT21633,FRP_GRUP_ELBOW90,玻璃钢GRUP/GRVE 90度弯头,Elbow,12_FRP_HGT21633/FRP_GRUP_ELBOW90.py,12_FRP_HGT21633/FRP_GRUP_ELBOW90.csv,12_FRP_HGT21633/FRP_GRUP_ELBOW90_640.png,2,36,36,HG/T 21633-2024 图5.2.1(a)+表5.2.4 (PN10)
-12_FRP_HGT21633,FRP_GRUP_ELBOW45,玻璃钢GRUP/GRVE 45度弯头,Elbow,12_FRP_HGT21633/FRP_GRUP_ELBOW45.py,12_FRP_HGT21633/FRP_GRUP_ELBOW45.csv,12_FRP_HGT21633/FRP_GRUP_ELBOW45_640.png,2,36,36,HG/T 21633-2024 图5.2.1(b)+表5.2.4 (PN10)
-12_FRP_HGT21633,FRP_GRE_ELBOW90,玻璃钢GRE 90度弯头(R=1.0D),Elbow,12_FRP_HGT21633/FRP_GRE_ELBOW90.py,12_FRP_HGT21633/FRP_GRE_ELBOW90.csv,12_FRP_HGT21633/FRP_GRE_ELBOW90_640.png,2,21,21,HG/T 21633-2024 图5.2.3(a)+表5.2.5 (PN10)
+11_PE_pipe_rack,PE_RK_EF_COUPLING_PLASTIC,管骨架PE纯塑电熔套筒,Coupling,11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC.py,11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC.csv,11_PE_pipe_rack/PE_RK_EF_COUPLING_PLASTIC_640.png,2,6,6,管骨架PE管件尺寸.doc 附表8 p.11
+11_PE_pipe_rack,PE_RK_EF_COUPLING_SKELETON,管骨架PE带骨架电熔套筒,Coupling,11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON.py,11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON.csv,11_PE_pipe_rack/PE_RK_EF_COUPLING_SKELETON_640.png,2,15,15,管骨架PE管件尺寸.doc 附表9 p.11
+11_PE_pipe_rack,PE_RK_EF_FLANGE,管骨架PE成品电熔法兰管件,Flange,11_PE_pipe_rack/PE_RK_EF_FLANGE.py,11_PE_pipe_rack/PE_RK_EF_FLANGE.csv,11_PE_pipe_rack/PE_RK_EF_FLANGE_640.png,2,11,11,管骨架PE管件尺寸.doc p.13 成品电熔法兰管件尺寸表
+11_PE_pipe_rack,PE_RK_EF_RED_COUPLING,管骨架PE变径与抢修电熔套筒,Reducer,11_PE_pipe_rack/PE_RK_EF_RED_COUPLING.py,11_PE_pipe_rack/PE_RK_EF_RED_COUPLING.csv,11_PE_pipe_rack/PE_RK_EF_RED_COUPLING_640.png,2,5,5,管骨架PE管件尺寸.doc p.11-12 抢修电熔 + p.14 变径电熔
+11_PE_pipe_rack,PE_RK_ELBOW1125,管骨架PE 11.25度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW1125.py,11_PE_pipe_rack/PE_RK_ELBOW1125.csv,11_PE_pipe_rack/PE_RK_ELBOW1125_640.png,2,3,3,管骨架PE管件尺寸.doc 附表7 p.10 + p.5 DN600
+11_PE_pipe_rack,PE_RK_ELBOW225,管骨架PE 22.5度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW225.py,11_PE_pipe_rack/PE_RK_ELBOW225.csv,11_PE_pipe_rack/PE_RK_ELBOW225_640.png,2,6,6,管骨架PE管件尺寸.doc 附表6 p.10 + p.5 DN600
+11_PE_pipe_rack,PE_RK_ELBOW45,管骨架PE 45度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW45.py,11_PE_pipe_rack/PE_RK_ELBOW45.csv,11_PE_pipe_rack/PE_RK_ELBOW45_640.png,2,14,14,管骨架PE管件尺寸.doc 附表3 p.7 + p.5 DN600
+11_PE_pipe_rack,PE_RK_ELBOW90,管骨架PE 90度弯头,Elbow,11_PE_pipe_rack/PE_RK_ELBOW90.py,11_PE_pipe_rack/PE_RK_ELBOW90.csv,11_PE_pipe_rack/PE_RK_ELBOW90_640.png,2,10,10,管骨架PE管件尺寸.doc 附表2 p.6 + p.5 DN600
+11_PE_pipe_rack,PE_RK_REDUCER,管骨架PE异径管(变径直通),Reducer,11_PE_pipe_rack/PE_RK_REDUCER.py,11_PE_pipe_rack/PE_RK_REDUCER.csv,11_PE_pipe_rack/PE_RK_REDUCER_640.png,2,32,32,管骨架PE管件尺寸.doc 附表5 p.8-9 + p.5 DN600
+11_PE_pipe_rack,PE_RK_RED_TEE,管骨架PE变径三通,Tee,11_PE_pipe_rack/PE_RK_RED_TEE.py,11_PE_pipe_rack/PE_RK_RED_TEE.csv,11_PE_pipe_rack/PE_RK_RED_TEE_640.png,3,26,26,管骨架PE管件尺寸.doc 附表4 p.7-8 + p.6 DN600
+11_PE_pipe_rack,PE_RK_TEE,管骨架PE等径三通,Tee,11_PE_pipe_rack/PE_RK_TEE.py,11_PE_pipe_rack/PE_RK_TEE.csv,11_PE_pipe_rack/PE_RK_TEE_640.png,3,14,14,管骨架PE管件尺寸.doc 表1 p.4 + p.5 DN600
+12_FRP_HGT21633,FRP_BLIND_FLANGE,玻璃钢平面盲法兰,Flange,12_FRP_HGT21633/FRP_BLIND_FLANGE.py,12_FRP_HGT21633/FRP_BLIND_FLANGE.csv,12_FRP_HGT21633/FRP_BLIND_FLANGE_640.png,1,36,36,HG/T 21633-2024 图5.5.5+表5.5.5
 12_FRP_HGT21633,FRP_GRE_ELBOW45,玻璃钢GRE 45度弯头(R=1.0D),Elbow,12_FRP_HGT21633/FRP_GRE_ELBOW45.py,12_FRP_HGT21633/FRP_GRE_ELBOW45.csv,12_FRP_HGT21633/FRP_GRE_ELBOW45_640.png,2,21,21,HG/T 21633-2024 图5.2.3(b)+表5.2.6 (PN10)
-12_FRP_HGT21633,FRP_GRUP_TEE,玻璃钢GRUP/GRVE开孔直三通,Tee,12_FRP_HGT21633/FRP_GRUP_TEE.py,12_FRP_HGT21633/FRP_GRUP_TEE.csv,12_FRP_HGT21633/FRP_GRUP_TEE_640.png,3,36,36,HG/T 21633-2024 图5.3.3+表5.3.4-1 (PN10)
-12_FRP_HGT21633,FRP_GRUP_LATERAL_TEE,玻璃钢GRUP/GRVE开孔45度斜三通,Tee,12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE.py,12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE.csv,12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE_640.png,3,36,36,HG/T 21633-2024 图5.3.4+表5.3.4-2 (PN10/PN6)
+12_FRP_HGT21633,FRP_GRE_ELBOW90,玻璃钢GRE 90度弯头(R=1.0D),Elbow,12_FRP_HGT21633/FRP_GRE_ELBOW90.py,12_FRP_HGT21633/FRP_GRE_ELBOW90.csv,12_FRP_HGT21633/FRP_GRE_ELBOW90_640.png,2,21,21,HG/T 21633-2024 图5.2.3(a)+表5.2.5 (PN10)
+12_FRP_HGT21633,FRP_GRE_REDUCER,玻璃钢GRE同心异径管,Reducer,12_FRP_HGT21633/FRP_GRE_REDUCER.py,12_FRP_HGT21633/FRP_GRE_REDUCER.csv,12_FRP_HGT21633/FRP_GRE_REDUCER_640.png,2,19,19,HG/T 21633-2024 表5.4.3 (PN10)
+12_FRP_HGT21633,FRP_GRE_SOCKET_FLANGE,玻璃钢GRE承插胶结法兰,Flange,12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE.py,12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE.csv,12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE_640.png,2,21,21,HG/T 21633-2024 图5.5.4+表5.5.4 (PN10)
 12_FRP_HGT21633,FRP_GRE_TEE,玻璃钢GRE整体缠绕三通,Tee,12_FRP_HGT21633/FRP_GRE_TEE.py,12_FRP_HGT21633/FRP_GRE_TEE.csv,12_FRP_HGT21633/FRP_GRE_TEE_640.png,3,21,21,HG/T 21633-2024 图5.3.6+表5.3.6 (PN10)
 12_FRP_HGT21633,FRP_GRUP_CONC_REDUCER,玻璃钢GRUP/GRVE同心异径管,Reducer,12_FRP_HGT21633/FRP_GRUP_CONC_REDUCER.py,12_FRP_HGT21633/FRP_GRUP_CONC_REDUCER.csv,12_FRP_HGT21633/FRP_GRUP_CONC_REDUCER_640.png,2,32,32,HG/T 21633-2024 图5.4.1(a)+表5.4.2 (PN10)
 12_FRP_HGT21633,FRP_GRUP_ECC_REDUCER,玻璃钢GRUP/GRVE偏心异径管,Reducer,12_FRP_HGT21633/FRP_GRUP_ECC_REDUCER.py,12_FRP_HGT21633/FRP_GRUP_ECC_REDUCER.csv,12_FRP_HGT21633/FRP_GRUP_ECC_REDUCER_640.png,2,32,32,HG/T 21633-2024 图5.4.1(b)+表5.4.2 (PN10)
-12_FRP_HGT21633,FRP_GRE_REDUCER,玻璃钢GRE同心异径管,Reducer,12_FRP_HGT21633/FRP_GRE_REDUCER.py,12_FRP_HGT21633/FRP_GRE_REDUCER.csv,12_FRP_HGT21633/FRP_GRE_REDUCER_640.png,2,19,19,HG/T 21633-2024 表5.4.3 (PN10)
+12_FRP_HGT21633,FRP_GRUP_ELBOW45,玻璃钢GRUP/GRVE 45度弯头,Elbow,12_FRP_HGT21633/FRP_GRUP_ELBOW45.py,12_FRP_HGT21633/FRP_GRUP_ELBOW45.csv,12_FRP_HGT21633/FRP_GRUP_ELBOW45_640.png,2,36,36,HG/T 21633-2024 图5.2.1(b)+表5.2.4 (PN10)
+12_FRP_HGT21633,FRP_GRUP_ELBOW90,玻璃钢GRUP/GRVE 90度弯头,Elbow,12_FRP_HGT21633/FRP_GRUP_ELBOW90.py,12_FRP_HGT21633/FRP_GRUP_ELBOW90.csv,12_FRP_HGT21633/FRP_GRUP_ELBOW90_640.png,2,36,36,HG/T 21633-2024 图5.2.1(a)+表5.2.4 (PN10)
 12_FRP_HGT21633,FRP_GRUP_FLANGE_PN,玻璃钢GRUP/GRVE PN系列整体法兰,Flange,12_FRP_HGT21633/FRP_GRUP_FLANGE_PN.py,12_FRP_HGT21633/FRP_GRUP_FLANGE_PN.csv,12_FRP_HGT21633/FRP_GRUP_FLANGE_PN_640.png,2,36,36,HG/T 21633-2024 图5.5.1(a)+表5.5.2-1
 12_FRP_HGT21633,FRP_GRUP_LAP_FLANGE,玻璃钢GRUP/GRVE活套法兰,Flange,12_FRP_HGT21633/FRP_GRUP_LAP_FLANGE.py,12_FRP_HGT21633/FRP_GRUP_LAP_FLANGE.csv,12_FRP_HGT21633/FRP_GRUP_LAP_FLANGE_640.png,2,18,18,HG/T 21633-2024 图5.5.1(b)+表5.5.3 (PN10)
-12_FRP_HGT21633,FRP_GRE_SOCKET_FLANGE,玻璃钢GRE承插胶结法兰,Flange,12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE.py,12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE.csv,12_FRP_HGT21633/FRP_GRE_SOCKET_FLANGE_640.png,2,21,21,HG/T 21633-2024 图5.5.4+表5.5.4 (PN10)
-12_FRP_HGT21633,FRP_BLIND_FLANGE,玻璃钢平面盲法兰,Flange,12_FRP_HGT21633/FRP_BLIND_FLANGE.py,12_FRP_HGT21633/FRP_BLIND_FLANGE.csv,12_FRP_HGT21633/FRP_BLIND_FLANGE_640.png,1,36,36,HG/T 21633-2024 图5.5.5+表5.5.5
+12_FRP_HGT21633,FRP_GRUP_LATERAL_TEE,玻璃钢GRUP/GRVE开孔45度斜三通,Tee,12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE.py,12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE.csv,12_FRP_HGT21633/FRP_GRUP_LATERAL_TEE_640.png,3,36,36,HG/T 21633-2024 图5.3.4+表5.3.4-2 (PN10/PN6)
+12_FRP_HGT21633,FRP_GRUP_TEE,玻璃钢GRUP/GRVE开孔直三通,Tee,12_FRP_HGT21633/FRP_GRUP_TEE.py,12_FRP_HGT21633/FRP_GRUP_TEE.csv,12_FRP_HGT21633/FRP_GRUP_TEE_640.png,3,36,36,HG/T 21633-2024 图5.3.3+表5.3.4-1 (PN10)

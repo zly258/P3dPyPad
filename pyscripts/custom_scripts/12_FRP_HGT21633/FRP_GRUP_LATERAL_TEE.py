@@ -8,7 +8,7 @@ from varmain.custom import *
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"主管与支管公称内径，必须大于0")
 @param(H=LENGTH, TooltipShort=u"支管长度H", TooltipLong=u"交点沿45度支管轴线至支管端面长度，必须大于0")
-@param(L=LENGTH, TooltipShort=u"结构长度L", TooltipLong=u"斜三通主管总长，必须大于0")
+@param(L=LENGTH, TooltipShort=u"结构长度L", TooltipLong=u"斜三通主管总长，必须大于0", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort=u"补强最小厚度t", TooltipLong=u"交界处补强最小厚度，必须大于0")
 @param(L1=LENGTH, TooltipShort=u"补强最小宽度L1", TooltipLong=u"补强层延伸最小宽度，必须大于0")
 def FRP_GRUP_LATERAL_TEE(s, DN=25.0, H=150.0, L=250.0, T=3.5, L1=50.0, ID="FRP_GRUP_LATERAL_TEE", **kw):

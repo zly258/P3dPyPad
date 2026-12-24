@@ -157,7 +157,7 @@ class TestCategoryPlacementAndCustomXml(unittest.TestCase):
 
     def test_category_folder_and_copy_script_cleans_root_duplicate(self):
         valve_py = os.path.join(REPO_ROOT, "pyscripts", "custom_scripts", "03_valves", "VALVE_GATE_GBT12221.py")
-        self.assertEqual(category_folder_for_script(valve_py), "阀门")
+        self.assertEqual(category_folder_for_script(valve_py), "p3d_valves")
 
         cs_root = os.path.join(self.tmp, "CustomScripts")
         os.makedirs(cs_root, exist_ok=True)
@@ -170,7 +170,7 @@ class TestCategoryPlacementAndCustomXml(unittest.TestCase):
             fp.write("<stale/>")
 
         dest = copy_script(self.tmp, valve_py)
-        self.assertEqual(dest, os.path.join(cs_root, "阀门", "VALVE_GATE_GBT12221.py"))
+        self.assertEqual(dest, os.path.join(cs_root, "p3d_valves", "VALVE_GATE_GBT12221.py"))
         self.assertTrue(os.path.isfile(dest))
         self.assertFalse(os.path.exists(root_dup_py))
         self.assertFalse(os.path.exists(root_dup_xml))
@@ -179,7 +179,7 @@ class TestCategoryPlacementAndCustomXml(unittest.TestCase):
         job = inspect_script(valve_py)
         meta_out = custom_xml.write_custom_script_metadata(cs_root, job)
         xml_path = meta_out["script_xml"]
-        self.assertEqual(xml_path, os.path.join(cs_root, "阀门", "VALVE_GATE_GBT12221.xml"))
+        self.assertEqual(xml_path, os.path.join(cs_root, "p3d_valves", "VALVE_GATE_GBT12221.xml"))
         self.assertTrue(os.path.isfile(xml_path))
         xml_text = open(xml_path, "r", encoding="utf-8-sig").read()
         self.assertIn('LDesId="VALVE_GATE_GBT12221_L"', xml_text)

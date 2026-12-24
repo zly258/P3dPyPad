@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Coupling", FirstPortEndtypes="SW", TooltipShort=u"PE承插等径直通", TooltipLong=u"PE给水管承插热熔等径直通，两端承口插接，壁厚按承插热熔标准自适应。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称外径dn", TooltipLong=u"承口配合管材公称外径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"管件总长L", TooltipLong=u"承插等径直通总长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"管件总长L", TooltipLong=u"承插等径直通总长度，必须大于0", Ask4Dist=True)
 def PE_SF_COUPLING(s, DN=20.0, L=22.0, ID="PE_SF_COUPLING", **kw):
     dn = float(DN)
     if dn <= 1.0:

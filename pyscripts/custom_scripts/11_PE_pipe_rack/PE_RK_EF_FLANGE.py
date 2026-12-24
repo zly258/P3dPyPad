@@ -14,7 +14,7 @@ from varmain.custom import *
 @param(DB=LENGTH, TooltipShort=u"螺栓孔中心圆Db", TooltipLong=u"螺栓孔分布圆直径，必须大于0")
 @param(D3=LENGTH, TooltipShort=u"通流内径D3", TooltipLong=u"法兰端通孔内径，必须大于0")
 @param(THK=LENGTH, TooltipShort=u"法兰盘厚delta", TooltipLong=u"法兰盘厚度，必须大于0")
-@param(L=LENGTH, TooltipShort=u"管件总长L", TooltipLong=u"电熔法兰总长度，必须大于THK")
+@param(L=LENGTH, TooltipShort=u"管件总长L", TooltipLong=u"电熔法兰总长度，必须大于THK", Ask4Dist=True)
 @param(D4=LENGTH, TooltipShort=u"法兰外径D4", TooltipLong=u"法兰盘外径，必须大于DB")
 def PE_RK_EF_FLANGE(s, D1=96.0, D2=70.0, H_STEP=10.0, N_BOLT=4, D_BOLT=18.0, DB=125.0, D3=50.0, THK=18.0, L=78.0, D4=154.0, ID="PE_RK_EF_FLANGE", **kw):
     d1 = float(D1)

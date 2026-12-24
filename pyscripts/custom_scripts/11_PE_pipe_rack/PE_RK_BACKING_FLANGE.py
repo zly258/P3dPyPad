@@ -6,7 +6,7 @@ from varmain.custom import *
 
 @activate(Group="Flange", FirstPortEndtypes="FL", TooltipShort=u"管骨架PE背压法兰盘", TooltipLong=u"钢骨架塑料复合管配用活套背压法兰盘，含标准外径DO、内径DI、螺栓孔圆DB、厚度THK及均布螺栓孔。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
-@param(DO=LENGTH, TooltipShort=u"法兰外径Do", TooltipLong=u"法兰盘外径，必须大于DI")
+@param(DO=LENGTH, TooltipShort=u"法兰外径Do", TooltipLong=u"法兰盘外径，必须大于DI", Ask4Dist=True)
 @param(DI=LENGTH, TooltipShort=u"法兰内径Di", TooltipLong=u"法兰盘内孔直径，必须大于0")
 @param(DB=LENGTH, TooltipShort=u"螺栓孔中心距Db", TooltipLong=u"螺栓孔分布圆直径，介于DI与DO之间")
 @param(THK=LENGTH, TooltipShort=u"法兰厚度delta_f", TooltipLong=u"法兰盘厚度，必须大于0")

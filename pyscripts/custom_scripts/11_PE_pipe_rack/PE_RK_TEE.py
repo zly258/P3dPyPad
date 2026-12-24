@@ -10,7 +10,7 @@ from varmain.custom import *
 @param(ID_D=LENGTH, TooltipShort=u"内径d", TooltipLong=u"管件基本内径，必须大于0")
 @param(WT=LENGTH, TooltipShort=u"壁厚e", TooltipLong=u"管件基本壁厚，必须大于0")
 @param(OD=LENGTH, TooltipShort=u"外径D", TooltipLong=u"管件外径，大于内径")
-@param(L=LENGTH, TooltipShort=u"主管总长L", TooltipLong=u"等径三通主管总长，必须大于0")
+@param(L=LENGTH, TooltipShort=u"主管总长L", TooltipLong=u"等径三通主管总长，必须大于0", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort=u"支管高度H", TooltipLong=u"主管中心至支管端面高度，必须大于0")
 def PE_RK_TEE(s, DN=50.0, ID_D=50.0, WT=11.0, OD=71.5, L=300.0, H=150.0, ID="PE_RK_TEE", **kw):
     d_in = float(ID_D)

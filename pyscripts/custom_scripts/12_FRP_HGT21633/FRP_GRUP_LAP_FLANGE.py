@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Flange", FirstPortEndtypes="FL", TooltipShort=u"玻璃钢GRUP/GRVE活套法兰", TooltipLong=u"HG/T 21633-2024图5.5.1(b)与表5.5.3玻璃钢PN系列活套法兰，含翻边短管高度H、翻边厚度T与活套环外径OD_F。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"短管通孔公称内径，必须大于0")
-@param(H=LENGTH, TooltipShort=u"短管高度H", TooltipLong=u"活套法兰总高度，必须大于T")
+@param(H=LENGTH, TooltipShort=u"短管高度H", TooltipLong=u"活套法兰总高度，必须大于T", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort=u"法兰最小厚度T", TooltipLong=u"翻边或活套盘厚度，必须大于0")
 @param(OD_F=LENGTH, TooltipShort=u"法兰外径OD_F", TooltipLong=u"活套法兰环外径，必须大于DN")
 def FRP_GRUP_LAP_FLANGE(s, DN=50.0, H=150.0, T=10.0, OD_F=165.0, ID="FRP_GRUP_LAP_FLANGE", **kw):

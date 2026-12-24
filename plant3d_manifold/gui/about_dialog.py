@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from . import theme
 from .i18n import current_language
 
 APP_NAME = "P3dPyPad"
@@ -53,14 +54,14 @@ class AboutDialog(QtWidgets.QDialog):
         root.setSpacing(10)
 
         title = QtWidgets.QLabel(APP_NAME)
-        title.setStyleSheet("font-size: 20px; font-weight: 600;")
+        theme.style_widget(title, theme.STYLE_ABOUT_TITLE)
         root.addWidget(title)
 
         subtitle = QtWidgets.QLabel(
             "Plant 3D 参数化构件工具集 · 版本 v%s" % _app_version()
             if current_language() == "zh"
             else "Plant 3D parametric component toolset · version v%s" % _app_version())
-        subtitle.setStyleSheet("color: palette(mid);")
+        theme.style_widget(subtitle, theme.STYLE_MUTED)
         root.addWidget(subtitle)
 
         desc = QtWidgets.QLabel(
@@ -89,7 +90,7 @@ class AboutDialog(QtWidgets.QDialog):
             "打赏完全自愿，不影响任何功能。"
             if current_language() == "zh"
             else "Sponsorship is entirely optional and never gates any feature.")
-        hint.setStyleSheet("color: palette(mid); font-size: 12px;")
+        theme.style_widget(hint, theme.STYLE_HINT)
         hint.setWordWrap(True)
         root.addWidget(hint)
 
@@ -106,7 +107,7 @@ class AboutDialog(QtWidgets.QDialog):
     @staticmethod
     def _label(text: str) -> QtWidgets.QLabel:
         label = QtWidgets.QLabel(text)
-        label.setStyleSheet("color: palette(mid);")
+        theme.style_widget(label, theme.STYLE_MUTED)
         return label
 
     @staticmethod

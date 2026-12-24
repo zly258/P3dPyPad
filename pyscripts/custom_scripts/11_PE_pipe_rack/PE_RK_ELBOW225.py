@@ -10,7 +10,7 @@ from varmain.custom import *
 @param(ID_D=LENGTH, TooltipShort=u"内径d", TooltipLong=u"弯头内径基本尺寸，必须大于0")
 @param(WT=LENGTH, TooltipShort=u"壁厚e", TooltipLong=u"弯头公称壁厚，必须大于0")
 @param(OD=LENGTH, TooltipShort=u"外径D", TooltipLong=u"弯头外径，大于内径")
-@param(L1=LENGTH, TooltipShort=u"轴向长度L1", TooltipLong=u"弯头中心线交点至端面长度，必须大于0")
+@param(L1=LENGTH, TooltipShort=u"轴向长度L1", TooltipLong=u"弯头中心线交点至端面长度，必须大于0", Ask4Dist=True)
 def PE_RK_ELBOW225(s, DN=200.0, ID_D=200.0, WT=13.0, OD=223.5, L1=185.0, ID="PE_RK_ELBOW225", **kw):
     d_in = float(ID_D)
     wt = float(WT)

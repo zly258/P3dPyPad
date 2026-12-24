@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Flange", FirstPortEndtypes="FL", TooltipShort=u"玻璃钢GRE承插胶结法兰", TooltipLong=u"HG/T 21633-2024图5.5.4与表5.5.4玻璃钢GRE承插胶结法兰，含法兰盘最小厚度T与外径OD_F。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"承插孔公称直径，必须大于0")
-@param(T=LENGTH, TooltipShort=u"法兰盘厚度T", TooltipLong=u"承插法兰盘最小厚度，必须大于0")
+@param(T=LENGTH, TooltipShort=u"法兰盘厚度T", TooltipLong=u"承插法兰盘最小厚度，必须大于0", Ask4Dist=True)
 @param(OD_F=LENGTH, TooltipShort=u"法兰外径OD_F", TooltipLong=u"法兰盘外径，必须大于DN")
 def FRP_GRE_SOCKET_FLANGE(s, DN=25.0, T=30.0, OD_F=115.0, ID="FRP_GRE_SOCKET_FLANGE", **kw):
     dn = float(DN)

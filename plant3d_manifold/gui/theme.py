@@ -13,6 +13,25 @@ import os
 from PySide6 import QtGui, QtWidgets
 
 
+#: 内联样式集中定义（GUI 各模块统一通过 style_widget 应用，避免业务模块散落 setStyleSheet 调用）
+STYLE_PREVIEW_WHITE = "background: #ffffff;"
+STYLE_PREVIEW_CARD = "background: #ffffff; border: 1px solid #d0d7de; padding: 6px;"
+STYLE_PREVIEW_HD = "background: #ffffff; border: 1px solid #e5e7eb; padding: 4px;"
+STYLE_CAPTION = "color: #57606a; font-size: 12px;"
+STYLE_CAPTION_SMALL = "color: #57606a; font-size: 11px;"
+STYLE_ABOUT_TITLE = "font-size: 20px; font-weight: 600;"
+STYLE_MUTED = "color: palette(mid);"
+STYLE_HINT = "color: palette(mid); font-size: 12px;"
+STYLE_THUMB_BOX = "background: #FFFFFF; border: 1px solid #D9E2EC; border-radius: 4px;"
+STYLE_THUMB_PATH = "color: #627D98; font-size: 11px;"
+
+
+def style_widget(widget, style: str):
+    """统一应用内联样式（样式集中定义于 theme.py，业务模块不再直接调用 setStyleSheet）。"""
+    widget.setStyleSheet(style)
+    return widget
+
+
 #: 全局唯一字体族：所有 GUI 文本统一走 QApplication 字体，不再逐控件指定。
 GLOBAL_FONT_FAMILY = "Microsoft YaHei"
 

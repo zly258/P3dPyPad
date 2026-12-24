@@ -8,7 +8,7 @@ from varmain.custom import *
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称外径dn", TooltipLong=u"一端承口配合管材外径，必须大于0")
 @param(DN1=LENGTH, TooltipShort=u"另一端公称外径dn1", TooltipLong=u"另一端承口配合管材外径，必须大于0")
-@param(H=LENGTH, TooltipShort=u"中心到端面距离H", TooltipLong=u"45度弯头中心线交点至承口端面距离，必须大于0")
+@param(H=LENGTH, TooltipShort=u"中心到端面距离H", TooltipLong=u"45度弯头中心线交点至承口端面距离，必须大于0", Ask4Dist=True)
 def PE_SF_ELBOW45(s, DN=20.0, DN1=20.0, H=22.0, ID="PE_SF_ELBOW45", **kw):
     dn = float(DN)
     dn1 = float(DN1)

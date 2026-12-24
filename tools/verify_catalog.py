@@ -25,8 +25,8 @@ import re
 import sys
 
 VALID_ENDCODES = {
-    "FL", "BV", "SW", "THD", "THDM", "THDF", "WF", "LUG",
-    "PL", "CL", "GRV", "LAP", "FLG", "TC", "NONE", "",
+    "FL", "BV", "SW", "THD", "THDM", "THDF", "WF", "LUG", "EF",
+    "PL", "CL", "GRV", "LAP", "FLG", "TC", "NONE", "Undefined_ET", "",
 }
 VALID_FIRST_COLS = {"PartNumber"}
 SLIP_ON_FLANGES = {"FLANGE_PL_HGT20592", "FLANGE_SO_HGT20592", "FLANGE_LOOSE_PL_GBT9121"}
@@ -116,7 +116,9 @@ def verify_catalog(root_dir, strict_defaults=False):
     warnings = []
 
     py_files = sorted(glob.glob(os.path.join(root, "*", "*.py")))
-    csv_files = sorted(glob.glob(os.path.join(root, "*", "*.csv")))
+    # 子目录中的 CATALOG_INDEX.csv 是各独立库自带的元数据索引，不属于构件规格表，不参与一一配对
+    csv_files = sorted(p for p in glob.glob(os.path.join(root, "*", "*.csv"))
+                       if os.path.basename(p) != "CATALOG_INDEX.csv")
     py_stems = {os.path.relpath(p, root)[:-3] for p in py_files}
     csv_stems = {os.path.relpath(p, root)[:-4] for p in csv_files}
 

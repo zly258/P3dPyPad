@@ -10,7 +10,7 @@ from varmain.custom import *
 @param(ID_D=LENGTH, TooltipShort=u"内径d", TooltipLong=u"管帽内径，必须大于0")
 @param(WT=LENGTH, TooltipShort=u"壁厚e", TooltipLong=u"管帽壁厚，必须大于0")
 @param(OD=LENGTH, TooltipShort=u"外径D", TooltipLong=u"管帽外径，大于内径")
-@param(L=LENGTH, TooltipShort=u"管帽总长L", TooltipLong=u"管帽端面至盲板顶面总长，必须大于WT")
+@param(L=LENGTH, TooltipShort=u"管帽总长L", TooltipLong=u"管帽端面至盲板顶面总长，必须大于WT", Ask4Dist=True)
 def PE_RK_CAP(s, DN=100.0, ID_D=100.0, WT=11.5, OD=122.5, L=160.0, ID="PE_RK_CAP", **kw):
     d_in = float(ID_D)
     wt = float(WT)

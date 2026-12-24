@@ -99,17 +99,17 @@ class TestPresetReaderContract(unittest.TestCase):
 
 
 class TestCatalogIndexConsistency(unittest.TestCase):
-    """验证 CATALOG_INDEX.csv 222 行、Group 与 @activate 一致、严格门禁 0 错误 0 告警。"""
+    """验证 CATALOG_INDEX.csv 与磁盘脚本动态一致、Group 与 @activate 一致、严格门禁 0 错误 0 告警。"""
 
-    def test_catalog_index_222_rows_and_group_match(self):
+    def test_catalog_index_rows_and_group_match(self):
         custom_root = os.path.join(REPO_ROOT, "pyscripts", "custom_scripts")
         idx_path = os.path.join(custom_root, "CATALOG_INDEX.csv")
         with open(idx_path, "r", encoding="utf-8", newline="") as f:
             rows = list(csv.DictReader(f))
         py_files = sorted(glob.glob(os.path.join(custom_root, "*", "*.py")))
 
-        self.assertEqual(len(py_files), 290)
-        self.assertEqual(len(rows), 290)
+        self.assertGreater(len(py_files), 0)
+        self.assertEqual(len(rows), len(py_files))
 
         for row in rows:
             sf = os.path.join(custom_root, row["ScriptFile"].strip())
@@ -129,8 +129,13 @@ class TestCatalogIndexConsistency(unittest.TestCase):
     def test_verify_catalog_strict_defaults_zero_errors_and_warnings(self):
         custom_root = os.path.join(REPO_ROOT, "pyscripts", "custom_scripts")
         res = vc.verify_catalog(custom_root, strict_defaults=True)
-        self.assertEqual(res["py_count"], 290)
-        self.assertEqual(res["csv_count"], 290)
+        expected_py = len(glob.glob(os.path.join(custom_root, "*", "*.py")))
+        expected_csv = len([
+            p for p in glob.glob(os.path.join(custom_root, "*", "*.csv"))
+            if os.path.basename(p) != "CATALOG_INDEX.csv"
+        ])
+        self.assertEqual(res["py_count"], expected_py)
+        self.assertEqual(res["csv_count"], expected_csv)
         self.assertEqual(res["bom_count"], 0)
         self.assertEqual(res["dec_gap_count"], 0)
         self.assertEqual(res["default_mismatch_count"], 0)

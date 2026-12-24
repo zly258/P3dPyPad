@@ -135,13 +135,13 @@ PIPE_OD_TABLE = {
 @enum(2, u"对焊 (BW)")
 @enum(3, u"螺纹连接 (TH)")
 def VALVE_SAFETY_HG20592_PN16_B(s,
-                         D_IN=57.0,
-                         D_FL_IN=165.0, C_FL_IN=18.0, K_IN=125.0,
-                         LH_IN=18.0, N_IN=4.0, RF_IN=102.0,
-                         DN_OUT=40.0, D_OUT=45.0,
-                         D_FL_OUT=150.0, C_FL_OUT=18.0, K_OUT=110.0,
-                         LH_OUT=18.0, N_OUT=4.0, RF_OUT=88.0,
-                         H_IN=0.0, L_OUT=0.0, H_TOP=0.0,
+                         D_IN=18.0,
+                         D_FL_IN=95.0, C_FL_IN=16.0, K_IN=65.0,
+                         LH_IN=14.0, N_IN=4.0, RF_IN=45.0,
+                         DN_OUT=15.0, D_OUT=18.0,
+                         D_FL_OUT=95.0, C_FL_OUT=16.0, K_OUT=65.0,
+                         LH_OUT=14.0, N_OUT=4.0, RF_OUT=45.0,
+                         H_IN=82.5, L_OUT=101.5, H_TOP=265.5,
                          END_TYPE=0,
                          ID=u"VALVE_SAFETY_HG20592_PN16_B",
                          **kw):

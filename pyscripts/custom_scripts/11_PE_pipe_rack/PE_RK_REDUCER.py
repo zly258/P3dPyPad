@@ -14,7 +14,7 @@ from varmain.custom import *
 @param(ID_D1=LENGTH, TooltipShort=u"小端内径d2", TooltipLong=u"小端基本内径，必须大于0")
 @param(WT1=LENGTH, TooltipShort=u"小端壁厚e2", TooltipLong=u"小端壁厚，必须大于0")
 @param(OD1=LENGTH, TooltipShort=u"小端外径D2", TooltipLong=u"小端外径，大于内径")
-@param(L=LENGTH, TooltipShort=u"总长度L", TooltipLong=u"异径管总长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"总长度L", TooltipLong=u"异径管总长度，必须大于0", Ask4Dist=True)
 def PE_RK_REDUCER(s, DN=80.0, DN1=50.0, ID_D=80.0, WT=11.5, OD=102.5, ID_D1=50.0, WT1=11.0, OD1=71.5, L=300.0, ID="PE_RK_REDUCER", **kw):
     d1 = float(ID_D)
     wt1 = float(WT)

@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Flange", FirstPortEndtypes="FL", TooltipShort=u"玻璃钢GRUP/GRVE整体法兰", TooltipLong=u"HG/T 21633-2024图5.5.1(a)与表5.5.2-1玻璃钢PN系列整体法兰，含法兰短管高度H、法兰盘厚度T与外径OD_F。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"法兰通孔公称内径，必须大于0")
-@param(H=LENGTH, TooltipShort=u"短管高度H", TooltipLong=u"法兰面至短管端总高，必须大于T")
+@param(H=LENGTH, TooltipShort=u"短管高度H", TooltipLong=u"法兰面至短管端总高，必须大于T", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort=u"法兰盘厚度T", TooltipLong=u"法兰盘最小厚度，必须大于0")
 @param(OD_F=LENGTH, TooltipShort=u"法兰外径OD_F", TooltipLong=u"按HG/T 20592配对的法兰盘外径，必须大于DN")
 def FRP_GRUP_FLANGE_PN(s, DN=25.0, H=150.0, T=14.0, OD_F=115.0, ID="FRP_GRUP_FLANGE_PN", **kw):

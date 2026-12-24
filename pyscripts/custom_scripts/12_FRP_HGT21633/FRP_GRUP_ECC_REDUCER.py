@@ -8,7 +8,7 @@ from varmain.custom import *
 @group("MainDimensions")
 @param(D=LENGTH, TooltipShort=u"大端公称直径D", TooltipLong=u"大端内径，必须大于D1")
 @param(D1=LENGTH, TooltipShort=u"小端公称直径D1", TooltipLong=u"小端内径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"异径管长度L", TooltipLong=u"偏心锥段长度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"异径管长度L", TooltipLong=u"偏心锥段长度，必须大于0", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort=u"最小壁厚T", TooltipLong=u"异径管最小壁厚，必须大于0")
 def FRP_GRUP_ECC_REDUCER(s, D=65.0, D1=50.0, L=37.5, T=3.5, ID="FRP_GRUP_ECC_REDUCER", **kw):
     d_big = float(D)

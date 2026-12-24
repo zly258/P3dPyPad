@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """CustomScripts 预览缩略图：元件库/等级库表格共用。"""
 
+from . import theme
 import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -75,13 +76,13 @@ def show_image_preview_dialog(parent, image_path, title=""):
 
     img_lbl = QtWidgets.QLabel(dlg)
     img_lbl.setAlignment(QtCore.Qt.AlignCenter)
-    img_lbl.setStyleSheet("background: #FFFFFF; border: 1px solid #D9E2EC; border-radius: 4px;")
+    theme.style_widget(img_lbl, theme.STYLE_THUMB_BOX)
     img_lbl.setMinimumSize(480, 480)
     img_lbl.setPixmap(pix.scaled(640, 640, QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
     layout.addWidget(img_lbl, stretch=1)
 
     path_lbl = QtWidgets.QLabel(image_path, dlg)
-    path_lbl.setStyleSheet("color: #627D98; font-size: 11px;")
+    theme.style_widget(path_lbl, theme.STYLE_THUMB_PATH)
     path_lbl.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
     layout.addWidget(path_lbl)
 

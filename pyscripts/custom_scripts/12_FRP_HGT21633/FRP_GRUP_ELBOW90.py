@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Elbow", FirstPortEndtypes="BV", TooltipShort=u"玻璃钢GRUP/GRVE 90度弯头", TooltipLong=u"HG/T 21633-2024表5.2.4玻璃钢GRUP与GRVE 90度弯头，含曲率半径R与最小壁厚T。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"玻璃钢弯头公称内径，必须大于0")
-@param(R=LENGTH, TooltipShort=u"曲率半径R", TooltipLong=u"弯头中心线曲率半径，必须大于管外半径")
+@param(R=LENGTH, TooltipShort=u"曲率半径R", TooltipLong=u"弯头中心线曲率半径，必须大于管外半径", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort=u"最小壁厚T", TooltipLong=u"对应公称压力下的最小壁厚，必须大于0")
 def FRP_GRUP_ELBOW90(s, DN=25.0, R=37.5, T=3.5, ID="FRP_GRUP_ELBOW90", **kw):
     dn = float(DN)

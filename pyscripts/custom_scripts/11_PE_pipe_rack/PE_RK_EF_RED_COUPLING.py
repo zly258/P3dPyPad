@@ -10,7 +10,7 @@ from varmain.custom import *
 @param(WT1=LENGTH, TooltipShort=u"大端壁厚e1", TooltipLong=u"大端壁厚，必须大于0")
 @param(ID2=LENGTH, TooltipShort=u"小端内孔d2", TooltipLong=u"小端熔区内孔尺寸，必须大于0")
 @param(WT2=LENGTH, TooltipShort=u"小端壁厚e2", TooltipLong=u"小端壁厚，必须大于0")
-@param(L=LENGTH, TooltipShort=u"总长度L", TooltipLong=u"电熔套筒总长，必须大于0")
+@param(L=LENGTH, TooltipShort=u"总长度L", TooltipLong=u"电熔套筒总长，必须大于0", Ask4Dist=True)
 def PE_RK_EF_RED_COUPLING(s, ID1=86.0, WT1=15.5, ID2=70.5, WT2=15.0, L=148.0, ID="PE_RK_EF_RED_COUPLING", **kw):
     d1 = float(ID1)
     wt1 = float(WT1)

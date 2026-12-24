@@ -7,7 +7,7 @@ from varmain.custom import *
 @activate(Group="Flange", FirstPortEndtypes="FL", TooltipShort=u"PE承插法兰头", TooltipLong=u"PE给水管承插热熔法兰头，含法兰止口盘与承插颈部，总高L，承口深度H。", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称外径dn", TooltipLong=u"承口配合管材公称外径，必须大于0")
-@param(L=LENGTH, TooltipShort=u"法兰头总高L", TooltipLong=u"承插法兰头端面到承口端总高度，必须大于0")
+@param(L=LENGTH, TooltipShort=u"法兰头总高L", TooltipLong=u"承插法兰头端面到承口端总高度，必须大于0", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort=u"承口深度H", TooltipLong=u"承插端深度尺寸，必须大于0且小于L")
 def PE_SF_FLANGE(s, DN=50.0, L=30.0, H=20.0, ID="PE_SF_FLANGE", **kw):
     dn = float(DN)

@@ -8,7 +8,7 @@ from varmain.custom import *
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"配对管道公称直径，必须大于0")
 @param(T=LENGTH, TooltipShort=u"盲法兰厚度T", TooltipLong=u"平面盲法兰最小厚度，必须大于0")
-@param(OD_F=LENGTH, TooltipShort=u"法兰外径OD_F", TooltipLong=u"平面盲法兰外径，必须大于DN")
+@param(OD_F=LENGTH, TooltipShort=u"法兰外径OD_F", TooltipLong=u"平面盲法兰外径，必须大于DN", Ask4Dist=True)
 def FRP_BLIND_FLANGE(s, DN=25.0, T=25.0, OD_F=115.0, ID="FRP_BLIND_FLANGE", **kw):
     dn = float(DN)
     thk = float(T)

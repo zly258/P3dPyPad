@@ -31,7 +31,7 @@
 
 .PARAMETER PythonExe
     显式指定用于 PyInstaller 打包的 python.exe 路径。未指定时按顺序探测：
-    installer\.venv-slim\Scripts\python.exe -> $env:P3D_PYTHON_EXE -> $env:CONDA_PREFIX\python.exe -> PATH。
+    installer\.venv-slim\Scripts\python.exe -> $env:P3D_PYTHON_EXE -> PATH（不再使用 conda 环境）。
 
 .PARAMETER SignTool
     可选，传给 Inno Setup 的签名命令（例如：signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $f）。
@@ -199,14 +199,9 @@ try {
     ) -CommandName 'ISCC.exe'
 
     $slimPy = [System.IO.Path]::Combine($scriptDir, '.venv-slim\Scripts\python.exe')
-    $condaPy = ''
-    if (-not [string]::IsNullOrWhiteSpace($env:CONDA_PREFIX)) {
-        $condaPy = [System.IO.Path]::Combine($env:CONDA_PREFIX, 'python.exe')
-    }
     $pyExe = Resolve-CandidateTool -ExplicitPath $PythonExe -CandidatePaths @(
         $slimPy,
-        $env:P3D_PYTHON_EXE,
-        $condaPy
+        $env:P3D_PYTHON_EXE
     ) -CommandName 'python.exe'
 
     $nodeExe = Resolve-CandidateTool -ExplicitPath '' -CandidatePaths @() -CommandName 'node.exe'
@@ -252,7 +247,7 @@ try {
         throw "缺少必需工具 .NET SDK (dotnet.exe)，无法编译 C# 插件。请安装 .NET 8 SDK，或先编译后再使用 -SkipBuild。"
     }
     if ($needPad -and [string]::IsNullOrWhiteSpace($pyExe)) {
-        throw "缺少必需工具 Python（需含 manifold3d、PySide6、PyInstaller），无法打包 Manifold 独立桌面工作台。请安装后通过 -PythonExe 或 CONDA_PREFIX 指定。"
+        throw "缺少必需工具 Python（需含 manifold3d、PySide6、PyInstaller），无法打包 Manifold 独立桌面工作台。请先运行 installer\Setup-BuildEnv.ps1 创建 .venv-slim（pip 安装，不再使用 conda），或用 -PythonExe 指定。"
     }
     if (-not (Test-Path -LiteralPath $issPath)) {
         throw ("未找到 Inno Setup 脚本: {0}" -f $issPath)
