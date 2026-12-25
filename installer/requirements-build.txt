@@ -1,9 +1,10 @@
 # P3dPyPad 桌面端打包构建依赖（纯 Manifold 内核，无 pythonocc-core / OCCT / conda 依赖）
 # 仅保留运行期实际 import 的依赖，避免打入未使用的重型包：
 #   - numpy 直接用 PyPI wheel（OpenBLAS 后端），不再带 conda 的 Intel MKL（约 395MB 解压体积）
-#   - numba/llvmlite 为视口光栅器的可选加速，未安装时自动回退纯 NumPy，功能与画质一致
+#   - numba/llvmlite 为视口软件光栅器的必需 JIT 加速；缺失时会触发 low_power 降级（分辨率限制 560px、关边线与 2× 超采样）
 manifold3d>=3.0
 PySide6>=6.5.0
 numpy>=1.24.0
+numba>=0.61.0
 Pillow>=10.0.0
 pyinstaller>=6.3.0
