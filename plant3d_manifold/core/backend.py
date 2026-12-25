@@ -1528,7 +1528,9 @@ class Viewer3d:
         sz = all_verts @ v
         zmin, zmax = float(np.min(sz)), float(np.max(sz))
         z_span = max(zmax - zmin, 1.0)
-        eff_pan_scale = self._pan_scale if self._pan_scale is not None else float(ss)
+        # _pan_scale 是渲染逻辑尺寸相对控件逻辑尺寸的比例；_render_image 在超采样缓冲 W=width*ss 上绘制，必须再乘以 ss，
+        # 否则从快帧(ss=1)切换到高清帧(ss=2)时平移量少一半导致松手跳位抖动
+        eff_pan_scale = (self._pan_scale * ss) if self._pan_scale is not None else float(ss)
         pan_x = self._pan_px[0] * eff_pan_scale
         pan_y = self._pan_px[1] * eff_pan_scale
 

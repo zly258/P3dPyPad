@@ -97,3 +97,37 @@ def CPVI013000(s, D1=114.3, D2=0.0, L=350.0, LS=0.0, H1=220.0, H2=0.0,
 ## 阀门写库要求（见 SKILL.md 铁律 25）
 
 阀门写入元件库或等级库时，`Valve` 行必须同时写入 `ActuatorHeight`、`ActuatorWidth`、`ActuatorType` 和非空的 `Valve.Length`；角式阀（ISO `TYPE=VALVE-ANGLE`）的 `ValveAlignment` 写 `Angle`。尺寸取脚本参数中的操作机构尺寸，不凭空编数。自带执行机构几何的脚本不需要补 `ValveActuator` / `ValveActuatorMap`。
+
+---
+
+## JB/T 93—202X 阀门操作件子组件（`references/assets/jbt93/`）
+
+随技能提供 4 套国标阀门操作件源码与规格表（表 1–表 5 共 89 项规格，详见 `references/assets/jbt93/README_JBT93.md`）。全部遵循**统一装配约定**：原点 `(0,0,0)` 在轮毂底面中心、阀杆轴向 **`+Z` 向上**；主阀调用时**必传 `AS_COMPONENT=1`**（不注册端口，避免污染 `S1/S2`），需要独立分色时传 `COLOR_ACI`（`1~255`）并保持独立实体，**不要与阀体 `uniteWith`**。
+
+| 脚本名 | 适用阀型 | `TYPE` 型式 | 规格范围 |
+| :--- | :--- | :--- | :--- |
+| **`JBT93_SPANNER`** | 球阀、旋塞阀扳手 | `0`=A型(平行) / `1`=B型(45°) | `S=8~24`（16 项） |
+| **`JBT93_HANDLE`** | 手柄 | `0`=A型(方孔) / `1`=B型(键槽圆孔) | `L=200~600`（13 项） |
+| **`JBT93_HANDWHEEL_UMBRELLA`** | 闸阀、截止阀伞形手轮 | `0`=A型(标准) / `1`=B型(直方孔) | `D=50~400`（14 项） |
+| **`JBT93_HANDWHEEL_FLAT`** | 平形手轮（含重型） | `0`=A圆孔 / `1`=B锥方孔 / `2`=C螺纹 / `3`=D深轮缘 | `D=120~1000`（46 项） |
+
+```python
+from JBT93_HANDWHEEL_UMBRELLA import JBT93_HANDWHEEL_UMBRELLA
+o_hw = JBT93_HANDWHEEL_UMBRELLA(
+    s, D=200.0, H1=46.0, H=22.0, D1=34.0, D2=40.0, S_HOLE=14.0,
+    N_SPOKE=3, B2=26.0, H2=13.0, B3=20.0, H3=10.0, H_RIM=22.0, B_RIM=26.0,
+    TYPE=0, COLOR_ACI=1, AS_COMPONENT=1
+).translate((0.0, 0.0, z_stem_top))
+```
+
+## 其他常用可复用子组件速查
+
+需要以下通用件时优先参考对应源码/目录，避免重复造轮子（原厂全量 680+ 子组件见 `references/api/04_reusable_components_catalog.md`）：
+
+| 类别 | 可直接参考的脚本 / 函数 | 位置 |
+| :--- | :--- | :--- |
+| 电动/齿轮/气动执行机构 | `ACTUATOR_ELECTRIC_MULTI`、`ACTUATOR_GEAR_PNEU_MANUAL` | `pyscripts/custom_scripts/03_valves/` |
+| 原厂手轮/扳手/执行器 | `CPVX001~008`(手柄/手轮)、`CPVX016~021`(齿轮箱)、`CPVX064~065`(电动)、`CPVX512~513`(气动薄膜) | `varmain.valvsub.cpvxsub.*` |
+| 法兰、盲板与垫片 | `FLANGE_WN_HGT20592`、`FLANGE_BL_HGT20592`、`BLIND_FIGURE8_HGT21547`、`GASKET_SPIRAL_HGT20610` | `pyscripts/custom_scripts/01_flanges/` |
+| 紧固件与型钢 | `CNUT6_001`（六角螺母）、`CBOLT_001`（螺栓）、`CSTE_*`（工字钢/角钢/槽钢） | `varmain.var_basic`（详见 `03_var_basic_and_math_api.md`） |
+| 管卡与支吊架基础件 | `CSGC000`（U型螺栓）、`CSGC002`（双耳管卡）、`CSGB000`（T型滑托） | `varmain.supportssub.*` |

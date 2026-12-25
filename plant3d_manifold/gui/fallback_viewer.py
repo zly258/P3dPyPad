@@ -466,13 +466,16 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
             self._viewer.Pan(dx, dy)
         self._last_mouse = event.position()
         if dx or dy:
-            self.request_render(fast=True)
+            # 旋转/平移时同样请求全质量帧（后台 JIT 就绪时保持高清与边线不闪烁，仅在预热中/无 Numba 时由 _render_now 自动降级）
+            self.request_render(fast=False)
         event.accept()
 
     def mouseReleaseEvent(self, event):
         self._last_mouse = None
         self._last_button = None
-        self.request_render(fast=False)
+        # 若当前已是全质量帧且无快帧待升级，则无需重复重绘导致松手闪一下
+        if self._fast_frame or self._fast_pending:
+            self.request_render(fast=False)
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
@@ -487,7 +490,8 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         steps = event.angleDelta().y() / 120.0
         pos = event.position()
         self._viewer.ZoomAt(1.18 ** steps, pos.x(), pos.y(), self.width(), self.height())
-        self.request_render(fast=True)
+        # 缩放视图直接渲染全质量高清帧，避免低分辨率快帧拉伸导致模糊
+        self.request_render(fast=False)
         event.accept()
 
     def keyPressEvent(self, event):

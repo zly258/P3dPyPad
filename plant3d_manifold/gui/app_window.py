@@ -656,33 +656,6 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.right_header = QtWidgets.QLabel("3D 视口", view_bar)
         view_layout.addWidget(self.right_header, stretch=1)
 
-        self.lbl_style = QtWidgets.QLabel("显示:", view_bar)
-        view_layout.addWidget(self.lbl_style)
-
-        self.combo_style = QtWidgets.QComboBox(view_bar)
-        self.combo_style.setFixedHeight(24)
-        self.combo_style.setMinimumWidth(96)
-        for value, label in DISPLAY_STYLES:
-            self.combo_style.addItem(label, value)
-        self.combo_style.setCurrentIndex(self._style_index(self._display_style))
-        self.combo_style.setToolTip("显示样式，快捷键 S 着色(无边线) / E 着色带边 / H 隐藏线 / W 线框")
-        self.combo_style.currentIndexChanged.connect(self._on_style_changed)
-        view_layout.addWidget(self.combo_style)
-
-        self.lbl_view = QtWidgets.QLabel("视图:", view_bar)
-        view_layout.addWidget(self.lbl_view)
-
-        self.combo_view = QtWidgets.QComboBox(view_bar)
-        self.combo_view.setFixedHeight(24)
-        self.combo_view.setMinimumWidth(84)
-        for index, (value, label, key) in enumerate(VIEW_MODES):
-            self.combo_view.addItem(label, value)
-            self.combo_view.setItemData(index, "快捷键 " + key, QtCore.Qt.ToolTipRole)
-        self.combo_view.setCurrentIndex(self._view_index(self._current_view))
-        self.combo_view.setToolTip("标准视图，快捷键 1-7")
-        self.combo_view.currentIndexChanged.connect(self._on_view_changed)
-        view_layout.addWidget(self.combo_view)
-
         self.btn_fit = QtWidgets.QPushButton("适应窗口", view_bar)
         self.btn_fit.setFixedHeight(24)
         self.btn_fit.setToolTip("缩放至全部实体 (快捷键 0)")
@@ -705,8 +678,65 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         right_layout.addWidget(view_bar)
 
-        self.viewer_widget = SafeQtViewer3d(right_container)
-        right_layout.addWidget(self.viewer_widget)
+        # 3D 视口主体 + 右侧纵向显示/视图按钮栏（非勾选普通按钮，高亮当前项）
+        viewer_row = QtWidgets.QWidget(right_container)
+        viewer_row_layout = QtWidgets.QHBoxLayout(viewer_row)
+        viewer_row_layout.setContentsMargins(0, 0, 0, 0)
+        viewer_row_layout.setSpacing(0)
+
+        self.viewer_widget = SafeQtViewer3d(viewer_row)
+        viewer_row_layout.addWidget(self.viewer_widget, stretch=1)
+
+        self.viewer_side_bar = QtWidgets.QWidget(viewer_row)
+        self.viewer_side_bar.setFixedWidth(92)
+        theme.style_widget(self.viewer_side_bar, theme.STYLE_VIEWPORT_SIDEBAR)
+        side_layout = QtWidgets.QVBoxLayout(self.viewer_side_bar)
+        side_layout.setContentsMargins(6, 8, 6, 8)
+        side_layout.setSpacing(4)
+
+        self.lbl_style = QtWidgets.QLabel("显示:", self.viewer_side_bar)
+        side_layout.addWidget(self.lbl_style)
+
+        style_keys = {
+            "shaded": "S",
+            "shaded_with_edges": "E",
+            "hidden_line": "H",
+            "wireframe": "W",
+        }
+        self._style_buttons = {}
+        for value, label in DISPLAY_STYLES:
+            btn = QtWidgets.QPushButton(label, self.viewer_side_bar)
+            btn.setFixedHeight(24)
+            btn.setToolTip(f"{label} (快捷键 {style_keys.get(value, '')})")
+            btn.clicked.connect(lambda _checked=False, v=value: self.set_display_style(v))
+            side_layout.addWidget(btn)
+            self._style_buttons[value] = btn
+
+        side_sep = QtWidgets.QFrame(self.viewer_side_bar)
+        side_sep.setFrameShape(QtWidgets.QFrame.HLine)
+        side_sep.setFrameShadow(QtWidgets.QFrame.Sunken)
+        side_layout.addSpacing(4)
+        side_layout.addWidget(side_sep)
+        side_layout.addSpacing(4)
+
+        self.lbl_view = QtWidgets.QLabel("视图:", self.viewer_side_bar)
+        side_layout.addWidget(self.lbl_view)
+
+        self._view_buttons = {}
+        for value, label, key in VIEW_MODES:
+            btn = QtWidgets.QPushButton(label, self.viewer_side_bar)
+            btn.setFixedHeight(24)
+            btn.setToolTip(f"{label} (快捷键 {key})")
+            btn.clicked.connect(lambda _checked=False, v=value: self._set_view(v))
+            side_layout.addWidget(btn)
+            self._view_buttons[value] = btn
+
+        side_layout.addStretch(1)
+        self._update_style_buttons()
+        self._update_view_buttons()
+
+        viewer_row_layout.addWidget(self.viewer_side_bar)
+        right_layout.addWidget(viewer_row, stretch=1)
 
         self.file_tree.setMinimumWidth(260)
         edit_container.setMinimumWidth(340)
@@ -1364,23 +1394,26 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         if self.lbl_status.text() in ("就绪", "Ready"):
             self.lbl_status.setText(tr("status_ready"))
 
-        cur_style = self._display_style
-        self.combo_style.blockSignals(True)
-        self.combo_style.clear()
+        style_keys = {
+            "shaded": "S",
+            "shaded_with_edges": "E",
+            "hidden_line": "H",
+            "wireframe": "W",
+        }
+        prefix = "快捷键 " if current_language() == "zh" else "Shortcut "
         for val, lbl in get_display_styles():
-            self.combo_style.addItem(lbl, val)
-        self.combo_style.setCurrentIndex(self._style_index(cur_style))
-        self.combo_style.blockSignals(False)
+            btn = self._style_buttons.get(val)
+            if btn is not None:
+                btn.setText(lbl)
+                btn.setToolTip(f"{lbl} ({prefix}{style_keys.get(val, '')})")
+        self._update_style_buttons()
 
-        cur_view = self._current_view
-        self.combo_view.blockSignals(True)
-        self.combo_view.clear()
-        for idx, (val, lbl, key) in enumerate(get_view_modes()):
-            self.combo_view.addItem(lbl, val)
-            tip_str = ("快捷键 " if current_language() == "zh" else "Shortcut ") + key
-            self.combo_view.setItemData(idx, tip_str, QtCore.Qt.ToolTipRole)
-        self.combo_view.setCurrentIndex(self._view_index(cur_view))
-        self.combo_view.blockSignals(False)
+        for val, lbl, key in get_view_modes():
+            btn = self._view_buttons.get(val)
+            if btn is not None:
+                btn.setText(lbl)
+                btn.setToolTip(f"{lbl} ({prefix}{key})")
+        self._update_view_buttons()
 
         self._update_view_header()
 
@@ -1402,23 +1435,23 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.main_tabs.setTabText(2, tr("tab_publish_equipment", "发布设备"))
             self.main_tabs.setTabText(3, tr("tab_manage_spec", "等级库管理"))
 
-    def _on_style_changed(self, index):
-        style = self.combo_style.itemData(index)
-        if style:
-            self.set_display_style(style)
+    def _update_style_buttons(self):
+        for val, btn in getattr(self, "_style_buttons", {}).items():
+            theme.style_widget(
+                btn,
+                theme.STYLE_SIDE_BTN_ACTIVE if val == self._display_style else theme.STYLE_SIDE_BTN,
+            )
 
-    def _on_view_changed(self, index):
-        view = self.combo_view.itemData(index)
-        if view:
-            self._set_view(view)
+    def _update_view_buttons(self):
+        for val, btn in getattr(self, "_view_buttons", {}).items():
+            theme.style_widget(
+                btn,
+                theme.STYLE_SIDE_BTN_ACTIVE if val == self._current_view else theme.STYLE_SIDE_BTN,
+            )
 
     def set_display_style(self, style):
         self._display_style = style
-        expected = self._style_index(style)
-        if self.combo_style.currentIndex() != expected:
-            self.combo_style.blockSignals(True)
-            self.combo_style.setCurrentIndex(expected)
-            self.combo_style.blockSignals(False)
+        self._update_style_buttons()
         self._apply_display_style()
         self._update_view_header()
 
@@ -1477,11 +1510,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             return
 
         self._current_view = view_type
-        expected = self._view_index(view_type)
-        if self.combo_view.currentIndex() != expected:
-            self.combo_view.blockSignals(True)
-            self.combo_view.setCurrentIndex(expected)
-            self.combo_view.blockSignals(False)
+        self._update_view_buttons()
 
         if not self.display:
             return

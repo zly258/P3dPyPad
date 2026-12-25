@@ -24,6 +24,19 @@ STYLE_MUTED = "color: palette(mid);"
 STYLE_HINT = "color: palette(mid); font-size: 12px;"
 STYLE_THUMB_BOX = "background: #FFFFFF; border: 1px solid #D9E2EC; border-radius: 4px;"
 STYLE_THUMB_PATH = "color: #627D98; font-size: 11px;"
+STYLE_VIEWPORT_SIDEBAR = "background: #F4F6F9; border-left: 1px solid #D0D5DB;"
+STYLE_SIDE_BTN = (
+    "QPushButton { background: #FFFFFF; color: #1F2933; border: 1px solid #D0D5DB; "
+    "border-radius: 3px; padding: 2px 4px; font-size: 11px; }"
+    "QPushButton:hover { background: #EBF3F9; border-color: #2F6F9F; }"
+    "QPushButton:pressed { background: #D7E7F3; }"
+)
+STYLE_SIDE_BTN_ACTIVE = (
+    "QPushButton { background: #2F6F9F; color: #FFFFFF; border: 1px solid #285F88; "
+    "border-radius: 3px; padding: 2px 4px; font-size: 11px; font-weight: 600; }"
+    "QPushButton:hover { background: #285F88; }"
+    "QPushButton:pressed { background: #22506F; }"
+)
 
 
 def apply_light_color_scheme(app):
