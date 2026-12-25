@@ -76,6 +76,7 @@ namespace P3dPyPad
             ChkSyncScripts.Content = _zh
                 ? "同时同步全部参数化脚本 (.py)、四档缩略图与设备模板 (.peqx)"
                 : "Also sync all parametric scripts (.py), thumbnails & equipment (.peqx)";
+            DetailGroupBox.Header = _zh ? "等级库详情" : "Spec Details";
             BtnCancel.Content = _zh ? "取消" : "Cancel";
             BtnDeploy.Content = _zh ? "开始部署" : "Deploy";
 
