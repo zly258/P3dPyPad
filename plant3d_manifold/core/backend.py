@@ -1111,6 +1111,11 @@ class Viewer3d:
         self._margin: float = 0.14
         self._fast_mode = False
         self._fast_edges = False
+        self._use_stable_framing = False
+        self._pan_scale: Optional[float] = None
+        self._ports: List[dict] = []
+        self._show_ports = True
+        self._scene_bounds_cache = None
         # Always two-sided: mesh-CSG results are not guaranteed to be watertight
         # or consistently wound, and back-face culling would punch see-through
         # holes into bores (one in five shipped scripts are affected).  |N.L|
@@ -1126,6 +1131,41 @@ class Viewer3d:
     def SetExtraFramingPoints(self, pts_3d: Optional[np.ndarray], margin: float = 0.12) -> None:
         self._extra_pts_3d = np.asarray(pts_3d, dtype=np.float64) if pts_3d is not None and len(pts_3d) > 0 else None
         self._margin = float(margin)
+        self._scene_bounds_cache = None
+
+    def SetStableFraming(self, enabled: bool = True) -> None:
+        """启用固定 3D 包围球取景与旋转中心，消除长条构件旋转时的呼吸缩放与漂移。"""
+        self._use_stable_framing = bool(enabled)
+
+    def SetPanScale(self, scale: Optional[float]) -> None:
+        """设置渲染缓冲区相对控件逻辑像素的缩放比，消除快帧与高清帧切换时的平移跳位。"""
+        self._pan_scale = float(scale) if scale is not None else None
+
+    def SetPorts(self, ports: Optional[List[dict]]) -> None:
+        """设置当前模型端口列表（[{point, dir, ...}]），供交互视口叠加方向箭头。"""
+        cleaned = []
+        for idx, p in enumerate(ports or (), 1):
+            if not isinstance(p, dict):
+                continue
+            pt = p.get("point")
+            dv = p.get("dir", p.get("direction"))
+            if pt is None or dv is None or len(pt) < 3 or len(dv) < 3:
+                continue
+            cleaned.append({
+                "name": str(p.get("name") or f"S{idx}"),
+                "point": (float(pt[0]), float(pt[1]), float(pt[2])),
+                "dir": (float(dv[0]), float(dv[1]), float(dv[2])),
+            })
+        self._ports = cleaned
+
+    def GetPorts(self) -> List[dict]:
+        return self._ports
+
+    def SetShowPorts(self, visible: bool) -> None:
+        self._show_ports = bool(visible)
+
+    def GetShowPorts(self) -> bool:
+        return bool(self._show_ports)
 
     def Create(self, *args, **kwargs) -> None:
         pass
@@ -1154,6 +1194,7 @@ class Viewer3d:
         fast_mode: Optional[bool] = None,
         zbuf_cache: Optional[dict] = None,
         bg_cache: Optional[dict] = None,
+        pan_scale: Optional[float] = None,
     ) -> "Viewer3d":
         """Create a lightweight, thread-isolated view snapshot for off-thread rendering."""
         snap = Viewer3d.__new__(Viewer3d)
@@ -1172,6 +1213,11 @@ class Viewer3d:
         snap._margin = float(self._margin)
         snap._fast_mode = bool(self._fast_mode if fast_mode is None else fast_mode)
         snap._fast_edges = bool(self._fast_edges)
+        snap._use_stable_framing = bool(self._use_stable_framing)
+        snap._pan_scale = float(pan_scale) if pan_scale is not None else self._pan_scale
+        snap._ports = list(self._ports)
+        snap._show_ports = bool(self._show_ports)
+        snap._scene_bounds_cache = self._scene_bounds_cache
         snap._zbuf_cache = zbuf_cache if zbuf_cache is not None else {}
         snap._bg_cache = bg_cache if bg_cache is not None else {}
 
@@ -1205,6 +1251,7 @@ class Viewer3d:
 
     def EraseAll(self) -> None:
         self._shapes.clear()
+        self._scene_bounds_cache = None
 
     def DisplayShape(self, shape, color=None, update: bool = False, **kwargs):
         rgb = _as_rgb(color) if color is not None else None
@@ -1224,6 +1271,7 @@ class Viewer3d:
             mesh = _mesh_from_shape(mf_shape)
             item_rgb = rgb or _as_rgb(getattr(item, "color", None)) or _as_rgb(getattr(mf_shape, "color", None)) or MODEL_FACE_RGB
             self._shapes.append((mesh, item_rgb))
+            self._scene_bounds_cache = None
             ais_objects.append(_AIS_Shape(self, mesh, item_rgb))
         return ais_objects
 
@@ -1269,43 +1317,65 @@ class Viewer3d:
         self._custom_view = None
 
     def SetScale(self, scale: float) -> None:
-        self._zoom = max(0.05, min(40.0, float(scale)))
+        self._zoom = max(0.05, min(100.0, float(scale)))
 
     def Scale(self) -> float:
         return self._zoom
 
     def Zoom(self, factor: float) -> None:
-        self._zoom = max(0.05, min(40.0, self._zoom * float(factor)))
+        self._zoom = max(0.05, min(100.0, self._zoom * float(factor)))
+
+    def ZoomAt(self, factor: float, cursor_x: float, cursor_y: float, view_w: float, view_h: float) -> None:
+        """以控件逻辑像素 (cursor_x, cursor_y) 为不动点进行缩放。"""
+        old_zoom = self._zoom
+        new_zoom = max(0.05, min(100.0, old_zoom * float(factor)))
+        ratio = new_zoom / max(old_zoom, 1e-12)
+        mx = float(cursor_x) - float(view_w) * 0.5
+        my = float(cursor_y) - float(view_h) * 0.5
+        self._pan_px[0] = mx - (mx - self._pan_px[0]) * ratio
+        self._pan_px[1] = my - (my - self._pan_px[1]) * ratio
+        self._zoom = new_zoom
 
     def Pan(self, dx: float, dy: float) -> None:
         self._pan_px[0] += float(dx)
         self._pan_px[1] += float(dy)
 
     def Orbit(self, dx: float, dy: float) -> None:
+        """无万向节死锁的 360° 自由轨迹球旋转（基于当前局部基矢连续正交旋转）。"""
         r, u, v = self.get_projection_basis()
-        yaw = float(dx) * 0.008
-        pitch = float(dy) * 0.006
-        world_up = np.array([0.0, 0.0, 1.0], dtype=np.float64)
-        if abs(float(v @ world_up)) > 0.985:
-            world_up = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+        r = np.array(r, dtype=np.float64)
+        u = np.array(u, dtype=np.float64)
+        v = np.array(v, dtype=np.float64)
+        # 统一横纵角速度；方向与常见 3D/Web 轨道一致（右拖绕屏幕 Up 向右拉、下拖绕屏幕 Right 向下拉）
+        ax = -float(dx) * 0.007
+        ay = -float(dy) * 0.007
 
         def rotate(vec, axis, angle):
+            if abs(angle) < 1e-12:
+                return vec
             axis = axis / max(np.linalg.norm(axis), 1e-12)
             c, s = math.cos(angle), math.sin(angle)
             return vec * c + np.cross(axis, vec) * s + axis * float(axis @ vec) * (1.0 - c)
 
-        v = rotate(v, world_up, yaw)
-        right = np.cross(world_up, v)
-        right /= max(np.linalg.norm(right), 1e-12)
-        v = rotate(v, right, pitch)
+        if abs(ax) > 1e-12:
+            v = rotate(v, u, ax)
+            r = rotate(r, u, ax)
+        if abs(ay) > 1e-12:
+            v = rotate(v, r, ay)
+            u = rotate(u, r, ay)
+
+        # Gram-Schmidt 正交归一化，杜绝连续拖动产生数值漂移与极点跳变
         v /= max(np.linalg.norm(v), 1e-12)
-        right = np.cross(world_up, v)
-        if np.linalg.norm(right) < 1e-8:
-            right = np.array([1.0, 0.0, 0.0], dtype=np.float64)
-        right /= np.linalg.norm(right)
-        up = np.cross(v, right)
-        up /= max(np.linalg.norm(up), 1e-12)
-        self._custom_view = (right, up, v)
+        r = r - float(r @ v) * v
+        if np.linalg.norm(r) < 1e-8:
+            fallback = np.array([1.0, 0.0, 0.0], dtype=np.float64)
+            if abs(float(fallback @ v)) > 0.9:
+                fallback = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+            r = np.cross(fallback, v)
+        r /= max(np.linalg.norm(r), 1e-12)
+        u = np.cross(v, r)
+        u /= max(np.linalg.norm(u), 1e-12)
+        self._custom_view = (r, u, v)
 
     def get_projection_basis(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Returns (right_vec, up_vec, view_vec_towards_camera) for the active view."""
@@ -1350,19 +1420,34 @@ class Viewer3d:
             u = u / np.linalg.norm(u)
         return r, u, v
 
-    def project_points(self, pts_3d: np.ndarray, width: Optional[int] = None, height: Optional[int] = None, margin: float = 0.14):
-        """Projects 3D points to 2D pixel coordinates (px, py, depth) using the current fitted view."""
-        W = width or self._width
-        H = height or self._height
-        r, u, v = self.get_projection_basis()
-
+    def _get_scene_bounds(self):
+        if self._scene_bounds_cache is not None:
+            return self._scene_bounds_cache
         all_verts = [s.verts for s, _ in self._shapes if not s.IsNull()]
         if not all_verts:
-            return np.zeros((len(pts_3d), 2)), np.zeros(len(pts_3d))
+            return None
         if self._extra_pts_3d is not None and len(self._extra_pts_3d) > 0:
             all_verts.append(self._extra_pts_3d)
-            margin = self._margin
         scene_v = np.vstack(all_verts)
+        bmin = np.min(scene_v, axis=0)
+        bmax = np.max(scene_v, axis=0)
+        center = 0.5 * (bmin + bmax)
+        diam = max(float(np.linalg.norm(bmax - bmin)), 1e-3)
+        self._scene_bounds_cache = (scene_v, center, diam)
+        return self._scene_bounds_cache
+
+    def _compute_framing(self, r, u, v, W: float, H: float, margin: float):
+        bounds = self._get_scene_bounds()
+        if bounds is None:
+            return None
+        scene_v, center3d, diam = bounds
+        if self._use_stable_framing:
+            # 固定 3D 包围球中心与直径：自由旋转任意角度都不会出现缩放呼吸或中心漂移
+            eff_margin = min(margin, 0.08)
+            cx = float(center3d @ r)
+            cy = float(center3d @ u)
+            scale = min(W, H) * (1.0 - 2.0 * eff_margin) / diam * self._zoom
+            return cx, cy, scale, scene_v
         sx = scene_v @ r
         sy = scene_v @ u
         xmin, xmax = float(np.min(sx)), float(np.max(sx))
@@ -1371,11 +1456,19 @@ class Viewer3d:
         cy = 0.5 * (ymin + ymax)
         span_x = max(xmax - xmin, 1e-3)
         span_y = max(ymax - ymin, 1e-3)
+        scale = min(W * (1.0 - 2.0 * margin) / span_x, H * (1.0 - 2.0 * margin) / span_y) * self._zoom
+        return cx, cy, scale, scene_v
 
-        avail_w = W * (1.0 - 2.0 * margin)
-        avail_h = H * (1.0 - 2.0 * margin)
-        scale = min(avail_w / span_x, avail_h / span_y) * self._zoom
-
+    def project_points(self, pts_3d: np.ndarray, width: Optional[int] = None, height: Optional[int] = None, margin: float = 0.14):
+        """Projects 3D points to 2D pixel coordinates (px, py, depth) using the current fitted view."""
+        W = width or self._width
+        H = height or self._height
+        r, u, v = self.get_projection_basis()
+        eff_margin = self._margin if self._extra_pts_3d is not None else margin
+        framing = self._compute_framing(r, u, v, W, H, eff_margin)
+        if framing is None:
+            return np.zeros((len(pts_3d), 2)), np.zeros(len(pts_3d))
+        cx, cy, scale, _ = framing
         px = (pts_3d @ r - cx) * scale + W * 0.5 + self._pan_px[0]
         py = H * 0.5 - (pts_3d @ u - cy) * scale + self._pan_px[1]
         depth = pts_3d @ v
@@ -1425,26 +1518,19 @@ class Viewer3d:
             return _attach_rgb_buffer(Image.fromarray(bg), bg)
 
         r, u, v = self.get_projection_basis()
-        v_list = [s.verts for s, _ in self._shapes if not s.IsNull()]
-        if self._extra_pts_3d is not None and len(self._extra_pts_3d) > 0:
-            v_list.append(self._extra_pts_3d)
-        all_verts = np.vstack(v_list)
-        sx = all_verts @ r
-        sy = all_verts @ u
+        margin = self._margin if self._extra_pts_3d is not None else 0.14
+        framing = self._compute_framing(r, u, v, W, H, margin)
+        if framing is None:
+            if ss > 1:
+                return _downscale2_image(bg, self._width, self._height)
+            return _attach_rgb_buffer(Image.fromarray(bg), bg)
+        cx, cy, scale, all_verts = framing
         sz = all_verts @ v
-        xmin, xmax = float(np.min(sx)), float(np.max(sx))
-        ymin, ymax = float(np.min(sy)), float(np.max(sy))
         zmin, zmax = float(np.min(sz)), float(np.max(sz))
         z_span = max(zmax - zmin, 1.0)
-
-        margin = self._margin if self._extra_pts_3d is not None else 0.14
-        cx = 0.5 * (xmin + xmax)
-        cy = 0.5 * (ymin + ymax)
-        span_x = max(xmax - xmin, 1e-3)
-        span_y = max(ymax - ymin, 1e-3)
-        scale = min(W * (1.0 - 2.0 * margin) / span_x, H * (1.0 - 2.0 * margin) / span_y) * self._zoom
-        pan_x = self._pan_px[0] * ss
-        pan_y = self._pan_px[1] * ss
+        eff_pan_scale = self._pan_scale if self._pan_scale is not None else float(ss)
+        pan_x = self._pan_px[0] * eff_pan_scale
+        pan_y = self._pan_px[1] * eff_pan_scale
 
         # Depth buffer (larger depth = closer to camera)
         zbuf = self._get_zbuf(W, H)

@@ -695,6 +695,14 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.btn_dim_preview.clicked.connect(self._on_show_preview)
         view_layout.addWidget(self.btn_dim_preview)
 
+        self.btn_ports = QtWidgets.QPushButton("端口", view_bar)
+        self.btn_ports.setFixedHeight(24)
+        self.btn_ports.setCheckable(True)
+        self.btn_ports.setChecked(True)
+        self.btn_ports.setToolTip("显示/隐藏端口位置与方向箭头 (S1/S2...)")
+        self.btn_ports.toggled.connect(self._on_toggle_ports)
+        view_layout.addWidget(self.btn_ports)
+
         right_layout.addWidget(view_bar)
 
         self.viewer_widget = SafeQtViewer3d(right_container)
@@ -1513,6 +1521,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                     ctx.RemoveAll(True)
                 else:
                     self.display.EraseAll()
+                if hasattr(self.display, "SetPorts"):
+                    self.display.SetPorts([])
                 self._ais_objects = []
                 self._shapes = []
             except Exception:
@@ -1940,6 +1950,11 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             else:
                 self.display.SetModeShaded()
 
+            if hasattr(self.display, "SetPorts"):
+                self.display.SetPorts(getattr(session, "ports", None) or [])
+                if hasattr(self, "btn_ports") and hasattr(self.display, "SetShowPorts"):
+                    self.display.SetShowPorts(self.btn_ports.isChecked())
+
             self._set_view(self._current_view, repaint=True)
             self._update_view_header()
 
@@ -1955,6 +1970,12 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             err = traceback.format_exc()
             self.log_box.setPlainText("显示失败:\n" + err)
             self._end_loading("显示出错")
+
+    def _on_toggle_ports(self, checked):
+        if self.display is not None and hasattr(self.display, "SetShowPorts"):
+            self.display.SetShowPorts(bool(checked))
+        if hasattr(self, "viewer_widget") and self.viewer_widget is not None:
+            self.viewer_widget.update()
 
     def _apply_edge_style(self, ais):
         drawer = ais.Attributes()

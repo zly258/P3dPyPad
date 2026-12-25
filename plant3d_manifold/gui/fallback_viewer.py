@@ -165,6 +165,7 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         viewer = Viewer3d()
         viewer.Create()
         viewer.SetModeShaded()
+        viewer.SetStableFraming(True)
         viewer.Context.DefaultDrawer().SetFaceBoundaryDraw(True)
         viewer.set_bg_gradient_color([245, 247, 250], [235, 238, 242])
         self._viewer = viewer
@@ -178,7 +179,7 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
             return
         if fast:
             self._fast_pending = True
-            self._idle_timer.start(180)
+            self._idle_timer.start(120)
         else:
             self._fast_pending = False
             self._idle_timer.stop()
@@ -225,12 +226,15 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
 
         # Clone lightweight view snapshot on the GUI thread so background rendering
         # never races with Orbit/Pan/Zoom or buffer reuse.
+        # 按当前快帧/高清帧渲染分辨率折算平移量（以控件逻辑像素为基准），杜绝松手跳位
+        pan_scale = float(render_w) / max(1.0, float(width))
         snapshot = self._viewer.clone_snapshot(
             width=render_w,
             height=render_h,
             fast_mode=fast_mode,
             zbuf_cache=self._worker_zbuf_cache,
             bg_cache=self._worker_bg_cache,
+            pan_scale=pan_scale,
         )
         self._ensure_worker()
         with self._render_cond:
@@ -317,6 +321,7 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
                 painter.setRenderHint(QtGui.QPainter.SmoothPixmapTransform)
             painter.drawPixmap(self.rect(), self._pixmap)
         if self._viewer is not None:
+            self._paint_ports(painter)
             right, up, view = self._viewer.get_projection_basis()
             painter.setRenderHint(QtGui.QPainter.Antialiasing)
             origin = QtCore.QPointF(56, self.height() - 56)
@@ -347,6 +352,89 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
                     label_pos = tip + unit * 11.0 + QtCore.QPointF(-4, 4)
                 painter.drawText(label_pos, "XYZ"[i])
 
+    def _paint_ports(self, painter):
+        """在交互视口叠加与 Web 风格一致的端口位置圆点、方向箭头与 S1/S2 标签（固定屏幕像素长度）。"""
+        if not self._viewer.GetShowPorts():
+            return
+        ports = self._viewer.GetPorts()
+        if not ports:
+            return
+        import math
+        import numpy as np
+
+        origins = np.array([p["point"] for p in ports], dtype=np.float64)
+        dirs = np.array([p["dir"] for p in ports], dtype=np.float64)
+        norms = np.linalg.norm(dirs, axis=1, keepdims=True)
+        good = norms[:, 0] > 1e-8
+        dirs = np.where(good[:, None], dirs / np.where(good[:, None], norms, 1.0), np.array([[0.0, 0.0, 1.0]]))
+
+        w, h = max(1, int(self.width())), max(1, int(self.height()))
+        r, u, v = self._viewer.get_projection_basis()
+        proj_o, _ = self._viewer.project_points(origins, width=w, height=h)
+
+        painter.save()
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        font = painter.font()
+        font.setBold(True)
+        font.setPixelSize(11)
+        painter.setFont(font)
+
+        arrow_len = 32.0
+        head_len = 9.0
+        head_half_w = 4.2
+        for idx, p in enumerate(ports):
+            ox, oy = float(proj_o[idx, 0]), float(proj_o[idx, 1])
+            dv = dirs[idx]
+            dx = float(dv @ r)
+            dy = -float(dv @ u)
+            d_view = float(dv @ v)
+            plen = math.hypot(dx, dy)
+            alpha = 240 if d_view >= -0.15 else 155
+            rose = QtGui.QColor(244, 63, 94, alpha)
+            halo = QtGui.QColor(255, 255, 255, min(230, alpha))
+
+            origin_pt = QtCore.QPointF(ox, oy)
+            if plen < 0.08:
+                # 端口方向几乎正对或背向屏幕时绘制圆环标记避免箭头抖动
+                painter.setPen(QtGui.QPen(halo, 3.6))
+                painter.setBrush(QtCore.Qt.NoBrush)
+                painter.drawEllipse(origin_pt, 6.0, 6.0)
+                painter.setPen(QtGui.QPen(rose, 2.0))
+                painter.setBrush(rose if d_view >= 0 else QtCore.Qt.NoBrush)
+                painter.drawEllipse(origin_pt, 3.2 if d_view >= 0 else 5.5, 3.2 if d_view >= 0 else 5.5)
+                label_pt = origin_pt + QtCore.QPointF(9.0, 4.0)
+            else:
+                ux, uy = dx / plen, dy / plen
+                px_v, py_v = -uy, ux
+                tip = QtCore.QPointF(ox + ux * arrow_len, oy + uy * arrow_len)
+                # 白色描边底衬，保证浅背景与深金属面上均清晰可辨
+                painter.setPen(QtGui.QPen(halo, 4.2, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap))
+                painter.drawLine(origin_pt, tip)
+                painter.setPen(QtGui.QPen(rose, 2.3, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap))
+                painter.drawLine(origin_pt, tip)
+                poly = QtGui.QPolygonF([
+                    tip,
+                    QtCore.QPointF(tip.x() - ux * head_len + px_v * head_half_w, tip.y() - uy * head_len + py_v * head_half_w),
+                    QtCore.QPointF(tip.x() - ux * head_len - px_v * head_half_w, tip.y() - uy * head_len - py_v * head_half_w),
+                ])
+                painter.setPen(QtCore.Qt.NoPen)
+                painter.setBrush(rose)
+                painter.drawPolygon(poly)
+                painter.setBrush(halo)
+                painter.drawEllipse(origin_pt, 4.2, 4.2)
+                painter.setBrush(rose)
+                painter.drawEllipse(origin_pt, 2.8, 2.8)
+                label_pt = tip + QtCore.QPointF(ux * 7.0 - 6.0, uy * 7.0 + 4.0)
+
+            label = str(p.get("name") or f"S{idx + 1}")
+            painter.setPen(QtGui.QPen(halo, 1.0))
+            for ox_h, oy_h in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                painter.drawText(label_pt + QtCore.QPointF(ox_h, oy_h), label)
+            painter.setPen(QtGui.QColor(190, 18, 60, alpha))
+            painter.drawText(label_pt, label)
+
+        painter.restore()
+
     def closeEvent(self, event):
         self.shutdown()
         super(FallbackQtViewer3d, self).closeEvent(event)
@@ -370,7 +458,9 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
             return
         dx = event.position().x() - self._last_mouse.x()
         dy = event.position().y() - self._last_mouse.y()
-        if event.buttons() & QtCore.Qt.LeftButton:
+        if (event.buttons() & QtCore.Qt.LeftButton) or (
+            (event.buttons() & QtCore.Qt.MiddleButton) and (event.modifiers() & QtCore.Qt.ShiftModifier)
+        ):
             self._viewer.Orbit(dx, dy)
         elif event.buttons() & (QtCore.Qt.MiddleButton | QtCore.Qt.RightButton):
             self._viewer.Pan(dx, dy)
@@ -395,6 +485,15 @@ class FallbackQtViewer3d(QtWidgets.QWidget):
         if self._viewer is None:
             return
         steps = event.angleDelta().y() / 120.0
-        self._viewer.Zoom(1.18 ** steps)
+        pos = event.position()
+        self._viewer.ZoomAt(1.18 ** steps, pos.x(), pos.y(), self.width(), self.height())
         self.request_render(fast=True)
         event.accept()
+
+    def keyPressEvent(self, event):
+        if event.key() == QtCore.Qt.Key_R and self._viewer is not None:
+            self._viewer.FitAll()
+            self.request_render(fast=False)
+            event.accept()
+            return
+        super(FallbackQtViewer3d, self).keyPressEvent(event)
