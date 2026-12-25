@@ -826,6 +826,32 @@ namespace P3dPyPad
 
         private static string ResolveSourceScriptsDir()
         {
+            var silent = ResolveSourceScriptsDirSilent();
+            if (!string.IsNullOrEmpty(silent))
+            {
+                return silent;
+            }
+
+            // 交互式回退：请工程师选择 pyscripts 目录
+            using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                dlg.Description = LocalizationManager.IsChinese
+                    ? "请选择 P3dPyPad 的 pyscripts 脚本库文件夹"
+                    : "Select the P3dPyPad pyscripts folder";
+                dlg.ShowNewFolderButton = false;
+                if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK &&
+                    IsValidPyScriptsRoot(dlg.SelectedPath))
+                {
+                    UserSettings.Set("ScriptsDir", dlg.SelectedPath);
+                    return dlg.SelectedPath;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        internal static string ResolveSourceScriptsDirSilent()
+        {
             var localApp = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "P3dPyPad",
@@ -850,22 +876,6 @@ namespace P3dPyPad
                     return cand;
                 }
             }
-
-            // 交互式回退：请工程师选择 pyscripts 目录
-            using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
-            {
-                dlg.Description = LocalizationManager.IsChinese
-                    ? "请选择 P3dPyPad 的 pyscripts 脚本库文件夹"
-                    : "Select the P3dPyPad pyscripts folder";
-                dlg.ShowNewFolderButton = false;
-                if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK &&
-                    IsValidPyScriptsRoot(dlg.SelectedPath))
-                {
-                    UserSettings.Set("ScriptsDir", dlg.SelectedPath);
-                    return dlg.SelectedPath;
-                }
-            }
-
             return string.Empty;
         }
 
@@ -931,7 +941,7 @@ namespace P3dPyPad
             return false;
         }
 
-        private static string ResolveCatalogSourceDir(string srcScripts)
+        internal static string ResolveCatalogSourceDir(string srcScripts)
         {
             // 优先使用当前插件 DLL 同包自带的 Contents\catalog，防止升级后被旧版 %LOCALAPPDATA%\P3dPyPad\pyscripts\_libs 遮蔽；
             // 开发态无同包 catalog 时再依次回退本地 catalog 与 <srcScripts>\_libs。
@@ -959,7 +969,7 @@ namespace P3dPyPad
             return string.Empty;
         }
 
-        private static string ResolveSpecSourceDir(string srcScripts, string catalogSrc)
+        internal static string ResolveSpecSourceDir(string srcScripts, string catalogSrc)
         {
             // 优先使用当前插件 DLL 同包自带的 Contents\specs，避免升级后被旧版 _libs 遮蔽。
             var libsDir = string.IsNullOrEmpty(srcScripts) ? string.Empty : Path.Combine(srcScripts, "_libs");

@@ -240,6 +240,13 @@ namespace P3dPyPad
                 UniformBlueAccent,
                 "Icon.Ribbon.CleanCache",
                 "PYCLEANCACHE"));
+            panelDeploy.Items.Add(CreateLargeButton(
+                "P3DPYPAD_CMD_PACKLOG",
+                LocalizationManager.T("RibbonBtnPackLog"),
+                LocalizationManager.T("RibbonBtnPackLogTip"),
+                UniformBlueAccent,
+                "Icon.Ribbon.PackLog",
+                "PYPACKLOG"));
 
             // 面板五：帮助（用户手册 / 语言切换 / 关于）
             var panelSettings = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelSettings") };

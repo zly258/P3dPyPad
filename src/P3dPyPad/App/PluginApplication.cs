@@ -112,7 +112,7 @@ namespace P3dPyPad
                 doc.Editor.WriteMessage(
                     "\nP3dPyPad 已加载。命令: PYPAD 单个测试 | PYBATCH 批量测试 | " +
                     "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | PYTRAYCONV 管转桥架直段 | PYTRAYFLIP 翻转弯通 | " +
-                    "PYCLEANCACHE 清理缓存 | PYLANG 切换语言 | PYABOUT 关于\n");
+                    "PYCLEANCACHE 清理缓存 | PYPACKLOG 打包日志 | PYLANG 切换语言 | PYABOUT 关于\n");
                 _bannerPrinted = true;
                 return true;
             }
@@ -1415,6 +1415,78 @@ namespace P3dPyPad
                 title,
                 System.Windows.MessageBoxButton.OK,
                 res.FailedCount > 0 ? System.Windows.MessageBoxImage.Warning : System.Windows.MessageBoxImage.Information);
+        }
+
+        [CommandMethod("PYPACKLOG", CommandFlags.Session)]
+        public void PackDiagnosticLogs()
+        {
+            if (!EnsurePlant3D()) return;
+
+            var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            var zh = LocalizationManager.IsChinese;
+            var title = zh ? "P3dPyPad 打包诊断日志 (PYPACKLOG)" : "P3dPyPad Pack Diagnostic Logs (PYPACKLOG)";
+
+            string selectedDir;
+            using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                dlg.Description = zh
+                    ? "请选择诊断日志 ZIP 的保存目录"
+                    : "Select the folder to save the diagnostic log ZIP";
+                dlg.ShowNewFolderButton = true;
+                try
+                {
+                    var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                    if (!string.IsNullOrEmpty(desktop) && Directory.Exists(desktop))
+                    {
+                        dlg.SelectedPath = desktop;
+                    }
+                }
+                catch { }
+                if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
+                {
+                    try { doc?.Editor.WriteMessage(zh ? "\n[PYPACKLOG] 已取消打包日志。\n" : "\n[PYPACKLOG] Cancelled.\n"); } catch { }
+                    return;
+                }
+                selectedDir = dlg.SelectedPath;
+            }
+
+            var res = DiagnosticBundleService.CreateBundle(doc, selectedDir);
+            if (!res.Success)
+            {
+                var errMsg = (zh ? "打包诊断日志失败：" : "Failed to pack diagnostic logs: ") + res.ErrorMessage;
+                try { doc?.Editor.WriteMessage("\n[PYPACKLOG] " + errMsg + "\n"); } catch { }
+                System.Windows.MessageBox.Show(errMsg, title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            var sizeKb = Math.Max(1, Math.Round(res.ZipSizeBytes / 1024.0));
+            var msg = zh
+                ? "诊断日志已打包完成（共 " + res.FileCount + " 个文件，约 " + sizeKb + " KB）：\n"
+                  + res.ZipPath + "\n\n"
+                  + "内容仅含日志、注册表、界面配置与库文件元数据（不含 .dwg 图纸、脚本源码或密码）。\n"
+                  + res.SummaryPreview + "\n\n"
+                  + "是否立即在资源管理器中打开并定位该压缩包？"
+                : "Diagnostic logs packed (" + res.FileCount + " files, ~" + sizeKb + " KB):\n"
+                  + res.ZipPath + "\n\n"
+                  + "Contains logs, registry, UI config and library metadata only (no .dwg, scripts or credentials).\n"
+                  + res.SummaryPreview + "\n\n"
+                  + "Open the folder and select this ZIP in Explorer now?";
+            try { doc?.Editor.WriteMessage("\n[PYPACKLOG] " + res.ZipPath + " (" + res.FileCount + " files, ~" + sizeKb + " KB)\n"); } catch { }
+
+            if (System.Windows.MessageBox.Show(msg, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information)
+                == System.Windows.MessageBoxResult.Yes)
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "explorer.exe",
+                        Arguments = "/select,\"" + res.ZipPath + "\"",
+                        UseShellExecute = true
+                    });
+                }
+                catch { }
+            }
         }
 
         [CommandMethod("PYCLEANCACHE", CommandFlags.Session)]
