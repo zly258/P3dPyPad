@@ -39,7 +39,7 @@
     留空时默认不启用代码签名。
 
 .PARAMETER Version
-    发布版本号，默认从 P3dPyPad.iss 的 MyAppVersion 自动读取（当前 1.8.0），无需手工维护。
+    发布版本号，默认从 P3dPyPad.iss 的 MyAppVersion 自动读取（当前 1.8.1），无需手工维护。
 
 .PARAMETER OpenOutput
     构建完成后在资源管理器中打开输出目录。

@@ -11,7 +11,7 @@
     3. -IncludeExtras 时额外打包 Skills ZIP 与 CustomCatalog 散包（不上传 Release）。
 
 .PARAMETER Version
-    发布版本号，默认 1.8.0。
+    发布版本号，默认 1.8.1。
 
 .PARAMETER PythonExe
     显式指定 Python 解释器路径。未指定时按顺序自动探测：
@@ -54,7 +54,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.8.0',
+    [string]$Version = '1.8.1',
     [string]$PythonExe = '',
     [string]$IsccPath = '',
     [string]$SevenZipPath = '',
