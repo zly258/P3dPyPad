@@ -20,7 +20,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 
 | 文件 | 必须满足 |
 |---|---|
-| `NAME.py` | 可运行脚本，入口函数名与文件主名一致，参数名与默认规格和 CSV 一致 |
+| `NAME.py` | 可运行脚本，入口函数名与文件主名一致，参数名与默认规格和 CSV 一致；**阀门脚本必须直写标准型号**（见下方铁律 28，禁止泛化功能名如 `VALVE_BALL_3WAY`） |
 | `NAME.csv` | UTF-8 无 BOM 非空规格表；首列固定 `PartNumber`，必须含 `DataSource` 列，其余列名与 `@param` 一致 |
 | `NAME_32.png`、`NAME_64.png`、`NAME_200.png` | 对应像素正方形、RGB 无 alpha、白底、同一轴测方向、着色实体带轮廓线，按脚本 ACI `setColor` 着色（未设色用默认灰） |
 | `NAME_640.png` | 640×640、RGB 无 alpha、白底黑线 HLR 消隐图，含尺寸线、箭头和真实参数名，禁止用具体数值替代参数名 |

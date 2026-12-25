@@ -426,6 +426,9 @@ class SpecManagerPage(QtWidgets.QWidget):
         note = "已新建等级库 " + info["spec_file"]
         if info.get("pipe_note"):
             note += "。" + info["pipe_note"]
+        dcf_info = info.get("dcf_register") or {}
+        if dcf_info.get("message"):
+            note += "。" + dcf_info["message"]
         self._note(note)
 
     def _on_selector_changed(self, _index):
@@ -653,6 +656,7 @@ class SpecManagerPage(QtWidgets.QWidget):
             ok = skipped = 0
             rows_written = 0
             errors = []
+            dcf_notes = []
             for i, item in enumerate(rows, 1):
                 token.check()
                 progress((i, len(rows), item["stem"]))
@@ -664,9 +668,12 @@ class SpecManagerPage(QtWidgets.QWidget):
                         catalog_path, spec_path, item["stem"])
                     ok += 1
                     rows_written += int(out.get("added_rows") or 0)
+                    dcf_msg = (out.get("dcf_register") or {}).get("message") or ""
+                    if dcf_msg and dcf_msg not in dcf_notes:
+                        dcf_notes.append(dcf_msg)
                 except Exception as exc:
                     errors.append("%s: %s" % (item["stem"], exc))
-            return ok, skipped, rows_written, errors
+            return ok, skipped, rows_written, errors, dcf_notes
 
         self._start_write(_work, "正在写入等级库...")
 
@@ -740,10 +747,16 @@ class SpecManagerPage(QtWidgets.QWidget):
         self.btn_remove.setEnabled(True)
         self.btn_refresh.setEnabled(True)
         self._hide_progress()
-        ok, skipped, rows, errors = result
+        if len(result) == 5:
+            ok, skipped, rows, errors, dcf_notes = result
+        else:
+            ok, skipped, rows, errors = result
+            dcf_notes = []
         msg = "完成：成功 %d 个构件，共 %d 行" % (ok, rows)
         if skipped:
             msg += "，跳过 %d 个" % skipped
+        if dcf_notes:
+            msg += "。" + "；".join(dcf_notes[:2])
         self._note(msg)
         if errors:
             self._note("部分失败: " + "；".join(errors[:5]))

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -60,7 +61,423 @@ namespace P3dPyPad
             public List<string> Warnings { get; } = new List<string>();
         }
 
-        public static DeployResult Execute(Document doc, Action<int, string> progress = null)
+        internal sealed class DeploySpecOption : INotifyPropertyChanged
+        {
+            private bool _isSelected = true;
+
+            public event PropertyChangedEventHandler PropertyChanged;
+
+            public bool IsSelected
+            {
+                get { return _isSelected; }
+                set
+                {
+                    if (_isSelected == value) return;
+                    _isSelected = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+                }
+            }
+
+            public string Stem { get; set; }
+            public string DisplayName { get; set; }
+            public string Category { get; set; }
+            public string Description { get; set; }
+            public int FamilyCount { get; set; }
+            public int RowCount { get; set; }
+            public string StatsText { get { return FamilyCount > 0 || RowCount > 0 ? string.Format("{0} 族 / {1} 行", FamilyCount, RowCount) : "-"; } }
+            public string EndTypesText { get; set; }
+            public List<string> ReferencedCatalogStems { get; set; } = new List<string>();
+            public string CatalogsText { get; set; }
+            public bool HasPspx { get; set; }
+            public bool InCpak { get; set; }
+            public bool InProject { get; set; }
+            public bool MountedInProject { get; set; }
+            public bool IsFullyDeployed { get; set; }
+            public int StatusOrder { get; set; }
+            public string StatusText { get; set; }
+            public string StatusBgHex { get; set; }
+            public string StatusFgHex { get; set; }
+            public long FileSizeBytes { get; set; }
+            public string SizeText
+            {
+                get
+                {
+                    if (FileSizeBytes >= 1024L * 1024L)
+                        return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB", FileSizeBytes / (1024.0 * 1024.0));
+                    return string.Format(CultureInfo.InvariantCulture, "{0:0} KB", Math.Max(1, Math.Round(FileSizeBytes / 1024.0)));
+                }
+            }
+        }
+
+        private sealed class SpecMetaInfo
+        {
+            public string DisplayName;
+            public string Category;
+            public string Description;
+            public string[] FallbackCatalogs;
+
+            public SpecMetaInfo(string displayName, string category, string description, params string[] fallbackCatalogs)
+            {
+                DisplayName = displayName;
+                Category = category;
+                Description = description;
+                FallbackCatalogs = fallbackCatalogs ?? new string[0];
+            }
+        }
+
+        private static readonly Dictionary<string, SpecMetaInfo> BuiltInSpecMeta =
+            new Dictionary<string, SpecMetaInfo>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "P3dPyPadCustom", new SpecMetaInfo("通用自定义扩展等级库", "通用扩展", "覆盖国标/美标常用法兰、管件、阀门、仪表与特种附件（合集：Pipes and Fittings + Valves 两大元件库），适合综合化工与公用工程建模。", "P3dPyPad Pipes and Fittings Catalog", "P3dPyPad Valves Catalog") },
+                { "P3dPyPadCableTray", new SpecMetaInfo("槽式电缆桥架等级库", "电缆桥架", "依据 T/CECS 31-2017 / JB/T 10216 槽式电缆桥架体系，内置 BV 端型直管（供 PLANTPIPEADD 绘制）及水平/垂直弯通、三通、四通与变径，不匹配法兰。", "P3dPyPadCableTray") },
+                { "P3dPyPadSHXI", new SpecMetaInfo("SHXI-LOK 卡套仪表等级库", "卡套仪表", "双卡套仪表管件与仪表阀门（直通、弯头、三通、四通、变径、球阀、针阀），按导管真实外径匹配，端型 PL。", "P3dPyPadSHXI") },
+                { "P3dPyPadPESF", new SpecMetaInfo("PE 承插热熔等级库", "PE 管道", "PE 承插热熔给排水与防腐管道配件（承插弯头、三通、活套、法兰短节等）。", "P3dPyPadPESF") },
+                { "P3dPyPadPERK", new SpecMetaInfo("PE 管骨架/电熔等级库", "PE 管道", "钢丝网骨架/PE 电熔复合管道配件（电熔弯头、三通、套筒、钢塑转换、法兰等）。", "P3dPyPadPERK") },
+                { "P3dPyPadFRP", new SpecMetaInfo("FRP 玻璃钢等级库 (HG/T 21633)", "玻璃钢", "玻璃纤维增强塑料 (GRE/GRUP) 耐腐蚀管道配件，涵盖法兰、弯头、三通、四通及变径。", "P3dPyPadFRP") },
+                { "P3dPyPadYLCPVC", new SpecMetaInfo("上海佑利 CPVC 管道等级库", "佑利 PVC", "上海佑利工业用氯化聚氯乙烯 CPVC 管道体系（GB/T 18998，PN16/PN10），含直管、管件、阀门及法兰垫片。", "P3dPyPadYLPVC") },
+                { "P3dPyPadYLUPVC", new SpecMetaInfo("上海佑利 UPVC 管道等级库", "佑利 PVC", "上海佑利工业用硬聚氯乙烯 UPVC 管道体系（GB/T 4219，PN16/PN10），与 CPVC 共享 P3dPyPadYLPVC 元件库。", "P3dPyPadYLPVC") },
+                { "P3dPyPadGFPE100P10BW", new SpecMetaInfo("GF ecoFIT PE100 PN10 对焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) ecoFIT 系列 PE100 PN10 对焊 (BW) 公制塑料管道等级库，含管材、管件、阀门、法兰及仪表。", "P3dPyPadGF") },
+                { "P3dPyPadGFPE100P10EF", new SpecMetaInfo("GF ELGEF PE100 PN10 电熔", "GF +GF+", "瑞士乔治费歇尔 (+GF+) ELGEF 系列 PE100 PN10 电熔 (EF/BW) 管道等级库，适合埋地及工业给水电熔连接。", "P3dPyPadGF") },
+                { "P3dPyPadGFPE100P16BW", new SpecMetaInfo("GF ecoFIT PE100 PN16 对焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) ecoFIT 系列 PE100 PN16 对焊 (BW) 高压塑料管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadGFPE100P16EF", new SpecMetaInfo("GF ELGEF PE100 PN16 电熔", "GF +GF+", "瑞士乔治费歇尔 (+GF+) ELGEF 系列 PE100 PN16 电熔 (EF/BW) 高压管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadGFPE80P10SW", new SpecMetaInfo("GF ecoFIT PE80 PN10 承插焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) ecoFIT 系列 PE80 PN10 承插热熔 (SW) 管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadGFPPHP10BW", new SpecMetaInfo("GF PROGEF PP-H PN10 对焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) PROGEF Standard PP-H 均聚聚丙烯 PN10 对焊 (BW) 管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadGFPPHP10SW", new SpecMetaInfo("GF PROGEF PP-H PN10 承插焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) PROGEF Standard PP-H 均聚聚丙烯 PN10 承插焊 (SW) 管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadGFPPHP6BW", new SpecMetaInfo("GF PROGEF PP-H PN6 对焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) PROGEF Standard PP-H 均聚聚丙烯 PN6 对焊 (BW) 管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadGFPPNP10WNF", new SpecMetaInfo("GF PROGEF Natural PP PN10", "GF +GF+", "瑞士乔治费歇尔 (+GF+) PROGEF Natural 本色高纯 PP PN10 无颜料管道等级库，适用于超纯水/半导体/制药。", "P3dPyPadGF") },
+                { "P3dPyPadGFPPPP10IR", new SpecMetaInfo("GF PROGEF Plus PP PN10 IR 熔接", "GF +GF+", "瑞士乔治费歇尔 (+GF+) PROGEF Plus PP PN10 红外热熔 (IR/BW) 洁净管道等级库。", "P3dPyPadGF") },
+                { "P3dPyPadHSCPVCCTS", new SpecMetaInfo("赫希 CPVC CTS 铜管尺寸等级库", "赫希 CPVC", "美国赫希 (Hershey) CPVC CTS 铜管尺寸体系承插粘接管道等级库，含管材、管件及球阀。", "P3dPyPadHSCPVC") },
+                { "P3dPyPadHSCPVCS40", new SpecMetaInfo("赫希 CPVC SCH40 等级库", "赫希 CPVC", "美国赫希 (Hershey) CPVC SCH40 美标管道等级库，含管材、承插管件、法兰及阀门。", "P3dPyPadHSCPVC") },
+                { "P3dPyPadHSCPVCS80", new SpecMetaInfo("赫希 CPVC SCH80 等级库", "赫希 CPVC", "美国赫希 (Hershey) CPVC SCH80 加厚高压美标管道等级库，含管材、承插管件、法兰及阀门。", "P3dPyPadHSCPVC") }
+            };
+
+        /// <summary>
+        /// 枚举待部署的内置等级库及其元数据（描述、族数/行数、端型、关联元件库与当前部署状态）。
+        /// </summary>
+        public static List<DeploySpecOption> GetAvailableDeploySpecs(
+            Document doc,
+            out string srcScripts,
+            out string specSrc,
+            out string catalogSrc,
+            out string targetCpak,
+            out string projectSpecDir,
+            out string errorMessage)
+        {
+            errorMessage = string.Empty;
+            var list = new List<DeploySpecOption>();
+            srcScripts = ResolveSourceScriptsDir();
+            targetCpak = ResolveTargetCpakDir();
+            catalogSrc = string.IsNullOrEmpty(srcScripts) ? string.Empty : ResolveCatalogSourceDir(srcScripts);
+            specSrc = string.IsNullOrEmpty(srcScripts) ? string.Empty : ResolveSpecSourceDir(srcScripts, catalogSrc);
+            object pipingPart;
+            projectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
+
+            if (string.IsNullOrEmpty(srcScripts) || !Directory.Exists(srcScripts))
+            {
+                errorMessage = LocalizationManager.IsChinese
+                    ? "未找到内置或本地 pyscripts 脚本库目录，请先运行 P3dPyPad 安装包或手动选择 pyscripts 目录。"
+                    : "Could not locate pyscripts source folder. Please run the P3dPyPad installer first.";
+                return list;
+            }
+            if (string.IsNullOrEmpty(targetCpak) || !Directory.Exists(targetCpak))
+            {
+                errorMessage = LocalizationManager.IsChinese
+                    ? "未能定位当前 AutoCAD Plant 3D 的 CPak Common 内容目录。"
+                    : "Could not locate AutoCAD Plant 3D CPak Common content folder.";
+                return list;
+            }
+            if (string.IsNullOrEmpty(specSrc) || !Directory.Exists(specSrc))
+            {
+                return list;
+            }
+
+            // 采集当前项目已挂载的等级库文件名（API + XML + Piping.dcf 三重读取）
+            var mountedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir))
+            {
+                foreach (var n in CollectExistingSpecFileNames(pipingPart))
+                {
+                    mountedNames.Add(n);
+                }
+                var projRoot = Directory.GetParent(projectSpecDir.TrimEnd('\\', '/'))?.FullName;
+                if (!string.IsNullOrEmpty(projRoot) && Directory.Exists(projRoot))
+                {
+                    foreach (var xmlName in new[] { "PipingPart.xml", "Project.xml" })
+                    {
+                        var xmlPath = Path.Combine(projRoot, xmlName);
+                        if (!File.Exists(xmlPath)) continue;
+                        try
+                        {
+                            var xmlText = File.ReadAllText(xmlPath, Encoding.UTF8);
+                            foreach (Match m in Regex.Matches(xmlText, @"[^\\/:*?""<>|\r\n]+\.psp[cx]", RegexOptions.IgnoreCase))
+                            {
+                                var fn = Path.GetFileName(m.Value);
+                                if (!string.IsNullOrEmpty(fn)) mountedNames.Add(fn);
+                            }
+                        }
+                        catch { }
+                    }
+                    var dcfPath = Path.Combine(projRoot, "Piping.dcf");
+                    if (File.Exists(dcfPath))
+                    {
+                        CollectSpecFileNamesFromDcf(dcfPath, mountedNames);
+                    }
+                }
+            }
+
+            var connType = ResolveSqliteConnectionType();
+            var pspcFiles = Directory.EnumerateFiles(specSrc, "*.pspc", SearchOption.TopDirectoryOnly)
+                .OrderBy(f => Path.GetFileNameWithoutExtension(f), StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            foreach (var pspc in pspcFiles)
+            {
+                var stem = Path.GetFileNameWithoutExtension(pspc);
+                if (string.IsNullOrEmpty(stem)) continue;
+
+                var pspx = Path.ChangeExtension(pspc, ".pspx");
+                var hasPspx = File.Exists(pspx);
+                long totalBytes = 0;
+                try
+                {
+                    totalBytes += new FileInfo(pspc).Length;
+                    if (hasPspx) totalBytes += new FileInfo(pspx).Length;
+                }
+                catch { }
+
+                SpecMetaInfo meta;
+                BuiltInSpecMeta.TryGetValue(stem, out meta);
+
+                int famCount = 0;
+                int rowCount = 0;
+                string dbDesc = string.Empty;
+                var endTypes = new List<string>();
+                var catalogStems = new List<string>();
+                ReadSpecPreviewMetadata(connType, pspc, out dbDesc, out famCount, out rowCount, endTypes, catalogStems);
+
+                if (catalogStems.Count == 0 && meta != null && meta.FallbackCatalogs.Length > 0)
+                {
+                    catalogStems.AddRange(meta.FallbackCatalogs);
+                }
+
+                var inCpak = File.Exists(Path.Combine(targetCpak, stem + ".pspc"));
+                var hasProj = !string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir);
+                var inProj = hasProj && File.Exists(Path.Combine(projectSpecDir, stem + ".pspc"));
+                var mounted = hasProj && (mountedNames.Contains(stem + ".pspx") || mountedNames.Contains(stem + ".pspc"));
+                var fullyDeployed = hasProj ? (inCpak && inProj && mounted) : inCpak;
+
+                string statusText;
+                string statusBg;
+                string statusFg;
+                int statusOrder;
+                if (fullyDeployed)
+                {
+                    statusText = hasProj ? "已挂载项目" : "已部署 CPak";
+                    statusBg = "#DCFCE7";
+                    statusFg = "#166534";
+                    statusOrder = 3;
+                }
+                else if (inProj)
+                {
+                    statusText = "项目已有(未挂载)";
+                    statusBg = "#FEF3C7";
+                    statusFg = "#92400E";
+                    statusOrder = 2;
+                }
+                else if (inCpak)
+                {
+                    statusText = hasProj ? "仅在 CPak" : "已部署 CPak";
+                    statusBg = "#DBEAFE";
+                    statusFg = "#1E40AF";
+                    statusOrder = 1;
+                }
+                else
+                {
+                    statusText = "未部署";
+                    statusBg = "#F1F5F9";
+                    statusFg = "#475569";
+                    statusOrder = 0;
+                }
+
+                var opt = new DeploySpecOption
+                {
+                    IsSelected = true,
+                    Stem = stem,
+                    DisplayName = meta != null ? meta.DisplayName : stem,
+                    Category = meta != null ? meta.Category : "自定义库",
+                    Description = meta != null
+                        ? meta.Description
+                        : (!string.IsNullOrWhiteSpace(dbDesc) ? dbDesc : "内置参数化等级库。"),
+                    FamilyCount = famCount,
+                    RowCount = rowCount,
+                    EndTypesText = string.Join(", ", endTypes),
+                    ReferencedCatalogStems = catalogStems,
+                    CatalogsText = catalogStems.Count > 0 ? string.Join(", ", catalogStems) : "-",
+                    HasPspx = hasPspx,
+                    InCpak = inCpak,
+                    InProject = inProj,
+                    MountedInProject = mounted,
+                    IsFullyDeployed = fullyDeployed,
+                    StatusOrder = statusOrder,
+                    StatusText = statusText,
+                    StatusBgHex = statusBg,
+                    StatusFgHex = statusFg,
+                    FileSizeBytes = totalBytes
+                };
+                list.Add(opt);
+            }
+
+            return list;
+        }
+
+        private static void ReadSpecPreviewMetadata(
+            Type connType,
+            string pspcPath,
+            out string dbDesc,
+            out int famCount,
+            out int rowCount,
+            List<string> endTypes,
+            List<string> catalogStems)
+        {
+            dbDesc = string.Empty;
+            famCount = 0;
+            rowCount = 0;
+            if (connType == null || !File.Exists(pspcPath)) return;
+
+            try
+            {
+                var cs = "Data Source=" + pspcPath + ";Read Only=True;Version=3;";
+                using (var conn = (IDisposable)Activator.CreateInstance(connType, new object[] { cs }))
+                {
+                    connType.GetMethod("Open").Invoke(conn, null);
+                    var createCmd = connType.GetMethod("CreateCommand");
+
+                    using (var cmd = (IDisposable)createCmd.Invoke(conn, null))
+                    {
+                        var ct = cmd.GetType();
+                        ct.GetProperty("CommandText").SetValue(cmd, "SELECT Description FROM RepositoryDescriptor LIMIT 1");
+                        using (var rdr = (IDisposable)ct.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                        {
+                            var rt = rdr.GetType();
+                            if ((bool)rt.GetMethod("Read").Invoke(rdr, null) &&
+                                !(bool)rt.GetMethod("IsDBNull", new[] { typeof(int) }).Invoke(rdr, new object[] { 0 }))
+                            {
+                                dbDesc = (string)rt.GetMethod("GetString", new[] { typeof(int) }).Invoke(rdr, new object[] { 0 });
+                            }
+                        }
+                    }
+
+                    using (var cmd = (IDisposable)createCmd.Invoke(conn, null))
+                    {
+                        var ct = cmd.GetType();
+                        ct.GetProperty("CommandText").SetValue(cmd, "SELECT COUNT(*), COUNT(DISTINCT ContentGeometryTemplate) FROM EngineeringItems");
+                        using (var rdr = (IDisposable)ct.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                        {
+                            var rt = rdr.GetType();
+                            if ((bool)rt.GetMethod("Read").Invoke(rdr, null))
+                            {
+                                var getValM = rt.GetMethod("GetValue", new[] { typeof(int) });
+                                rowCount = Convert.ToInt32(getValM.Invoke(rdr, new object[] { 0 }), CultureInfo.InvariantCulture);
+                                famCount = Convert.ToInt32(getValM.Invoke(rdr, new object[] { 1 }), CultureInfo.InvariantCulture);
+                            }
+                        }
+                    }
+
+                    using (var cmd = (IDisposable)createCmd.Invoke(conn, null))
+                    {
+                        var ct = cmd.GetType();
+                        ct.GetProperty("CommandText").SetValue(cmd,
+                            "SELECT DISTINCT EndType FROM EngineeringItems WHERE EndType IS NOT NULL AND TRIM(EndType) != '' ORDER BY EndType");
+                        using (var rdr = (IDisposable)ct.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                        {
+                            var rt = rdr.GetType();
+                            var readM = rt.GetMethod("Read");
+                            var isNullM = rt.GetMethod("IsDBNull", new[] { typeof(int) });
+                            var getStrM = rt.GetMethod("GetString", new[] { typeof(int) });
+                            while ((bool)readM.Invoke(rdr, null))
+                            {
+                                if (!(bool)isNullM.Invoke(rdr, new object[] { 0 }))
+                                {
+                                    var et = (string)getStrM.Invoke(rdr, new object[] { 0 });
+                                    if (!string.IsNullOrWhiteSpace(et)) endTypes.Add(et.Trim());
+                                }
+                            }
+                        }
+                    }
+
+                    using (var cmd = (IDisposable)createCmd.Invoke(conn, null))
+                    {
+                        var ct = cmd.GetType();
+                        ct.GetProperty("CommandText").SetValue(cmd,
+                            "SELECT DISTINCT CatalogId FROM EngineeringItems WHERE CatalogId IS NOT NULL AND TRIM(CatalogId) != '' ORDER BY CatalogId");
+                        using (var rdr = (IDisposable)ct.GetMethod("ExecuteReader", Type.EmptyTypes).Invoke(cmd, null))
+                        {
+                            var rt = rdr.GetType();
+                            var readM = rt.GetMethod("Read");
+                            var isNullM = rt.GetMethod("IsDBNull", new[] { typeof(int) });
+                            var getStrM = rt.GetMethod("GetString", new[] { typeof(int) });
+                            while ((bool)readM.Invoke(rdr, null))
+                            {
+                                if (!(bool)isNullM.Invoke(rdr, new object[] { 0 }))
+                                {
+                                    var cid = (string)getStrM.Invoke(rdr, new object[] { 0 });
+                                    if (!string.IsNullOrWhiteSpace(cid)) catalogStems.Add(cid.Trim());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static HashSet<string> ResolveSelectedCatalogStems(string specSrc, ICollection<string> selectedSpecStems)
+        {
+            if (selectedSpecStems == null) return null; // null 表示全量部署
+            var catStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (selectedSpecStems.Count == 0 || string.IsNullOrEmpty(specSrc) || !Directory.Exists(specSrc))
+            {
+                return catStems;
+            }
+
+            var connType = ResolveSqliteConnectionType();
+            foreach (var rawStem in selectedSpecStems)
+            {
+                if (string.IsNullOrWhiteSpace(rawStem)) continue;
+                var stem = rawStem.Trim();
+                var pspc = Path.Combine(specSrc, stem + ".pspc");
+                var found = new List<string>();
+                if (File.Exists(pspc))
+                {
+                    string unusedDesc;
+                    int unusedFam, unusedRows;
+                    ReadSpecPreviewMetadata(connType, pspc, out unusedDesc, out unusedFam, out unusedRows, new List<string>(), found);
+                }
+                if (found.Count == 0)
+                {
+                    SpecMetaInfo meta;
+                    if (BuiltInSpecMeta.TryGetValue(stem, out meta) && meta.FallbackCatalogs.Length > 0)
+                    {
+                        found.AddRange(meta.FallbackCatalogs);
+                    }
+                    else
+                    {
+                        found.Add(stem);
+                    }
+                }
+                foreach (var c in found)
+                {
+                    catStems.Add(c);
+                }
+            }
+            return catStems;
+        }
+
+        public static DeployResult Execute(
+            Document doc,
+            Action<int, string> progress = null,
+            ICollection<string> selectedSpecStems = null,
+            bool syncScriptsAndEquipment = true)
         {
             progress?.Invoke(1, "检查脚本目录与 Plant 3D 内容目录");
             var result = new DeployResult();
@@ -86,49 +503,64 @@ namespace P3dPyPad
 
             // 加载或新建部署快照：所有写入/覆盖操作均先登记，确保 PYROLLBACK 与卸载向导可无损还原至安装前状态
             var snapshot = DeploySnapshotStore.LoadOrCreate();
+            var specFilter = selectedSpecStems == null
+                ? null
+                : new HashSet<string>(selectedSpecStems, StringComparer.OrdinalIgnoreCase);
+            var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
 
             try
             {
-                // 1. 把 .py 和 _32/_64/_200/_640.png 按分类放进 CustomScripts 子目录。
-                //    xml / ScriptGroup.xml / variants.map / variants.xml 由 PLANTREGISTERCUSTOMSCRIPTS 生成
-                //    （现场验证：只拷 py+缩略图再编译，新建零件里就能看到）。
-                //    不再把整库摊平到根目录，也不再预写脚本 xml。
-                var targetCustomScripts = Path.Combine(targetCpak, "CustomScripts");
-                snapshot.EnsureDirectory(targetCustomScripts);
-                progress?.Invoke(6, "复制脚本与四档预览图 " + srcScripts);
-                result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot, progress);
-                // 热更新外壳必须和其它脚本一起登记进注册表；否则全新部署后首次 PYPAD
-                // 点击才会复制 DEV_PROXY.py，当前 CAD 进程未索引它，TESTACPSCRIPT 静默跳过。
-                ScriptRunner.DeployProxyScript(targetCustomScripts, snapshot);
-                progress?.Invoke(33, "检查脚本重名和注册缓存");
-                CustomScriptRegistry.RemoveLegacyScriptTrees(targetCustomScripts, snapshot);
-                // 清掉旧版残留的坏注册表与过期缓存（已入快照，可 PYROLLBACK 还原），
-                // 交由下方 PLANTREGISTERCUSTOMSCRIPTS 独占全新生成。
-                // dumpAll stops at the first broken decorator, including third-party scripts.
-                foreach (var script in Directory.EnumerateFiles(targetCustomScripts, "*.py", SearchOption.AllDirectories))
+                if (syncScriptsAndEquipment)
                 {
-                    var text = File.ReadAllText(script, Encoding.UTF8);
-                    if (!Regex.IsMatch(text, @"\bTooltip\s*=")) continue;
-                    var error = ScriptParser.Parse(text, script).RegistrationError;
-                    if (!string.IsNullOrEmpty(error))
+                    // 1. 把 .py 和 _32/_64/_200/_640.png 按分类放进 CustomScripts 子目录。
+                    //    xml / ScriptGroup.xml / variants.map / variants.xml 由 PLANTREGISTERCUSTOMSCRIPTS 生成
+                    //    （现场验证：只拷 py+缩略图再编译，新建零件里就能看到）。
+                    //    不再把整库摊平到根目录，也不再预写脚本 xml。
+                    snapshot.EnsureDirectory(targetCustomScripts);
+                    progress?.Invoke(6, "复制脚本与四档预览图 " + srcScripts);
+                    result.ScriptsCopied = CopyScriptsFolder(srcScripts, targetCustomScripts, snapshot, progress);
+                    // 热更新外壳必须和其它脚本一起登记进注册表；否则全新部署后首次 PYPAD
+                    // 点击才会复制 DEV_PROXY.py，当前 CAD 进程未索引它，TESTACPSCRIPT 静默跳过。
+                    ScriptRunner.DeployProxyScript(targetCustomScripts, snapshot);
+                    progress?.Invoke(33, "检查脚本重名和注册缓存");
+                    CustomScriptRegistry.RemoveLegacyScriptTrees(targetCustomScripts, snapshot);
+                    // 清掉旧版残留的坏注册表与过期缓存（已入快照，可 PYROLLBACK 还原），
+                    // 交由下方 PLANTREGISTERCUSTOMSCRIPTS 独占全新生成。
+                    // dumpAll stops at the first broken decorator, including third-party scripts.
+                    foreach (var script in Directory.EnumerateFiles(targetCustomScripts, "*.py", SearchOption.AllDirectories))
                     {
-                        result.ErrorMessage = script + Environment.NewLine + error;
-                        return result;
+                        var text = File.ReadAllText(script, Encoding.UTF8);
+                        if (!Regex.IsMatch(text, @"\bTooltip\s*=")) continue;
+                        var error = ScriptParser.Parse(text, script).RegistrationError;
+                        if (!string.IsNullOrEmpty(error))
+                        {
+                            result.ErrorMessage = script + Environment.NewLine + error;
+                            return result;
+                        }
                     }
-                }
-                progress?.Invoke(35, "重置旧脚本注册表缓存");
-                CustomScriptRegistry.ResetGeneratedRegistries(targetCustomScripts, snapshot);
+                    progress?.Invoke(35, "重置旧脚本注册表缓存");
+                    CustomScriptRegistry.ResetGeneratedRegistries(targetCustomScripts, snapshot);
 
-                // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
-                var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
-                snapshot.EnsureDirectory(targetEquipmentDir);
-                progress?.Invoke(37, "处理设备模板 (.peqx)");
-                result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot, progress);
+                    // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
+                    var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
+                    snapshot.EnsureDirectory(targetEquipmentDir);
+                    progress?.Invoke(37, "处理设备模板 (.peqx)");
+                    result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot, progress);
+                }
+                else
+                {
+                    progress?.Invoke(37, "已跳过脚本与设备同步，仅部署所选等级库");
+                }
 
                 // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（含空格目录名） -> <CPak Common>\
                 var catalogSrc = ResolveCatalogSourceDir(srcScripts);
                 result.CatalogSourceDir = catalogSrc;
-                if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
+                var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
+                result.SpecSourceDir = specSrc;
+                var catalogFilter = ResolveSelectedCatalogStems(specSrc, specFilter);
+
+                if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc) &&
+                    (catalogFilter == null || catalogFilter.Count > 0))
                 {
                     progress?.Invoke(43, "清理旧版元件库残留");
                     CleanupLegacyLibraryFiles(targetCpak, new[] { ".pcat", ".acat" }, removeThumbDirs: true, snapshot);
@@ -142,7 +574,8 @@ namespace P3dPyPad
                         progress: progress,
                         progressStart: 44,
                         progressEnd: 50,
-                        stageLabel: "元件库");
+                        stageLabel: "元件库",
+                        allowedStems: catalogFilter);
 
                     progress?.Invoke(51, "同步元件库缩略图目录");
                     int thumbDirs, thumbFiles;
@@ -153,9 +586,14 @@ namespace P3dPyPad
                         out thumbDirs,
                         out thumbFiles,
                         result.Warnings,
-                        progress);
+                        progress,
+                        allowedStems: catalogFilter);
                     result.CatalogThumbDirsCopied = thumbDirs;
                     result.CatalogThumbFilesCopied = thumbFiles;
+                }
+                else if (catalogFilter != null && catalogFilter.Count == 0)
+                {
+                    progress?.Invoke(58, "未勾选任何等级库，跳过元件库拷贝");
                 }
                 else
                 {
@@ -163,11 +601,10 @@ namespace P3dPyPad
                 }
 
                 // 4. 拷贝等级库 (.pspc/.pspx) -> <CPak Common>\（与元件库同目录）及当前项目 Spec Sheets
-                var specSrc = ResolveSpecSourceDir(srcScripts, catalogSrc);
-                result.SpecSourceDir = specSrc;
-                if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+                if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc) &&
+                    (specFilter == null || specFilter.Count > 0))
                 {
-                    CheckSpecPairs(specSrc, result.Warnings);
+                    CheckSpecPairs(specSrc, result.Warnings, specFilter);
                     progress?.Invoke(59, "清理旧版等级库残留");
                     CleanupLegacyLibraryFiles(targetCpak, new[] { ".pspc", ".pspx" }, removeThumbDirs: false, snapshot);
                     progress?.Invoke(60, "复制等级库至 CPak Common");
@@ -180,7 +617,12 @@ namespace P3dPyPad
                         progress: progress,
                         progressStart: 60,
                         progressEnd: 67,
-                        stageLabel: "CPak 等级库");
+                        stageLabel: "CPak 等级库",
+                        allowedStems: specFilter);
+                }
+                else if (specFilter != null && specFilter.Count == 0)
+                {
+                    progress?.Invoke(67, "未勾选任何等级库，跳过等级库拷贝");
                 }
                 else
                 {
@@ -191,7 +633,8 @@ namespace P3dPyPad
                 var projectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
                 result.ProjectSpecDir = projectSpecDir;
                 if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir) &&
-                    !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+                    !string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc) &&
+                    (specFilter == null || specFilter.Count > 0))
                 {
                     progress?.Invoke(67, "清理项目目录旧版等级库残留");
                     CleanupLegacyLibraryFiles(projectSpecDir, new[] { ".pspc", ".pspx" }, removeThumbDirs: false, snapshot);
@@ -205,7 +648,8 @@ namespace P3dPyPad
                         progress: progress,
                         progressStart: 68,
                         progressEnd: 72,
-                        stageLabel: "项目等级库");
+                        stageLabel: "项目等级库",
+                        allowedStems: specFilter);
                     progress?.Invoke(73, "挂载项目等级库并检查重复项");
                     result.SpecsAttached = TryAttachSpecsToPipingProject(
                         pipingPart,
@@ -213,7 +657,8 @@ namespace P3dPyPad
                         snapshot,
                         specSrc,
                         result.Warnings,
-                        progress);
+                        progress,
+                        allowedStems: specFilter);
                 }
             }
             finally
@@ -222,10 +667,10 @@ namespace P3dPyPad
                 snapshot.Save();
             }
 
-            // 5. 由官方命令 PLANTREGISTERCUSTOMSCRIPTS 独占重建注册表并回读校验；
+            // 5. 由官方命令 PLANTREGISTERCUSTOMSCRIPTS 独占重建注册表并回读校验（仅同步脚本时触发）；
             //    不再静默调用 Repair() 手写注册表或向根目录写 <stem>.xml，失败则如实汇报原因。
             var customScriptsDir = string.IsNullOrEmpty(result.TargetCpakDir) ? string.Empty : Path.Combine(result.TargetCpakDir, "CustomScripts");
-            if (doc != null)
+            if (syncScriptsAndEquipment && doc != null)
             {
                 result.RegisterCommandSent = true;
                 string cmdError = null;
@@ -272,7 +717,7 @@ namespace P3dPyPad
 
             // 官方命令未能生成完整注册表（2019 出现过命令后 ScriptGroup.xml、variants.map、variants.xml 全缺）时，
             // 按磁盘脚本补齐注册表与分类目录下的 <stem>.xml，保证 Spec Editor 与「创建新元件」能识别全部脚本。
-            if (!string.IsNullOrEmpty(customScriptsDir) && Directory.Exists(customScriptsDir))
+            if (syncScriptsAndEquipment && !string.IsNullOrEmpty(customScriptsDir) && Directory.Exists(customScriptsDir))
             {
                 try
                 {
@@ -512,18 +957,20 @@ namespace P3dPyPad
             return string.Empty;
         }
 
-        private static void CheckSpecPairs(string specSrc, List<string> warnings)
+        private static void CheckSpecPairs(string specSrc, List<string> warnings, HashSet<string> allowedStems = null)
         {
             if (warnings == null || string.IsNullOrEmpty(specSrc) || !Directory.Exists(specSrc)) return;
             try
             {
                 var pspcStems = new HashSet<string>(
                     Directory.EnumerateFiles(specSrc, "*.pspc", SearchOption.TopDirectoryOnly)
-                        .Select(f => Path.GetFileNameWithoutExtension(f)),
+                        .Select(f => Path.GetFileNameWithoutExtension(f))
+                        .Where(s => allowedStems == null || allowedStems.Contains(s)),
                     StringComparer.OrdinalIgnoreCase);
                 var pspxStems = new HashSet<string>(
                     Directory.EnumerateFiles(specSrc, "*.pspx", SearchOption.TopDirectoryOnly)
-                        .Select(f => Path.GetFileNameWithoutExtension(f)),
+                        .Select(f => Path.GetFileNameWithoutExtension(f))
+                        .Where(s => allowedStems == null || allowedStems.Contains(s)),
                     StringComparer.OrdinalIgnoreCase);
 
                 foreach (var s in pspcStems)
@@ -732,7 +1179,8 @@ namespace P3dPyPad
             DeploySnapshotStore snapshot,
             string source,
             List<string> warnings,
-            Action<int, string> progress)
+            Action<int, string> progress,
+            HashSet<string> allowedStems = null)
         {
             var attached = 0;
             if (pipingPart == null || string.IsNullOrEmpty(projectSpecDir)) return 0;
@@ -774,6 +1222,7 @@ namespace P3dPyPad
 
                 // Discover only pairs shipped with this release. Never attach unrelated user specs.
                 var specFiles = Directory.GetFiles(source, "*.pspc")
+                    .Where(f => allowedStems == null || allowedStems.Contains(Path.GetFileNameWithoutExtension(f)))
                     .Where(f => File.Exists(Path.ChangeExtension(f, ".pspx")))
                     .Select(f => Path.Combine(projectSpecDir, Path.GetFileName(f)))
                     .Where(File.Exists).ToArray();
@@ -1449,10 +1898,12 @@ namespace P3dPyPad
             Action<int, string> progress = null,
             int progressStart = 0,
             int progressEnd = 0,
-            string stageLabel = null)
+            string stageLabel = null,
+            HashSet<string> allowedStems = null)
         {
             var matched = Directory.EnumerateFiles(srcDir, "*", SearchOption.TopDirectoryOnly)
                 .Where(f => extensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                .Where(f => allowedStems == null || allowedStems.Contains(Path.GetFileNameWithoutExtension(f)))
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
@@ -1493,7 +1944,8 @@ namespace P3dPyPad
             out int dirsCopied,
             out int filesCopied,
             List<string> warnings,
-            Action<int, string> progress = null)
+            Action<int, string> progress = null,
+            HashSet<string> allowedStems = null)
         {
             dirsCopied = 0;
             filesCopied = 0;
@@ -1504,6 +1956,7 @@ namespace P3dPyPad
                     var ext = Path.GetExtension(f).ToLowerInvariant();
                     return ext == ".pcat" || ext == ".acat";
                 })
+                .Where(f => allowedStems == null || allowedStems.Contains(Path.GetFileNameWithoutExtension(f)))
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 

@@ -1197,6 +1197,35 @@ namespace P3dPyPad
             }
 
             var doc = AcadApp.DocumentManager.MdiActiveDocument;
+            string srcScripts, specSrc, catalogSrc, targetCpak, projectSpecDir, loadErr;
+            var specOptions = OneClickDeployService.GetAvailableDeploySpecs(
+                doc, out srcScripts, out specSrc, out catalogSrc, out targetCpak, out projectSpecDir, out loadErr);
+            if (!string.IsNullOrEmpty(loadErr))
+            {
+                System.Windows.MessageBox.Show(
+                    loadErr,
+                    LocalizationManager.IsChinese ? "P3dPyPad 一键部署" : "P3dPyPad One-Click Deploy",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            // 部署前先弹出等级库选择窗，展示全部内置等级库详情、规格数与项目状态，支持按需勾选
+            var selector = new DeploySpecSelectWindow(specOptions, specSrc, targetCpak, projectSpecDir);
+            if (selector.ShowDialog() != true)
+            {
+                try
+                {
+                    doc?.Editor.WriteMessage(LocalizationManager.IsChinese
+                        ? "\n[PYDEPLOY] 已取消部署。\n"
+                        : "\n[PYDEPLOY] Deployment cancelled.\n");
+                }
+                catch { }
+                return;
+            }
+            var selectedSpecStems = selector.SelectedSpecStems;
+            var syncScriptsAndEquipment = selector.SyncScriptsAndEquipment;
+
             OneClickDeployService.DeployResult res;
             string logPath;
             using (var ui = new DeployProgress())
@@ -1204,7 +1233,7 @@ namespace P3dPyPad
                 logPath = ui.LogPath;
                 try
                 {
-                    res = OneClickDeployService.Execute(doc, ui.Report);
+                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment);
                     ui.Report(100, res.Success
                         ? $"部署完成：元件库 {res.CatalogsCopied}，缩略图 {res.CatalogThumbDirsCopied} 目录/{res.CatalogThumbFilesCopied} 张，CPak 等级库 {res.CpakSpecsCopied}，项目等级库 {res.SpecsCopied}（新挂载 {res.SpecsAttached}）"
                         : res.ErrorMessage);

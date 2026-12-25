@@ -1122,6 +1122,57 @@ def clear_custom_designations(con, keep_classes=("Sleeve",)):
     return cur.rowcount if cur.rowcount is not None and cur.rowcount > 0 else 0
 
 
+def _elbow_geometry_fields(job, call):
+    """推导 Elbow 物理表的 PathAngle（度）与 CurveRadius（mm），避免 Plant 3D 自动布管因空值插入短管。"""
+    stem = str((job or {}).get("stem") or "").upper()
+    call = call if isinstance(call, dict) else {}
+
+    angle = None
+    for key in ("ANG", "A"):
+        val = _pos_float(call, key)
+        if val is not None and val <= 180.0:
+            angle = val
+            break
+    if angle is None:
+        if "1125" in stem:
+            angle = 11.25
+        elif "225" in stem:
+            angle = 22.5
+        elif "180" in stem:
+            angle = 180.0
+        elif "45" in stem:
+            angle = 45.0
+        elif "90" in stem or stem.startswith("CT_ELBOW_") or "ELBOW" in stem:
+            angle = 90.0
+
+    radius = None
+    if stem in ("CT_ELBOW_H90", "CT_ELBOW_H90_R"):
+        l_val = _pos_float(call, "L")
+        b_val = _pos_float(call, "B")
+        if l_val is not None and b_val is not None and l_val > b_val * 0.5:
+            radius = round(l_val - b_val * 0.5, 3)
+    elif stem in ("CT_ELBOW_V_UP", "CT_ELBOW_V_DOWN"):
+        l_val = _pos_float(call, "L")
+        h_val = _pos_float(call, "H")
+        if l_val is not None and h_val is not None and l_val > h_val * 0.5:
+            radius = round(l_val - h_val * 0.5, 3)
+    elif stem.startswith(("CT_ELBOW_VL_", "CT_ELBOW_VR_")):
+        l1_val = _pos_float(call, "L1")
+        b_val = _pos_float(call, "B")
+        if l1_val is not None and b_val is not None and l1_val > b_val * 0.5:
+            radius = round(l1_val - b_val * 0.5, 3)
+
+    if radius is None:
+        radius = _pos_float(call, "R_BEND", "R", "RADIUS", "CR", "A_LEN", "L1", "L", "H")
+
+    out = {}
+    if angle is not None:
+        out["PathAngle"] = round(float(angle), 3)
+    if radius is not None:
+        out["CurveRadius"] = round(float(radius), 3)
+    return out
+
+
 def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family, is_spec, catalog_name):
     now = _ticks()
     part_guid = stable_uuid("pnp:%s:%s" % (job["stem"], size["preset"] if not is_spec else "spec:" + size["preset"]))
@@ -1196,6 +1247,20 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
                     extra[col_name] = col_val
             if "Length" in cols and isinstance(valve_length, (int, float)):
                 extra["Length"] = float(valve_length)
+        elif table == "Pipe":
+            if "Length" in cols:
+                pipe_len = size.get("pipe_length")
+                if pipe_len is not None:
+                    extra["Length"] = float(pipe_len)
+                elif isinstance(length, (int, float)):
+                    extra["Length"] = float(length)
+            if "UseFixedLength" in cols and size.get("use_fixed_length") is not None:
+                extra["UseFixedLength"] = int(size["use_fixed_length"])
+        elif table == "Elbow":
+            elbow_meta = _elbow_geometry_fields(job, call)
+            for col_name, col_val in elbow_meta.items():
+                if col_name in cols and col_val is not None:
+                    extra[col_name] = col_val
         elif "Length" in cols and isinstance(length, (int, float)):
             extra["Length"] = float(length)
         if table == "SingleBranchFitting" and "BranchAngle1" in cols and "A" in size["call"]:

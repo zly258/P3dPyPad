@@ -85,8 +85,8 @@ def _smooth_corner_normals(verts, tris, normals):
     idx_ok = idx_len[:, 0] > 1e-10
     idx_norm_sum[idx_ok] /= idx_len[idx_ok]
 
-    # 2) Also weld quantized 3D positions ONLY at coherent smooth interior vertices (coherence > 0.90)
-    q_pos = np.rint(verts * 1e6).astype(np.int64)
+    # 2) 按量化坐标合并相邻顶点（放宽至 1e4 以便焊接旋转布尔缝处微小浮漂顶点，且仅保留一致性 > 0.90 的平滑内点）
+    q_pos = np.rint(verts * 1e4).astype(np.int64)
     _, q_inv = np.unique(q_pos, axis=0, return_inverse=True)
     n_uniq = int(np.max(q_inv)) + 1 if len(q_inv) > 0 else 0
     v_norm_sum = np.zeros((n_uniq, 3), dtype=np.float64)
@@ -99,7 +99,8 @@ def _smooth_corner_normals(verts, tris, normals):
     vn_ok = vn_len[:, 0] > 1e-10
     v_norm_sum[vn_ok] /= vn_len[vn_ok]
 
-    # For each triangle corner (M, 3), prefer coherent welded normal, then coherent index normal, else crease-gated smooth / sharp face normal
+    # 折痕阈值对齐特征边提取角 30°（cos(30°)≈0.866），杜绝倒角/薄壁端面跨折痕插值产生暗褶皱
+    crease_cos = 0.866
     blend_n = np.empty((len(tris), 3, 3), dtype=np.float64)
     unresolved = np.zeros((len(tris), 3), dtype=np.bool_)
     for k_c in range(3):
@@ -107,15 +108,13 @@ def _smooth_corner_normals(verts, tris, normals):
         qi = q_inv[vi]
         sn_q = v_norm_sum[qi]
         sn_i = idx_norm_sum[vi]
-        use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > 0.80)
-        use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > 0.80)
+        use_q = vn_coh[qi] & (np.sum(normals * sn_q, axis=1) > crease_cos)
+        use_i = idx_coh[vi] & (np.sum(normals * sn_i, axis=1) > crease_cos)
         blend_n[:, k_c, :] = np.where(use_q[:, None], sn_q, np.where(use_i[:, None], sn_i, normals))
         unresolved[:, k_c] = ~(use_q | use_i)
 
-    # 3) On watertight meshes (e.g. manifold3d cylinders/cones), sharp cap rims share
-    #    vertices with smooth side walls so global coherence drops below 0.90.
-    #    For those corners, average only incident faces within the same 0.80 crease gate
-    #    so curved walls stay smooth while sharp creases remain crisp.
+    # 3) 对水密网格（如圆柱端盖与侧壁共享顶点的棱边），仅平均同折痕组（> crease_cos）内的相邻面法线，
+    #    使曲面保持平滑的同时锐边零溢色、零暗斑。
     if np.any(unresolved):
         n_tris = len(tris)
         corner_q = q_inv[tris].ravel()
@@ -133,7 +132,7 @@ def _smooth_corner_normals(verts, tris, normals):
             ts = st[s0 : s0 + cnt]
             ks = sk[s0 : s0 + cnt]
             sub_n = normals[ts]
-            mask = (sub_n @ sub_n.T) > 0.80
+            mask = (sub_n @ sub_n.T) > crease_cos
             avg = mask.astype(np.float64) @ weighted[ts, ks]
             alen = np.linalg.norm(avg, axis=1, keepdims=True)
             ok = alen[:, 0] > 1e-10
@@ -323,10 +322,9 @@ def _build_numba_kernel():
                     if b0 < -1e-4 or b1 < -1e-4 or w2 < -1e-4:
                         continue
                     gz = b0 * z0 + b1 * z1 + w2 * z2
-                    if gz >= zbuf[y, x] - z_eps:
-                        # Mirrors `np.maximum(sub_zbuf[vis], gz[vis])` in the NumPy path.
-                        if gz > zbuf[y, x]:
-                            zbuf[y, x] = gz
+                    # 严格深度测试（仅当新片元更靠前时更新深度与颜色），杜绝薄壁背面与共面内衬穿透引发破面褶皱
+                    if gz > zbuf[y, x] + z_eps:
+                        zbuf[y, x] = gz
                         if hlr_mode:
                             bg[y, x, 0] = hlr_col[0]
                             bg[y, x, 1] = hlr_col[1]
@@ -492,18 +490,21 @@ def _build_numba_kernel():
                     yp = vy + 1
                     if yp > max_y:
                         yp = max_y
-                    zn = zbuf[vy, ux]
+                    zc = zbuf[vy, ux]
+                    zn = zc
+                    # 仅对深度相近的邻域像素放宽遮挡（抑制薄壁背面棱边借背景/下层底板穿透到正面）
+                    neigh_gap = max(1.0, z_bias * 12.0)
                     t2 = zbuf[vy, xm]
-                    if t2 < zn:
+                    if t2 < zn and (zc - t2) <= neigh_gap:
                         zn = t2
                     t2 = zbuf[vy, xp]
-                    if t2 < zn:
+                    if t2 < zn and (zc - t2) <= neigh_gap:
                         zn = t2
                     t2 = zbuf[ym, ux]
-                    if t2 < zn:
+                    if t2 < zn and (zc - t2) <= neigh_gap:
                         zn = t2
                     t2 = zbuf[yp, ux]
-                    if t2 < zn:
+                    if t2 < zn and (zc - t2) <= neigh_gap:
                         zn = t2
                     if zz < zn - z_bias:
                         continue
@@ -1528,7 +1529,7 @@ class Viewer3d:
                         tri_v_int, face_int, tri_nrm,
                         light1, light2, view_v, use_phong, base_rgb_arr,
                         W, H, zbuf, bg, order, valid, facing, cull_faces,
-                        hlr_col, self._mode == "hlr", 1e-4 * z_span,
+                        hlr_col, self._mode == "hlr", 0.0,
                         tile_w, tile_h, tile_cols, n_tiles,
                     )
                     continue
@@ -1574,9 +1575,10 @@ class Viewer3d:
 
                     gz = w0 * z0 + w1 * z1 + w2 * z2
                     sub_zbuf = zbuf[iy_min:iy_max + 1, ix_min:ix_max + 1]
-                    vis = inside & (gz >= sub_zbuf - 1e-4 * z_span)
+                    # NumPy 路径同步改为严格深度测试，避免薄壁背面与共面内衬覆写前像素
+                    vis = inside & (gz > sub_zbuf)
                     if np.any(vis):
-                        sub_zbuf[vis] = np.maximum(sub_zbuf[vis], gz[vis])
+                        sub_zbuf[vis] = gz[vis]
                         sub_img = bg[iy_min:iy_max + 1, ix_min:ix_max + 1]
                         if self._mode == "hlr":
                             sub_img[vis] = hlr_col
@@ -1633,7 +1635,8 @@ class Viewer3d:
             bg[covered & ~inside] = mode_edge_rgb
 
         if edges_enabled:
-            z_bias = max(0.35, 0.0022 * z_span)
+            # 限制边线深度容差上限（防止大跨距薄壁桥架背面边线穿透 1.2mm 槽壁）
+            z_bias = min(max(0.08, 0.0005 * z_span), 1.8)
             for shape, _ in self._shapes:
                 if shape.IsNull():
                     continue
@@ -1744,13 +1747,16 @@ class Viewer3d:
                         ux_p1 = np.clip(ux + 1, 0, W - 1)
                         vy_m1 = np.clip(vy - 1, 0, H - 1)
                         vy_p1 = np.clip(vy + 1, 0, H - 1)
-                        z_neigh = np.minimum(
-                            zbuf[vy, ux],
-                            np.minimum(
-                                np.minimum(zbuf[vy, ux_m1], zbuf[vy, ux_p1]),
-                                np.minimum(zbuf[vy_m1, ux], zbuf[vy_p1, ux]),
-                            ),
-                        )
+                        # 仅对深度相近的邻域像素放宽遮挡，防止薄壁背面棱边借背景穿透至正面
+                        z_cen = zbuf[vy, ux]
+                        neigh_gap = max(1.0, z_bias * 12.0)
+                        z_l = zbuf[vy, ux_m1]
+                        z_r = zbuf[vy, ux_p1]
+                        z_u = zbuf[vy_m1, ux]
+                        z_d = zbuf[vy_p1, ux]
+                        z_neigh = z_cen
+                        for z_nb in (z_l, z_r, z_u, z_d):
+                            z_neigh = np.where((z_nb < z_neigh) & ((z_cen - z_nb) <= neigh_gap), z_nb, z_neigh)
                         vis = zz >= (z_neigh - z_bias)
                         ux, vy = ux[vis], vy[vis]
                     if len(ux) == 0:
@@ -1823,8 +1829,9 @@ def _build_silhouette_topology(
     orig_v1 = np.concatenate([tris[:, 1], tris[:, 2], tris[:, 0]])
     tri_idx = np.tile(np.arange(len(tris)), 3)
 
-    # Sort by quantized edge pair
-    keys = all_edges_q[:, 0] * 1000000 + all_edges_q[:, 1]
+    # 精确编码边键（避免超过 1e6 顶点时发生哈希碰撞）
+    n_q = max(int(np.max(inv)) + 1, 1)
+    keys = all_edges_q[:, 0] * n_q + all_edges_q[:, 1]
     order = np.argsort(keys)
     keys_s = keys[order]
     tri_s = tri_idx[order]
@@ -1842,7 +1849,7 @@ def _build_silhouette_topology(
     t_a = tri_s[idx_same]
     t_b = tri_s[idx_same + 1]
     dot_n = np.sum(normals[t_a] * normals[t_b], axis=1)
-    # Only extract smooth curved-surface horizon silhouettes; sharp edges are in shape.edges
+    # 仅提取光滑曲面地平轮廓边（保留 0.65~0.9995 与高分段圆柱/参考实现严格对齐）
     smooth_pair = (dot_n > 0.65) & (dot_n < 0.9995)
     if not np.any(smooth_pair):
         empty_i = np.zeros(0, dtype=np.int32)

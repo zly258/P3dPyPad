@@ -1,0 +1,290 @@
+<Window x:Class="P3dPyPad.DeploySpecSelectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="选择要部署的等级库 - P3dPyPad (PYDEPLOY)"
+        Width="980"
+        Height="680"
+        MinWidth="780"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        Background="#F8FAFC"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+    <Window.Resources>
+        <SolidColorBrush x:Key="CardBg" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="BorderBrushLight" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#0F172A"/>
+        <SolidColorBrush x:Key="TextBody" Color="#334155"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#64748B"/>
+        <SolidColorBrush x:Key="PrimaryBlue" Color="#2563EB"/>
+
+        <Style x:Key="PrimaryBtn" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Padding" Value="18,7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#94A3B8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryBtn" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部说明卡片 -->
+        <Border Grid.Row="0" Background="{StaticResource CardBg}" BorderBrush="{StaticResource BorderBrushLight}"
+                BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="TxtTitle" Text="一键部署 · 选择等级库与关联元件库"
+                               FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                    <TextBlock x:Name="TxtPaths" Margin="0,4,0,0" FontSize="11.5"
+                               Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <TextBlock x:Name="TxtBadgeTotal" Grid.Column="1" VerticalAlignment="Center"
+                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource PrimaryBlue}"
+                           Margin="12,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <!-- 筛选与快捷选择工具栏 -->
+        <Border Grid.Row="1" Background="{StaticResource CardBg}" BorderBrush="{StaticResource BorderBrushLight}"
+                BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnSelectAll" Content="全选" Style="{StaticResource SecondaryBtn}"
+                            Margin="0,0,6,0" Click="SelectAll_Click"/>
+                    <Button x:Name="BtnSelectNone" Content="全不选" Style="{StaticResource SecondaryBtn}"
+                            Margin="0,0,6,0" Click="SelectNone_Click"/>
+                    <Button x:Name="BtnSelectMissing" Content="仅未部署" Style="{StaticResource SecondaryBtn}"
+                            Margin="0,0,6,0" Click="SelectMissing_Click"/>
+                    <Button x:Name="BtnInvert" Content="反选" Style="{StaticResource SecondaryBtn}"
+                            Click="Invert_Click"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="LblCategory" Text="分类：" VerticalAlignment="Center"
+                               FontSize="12" Foreground="{StaticResource TextBody}"/>
+                    <ComboBox x:Name="CategoryCombo" Width="130" Height="26" Margin="4,0,12,0"
+                              VerticalContentAlignment="Center" SelectionChanged="Filter_Changed"/>
+                    <TextBlock x:Name="LblSearch" Text="搜索：" VerticalAlignment="Center"
+                               FontSize="12" Foreground="{StaticResource TextBody}"/>
+                    <TextBox x:Name="SearchBox" Width="240" Height="26" Margin="4,0,0,0"
+                             VerticalContentAlignment="Center" Padding="6,0"
+                             TextChanged="Filter_Changed"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 等级库列表 -->
+        <Border Grid.Row="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource BorderBrushLight}"
+                BorderThickness="1" CornerRadius="8" ClipToBounds="True" Margin="0,0,0,10">
+            <DataGrid x:Name="SpecGrid"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False"
+                      CanUserReorderColumns="False"
+                      SelectionMode="Single"
+                      SelectionUnit="FullRow"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#F1F5F9"
+                      RowHeight="34"
+                      BorderThickness="0"
+                      Background="White"
+                      AlternatingRowBackground="#F8FAFC"
+                      SelectionChanged="SpecGrid_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="部署" Width="52">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Click="RowCheck_Click"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="等级库文件" Binding="{Binding Stem}" Width="185" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Foreground" Value="#0F172A"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="名称" Binding="{Binding DisplayName}" Width="195" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="Foreground" Value="#334155"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="分类" Binding="{Binding Category}" Width="84" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                <Setter Property="Foreground" Value="#475569"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTemplateColumn Header="当前状态" Width="112" IsReadOnly="True" SortMemberPath="StatusOrder">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Background="{Binding StatusBgHex}">
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{Binding StatusFgHex}"/>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="族 / 规格" Binding="{Binding StatsText}" Width="96" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                <Setter Property="Foreground" Value="#334155"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="端型" Binding="{Binding EndTypesText}" Width="110" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="Foreground" Value="#475569"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="74" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                <Setter Property="Margin" Value="0,0,8,0"/>
+                                <Setter Property="Foreground" Value="#64748B"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="关联元件库" Binding="{Binding CatalogsText}" Width="*" MinWidth="130" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="Foreground" Value="#475569"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- 当前选中等级库详情介绍 -->
+        <Border Grid.Row="3" Background="{StaticResource CardBg}" BorderBrush="{StaticResource BorderBrushLight}"
+                BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+            <StackPanel>
+                <DockPanel>
+                    <TextBlock x:Name="TxtDetailTitle" FontSize="13.5" FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimary}" Text="点击上方任意等级库查看详细介绍"/>
+                    <TextBlock x:Name="TxtDetailMeta" DockPanel.Dock="Right" FontSize="11.5"
+                               Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock x:Name="TxtDetailDesc" Margin="0,5,0,0" FontSize="12"
+                           Foreground="{StaticResource TextBody}" TextWrapping="Wrap" LineHeight="18"/>
+                <TextBlock x:Name="TxtDetailCatalogs" Margin="0,5,0,0" FontSize="11.5"
+                           Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 底部选项与操作按钮 -->
+        <DockPanel Grid.Row="4" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkSyncScripts" IsChecked="True" FontSize="12"
+                          Foreground="{StaticResource TextBody}"
+                          Content="同时同步全部参数化脚本 (.py)、缩略图与设备模板 (.peqx)"
+                          Checked="Option_Changed" Unchecked="Option_Changed"/>
+                <TextBlock x:Name="TxtSummary" Margin="0,3,0,0" FontSize="11.5"
+                           Foreground="{StaticResource TextSecondary}"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnCancel" Content="取消" Style="{StaticResource SecondaryBtn}"
+                        Padding="18,7" Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click"/>
+                <Button x:Name="BtnDeploy" Content="开始部署" Style="{StaticResource PrimaryBtn}"
+                        IsDefault="True" Click="Deploy_Click"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

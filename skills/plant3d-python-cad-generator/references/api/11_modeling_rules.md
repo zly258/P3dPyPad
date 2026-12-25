@@ -150,3 +150,14 @@ if R <= (D / 2.0):
 - **`Point3d` / `Vector3d` 不可迭代**：真机 `aqa.math.Point3d`/`Vector3d` 不支持 `tuple(o.pointAt(0))` 或 `list(o.directionAt(0))`，严禁套用 `tuple(...)`/`list(...)` 转换，应直接传入 `s.setPoint(o.pointAt(0), ...)` 或访问 `.x()/.y()/.z()`。
 - **`uniteWith` 根体保持轴对齐**：Plant 3D 2026 的 `AcDb3dSolid.GeometricExtents` 会按并集根实体（`o1`）的局部坐标系计算包围盒再经根体旋转矩阵变换回世界系；若根体带非 90° 旋转（如 20°/25°/45°），2026 外包围盒会相对 2019/Manifold 明显膨胀。编写多体并集脚本时，优先选轴对齐底座/法兰板/内埋正交核作为 `uniteWith` 根体，确保 2019、2026 与 Manifold 三端几何及包围盒严格一致。
 
+### 铁律 28：阀门脚本命名强制直写标准型号，禁止泛化功能名
+
+- **适用范围**：全部阀门及带驱动执行机构的成套阀门脚本（`Group="Valve"`，包含手动、蜗轮、气动、电动等各类球阀/闸阀/截止阀/蝶阀/止回阀/隔膜阀/调节阀）。
+- **命名格式**：统一采用 **`VALVE_<TYPE>_<MODEL>[_<STRUCT>]`**（仅 ASCII 大写字母、数字与下划线，严格符合 `^[A-Za-z][A-Za-z0-9_]*$`；6 件套同名一致）。
+- **核心原因**：同一类结构阀门（例如三通球阀）在工程中存在手动（`Q44`/`Q45`）、蜗轮（`Q344`/`Q345`）、气动（`Q644`/`Q645`）、电动（`Q944`/`Q945`）等多种驱动与连接形式；如果直接命名为泛化功能/外形名（如反例 `VALVE_BALL_3WAY`、`VALVE_ANGLE_GLOBE`、`VALVE_GATE`、`VALVE_BALL_MANUAL`），会直接导致同名冲突、无法区分驱动与连接方式，后续扩展与选型全部混乱。
+- **推荐标准示例（优先采用 JB/T 308 国标阀门型号，进口/品牌产品直接写品牌+系列型号）**：
+  - 球阀：`VALVE_BALL_Q11_1PC`、`VALVE_BALL_Q11_2PC`、`VALVE_BALL_Q11_3PC`、`VALVE_BALL_Q41`、`VALVE_BALL_Q45`、`VALVE_BALL_Q345`、`VALVE_BALL_Q347`、`VALVE_BALL_Q641`、`VALVE_BALL_Q645`、`VALVE_BALL_Q941`、`VALVE_BALL_SQ72`、`VALVE_BALL_SQ672`
+  - 闸阀：`VALVE_GATE_Z11H`、`VALVE_GATE_Z11Y`、`VALVE_GATE_Z15T`、`VALVE_GATE_Z15W`、`VALVE_GATE_Z40H`、`VALVE_GATE_Z40Y`、`VALVE_GATE_Z40W`、`VALVE_GATE_Z40X`、`VALVE_GATE_Z41H`、`VALVE_GATE_DZ40Y`、`VALVE_GATE_DZ940Y`、`VALVE_GATE_JZ40H`、`VALVE_GATE_SZ40H`、`VALVE_GATE_WZ40H`
+  - 其它阀类：`VALVE_GLOBE_J41H`、`VALVE_BUTTERFLY_D371X`、`VALVE_CHECK_H44H`、`VALVE_DIAPHRAGM_G41F`；进口系列如 `GF_BallValve_546Pro_Manual`、`GF_BallValve_3Way_543Pro`、`GF_ButterflyValve_565`
+- **CSV 归并边界**：仅在**外形与驱动/连接完全一致**、只差密封面材质或压力等级（如 `Z11H` 与 `Z11Y`、`Z15W-16R` 与 `Z15W-16P`）时，才可合并为同一型号主脚本并在同名 CSV 的 `PartNumber` 列区分完整规格型号；只要驱动方式、通径结构（如单片/两片/三片）、连接端型或阀体形式不同，必须按各自型号拆分为独立脚本。
+

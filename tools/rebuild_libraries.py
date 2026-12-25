@@ -586,6 +586,114 @@ def _snapshot_existing_stats(libs_dir: Path) -> dict:
     return stats
 
 
+def _make_cabletray_pipe_job(straight_job: dict) -> dict:
+    """从 CT_STRAIGHT 镜像出 Pipe 类别直管族，供 PLANTPIPEADD 按桥架宽度绘制并避开法兰连接。"""
+    pipe_job = copy.deepcopy(straight_job)
+    pipe_job["group"] = "Pipe"
+    pipe_job["domain"] = "piping"
+    pipe_job["pnp_class"] = "Pipe"
+    pipe_job["image"] = "Pipe"
+    pipe_job["chain"] = ["PipeRunComponent", "Pipe"]
+    pipe_job["category"] = "Pipe"
+    pipe_job["first_port_endtypes"] = "BV"
+    pipe_job["tooltip"] = "槽式电缆桥架布线直管（BV 端型，供 PLANTPIPEADD 绘制后用 PYTRAYCONV 转为 Sleeve 直段）"
+    pipe_job["tooltip_short"] = "桥架布线直管"
+    pipe_job["tooltip_long"] = pipe_job["tooltip"]
+    for size in pipe_job.get("sizes") or []:
+        # Pipe 必须使用与全部 CT_* 管件一致的 BV 端型（严禁 FL/WF，避免触发法兰/垫片/螺栓自动匹配）
+        size["ends"] = ["BV" for _ in range(pipe_job["ports"])]
+        # Pipe 不可标记 Custom，否则 PLANTPIPEADD 下拉列表与自动布管会过滤隐藏
+        size["component_designation"] = None
+        # 对齐原厂 DIN/ASME/CustomParts 变长直管：Pipe.Length=0, UseFixedLength=0，避免弯头处按 2000mm 截断残留短管
+        size["pipe_length"] = 0.0
+        size["use_fixed_length"] = 0
+        size["iso"] = "TYPE=PIPE"
+        size["short"] = "桥架布线直管"
+        size["preset"] = "CT_PIPE_" + str(size["preset"])
+        size["item_code"] = size["preset"][:255]
+        size["long"] = size["long"].replace("直通(C-01)", "布线直管")[:255]
+    return pipe_job
+
+
+_CABLETRAY_ELBOW_PRIORITY_ORDER = (
+    "CT_ELBOW_H90",
+    "CT_ELBOW_H90_R",
+    "CT_ELBOW_V_UP",
+    "CT_ELBOW_V_DOWN",
+    "CT_ELBOW_VL_UP",
+    "CT_ELBOW_VR_UP",
+    "CT_ELBOW_VL_DOWN",
+    "CT_ELBOW_VR_DOWN",
+)
+
+
+def _write_cabletray_pspx_priorities(pspx_path: Path, pspc_path: Path) -> None:
+    """在 P3dPyPadCableTray.pspx 中写入弯通优先级，确保自动布管优先选用共面对称弯通，避免偏心弯通产生短管。"""
+    import xml.sax.saxutils as saxutils
+
+    con = sqlite3.connect(str(pspc_path))
+    try:
+        rows = con.execute(
+            "SELECT DISTINCT e.NominalDiameter, e.ContentGeometryTemplate, "
+            "e.PartFamilyLongDesc, e.PartFamilyId "
+            "FROM EngineeringItems e JOIN Elbow el ON el.PnPID = e.PnPID "
+            "WHERE e.NominalDiameter IS NOT NULL AND e.PartFamilyId IS NOT NULL"
+        ).fetchall()
+    finally:
+        con.close()
+
+    by_nd = {}
+    for nd, tmpl, desc, pfid in rows:
+        try:
+            nd_key = round(float(nd), 3)
+        except (TypeError, ValueError):
+            continue
+        guid_str = str(uuid.UUID(bytes_le=pfid))
+        by_nd.setdefault(nd_key, {})[str(tmpl)] = (str(desc or tmpl), guid_str)
+
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<SpecificationPartUsePriorities xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+        '  <PartUsePriorites>',
+    ]
+    for nd_key in sorted(by_nd):
+        nd_txt = f"{nd_key:g}"
+        fams = by_nd[nd_key]
+        lines.append('    <PartTypeUsePriority>')
+        lines.append('      <PartType>Elbow</PartType>')
+        lines.append(f'      <ND Units="mm" Value="{nd_txt}" />')
+        lines.append('      <IsResolved>true</IsResolved>')
+        lines.append('      <PartFamilyUseOrder>')
+        ordered = [t for t in _CABLETRAY_ELBOW_PRIORITY_ORDER if t in fams]
+        ordered.extend(sorted(t for t in fams if t not in ordered))
+        for tmpl in ordered:
+            fname, fguid = fams[tmpl]
+            lines.append(
+                '        <PartFamilyName PartType="Elbow" '
+                f'PartFamilyName={saxutils.quoteattr(fname)} '
+                f'PartFamilyId="{fguid}" />'
+            )
+        lines.append('      </PartFamilyUseOrder>')
+        lines.append('    </PartTypeUsePriority>')
+    lines.append('  </PartUsePriorites>')
+    lines.append('</SpecificationPartUsePriorities>')
+    xml_bytes = "\n".join(lines).encode("utf-8")
+
+    tmp_zip = pspx_path.with_suffix(".pspx.tmp")
+    with zipfile.ZipFile(pspx_path, "r") as zin, zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+        replaced = False
+        for info in zin.infolist():
+            norm = info.filename.replace("\\", "/").lower()
+            data = zin.read(info.filename)
+            if norm.endswith("partusepriorities.xml"):
+                data = xml_bytes
+                replaced = True
+            zout.writestr(info, data)
+        if not replaced:
+            zout.writestr("content/PartUsePriorities.xml", xml_bytes)
+    tmp_zip.replace(pspx_path)
+
+
 def build_plan(groups: dict, only: set | None = None) -> dict:
     """Compute expected target counts for all managed libraries."""
     plan = {}
@@ -620,16 +728,22 @@ def build_plan(groups: dict, only: set | None = None) -> dict:
             continue
         jobs = groups[cfg["key"]]
         rows = sum(len(j["sizes"]) for j in jobs)
+        fams = len(jobs)
+        if cfg["key"] == "cabletray":
+            straight = next((j for j in jobs if j["stem"] == "CT_STRAIGHT"), None)
+            if straight is not None:
+                rows += len(straight["sizes"])
+                fams += 1
         plan[f"{cfg['catalog']}.pcat"] = {
             "group": cfg["key"],
             "templates": len(jobs),
-            "families": len(jobs),
+            "families": fams,
             "rows": rows,
         }
         plan[f"{cfg['spec']}.pspc"] = {
             "group": cfg["key"],
             "templates": len(jobs),
-            "families": len(jobs),
+            "families": fams,
             "rows": rows,
         }
 
@@ -845,6 +959,23 @@ def rebuild_libraries(
                     "catalog_id": cat_name,
                     "id_namespace": f"spec:{spec_name}",
                 })
+                # 桥架库补回 Pipe 类别直管行（BV 端型、非 Custom），保证 PLANTPIPEADD 可绘制且不匹配法兰
+                if cfg["key"] == "cabletray" and job["stem"] == "CT_STRAIGHT":
+                    pipe_job = _make_cabletray_pipe_job(job)
+                    p_cat_fam = stable_uuid(f"catalog:{cat_name}:PIPE:{job['stem']}")
+                    p_spec_fam = stable_uuid(f"spec:{spec_name}:PIPE:{job['stem']}")
+                    cat_entries.append({
+                        "job": pipe_job,
+                        "family_uuid": p_cat_fam,
+                        "id_namespace": f"cat:{cat_name}:PIPE",
+                    })
+                    spec_entries.append({
+                        "job": pipe_job,
+                        "family_uuid": p_spec_fam,
+                        "catalog_family_uuid": p_cat_fam,
+                        "catalog_id": cat_name,
+                        "id_namespace": f"spec:{spec_name}:PIPE",
+                    })
 
             pcat_path = stage / f"{cat_name}.pcat"
             pspc_path = stage / f"{spec_name}.pspc"
@@ -861,6 +992,8 @@ def rebuild_libraries(
                 spec_name, cfg["description_spec"], True, spec_entries,
             )
             _write_opc_pspx(pspx_path, donors["pspx_donor"], pspc_path.name)
+            if cfg["key"] == "cabletray":
+                _write_cabletray_pspx_priorities(pspx_path, pspc_path)
             spec_stat["thumbnails"] = 0
 
             staged_files.extend([pcat_path, pspc_path, pspx_path])

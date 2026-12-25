@@ -1131,6 +1131,217 @@ def list_project_specs(spec_dir: str) -> List[dict]:
     return results
 
 
+def _dcf_ticks() -> int:
+    """生成与 .NET DateTime.UtcNow.Ticks 对齐的时间戳（供 Piping.dcf -> PnPBase 使用）。"""
+    import datetime
+    epoch = datetime.datetime(1, 1, 1)
+    return int((datetime.datetime.utcnow() - epoch).total_seconds() * 10000000)
+
+
+def register_spec_in_project_dcf(spec_path: str, project_dir: Optional[str] = None) -> dict:
+    """将等级库 (.pspx 优先，其次 .pspc) 幂等注册到 Plant 3D 项目 Piping.dcf -> PnPDrawings。
+
+    - 若目标目录不属于包含 Piping.dcf 的 Plant 3D 项目，则静默跳过；
+    - 严格去重：按归一化文件名（同时匹配同名 .pspx/.pspc）、绝对路径与相对路径判定是否已存在，绝不重复插入；
+    - 与 Plant 3D 原生 AddPnPSpecFile 一致：同步写入 PnPBase 与 PnPDrawings，并推进 PnPSys_PnPBase_PnPID；
+    - 首次写入前生成一次性 Piping.dcf.pypad-orig 备份，遇文件锁（AutoCAD 打开项目）时返回友好提示而不中断主流程。
+    """
+    import uuid
+    from .model import guid_blob
+
+    if not spec_path:
+        return {"registered": False, "already_exists": False, "reason": "empty_path", "message": ""}
+
+    abs_spec = os.path.abspath(spec_path)
+    spec_dir = os.path.dirname(abs_spec)
+    stem = os.path.splitext(os.path.basename(abs_spec))[0]
+    if not stem:
+        return {"registered": False, "already_exists": False, "reason": "empty_stem", "message": ""}
+
+    # 优先注册配套 .pspx，不存在时退回 .pspc
+    pspx_cand = os.path.join(spec_dir, stem + ".pspx")
+    reg_path = pspx_cand if os.path.isfile(pspx_cand) else abs_spec
+    if not os.path.isfile(reg_path):
+        return {"registered": False, "already_exists": False, "reason": "missing_file", "message": ""}
+
+    proj_root = os.path.abspath(project_dir) if project_dir else resolve_project_and_spec_dir(spec_dir)[0]
+    if not proj_root or not os.path.isdir(proj_root):
+        return {"registered": False, "already_exists": False, "reason": "no_project", "message": ""}
+
+    dcf_path = os.path.join(proj_root, "Piping.dcf")
+    if not os.path.isfile(dcf_path):
+        return {"registered": False, "already_exists": False, "reason": "no_dcf", "message": ""}
+
+    dwg_name = os.path.basename(reg_path)
+    rel_path = os.path.relpath(reg_path, proj_root)
+    cand_names = {stem.lower() + ".pspx", stem.lower() + ".pspc"}
+    cand_paths = {
+        os.path.normcase(os.path.join(spec_dir, stem + ".pspx")),
+        os.path.normcase(os.path.join(spec_dir, stem + ".pspc")),
+    }
+    cand_rels = {
+        os.path.normcase(os.path.relpath(os.path.join(spec_dir, stem + ".pspx"), proj_root)),
+        os.path.normcase(os.path.relpath(os.path.join(spec_dir, stem + ".pspc"), proj_root)),
+    }
+
+    # 只读预检，避免已有记录时无谓获取写锁或产生备份
+    try:
+        ro_uri = "file:%s?mode=ro" % dcf_path.replace("\\", "/")
+        ro_con = sqlite3.connect(ro_uri, uri=True, timeout=3)
+        try:
+            has_drawings = ro_con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='PnPDrawings'"
+            ).fetchone()
+            if not has_drawings:
+                return {"registered": False, "already_exists": False, "reason": "no_table", "message": ""}
+            for pid, r_name, r_path, r_rel in ro_con.execute(
+                'SELECT PnPID, "Dwg Name", Path, PnPRelativePath FROM PnPDrawings '
+                'WHERE lower("Dwg Name") LIKE "%.pspx" OR lower("Dwg Name") LIKE "%.pspc"'
+            ):
+                bn = os.path.basename(str(r_name or "")).lower()
+                np_abs = os.path.normcase(os.path.normpath(str(r_path or ""))) if r_path else ""
+                np_rel = os.path.normcase(os.path.normpath(str(r_rel or ""))) if r_rel else ""
+                if bn in cand_names or np_abs in cand_paths or np_rel in cand_rels:
+                    return {
+                        "registered": False,
+                        "already_exists": True,
+                        "pnp_id": pid,
+                        "dcf_path": dcf_path,
+                        "dwg_name": dwg_name,
+                        "message": f"Piping.dcf 已包含 {dwg_name}，未重复注册",
+                    }
+        finally:
+            ro_con.close()
+    except sqlite3.OperationalError as exc:
+        return {
+            "registered": False,
+            "already_exists": False,
+            "reason": "locked",
+            "dcf_path": dcf_path,
+            "message": f"Piping.dcf 正在被占用（请关闭 Plant 3D 或稍后用 PYDEPLOY 挂载）: {exc}",
+        }
+
+    # 首次写入前保留一次性原始备份
+    backup_path = dcf_path + ".pypad-orig"
+    if not os.path.isfile(backup_path):
+        try:
+            shutil.copy2(dcf_path, backup_path)
+        except OSError:
+            pass
+
+    try:
+        con = sqlite3.connect(dcf_path, timeout=5, isolation_level=None)
+        con.execute("PRAGMA busy_timeout=5000")
+        con.execute("BEGIN IMMEDIATE")
+    except sqlite3.OperationalError as exc:
+        return {
+            "registered": False,
+            "already_exists": False,
+            "reason": "locked",
+            "dcf_path": dcf_path,
+            "message": f"Piping.dcf 正在被占用（请关闭 Plant 3D 或稍后用 PYDEPLOY 挂载）: {exc}",
+        }
+
+    try:
+        # 写锁内再次核验去重，防止并发发布造成重复行
+        for pid, r_name, r_path, r_rel in con.execute(
+            'SELECT PnPID, "Dwg Name", Path, PnPRelativePath FROM PnPDrawings '
+            'WHERE lower("Dwg Name") LIKE "%.pspx" OR lower("Dwg Name") LIKE "%.pspc"'
+        ):
+            bn = os.path.basename(str(r_name or "")).lower()
+            np_abs = os.path.normcase(os.path.normpath(str(r_path or ""))) if r_path else ""
+            np_rel = os.path.normcase(os.path.normpath(str(r_rel or ""))) if r_rel else ""
+            if bn in cand_names or np_abs in cand_paths or np_rel in cand_rels:
+                con.execute("ROLLBACK")
+                return {
+                    "registered": False,
+                    "already_exists": True,
+                    "pnp_id": pid,
+                    "dcf_path": dcf_path,
+                    "dwg_name": dwg_name,
+                    "message": f"Piping.dcf 已包含 {dwg_name}，未重复注册",
+                }
+
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        max_draw = int((con.execute("SELECT COALESCE(MAX(PnPID), 0) FROM PnPDrawings").fetchone() or [0])[0] or 0)
+        max_base = int((con.execute("SELECT COALESCE(MAX(PnPID), 0) FROM PnPBase").fetchone() or [0])[0] or 0) if "PnPBase" in tables else 0
+        sys_cnt = 0
+        if "PnPSys_PnPBase_PnPID" in tables:
+            row_cnt = con.execute("SELECT cnt FROM PnPSys_PnPBase_PnPID LIMIT 1").fetchone()
+            sys_cnt = int(row_cnt[0] or 0) if row_cnt and row_cnt[0] is not None else 0
+        next_id = max(max_draw, max_base, sys_cnt - 1) + 1
+
+        if "PnPBase" in tables:
+            base_cols = {r[1] for r in con.execute('PRAGMA table_info("PnPBase")')}
+            base_vals = {
+                "PnPID": next_id,
+                "PnPClassName": "PnPDrawings",
+                "PnPStatus": 0,
+                "PnPRevision": 0,
+                "PnPGuid": guid_blob(uuid.uuid4()),
+                "PnPTimestamp": _dcf_ticks(),
+            }
+            b_keys = [k for k in base_vals if k in base_cols]
+            con.execute(
+                'INSERT INTO "PnPBase" (%s) VALUES (%s)' % (
+                    ",".join('"%s"' % k for k in b_keys),
+                    ",".join("?" for _ in b_keys),
+                ),
+                [base_vals[k] for k in b_keys],
+            )
+
+        draw_cols = {r[1] for r in con.execute('PRAGMA table_info("PnPDrawings")')}
+        draw_vals = {
+            "PnPDrawingGuid": str(uuid.uuid4()),
+            "PnPParentGuid": "",
+            "PnPType": "SPEC",
+            "Dwg Name": dwg_name,
+            "Title": stem,
+            "Path": reg_path,
+            "PnPRelativePath": rel_path,
+            "PnPUnc": "",
+            "PnPID": next_id,
+        }
+        d_keys = [k for k in draw_vals if k in draw_cols]
+        con.execute(
+            'INSERT INTO "PnPDrawings" (%s) VALUES (%s)' % (
+                ",".join('"%s"' % k for k in d_keys),
+                ",".join("?" for _ in d_keys),
+            ),
+            [draw_vals[k] for k in d_keys],
+        )
+
+        if "PnPSys_PnPBase_PnPID" in tables:
+            if sys_cnt > 0:
+                con.execute("UPDATE PnPSys_PnPBase_PnPID SET cnt=?", (next_id + 1,))
+            else:
+                con.execute("INSERT INTO PnPSys_PnPBase_PnPID (cnt) VALUES (?)", (next_id + 1,))
+
+        con.execute("COMMIT")
+        return {
+            "registered": True,
+            "already_exists": False,
+            "pnp_id": next_id,
+            "dcf_path": dcf_path,
+            "dwg_name": dwg_name,
+            "message": f"已将 {dwg_name} 写入 Piping.dcf (PnPID={next_id})",
+        }
+    except Exception as exc:
+        try:
+            con.execute("ROLLBACK")
+        except Exception:
+            pass
+        return {
+            "registered": False,
+            "already_exists": False,
+            "reason": "error",
+            "dcf_path": dcf_path,
+            "message": f"写入 Piping.dcf 失败: {exc}",
+        }
+    finally:
+        con.close()
+
+
 def create_project_spec(
     spec_dir: str,
     spec_name: str,
@@ -1246,6 +1457,9 @@ def create_project_spec(
     pipe_note = ""
     if include_pipe:
         pipe_rows, pipe_note = _seed_metric_pipes(target_pspc)
+    dcf_register = register_spec_in_project_dcf(
+        target_pspx if os.path.isfile(target_pspx) else target_pspc
+    )
     return {
         "ok": True,
         "spec_name": clean_name,
@@ -1254,6 +1468,7 @@ def create_project_spec(
         "pspx_path": target_pspx,
         "pipe_rows": pipe_rows,
         "pipe_note": pipe_note,
+        "dcf_register": dcf_register,
     }
 
 
@@ -1351,6 +1566,7 @@ def ensure_project_spec_copy(spec_dir: str, content_dir: str, spec_file: str) ->
     os.makedirs(spec_dir, exist_ok=True)
     dest = os.path.join(spec_dir, spec_file)
     if os.path.isfile(dest) and os.path.getsize(dest) > 0:
+        register_spec_in_project_dcf(dest)
         return dest
     src = os.path.join(content_dir or "", spec_file)
     if not os.path.isfile(src):
@@ -1363,6 +1579,7 @@ def ensure_project_spec_copy(spec_dir: str, content_dir: str, spec_file: str) ->
     src_pspx = os.path.splitext(src)[0] + ".pspx"
     if os.path.isfile(src_pspx):
         shutil.copy2(src_pspx, os.path.splitext(dest)[0] + ".pspx")
+    register_spec_in_project_dcf(dest)
     return dest
 
 
@@ -1830,6 +2047,10 @@ def add_catalog_item_to_spec(
                 except Exception:
                     pass
 
+        dcf_register = register_spec_in_project_dcf(
+            pspx_path if os.path.isfile(pspx_path) else spec_path
+        )
+
         return {
             "ok": True,
             "added_rows": added_count,
@@ -1838,6 +2059,7 @@ def add_catalog_item_to_spec(
             "pspx_path": pspx_path if os.path.isfile(pspx_path) else "",
             "catalog_file": os.path.basename(catalog_path),
             "script_name": script_name,
+            "dcf_register": dcf_register,
         }
     except Exception:
         try:

@@ -249,6 +249,76 @@ class TestProjectSpecManager(unittest.TestCase):
             finally:
                 con.close()
 
+    def test_07_register_spec_in_project_dcf_idempotent(self):
+        """验证独立 GUI 新建/发布等级库时向 Piping.dcf 注册记录且绝不重复。"""
+        from plant3d_manifold.catalog.manager import register_spec_in_project_dcf
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj_dir = os.path.join(tmp, "MockProj")
+            spec_dir = os.path.join(proj_dir, "等级库工作表")
+            os.makedirs(spec_dir)
+            dcf_path = os.path.join(proj_dir, "Piping.dcf")
+
+            # 创建与 Plant 3D 一致的最小 Piping.dcf 结构
+            con = sqlite3.connect(dcf_path)
+            con.execute(
+                'CREATE TABLE "PnPBase"("PnPID" integer Primary key, "PnPClassName" text, '
+                '"PnPStatus" integer, "PnPRevision" integer, "PnPGuid" blob, "PnPTimestamp" integer)'
+            )
+            con.execute(
+                'CREATE TABLE "PnPDrawings"("PnPDrawingGuid" text, "PnPParentGuid" text, '
+                '"PnPType" text, "Dwg Name" text, "Title" text, "Path" text, '
+                '"PnPRelativePath" text, "PnPUnc" text, "PnPID" integer Primary key)'
+            )
+            con.execute('CREATE TABLE "PnPSys_PnPBase_PnPID"("cnt" integer)')
+            con.execute('INSERT INTO "PnPSys_PnPBase_PnPID"("cnt") VALUES (100)')
+            con.commit()
+            con.close()
+
+            pspc_path = os.path.join(spec_dir, "DEMO_SPEC.pspc")
+            pspx_path = os.path.join(spec_dir, "DEMO_SPEC.pspx")
+            with open(pspc_path, "wb") as fp:
+                fp.write(b"mock-pspc")
+            with open(pspx_path, "wb") as fp:
+                fp.write(b"mock-pspx")
+
+            # 首次注册应写入 1 条 PnPDrawings 与 1 条 PnPBase，并推进计数器
+            r1 = register_spec_in_project_dcf(pspc_path)
+            self.assertTrue(r1["registered"])
+            self.assertFalse(r1["already_exists"])
+            self.assertEqual(r1["pnp_id"], 100)
+            self.assertTrue(os.path.isfile(dcf_path + ".pypad-orig"))
+
+            # 重复调用（分别传入 .pspc 与 .pspx）必须命中去重，0 新增
+            r2 = register_spec_in_project_dcf(pspc_path)
+            r3 = register_spec_in_project_dcf(pspx_path)
+            self.assertFalse(r2["registered"])
+            self.assertTrue(r2["already_exists"])
+            self.assertFalse(r3["registered"])
+            self.assertTrue(r3["already_exists"])
+
+            con = sqlite3.connect(dcf_path)
+            try:
+                rows = con.execute('SELECT PnPID, PnPType, "Dwg Name", PnPRelativePath FROM PnPDrawings').fetchall()
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0][1], "SPEC")
+                self.assertEqual(rows[0][2], "DEMO_SPEC.pspx")
+                self.assertIn("DEMO_SPEC.pspx", rows[0][3])
+                self.assertEqual(con.execute("SELECT COUNT(*) FROM PnPBase WHERE PnPClassName='PnPDrawings'").fetchone()[0], 1)
+                self.assertEqual(con.execute("SELECT cnt FROM PnPSys_PnPBase_PnPID").fetchone()[0], 101)
+            finally:
+                con.close()
+
+            # 非项目目录（无 Piping.dcf）应安全跳过
+            plain_dir = os.path.join(tmp, "PlainDir")
+            os.makedirs(plain_dir)
+            plain_pspc = os.path.join(plain_dir, "FREE.pspc")
+            with open(plain_pspc, "wb") as fp:
+                fp.write(b"mock")
+            r_none = register_spec_in_project_dcf(plain_pspc)
+            self.assertFalse(r_none["registered"])
+            self.assertEqual(r_none["reason"], "no_dcf")
+
 
 if __name__ == "__main__":
     unittest.main()
