@@ -282,7 +282,6 @@ class FileTreeWidget(QtWidgets.QWidget):
         "10_PE_socket_fusion": "PE 承插热熔管件",
         "11_PE_pipe_rack": "管骨架 PE 管件",
         "12_FRP_HGT21633": "玻璃钢管件 HG/T 21633",
-        "13_GF_Hershey": "GF/环琪管阀件",
         "cd_zd2010": "CD-ZD2010 电力管架图集",
         "hgt_21629": "HG/T 21629 管架标准",
         "vol1_non_integral_pipes": "第一卷 非整体式管架",

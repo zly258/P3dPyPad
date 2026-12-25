@@ -247,9 +247,8 @@ export const CATEGORY_NAMES_EN = {
   '10 PE 承插热熔管件 (PE Socket Fusion)': '10 PE Socket Fusion Fittings',
   '11 管骨架 PE 管件 (PE Electrofusion)': '11 PE Electrofusion Fittings',
   '12 玻璃钢管件 HG/T 21633 (FRP Fittings)': '12 FRP Fittings (HG/T 21633)',
-  '13 GF/环琪管阀件 (GF & Hershey)': '13 GF & Hershey Valves & Fittings',
-  '14 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '14 Power Supports (CD/ZD 2010)',
-  '15 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '15 HG/T 21629 Supports',
+  '13 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '13 Power Supports (CD/ZD 2010)',
+  '14 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '14 HG/T 21629 Supports',
   '99 其他构件 (Others)': '99 Others',
   '通用构件': 'General Components'
 };
