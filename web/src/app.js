@@ -104,6 +104,28 @@ function cacheDOMElements() {
   els.brandTitle = document.getElementById('brand-title');
   els.btnLangZh = document.getElementById('btn-lang-zh');
   els.btnLangEn = document.getElementById('btn-lang-en');
+  els.btnAbout = document.getElementById('btn-about');
+  els.aboutModal = document.getElementById('about-modal');
+  els.btnAboutClose = document.getElementById('btn-about-close');
+  els.btnAboutCloseX = document.getElementById('btn-about-close-x');
+  els.aboutTitle = document.getElementById('about-title');
+  els.aboutSubtitle = document.getElementById('about-subtitle');
+  els.aboutVersion = document.getElementById('about-version');
+  els.aboutDesc = document.getElementById('about-desc');
+  els.aboutLblHome = document.getElementById('about-lbl-home');
+  els.aboutLblGitee = document.getElementById('about-lbl-gitee');
+  els.aboutLblLicense = document.getElementById('about-lbl-license');
+  els.aboutLblFeedback = document.getElementById('about-lbl-feedback');
+  els.aboutLblDownloads = document.getElementById('about-lbl-downloads');
+  els.aboutDlGithub = document.getElementById('about-dl-github');
+  els.aboutDlBaidu = document.getElementById('about-dl-baidu');
+  els.aboutDlGitee = document.getElementById('about-dl-gitee');
+  els.aboutSponsorTitle = document.getElementById('about-sponsor-title');
+  els.aboutSponsorDesc = document.getElementById('about-sponsor-desc');
+  els.aboutQrCap = document.getElementById('about-qr-cap');
+  els.aboutAfdian = document.getElementById('about-afdian');
+  els.aboutSponsorNote = document.getElementById('about-sponsor-note');
+  els.aboutCopyright = document.getElementById('about-copyright');
   els.lblCode = document.getElementById('lbl-code');
   els.lblParams = document.getElementById('lbl-params');
   els.lblLogTitle = document.getElementById('lbl-log-title');
@@ -937,6 +959,20 @@ function bindUIEvents() {
   if (els.btnLangEn) {
     els.btnLangEn.addEventListener('click', () => setLanguage(LANG_EN));
   }
+
+  // 关于弹窗交互
+  if (els.btnAbout && els.aboutModal) {
+    els.btnAbout.addEventListener('click', () => openAboutModal());
+    els.aboutModal.addEventListener('click', (ev) => {
+      if (ev.target === els.aboutModal) closeAboutModal();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !els.aboutModal.classList.contains('hidden')) closeAboutModal();
+    });
+  }
+  if (els.btnAboutClose) els.btnAboutClose.addEventListener('click', closeAboutModal);
+  if (els.btnAboutCloseX) els.btnAboutCloseX.addEventListener('click', closeAboutModal);
+
   onLanguageChange(lang => {
     applyLanguage(lang);
   });
@@ -946,6 +982,18 @@ function bindUIEvents() {
 /**
  * 应用双语本地化翻译至全站界面元素
  */
+function openAboutModal() {
+  if (!els.aboutModal) return;
+  els.aboutModal.classList.remove('hidden');
+  if (els.btnAboutCloseX) els.btnAboutCloseX.focus();
+}
+
+function closeAboutModal() {
+  if (!els.aboutModal) return;
+  els.aboutModal.classList.add('hidden');
+  if (els.btnAbout) els.btnAbout.focus();
+}
+
 function applyLanguage(lang) {
   // 切换语言按钮高亮
   if (lang === LANG_ZH) {
@@ -958,6 +1006,28 @@ function applyLanguage(lang) {
 
   // 顶部标题
   if (els.brandTitle) els.brandTitle.textContent = t('app_title');
+  if (els.btnAbout) {
+    els.btnAbout.textContent = t('about_btn');
+    els.btnAbout.title = t('about_btn_tip');
+  }
+  if (els.aboutTitle) els.aboutTitle.textContent = t('about_title');
+  if (els.aboutSubtitle) els.aboutSubtitle.textContent = t('about_subtitle');
+  if (els.aboutVersion) els.aboutVersion.textContent = t('about_version');
+  if (els.aboutDesc) els.aboutDesc.textContent = t('about_desc');
+  if (els.aboutLblHome) els.aboutLblHome.textContent = t('about_lbl_home');
+  if (els.aboutLblGitee) els.aboutLblGitee.textContent = t('about_lbl_gitee');
+  if (els.aboutLblLicense) els.aboutLblLicense.textContent = t('about_lbl_license');
+  if (els.aboutLblFeedback) els.aboutLblFeedback.textContent = t('about_lbl_feedback');
+  if (els.aboutLblDownloads) els.aboutLblDownloads.textContent = t('about_lbl_downloads');
+  if (els.aboutDlGithub) els.aboutDlGithub.textContent = t('about_dl_github');
+  if (els.aboutDlBaidu) els.aboutDlBaidu.textContent = t('about_dl_baidu');
+  if (els.aboutDlGitee) els.aboutDlGitee.textContent = t('about_dl_gitee');
+  if (els.aboutSponsorTitle) els.aboutSponsorTitle.textContent = t('about_sponsor_title');
+  if (els.aboutSponsorDesc) els.aboutSponsorDesc.textContent = t('about_sponsor_desc');
+  if (els.aboutQrCap) els.aboutQrCap.textContent = t('about_qr_cap');
+  if (els.aboutAfdian) els.aboutAfdian.textContent = t('about_afdian');
+  if (els.aboutSponsorNote) els.aboutSponsorNote.textContent = t('about_sponsor_note');
+  if (els.aboutCopyright) els.aboutCopyright.textContent = t('about_copyright');
 
   // 双模式切换分段按钮
   if (els.btnModePreview) {

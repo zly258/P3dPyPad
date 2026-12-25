@@ -33,9 +33,12 @@
       <div id="brand-title" class="md-brand-title">Plant 3D 仿真工作台</div>
       <span class="md-chip md-chip-accent">Manifold-3D WASM</span>
     </div>
-    <div class="md-segmented-group" id="lang-switcher">
-      <button id="btn-lang-zh" class="md-segmented-item active" title="切换到中文">中文</button>
-      <button id="btn-lang-en" class="md-segmented-item" title="Switch to English">English</button>
+    <div class="md-header-actions">
+      <button id="btn-about" class="md-btn-tool" title="查看项目介绍与赞助信息">关于</button>
+      <div class="md-segmented-group" id="lang-switcher">
+        <button id="btn-lang-zh" class="md-segmented-item active" title="切换到中文">中文</button>
+        <button id="btn-lang-en" class="md-segmented-item" title="Switch to English">English</button>
+      </div>
     </div>
   </header>
 
@@ -180,5 +183,60 @@
 
   <!-- 主应用控制器脚本 -->
   <script type="module" src="./src/app.js?v=20261225_01"></script>
+
+  <!-- 关于弹窗 -->
+  <div id="about-modal" class="md-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="md-modal-card">
+      <div class="md-modal-head">
+        <div class="md-modal-title-wrap">
+          <div class="md-modal-icon">P</div>
+          <div>
+            <div id="about-title" class="md-modal-title">P3dPyPad</div>
+            <div id="about-subtitle" class="md-modal-subtitle">AutoCAD Plant 3D 参数化构件工作台</div>
+          </div>
+        </div>
+        <button id="btn-about-close-x" class="md-modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="md-modal-body">
+        <div id="about-version" class="md-about-version">版本 v1.8.0 · GPL-3.0</div>
+        <p id="about-desc" class="md-about-desc">面向 AutoCAD Plant 3D 2019–2027 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。</p>
+        <div class="md-about-grid">
+          <div id="about-lbl-home" class="md-about-label">项目主页</div>
+          <div class="md-about-value"><a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">github.com/zly258/P3dPyPad</a></div>
+          <div id="about-lbl-gitee" class="md-about-label">Gitee 镜像</div>
+          <div class="md-about-value"><a href="https://gitee.com/zhangly258/P3dPyPad" target="_blank" rel="noopener">gitee.com/zhangly258/P3dPyPad</a></div>
+          <div id="about-lbl-license" class="md-about-label">开源协议</div>
+          <div class="md-about-value"><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0 License</a></div>
+          <div id="about-lbl-feedback" class="md-about-label">问题反馈</div>
+          <div class="md-about-value"><a href="mailto:zhangly1403@qq.com">zhangly1403@qq.com</a> ｜ <a href="https://github.com/zly258/P3dPyPad/issues" target="_blank" rel="noopener">GitHub Issues</a></div>
+          <div id="about-lbl-downloads" class="md-about-label">下载渠道</div>
+          <div class="md-about-value">
+            <a id="about-dl-github" href="https://github.com/zly258/P3dPyPad/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>
+            ｜ <a id="about-dl-baidu" href="https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm" target="_blank" rel="noopener">百度网盘（提取码 dnwm）</a>
+            ｜ <a id="about-dl-gitee" href="https://gitee.com/zhangly258/P3dPyPad" target="_blank" rel="noopener">Gitee 镜像</a>
+          </div>
+        </div>
+        <div class="md-about-sponsor">
+          <div id="about-sponsor-title" class="md-about-sponsor-title">赞助支持</div>
+          <p id="about-sponsor-desc" class="md-about-sponsor-desc">如果这个工具有用，欢迎赞助支持作者持续维护。完全自愿，不影响任何功能。</p>
+          <div class="md-about-sponsor-row">
+            <div class="md-about-qr-col">
+              <img class="md-about-qr" src="./public/assets/alipay_qr.png" width="132" height="132" alt="支付宝扫码赞助">
+              <div id="about-qr-cap" class="md-about-qr-cap">支付宝扫码赞助</div>
+            </div>
+            <div class="md-about-sponsor-right">
+              <a id="about-afdian" class="md-btn-afdian" href="https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377" target="_blank" rel="noopener">♥ 爱发电赞助</a>
+              <div id="about-sponsor-note" class="md-about-sponsor-note">完全自愿，不影响任何功能</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="md-modal-foot">
+        <span id="about-copyright" class="md-about-copyright">© 2026 zhangly1403 · GPL-3.0</span>
+        <button id="btn-about-close" class="md-btn-tool">关闭</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

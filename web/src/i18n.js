@@ -199,7 +199,36 @@ export const DICTIONARY = {
   status_model_error: {
     zh: '执行错误: {msg}',
     en: 'Execution error: {msg}'
-  }
+  },
+
+  // 关于弹窗
+  about_btn: { zh: '关于', en: 'About' },
+  about_btn_tip: { zh: '查看项目介绍与赞助信息', en: 'Project info & sponsorship' },
+  about_title: { zh: 'P3dPyPad', en: 'P3dPyPad' },
+  about_subtitle: { zh: 'AutoCAD Plant 3D 参数化构件工作台', en: 'AutoCAD Plant 3D parametric component workbench' },
+  about_version: { zh: '版本 v1.8.0 · GPL-3.0', en: 'Version v1.8.0 · GPL-3.0' },
+  about_desc: {
+    zh: '面向 AutoCAD Plant 3D 2019–2027 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。',
+    en: 'Parametric component authoring, hot-reload debugging, Manifold-3D offline modeling and a WebAssembly 3D workbench for AutoCAD Plant 3D 2019–2027.'
+  },
+  about_lbl_home: { zh: '项目主页', en: 'Homepage' },
+  about_lbl_gitee: { zh: 'Gitee 镜像', en: 'Gitee mirror' },
+  about_lbl_license: { zh: '开源协议', en: 'License' },
+  about_lbl_feedback: { zh: '问题反馈', en: 'Feedback' },
+  about_lbl_downloads: { zh: '下载渠道', en: 'Downloads' },
+  about_dl_github: { zh: 'GitHub Releases', en: 'GitHub Releases' },
+  about_dl_baidu: { zh: '百度网盘（提取码 dnwm）', en: 'Baidu Netdisk (code: dnwm)' },
+  about_dl_gitee: { zh: 'Gitee 镜像', en: 'Gitee mirror' },
+  about_sponsor_title: { zh: '赞助支持', en: 'Sponsor' },
+  about_sponsor_desc: {
+    zh: '如果这个工具有用，欢迎赞助支持作者持续维护。完全自愿，不影响任何功能。',
+    en: 'If this tool is useful, consider sponsoring the author. Completely voluntary; no features are locked.'
+  },
+  about_qr_cap: { zh: '支付宝扫码赞助', en: 'Scan with Alipay to sponsor' },
+  about_afdian: { zh: '♥ 爱发电赞助', en: '♥ Sponsor via Afdian' },
+  about_sponsor_note: { zh: '完全自愿，不影响任何功能', en: 'Completely voluntary · no features locked' },
+  about_close: { zh: '关闭', en: 'Close' },
+  about_copyright: { zh: '© 2026 zhangly1403 · GPL-3.0', en: '© 2026 zhangly1403 · GPL-3.0' }
 };
 
 /**
