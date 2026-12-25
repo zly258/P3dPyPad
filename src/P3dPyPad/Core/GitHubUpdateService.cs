@@ -69,7 +69,6 @@ namespace P3dPyPad
                 };
                 StartupNotice.ScheduleStartupCheck(delegate(Window win)
                 {
-                    UserSettings.AlignWindowToAutoCadScreen(win);
                     UserSettings.ShowModelessWindowOnAutoCad(win);
                 });
             }
