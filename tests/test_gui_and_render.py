@@ -112,12 +112,57 @@ class TestAppWindow(unittest.TestCase):
         _pump(self.app)
         win._switch_mode(0)
         _pump(self.app)
+        self.assertEqual(win.main_tabs.currentIndex(), 0, "单个测试模式应切换到第 0 个 Tab")
         self.assertFalse(win.file_tree.isVisible(), "单个测试模式应隐藏左侧目录树")
         self.assertTrue(win.btn_mode_single.isChecked())
         win._switch_mode(1)
         _pump(self.app)
+        self.assertEqual(win.main_tabs.currentIndex(), 1, "批量测试模式应切换到第 1 个 Tab")
         self.assertTrue(win.file_tree.isVisible(), "批量测试模式应显示左侧目录树")
         self.assertTrue(win.btn_mode_batch.isChecked())
+        # 直接点击顶层 Tab 切换也应同步布局
+        win.main_tabs.setCurrentIndex(0)
+        _pump(self.app)
+        self.assertFalse(win.file_tree.isVisible(), "切回单个测试 Tab 应隐藏左侧目录树")
+
+    def test_batch_images_preserves_relative_subdirs(self):
+        """批量生成四档图应按原相对路径保留子目录，并输出规范 _640/_200/_64/_32 PNG。"""
+        import shutil
+
+        src_root = tempfile.mkdtemp(prefix="p3d_batch_img_src_")
+        out_root = tempfile.mkdtemp(prefix="p3d_batch_img_out_")
+        self.addCleanup(shutil.rmtree, src_root, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, out_root, ignore_errors=True)
+
+        sub_dir = os.path.join(src_root, "01_flanges")
+        os.makedirs(sub_dir, exist_ok=True)
+        part_py = os.path.join(sub_dir, "SAMPLE_BOX.py")
+        with open(part_py, "w", encoding="utf-8") as fp:
+            fp.write(
+                "# -*- coding: utf-8 -*-\n"
+                "from varmain.primitiv import *\n"
+                "from varmain.custom import *\n"
+                "@activate(Group='Support', TooltipShort=u'示例方块', Ports='1')\n"
+                "@param(D=LENGTH, TooltipShort=u'边长')\n"
+                "def SAMPLE_BOX(s, D=50.0, **kw):\n"
+                "    BOX(s, L=D, W=D, H=D)\n"
+                "    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))\n"
+            )
+
+        win = self._window(src_root)
+        win.show()
+        _pump(self.app)
+        self.assertEqual(win.main_tabs.currentIndex(), 1, "传入目录应自动进入批量测试 Tab")
+
+        win.start_batch_images(out_dir=out_root)
+        self.assertTrue(win._wait_for_batch_idle(60000), "批量生成四档图应在超时前完成")
+        self.assertEqual(win.file_tree.get_script_test_result(part_py)[0], "pass")
+
+        expected_dir = os.path.join(out_root, "01_flanges")
+        for sz in (640, 200, 64, 32):
+            img_path = os.path.join(expected_dir, f"SAMPLE_BOX_{sz}.png")
+            self.assertTrue(os.path.isfile(img_path), f"缺少规范图片: {img_path}")
+            self.assertGreater(os.path.getsize(img_path), 100, f"图片文件过小: {img_path}")
 
     def test_single_mode_parses_params_with_helper_functions(self):
         """粘贴包含辅助函数的脚本时，应准确解析 @activate 主函数的 @param 与默认值。"""
@@ -558,9 +603,13 @@ class TestMergedPublishCatalogPage(unittest.TestCase):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         win = Plant3dPadAppWindow()
         try:
-            self.assertEqual(win.main_tabs.count(), 4)
-            # 切到合并后的「发布与元件库」页，触发按需构造
-            page = win._ensure_page(1)
+            self.assertEqual(win.main_tabs.count(), 5)
+            self.assertEqual(
+                [win.main_tabs.tabText(i) for i in range(5)],
+                ["单个测试", "批量测试", "发布元件", "发布设备", "等级库管理"],
+            )
+            # 切到合并后的「发布元件」页，触发按需构造
+            page = win._ensure_page(2)
             self.assertIsNotNone(page)
             self.assertFalse(hasattr(page, "combo_spec"), "发布构件页不应再包含等级库下拉框")
             self.assertFalse(hasattr(page, "btn_new_spec"), "发布构件页不应再包含新建等级库按钮")

@@ -155,9 +155,11 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "tab_catalogs_specs": {"zh": "2. 元件库与项目等级库", "en": "2. Catalogs & Project Specs"},
     "tab_equipment_peqx": {"zh": "3. 设备模板管理 (.peqx)", "en": "3. Equipment Templates (.peqx)"},
     "tab_catalog": {"zh": "3. 已发布库检索与管理", "en": "3. Published Catalogs"},
-    # 主窗口五个 Tab：构件设计 / 发布构件 / 发布设备 / 元件库管理 / 等级库管理
-    "tab_design": {"zh": "构件设计", "en": "Component Design"},
-    "tab_publish_component": {"zh": "发布与元件库", "en": "Publish & Catalogs"},
+    # 主窗口五个 Tab：单个测试 / 批量测试 / 发布元件 / 发布设备 / 等级库管理
+    "tab_design": {"zh": "单个测试", "en": "Single Test"},
+    "tab_single_test": {"zh": "单个测试", "en": "Single Test"},
+    "tab_batch_test": {"zh": "批量测试", "en": "Batch Test"},
+    "tab_publish_component": {"zh": "发布元件", "en": "Publish Components"},
     "tab_publish_equipment": {"zh": "发布设备", "en": "Publish Equipment"},
     "tab_manage_catalog": {"zh": "元件库管理", "en": "Catalog Manager"},
     "tab_manage_spec": {"zh": "等级库管理", "en": "Spec Manager"},
@@ -189,7 +191,12 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "en": "Parse @param metadata and default values from the editor code",
     },
     "btn_batch_run": {"zh": "一键测试全部", "en": "Test All Scripts"},
-    "btn_batch_stop": {"zh": "停止测试", "en": "Stop"},
+    "btn_batch_stop": {"zh": "停止", "en": "Stop"},
+    "btn_batch_images": {"zh": "生成四档图...", "en": "Export 4 Images..."},
+    "btn_batch_images_tip": {
+        "zh": "选择输出目录，按原相对子目录批量生成 _640/_200/_64/_32 规范预览图",
+        "en": "Pick output directory and export _640/_200/_64/_32 previews preserving relative subfolders",
+    },
     "chk_only_failed": {"zh": "仅看失败", "en": "Failed Only"},
     "batch_summary_idle": {
         "zh": "未执行批量测试",

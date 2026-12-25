@@ -10,6 +10,7 @@ class FileTreeWidget(QtWidgets.QWidget):
     directory_changed = QtCore.Signal(str) # 发射当前浏览的根目录物理全路径
     batch_run_requested = QtCore.Signal() # 发射一键批量测试请求
     batch_stop_requested = QtCore.Signal() # 发射停止批量测试请求
+    batch_images_requested = QtCore.Signal() # 发射批量生成四档预览图请求
 
     _ROLE_PATH = QtCore.Qt.UserRole
     _ROLE_BASE_TEXT = QtCore.Qt.UserRole + 1
@@ -52,7 +53,7 @@ class FileTreeWidget(QtWidgets.QWidget):
 
         layout.addWidget(dir_box)
 
-        # 2. 批量测试操作条（一键测试全部 / 仅看失败）
+        # 2. 批量测试操作条（一键测试全部 / 生成四档图 / 仅看失败）
         batch_box = QtWidgets.QWidget(self)
         batch_layout = QtWidgets.QHBoxLayout(batch_box)
         batch_layout.setContentsMargins(0, 0, 0, 0)
@@ -64,18 +65,33 @@ class FileTreeWidget(QtWidgets.QWidget):
         self.btn_batch_run.clicked.connect(self._on_batch_btn_clicked)
         batch_layout.addWidget(self.btn_batch_run, stretch=1)
 
-        self.chk_only_failed = QtWidgets.QCheckBox(tr("chk_only_failed", "仅看失败"), batch_box)
-        self.chk_only_failed.toggled.connect(self._on_only_failed_toggled)
-        batch_layout.addWidget(self.chk_only_failed)
+        self.btn_batch_images = QtWidgets.QPushButton(tr("btn_batch_images", "生成四档图..."), batch_box)
+        self.btn_batch_images.setFixedHeight(26)
+        self.btn_batch_images.setToolTip(
+            tr("btn_batch_images_tip", "选择输出目录，按原相对子目录批量生成 _640/_200/_64/_32 规范预览图")
+        )
+        self.btn_batch_images.clicked.connect(self._on_batch_images_clicked)
+        batch_layout.addWidget(self.btn_batch_images)
 
         layout.addWidget(batch_box)
 
-        # 3. 搜索过滤框
-        self.txt_search = QtWidgets.QLineEdit(self)
+        # 3. 搜索过滤框 + 仅看失败（同一行，减少垂直占用）
+        search_box = QtWidgets.QWidget(self)
+        search_layout = QtWidgets.QHBoxLayout(search_box)
+        search_layout.setContentsMargins(0, 0, 0, 0)
+        search_layout.setSpacing(6)
+
+        self.txt_search = QtWidgets.QLineEdit(search_box)
         self.txt_search.setFixedHeight(26)
         self.txt_search.setPlaceholderText(tr("tree_search_placeholder"))
         self.txt_search.textChanged.connect(self._on_search_changed)
-        layout.addWidget(self.txt_search)
+        search_layout.addWidget(self.txt_search, stretch=1)
+
+        self.chk_only_failed = QtWidgets.QCheckBox(tr("chk_only_failed", "仅看失败"), search_box)
+        self.chk_only_failed.toggled.connect(self._on_only_failed_toggled)
+        search_layout.addWidget(self.chk_only_failed)
+
+        layout.addWidget(search_box)
 
         # 4. 目录树形控件
         self.tree = QtWidgets.QTreeWidget(self)
@@ -127,8 +143,14 @@ class FileTreeWidget(QtWidgets.QWidget):
             self.txt_search.setPlaceholderText(tr("tree_search_placeholder"))
         if hasattr(self, "btn_batch_run"):
             self.btn_batch_run.setText(
-                tr("btn_batch_stop", "停止测试") if self._batch_running else tr("btn_batch_run", "一键测试全部")
+                tr("btn_batch_stop", "停止") if self._batch_running else tr("btn_batch_run", "一键测试全部")
             )
+        if hasattr(self, "btn_batch_images"):
+            self.btn_batch_images.setText(tr("btn_batch_images", "生成四档图..."))
+            self.btn_batch_images.setToolTip(
+                tr("btn_batch_images_tip", "选择输出目录，按原相对子目录批量生成 _640/_200/_64/_32 规范预览图")
+            )
+            self.btn_batch_images.setEnabled(not self._batch_running)
         if hasattr(self, "chk_only_failed"):
             self.chk_only_failed.setText(tr("chk_only_failed", "仅看失败"))
         cnt = getattr(self, "_total_count", 0)
@@ -142,6 +164,10 @@ class FileTreeWidget(QtWidgets.QWidget):
             self.batch_stop_requested.emit()
         else:
             self.batch_run_requested.emit()
+
+    def _on_batch_images_clicked(self):
+        if not self._batch_running:
+            self.batch_images_requested.emit()
 
     def set_batch_running(self, running: bool):
         """切换批量测试按钮状态（运行中显示“停止测试”）。"""

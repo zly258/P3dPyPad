@@ -299,6 +299,120 @@ class _BatchTestTask(QtCore.QRunnable):
         self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
 
 
+class _BatchImageTask(QtCore.QRunnable):
+    """在线程池中顺序为目录下的所有构件脚本生成标准四档预览图（保留原相对子目录）。"""
+
+    def __init__(self, run_id, script_paths, source_root, out_dir, cancel_event):
+        super(_BatchImageTask, self).__init__()
+        self.setAutoDelete(True)
+        self.run_id = run_id
+        self.script_paths = list(script_paths)
+        self.source_root = source_root or ""
+        self.out_dir = out_dir
+        self.cancel_event = cancel_event
+        self.signals = _BatchTestSignals()
+
+    def _target_subdir(self, py_path):
+        script_dir = os.path.dirname(os.path.abspath(py_path))
+        if self.source_root:
+            try:
+                root_abs = os.path.abspath(self.source_root)
+                rel = os.path.relpath(script_dir, root_abs)
+                if rel and rel != "." and not rel.startswith(".."):
+                    return os.path.normpath(os.path.join(self.out_dir, rel))
+            except ValueError:
+                pass
+        return os.path.abspath(self.out_dir)
+
+    def run(self):
+        from ..catalog.model import inspect_script
+        from ..catalog.preview import (
+            close_display,
+            open_offscreen_display,
+            render_custom_script_previews,
+        )
+        from ..catalog.preview_update import _pick_representative_size
+        from ..runner.sandbox import run_script_in_sandbox
+
+        total = len(self.script_paths)
+        passed = 0
+        failed = 0
+        stopped = False
+
+        display = None
+        try:
+            os.makedirs(self.out_dir, exist_ok=True)
+            display = open_offscreen_display()
+        except BaseException as exc:
+            err = f"离屏渲染视口创建失败: {exc}"
+            for idx, py_path in enumerate(self.script_paths, 1):
+                failed += 1
+                self.signals.item_finished.emit(
+                    self.run_id, idx, total, py_path, False, err, traceback.format_exc()
+                )
+            self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
+            return
+
+        try:
+            for idx, py_path in enumerate(self.script_paths, 1):
+                if self.cancel_event.is_set():
+                    stopped = True
+                    break
+                self.signals.item_started.emit(self.run_id, idx, total, py_path)
+                t0 = time.perf_counter()
+                try:
+                    job = inspect_script(py_path, auto_generate_sizes=True)
+                    stem = job.get("stem") or os.path.splitext(os.path.basename(py_path))[0]
+                    preset, call_values = _pick_representative_size(job)
+                    if call_values is None:
+                        call_values = {}
+                    target_dir = self._target_subdir(py_path)
+                    os.makedirs(target_dir, exist_ok=True)
+
+                    session, entry_name, shapes = run_script_in_sandbox(py_path, call_values)
+                    if not shapes:
+                        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                        failed += 1
+                        msg = f"脚本 {entry_name} 未生成任何有效 3D 实体"
+                        self.signals.item_finished.emit(
+                            self.run_id, idx, total, py_path, False,
+                            f"{elapsed_ms:.0f}ms | {msg}", msg,
+                        )
+                        continue
+
+                    out_map = render_custom_script_previews(
+                        display,
+                        shapes,
+                        target_dir,
+                        stem,
+                        session=session,
+                        params_meta=job.get("params_meta") or job.get("params"),
+                        call_values=call_values,
+                    )
+                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                    passed += 1
+                    names = ", ".join(os.path.basename(out_map[s]) for s in (640, 200, 64, 32) if s in out_map)
+                    summary = f"{stem} | {len(out_map)} 张图 ({names}) | 规格:{preset or '默认'} | {elapsed_ms:.0f}ms"
+                    detail = f"输出目录: {target_dir}\n{summary}"
+                    self.signals.item_finished.emit(
+                        self.run_id, idx, total, py_path, True, summary, detail,
+                    )
+                except BaseException as exc:
+                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                    failed += 1
+                    tb = traceback.format_exc()
+                    brief = f"{type(exc).__name__}: {exc}"
+                    self.signals.item_finished.emit(
+                        self.run_id, idx, total, py_path, False,
+                        f"{elapsed_ms:.0f}ms | {brief}", tb,
+                    )
+        finally:
+            if display is not None:
+                close_display(display)
+
+        self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
+
+
 class Plant3dPadAppWindow(QtWidgets.QMainWindow):
     """Plant 3D 独立交互式 3D 构件设计工作台。"""
 
@@ -399,19 +513,32 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         outer_layout.setContentsMargins(0, 0, 0, 0)
         outer_layout.setSpacing(0)
 
-        # 四条链路各占一个 Tab：构件设计 / 发布构件 / 发布设备 / 元件库管理。
-        # 发布构件与发布设备必须分开——前者写 .acat/.pcat 并依赖规格表，
-        # 后者写 .peqx 且由设备类型决定菜单归类，两者的校验与参数语义都不同。
+        # 顶层 5 个 Tab：单个测试 / 批量测试 / 发布元件 / 发布设备 / 等级库管理。
+        # 「单个测试」与「批量测试」共享同一套 design_page（单 3D 视口 + 编辑器），
+        # 切换时无缝挂载到对应容器，避免双 OpenGL 视口内存翻倍与状态分裂。
         self.main_tabs = QtWidgets.QTabWidget(central_widget)
         outer_layout.addWidget(self.main_tabs)
 
-        design_page = QtWidgets.QWidget(self.main_tabs)
+        self._single_tab_holder = QtWidgets.QWidget(self.main_tabs)
+        single_holder_layout = QtWidgets.QVBoxLayout(self._single_tab_holder)
+        single_holder_layout.setContentsMargins(0, 0, 0, 0)
+        single_holder_layout.setSpacing(0)
+
+        self._batch_tab_holder = QtWidgets.QWidget(self.main_tabs)
+        batch_holder_layout = QtWidgets.QVBoxLayout(self._batch_tab_holder)
+        batch_holder_layout.setContentsMargins(0, 0, 0, 0)
+        batch_holder_layout.setSpacing(0)
+
+        design_page = QtWidgets.QWidget(self._single_tab_holder)
+        self._design_page = design_page
+        single_holder_layout.addWidget(design_page)
+
         main_layout = QtWidgets.QVBoxLayout(design_page)
         main_layout.setContentsMargins(6, 6, 6, 6)
         main_layout.setSpacing(6)
 
-        # 1. 顶部紧凑工具栏 (纯粹构件设计工作台)
-        toolbar_widget = QtWidgets.QWidget(self)
+        # 1. 顶部紧凑工具栏 (简化操作流：新建/打开/解析/保存/重载/规格表 -> 运行建模/手册/关于)
+        toolbar_widget = QtWidgets.QWidget(design_page)
         toolbar_widget.setFixedHeight(40)
         tb_layout = QtWidgets.QHBoxLayout(toolbar_widget)
         tb_layout.setContentsMargins(6, 4, 6, 4)
@@ -421,32 +548,22 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.lbl_script_path = QtWidgets.QLabel("", toolbar_widget)
         self.lbl_script_path.setVisible(False)
 
-        # 模式切换：单个测试（输入代码/解析参数/预览） vs 批量测试（目录树/查看源码与参数/一键测试全部）
+        # 隐藏的兼容按钮组（保留 btn_mode_single / btn_mode_batch 契约，实际切换已升级为顶层 Tab）
         self.mode_group = QtWidgets.QButtonGroup(self)
         self.mode_group.setExclusive(True)
 
-        self.btn_mode_single = QtWidgets.QPushButton(tr("mode_single", "单个测试"), toolbar_widget)
+        self.btn_mode_single = QtWidgets.QPushButton(tr("mode_single", "单个测试"), self)
         self.btn_mode_single.setCheckable(True)
         self.btn_mode_single.setChecked(True)
-        self.btn_mode_single.setFixedHeight(26)
-        self.btn_mode_single.setToolTip(tr("mode_single_tip", "单个脚本模式：输入或粘贴代码、解析参数、实时 3D 预览"))
+        self.btn_mode_single.setVisible(False)
         self.btn_mode_single.clicked.connect(lambda: self._switch_mode(0))
         self.mode_group.addButton(self.btn_mode_single, 0)
-        tb_layout.addWidget(self.btn_mode_single)
 
-        self.btn_mode_batch = QtWidgets.QPushButton(tr("mode_batch", "批量测试"), toolbar_widget)
+        self.btn_mode_batch = QtWidgets.QPushButton(tr("mode_batch", "批量测试"), self)
         self.btn_mode_batch.setCheckable(True)
-        self.btn_mode_batch.setFixedHeight(26)
-        self.btn_mode_batch.setToolTip(tr("mode_batch_tip", "批量目录模式：打开目录树查看源码与参数，一键测试所有脚本"))
+        self.btn_mode_batch.setVisible(False)
         self.btn_mode_batch.clicked.connect(lambda: self._switch_mode(1))
         self.mode_group.addButton(self.btn_mode_batch, 1)
-        tb_layout.addWidget(self.btn_mode_batch)
-
-        mode_sep = QtWidgets.QFrame(toolbar_widget)
-        mode_sep.setFrameShape(QtWidgets.QFrame.VLine)
-        mode_sep.setFrameShadow(QtWidgets.QFrame.Sunken)
-        mode_sep.setFixedHeight(20)
-        tb_layout.addWidget(mode_sep)
 
         self.btn_new_script = QtWidgets.QPushButton("新建空白", toolbar_widget)
         self.btn_new_script.setFixedHeight(26)
@@ -565,6 +682,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.file_tree.directory_changed.connect(self._on_tree_dir_changed)
         self.file_tree.batch_run_requested.connect(self.start_batch_test)
         self.file_tree.batch_stop_requested.connect(self.stop_batch_test)
+        self.file_tree.batch_images_requested.connect(lambda: self.start_batch_images())
         self.main_splitter.addWidget(self.file_tree)
 
         # 兼容性包装容器 (防止历史脚本调用报错)
@@ -785,20 +903,20 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         # 语言切换常驻右下角任务栏
         status_bar.addPermanentWidget(lang_widget)
 
-        # ---- 注册各 Tab ----
-        self.main_tabs.addTab(design_page, tr("tab_design", "构件设计"))
+        # ---- 注册各 Tab：单个测试 | 批量测试 | 发布元件 | 发布设备 | 等级库管理 ----
+        self.main_tabs.addTab(self._single_tab_holder, tr("tab_single_test", "单个测试"))
+        self.main_tabs.addTab(self._batch_tab_holder, tr("tab_batch_test", "批量测试"))
 
-        # 发布/管理页等首次切到该 Tab 再构造：3 个页面合并发布与元件库管理，
-        # 不阻塞启动；占位容器保证 Tab 顺序与标题不变。
+        # 发布/管理页等首次切到该 Tab 再构造，不阻塞启动；占位容器保证 Tab 顺序与标题不变。
         self._page_holders = {}
         self._page_attrs = {}
         for idx, (attr, label_key, label_default) in enumerate(
             (
-                ("publish_page", "tab_publish_component", "发布与元件库"),
+                ("publish_page", "tab_publish_component", "发布元件"),
                 ("equipment_publish_page", "tab_publish_equipment", "发布设备"),
                 ("spec_page", "tab_manage_spec", "等级库管理"),
             ),
-            start=1,
+            start=2,
         ):
             holder = QtWidgets.QWidget(self.main_tabs)
             holder_layout = QtWidgets.QVBoxLayout(holder)
@@ -834,8 +952,9 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         return page
 
     def _on_tab_changed(self, idx: int):
-        """Tab 切换时按需惰性加载数据，切回 3D 视口时平滑同步尺寸，防止任何卡顿与闪退。"""
-        if idx == 0:
+        """Tab 切换时共享挂载设计工作台或按需惰性加载业务页，防止双视口卡顿与闪退。"""
+        if idx in (0, 1):
+            self._apply_design_mode(idx)
             # 切回 3D 页：延后一拍，等 Qt 完成本帧布局/绘制后再同步视口
             QtCore.QTimer.singleShot(0, self._ensure_viewport_ready)
             return
@@ -1095,11 +1214,27 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         else:
             self.main_splitter.setSizes([300, 380, 760])
 
-    def _switch_mode(self, mode_idx=0):
-        """切换构件设计模式：0=单个测试（输入代码/解析参数/预览），1=批量测试（目录树/查看源码与参数/一键测试全部）。"""
+    def _mount_design_page(self, mode):
+        """把唯一的工作台容器挂载到「单个测试」(0) 或「批量测试」(1) Tab 下。"""
+        design_page = getattr(self, "_design_page", None)
+        target_holder = self._batch_tab_holder if mode == 1 else self._single_tab_holder
+        if design_page is None or target_holder is None:
+            return
+        if design_page.parent() is target_holder:
+            return
+        old_parent = design_page.parentWidget()
+        if old_parent is not None and old_parent.layout() is not None:
+            old_parent.layout().removeWidget(design_page)
+        target_holder.layout().addWidget(design_page)
+        design_page.setVisible(True)
+
+    def _apply_design_mode(self, mode_idx=0):
+        """应用单个测试(0) / 批量测试(1) 的布局、控件可见性与兼容按钮状态。"""
         mode = 1 if int(mode_idx or 0) == 1 else 0
         self._design_mode = mode
         is_batch = (mode == 1)
+
+        self._mount_design_page(mode)
 
         if hasattr(self, "btn_mode_single"):
             self.btn_mode_single.blockSignals(True)
@@ -1118,6 +1253,15 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self._apply_mode_splitter_sizes()
         QtCore.QTimer.singleShot(0, self._sync_viewport)
+
+    def _switch_mode(self, mode_idx=0):
+        """切换构件设计模式：0=单个测试，1=批量测试（同步顶层 Tab 索引）。"""
+        mode = 1 if int(mode_idx or 0) == 1 else 0
+        if hasattr(self, "main_tabs") and self.main_tabs.currentIndex() != mode:
+            self.main_tabs.blockSignals(True)
+            self.main_tabs.setCurrentIndex(mode)
+            self.main_tabs.blockSignals(False)
+        self._apply_design_mode(mode)
 
     def _on_code_text_changed(self):
         """编辑器内容变化时防抖自动解析参数，粘贴代码后即可在参数面板看到 @param。"""
@@ -1166,6 +1310,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._batch_run_id += 1
         run_id = self._batch_run_id
         self._batch_running = True
+        self._batch_kind = "test"
         self._batch_passed = 0
         self._batch_failed = 0
         self._batch_total = len(targets)
@@ -1184,16 +1329,69 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._batch_tasks.add(task)
         QtCore.QThreadPool.globalInstance().start(task)
 
+    def start_batch_images(self, out_dir=None, paths=None):
+        """批量生成目录树中所有（或当前过滤可见的）脚本的四档规范预览图（按原相对路径保留子目录）。"""
+        import threading
+
+        if self._batch_running:
+            return
+        targets = list(paths) if paths is not None else self.file_tree.iter_script_paths(visible_only=True)
+        if not targets:
+            msg = "当前目录树中没有可生成预览图的 .py 脚本。" if current_language() == "zh" else "No .py scripts to render."
+            self.log_box.setPlainText(msg)
+            self.lbl_status.setText(msg)
+            return
+
+        source_root = getattr(self.file_tree, "_root_dir", "") or ""
+        if not out_dir:
+            default_out = source_root or self._page_scripts_root
+            out_dir = QtWidgets.QFileDialog.getExistingDirectory(
+                self,
+                "选择四档预览图输出目录（按原相对路径保留子目录）"
+                if current_language() == "zh"
+                else "Select Output Directory for 4-Tier Previews",
+                default_out,
+            )
+            if not out_dir:
+                return
+
+        self._batch_run_id += 1
+        run_id = self._batch_run_id
+        self._batch_running = True
+        self._batch_kind = "images"
+        self._batch_out_dir = out_dir
+        self._batch_passed = 0
+        self._batch_failed = 0
+        self._batch_total = len(targets)
+        self._batch_cancel_event = threading.Event()
+
+        self.file_tree.reset_test_statuses()
+        self.file_tree.set_batch_running(True)
+        self.file_tree.set_batch_summary(f"生成四档图中: 0/{len(targets)} ...")
+        self.log_box.setPlainText(
+            f"开始批量生成四档规范预览图（640/200/64/32，保留原相对子目录），共 {len(targets)} 个脚本...\n"
+            f"输出目录: {out_dir}\n"
+        )
+        self._begin_loading(f"生成四档图 0/{len(targets)}", done=0, total=len(targets), wait_cursor=False)
+
+        task = _BatchImageTask(run_id, targets, source_root, out_dir, self._batch_cancel_event)
+        task.signals.item_started.connect(self._on_batch_item_started)
+        task.signals.item_finished.connect(self._on_batch_item_finished)
+        task.signals.batch_finished.connect(self._on_batch_finished)
+        self._batch_tasks.add(task)
+        QtCore.QThreadPool.globalInstance().start(task)
+
     def stop_batch_test(self):
-        """请求停止正在进行的批量测试。"""
+        """请求停止正在进行的批量测试或批量生图。"""
         if self._batch_cancel_event is not None:
             self._batch_cancel_event.set()
 
     def _on_batch_item_started(self, run_id, idx, total, py_path):
         if run_id != self._batch_run_id or getattr(self, "_closing", False):
             return
-        self.file_tree.set_script_test_status(py_path, "running", f"测试中 ({idx}/{total})...")
-        self._update_loading(f"批量测试 ({idx}/{total}): {os.path.basename(py_path)}", idx - 1, total)
+        label = "生成四档图" if getattr(self, "_batch_kind", "test") == "images" else "批量测试"
+        self.file_tree.set_script_test_status(py_path, "running", f"{label} ({idx}/{total})...")
+        self._update_loading(f"{label} ({idx}/{total}): {os.path.basename(py_path)}", idx - 1, total)
 
     def _on_batch_item_finished(self, run_id, idx, total, py_path, ok, summary, detail):
         if run_id != self._batch_run_id or getattr(self, "_closing", False):
@@ -1205,11 +1403,18 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.file_tree.set_script_test_status(py_path, "pass" if ok else "fail", detail)
         tag = "[通过]" if ok else "[失败]"
         self.log_box.appendPlainText(f"{tag} ({idx}/{total}) {os.path.basename(py_path)} — {summary}")
+        is_images = getattr(self, "_batch_kind", "test") == "images"
+        verb = "已生成" if is_images else "已测"
+        label = "生成四档图" if is_images else "批量测试"
         self.file_tree.set_batch_summary(
-            f"已测 {idx}/{total} | 通过 {self._batch_passed} | 失败 {self._batch_failed}"
+            f"{verb} {idx}/{total} | 成功 {self._batch_passed} | 失败 {self._batch_failed}"
+            if is_images
+            else f"已测 {idx}/{total} | 通过 {self._batch_passed} | 失败 {self._batch_failed}"
         )
         self._update_loading(
-            f"批量测试 {idx}/{total} (通过 {self._batch_passed} / 失败 {self._batch_failed})",
+            f"{label} {idx}/{total} (成功 {self._batch_passed} / 失败 {self._batch_failed})"
+            if is_images
+            else f"批量测试 {idx}/{total} (通过 {self._batch_passed} / 失败 {self._batch_failed})",
             idx, total,
         )
 
@@ -1219,8 +1424,16 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             return
         self._batch_running = False
         self.file_tree.set_batch_running(False)
-        prefix = "批量测试已中止" if stopped else "批量测试完成"
-        summary = f"{prefix}：共 {passed + failed}/{self._batch_total}，通过 {passed}，失败 {failed}"
+        is_images = getattr(self, "_batch_kind", "test") == "images"
+        if is_images:
+            prefix = "批量生成四档图已中止" if stopped else "批量生成四档图完成"
+            summary = f"{prefix}：共 {passed + failed}/{self._batch_total}，成功 {passed}，失败 {failed}"
+            out_dir = getattr(self, "_batch_out_dir", "")
+            if out_dir:
+                summary += f" | 输出: {out_dir}"
+        else:
+            prefix = "批量测试已中止" if stopped else "批量测试完成"
+            summary = f"{prefix}：共 {passed + failed}/{self._batch_total}，通过 {passed}，失败 {failed}"
         self.file_tree.set_batch_summary(summary)
         self.log_box.appendPlainText("\n" + summary)
         self._end_loading(summary)
@@ -1428,12 +1641,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             if page is not None and hasattr(page, "retranslate_ui"):
                 page.retranslate_ui()
 
-        # Tab 标题
+        # Tab 标题：单个测试 | 批量测试 | 发布元件 | 发布设备 | 等级库管理
         if hasattr(self, "main_tabs"):
-            self.main_tabs.setTabText(0, tr("tab_design", "构件设计"))
-            self.main_tabs.setTabText(1, tr("tab_publish_component", "发布与元件库"))
-            self.main_tabs.setTabText(2, tr("tab_publish_equipment", "发布设备"))
-            self.main_tabs.setTabText(3, tr("tab_manage_spec", "等级库管理"))
+            self.main_tabs.setTabText(0, tr("tab_single_test", "单个测试"))
+            self.main_tabs.setTabText(1, tr("tab_batch_test", "批量测试"))
+            self.main_tabs.setTabText(2, tr("tab_publish_component", "发布元件"))
+            self.main_tabs.setTabText(3, tr("tab_publish_equipment", "发布设备"))
+            self.main_tabs.setTabText(4, tr("tab_manage_spec", "等级库管理"))
 
     def _update_style_buttons(self):
         for val, btn in getattr(self, "_style_buttons", {}).items():
