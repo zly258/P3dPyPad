@@ -1229,9 +1229,10 @@ namespace P3dPyPad
             try
             {
                 bool isConnector = false;
+                var pairs = new List<object>();
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
-                    var ent = tr.GetObject(connectorId, OpenMode.ForWrite, false) as Entity;
+                    var ent = tr.GetObject(connectorId, OpenMode.ForRead, false) as Entity;
                     if (ent != null && !ent.IsErased && ent.GetType().FullName.IndexOf("Connector", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         isConnector = true;
@@ -1240,20 +1241,30 @@ namespace P3dPyPad
                         {
                             string pErr;
                             var cPair = CreatePair(connectorId, p.RawPort, out pErr);
-                            if (cPair != null)
-                            {
-                                ObjectId unused;
-                                TryDisconnectSinglePair(tr, cm, cPair, out unused);
-                            }
+                            if (cPair != null) pairs.Add(cPair);
                         }
-                        if (!ent.IsErased) ent.Erase();
                     }
                     tr.Commit();
                 }
-                if (isConnector)
+                if (!isConnector) return;
+
+                // 事务外先断开连接，避免 ForWrite 写锁冲突
+                foreach (var cPair in pairs)
                 {
-                    TryUnlinkPart(db, connectorId);
+                    ObjectId unused;
+                    TryDisconnectSinglePair(null, cm, cPair, out unused);
                 }
+
+                if (!connectorId.IsErased)
+                {
+                    using (var tr = db.TransactionManager.StartTransaction())
+                    {
+                        var ent = tr.GetObject(connectorId, OpenMode.ForWrite, false) as Entity;
+                        if (ent != null && !ent.IsErased) ent.Erase();
+                        tr.Commit();
+                    }
+                }
+                TryUnlinkPart(db, connectorId);
             }
             catch { }
         }

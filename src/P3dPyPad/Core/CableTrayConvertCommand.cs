@@ -412,7 +412,6 @@ namespace P3dPyPad
                     if (placedCount > 0 || orientedElbowsCount > 0)
                     {
                         ParametricLineConvertApi.SaveDataLinksChanges(db);
-                        ed.Regen();
                     }
                 }
             }
@@ -427,13 +426,14 @@ namespace P3dPyPad
 
             if (_solidMode)
             {
-                ed.Regen();
                 ed.WriteMessage("\n[PYTRAYGEOM] 生成 " + placedCount + " 个静态桥架实体，隐藏对应原管，未更改 Plant 连接。跳过 " +
                     skippedCount + "，失败 " + failedCount + "。可用 UNDO 撤销。");
                 return;
             }
             if (placedCount > 0 || orientedElbowsCount > 0)
             {
+                try { AcadApp.UpdateScreen(); } catch { }
+                try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
                     "\n[PYTRAYCONV] 已转换 {0} 段圆管为 Sleeve(Custom) 桥架直段，智能矫正 {1} 个弯通（平面朝上/立面直换），跳过 {2} 个，失败 {3} 个。",
                     placedCount, orientedElbowsCount, skippedCount, failedCount));
@@ -695,13 +695,17 @@ namespace P3dPyPad
                 if (flippedCount > 0)
                 {
                     ParametricLineConvertApi.SaveDataLinksChanges(db);
-                    ed.Regen();
                 }
             }
             }
             finally
             {
                 CableTrayPlantApi.SafeDispose(specRepo);
+            }
+            if (flippedCount > 0)
+            {
+                try { AcadApp.UpdateScreen(); } catch { }
+                try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
             }
 
             Log("PYTRAYFLIP DONE flipped=" + flippedCount + " skipped=" + skippedCount + " failed=" + failedCount);
@@ -969,6 +973,18 @@ namespace P3dPyPad
                             ed.WriteMessage("\n[PYTRAYCONV] 弯通已矫正为 " + targetTpl + "，但端口重连未完成 (" + nb.NeighborPortName + "): " + connErr);
                         }
                     }
+
+                    // 标记新弯通图形已更新，避免删掉同位置旧弯通后显卡缓存未重绘
+                    try
+                    {
+                        using (var drawTr = db.TransactionManager.StartTransaction())
+                        {
+                            var newEnt = drawTr.GetObject(newId, OpenMode.ForWrite, false) as Entity;
+                            if (newEnt != null && !newEnt.IsErased) newEnt.RecordGraphicsModified(true);
+                            drawTr.Commit();
+                        }
+                    }
+                    catch { }
 
                     fixedCount++;
                     Log("ELBOW_SMART_OK old=" + id + "(" + normTpl + ") -> new=" + newId + "(" + targetTpl + ") reconnected=" + reconnected + "/" + neighbors.Count);
