@@ -415,6 +415,9 @@ namespace P3dPyPad
                             }
                         }
 
+                        // 标记新直段图形已更新并同步刷入 3D 视口缓存，无需手动 REGEN
+                        RefreshEntityGraphics(db, rec.NewId);
+
                         placedCount++;
                         Log("OK pipe=" + rec.Segment.Id + " -> sleeve=" + rec.NewId + " L=" + rec.Length.ToString("0.###", CultureInfo.InvariantCulture) +
                             " reconnected=" + reconnected + "/" + attempted);
@@ -450,7 +453,6 @@ namespace P3dPyPad
             if (placedCount > 0 || orientedElbowsCount > 0)
             {
                 try { AcadApp.UpdateScreen(); } catch { }
-                try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
                     "\n[PYTRAYCONV] 已转换 {0} 段圆管为 Sleeve(Custom) 桥架直段，智能矫正 {1} 个弯通（平面朝上/立面直换），跳过 {2} 个，失败 {3} 个。",
                     placedCount, orientedElbowsCount, skippedCount, failedCount));
@@ -694,6 +696,7 @@ namespace P3dPyPad
                             }
                         }
 
+                        RefreshEntityGraphics(db, newId);
                         flippedCount++;
                         Log("FLIP_OK old=" + id + " -> new=" + newId + " template=" + template + " reconnected=" + reconnected + "/" + neighbors.Count);
                     }
@@ -722,7 +725,6 @@ namespace P3dPyPad
             if (flippedCount > 0)
             {
                 try { AcadApp.UpdateScreen(); } catch { }
-                try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
             }
 
             Log("PYTRAYFLIP DONE flipped=" + flippedCount + " skipped=" + skippedCount + " failed=" + failedCount);
@@ -761,6 +763,33 @@ namespace P3dPyPad
                 }
             }
             return found ? bestDir : Vector3d.XAxis;
+        }
+
+        /// <summary>
+        /// 在主线程同步标记新实体图形脏状态并刷入 AutoCAD 3D 视口缓存，避免删掉同位置旧零件后
+        /// 新直段/新弯通暂时不可见、必须手动执行 REGEN 才显示的问题。
+        /// </summary>
+        private static void RefreshEntityGraphics(Database db, ObjectId id)
+        {
+            if (db == null || id.IsNull || id.IsErased) return;
+            try
+            {
+                var doc = AcadApp.DocumentManager.MdiActiveDocument;
+                var appTm = doc != null && doc.Database == db ? doc.TransactionManager : null;
+                using (var drawTr = db.TransactionManager.StartTransaction())
+                {
+                    var newEnt = drawTr.GetObject(id, OpenMode.ForWrite, false) as Entity;
+                    if (newEnt != null && !newEnt.IsErased)
+                    {
+                        newEnt.RecordGraphicsModified(true);
+                        newEnt.Draw();
+                    }
+                    if (appTm != null) appTm.QueueForGraphicsFlush();
+                    drawTr.Commit();
+                }
+                if (appTm != null) appTm.FlushGraphics();
+            }
+            catch { }
         }
 
         private static string NormalizeTemplateName(string liveTemplate)
@@ -991,17 +1020,8 @@ namespace P3dPyPad
                         }
                     }
 
-                    // 标记新弯通图形已更新，避免删掉同位置旧弯通后显卡缓存未重绘
-                    try
-                    {
-                        using (var drawTr = db.TransactionManager.StartTransaction())
-                        {
-                            var newEnt = drawTr.GetObject(newId, OpenMode.ForWrite, false) as Entity;
-                            if (newEnt != null && !newEnt.IsErased) newEnt.RecordGraphicsModified(true);
-                            drawTr.Commit();
-                        }
-                    }
-                    catch { }
+                    // 标记新弯通图形已更新并同步刷入 3D 视口缓存，避免删掉同位置旧弯通后弯通暂时不可见
+                    RefreshEntityGraphics(db, newId);
 
                     fixedCount++;
                     Log("ELBOW_SMART_OK old=" + id + "(" + normTpl + ") -> new=" + newId + "(" + targetTpl + ") reconnected=" + reconnected + "/" + neighbors.Count);
@@ -1029,7 +1049,14 @@ namespace P3dPyPad
                 tpl = tpl.Substring("Plant3DCatalogItem_".Length);
             tpl = System.Text.RegularExpressions.Regex.Replace(tpl, "_[0-9a-fA-F]{16}$", string.Empty);
 
-            var nd = ReadDiameter(CableTrayPlantApi.GetPropValue(livePartProps, "NominalDiameter"));
+            double nd = 0;
+            if (livePartProps != null)
+            {
+                // AutoCAD 2026 (.NET 8) 下不可调用 PartSizeProperties.PropValue()（触发原生 AcPpValue 拷贝构造闪退），
+                // 改用强类型 CLR 属性 NominalDiameter 读取公称直径。
+                var ndProp = livePartProps.GetType().GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance);
+                if (ndProp != null) nd = ReadDiameter(ndProp.GetValue(livePartProps, null));
+            }
             var parts = PlantSpecTest.SelectParts(repo, "Elbow", 500);
             if (parts == null) return null;
             var matched = parts.FirstOrDefault(p =>
@@ -1454,10 +1481,26 @@ namespace P3dPyPad
                             if (!Enum.IsDefined(pt, name)) continue;
                             var ports = gp.Invoke(ent, new[] { Enum.Parse(pt, name) }) as IEnumerable;
                             if (ports == null) continue;
-                            foreach (var port in ports)
+                            try
                             {
-                                nd = ReadDiameter(port?.GetType().GetProperty("NominalDiameter")?.GetValue(port, null));
-                                if (nd > 0) break;
+                                foreach (var port in ports)
+                                {
+                                    try
+                                    {
+                                        if (nd <= 0)
+                                        {
+                                            nd = ReadDiameter(port?.GetType().GetProperty("NominalDiameter")?.GetValue(port, null));
+                                        }
+                                    }
+                                    finally
+                                    {
+                                        CableTrayPlantApi.SafeDispose(port);
+                                    }
+                                }
+                            }
+                            finally
+                            {
+                                CableTrayPlantApi.SafeDispose(ports);
                             }
                             if (nd > 0) break;
                         }
@@ -1498,13 +1541,21 @@ namespace P3dPyPad
                 {
                     var sp = sPortProp.GetValue(ent, null);
                     var ep = ePortProp.GetValue(ent, null);
-                    var pos1 = sp?.GetType().GetProperty("Position")?.GetValue(sp, null);
-                    var pos2 = ep?.GetType().GetProperty("Position")?.GetValue(ep, null);
-                    if (pos1 is Point3d && pos2 is Point3d)
+                    try
                     {
-                        p1 = (Point3d)pos1;
-                        p2 = (Point3d)pos2;
-                        return true;
+                        var pos1 = sp?.GetType().GetProperty("Position")?.GetValue(sp, null);
+                        var pos2 = ep?.GetType().GetProperty("Position")?.GetValue(ep, null);
+                        if (pos1 is Point3d && pos2 is Point3d)
+                        {
+                            p1 = (Point3d)pos1;
+                            p2 = (Point3d)pos2;
+                            return true;
+                        }
+                    }
+                    finally
+                    {
+                        CableTrayPlantApi.SafeDispose(sp);
+                        CableTrayPlantApi.SafeDispose(ep);
                     }
                 }
             }

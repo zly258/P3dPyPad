@@ -40,15 +40,17 @@
     <PathMap>$(MSBuildProjectDirectory)=./</PathMap>
   </PropertyGroup>
 
-  <!-- 针对不同框架定制输出路径与 CAD 库路径 -->
+  <!-- 针对不同框架定制输出路径与 CAD/Plant 3D 库路径 -->
   <PropertyGroup Condition="'$(TargetFramework)' == 'net48' or '$(TargetFramework)' == 'net472'">
     <OutputPath>$(BaseOutputPath)$(Configuration)\2019-2024\</OutputPath>
     <CadLibPath>$(CadLibPath_2019)</CadLibPath>
+    <Plant3DLibPath>$(Plant3DLibPath_2019)</Plant3DLibPath>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
     <OutputPath>$(BaseOutputPath)$(Configuration)\2025-2027\</OutputPath>
     <CadLibPath>$(CadLibPath_2026)</CadLibPath>
+    <Plant3DLibPath>$(Plant3DLibPath_2026)</Plant3DLibPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -88,6 +90,55 @@
     <!-- AutoCAD 原生 Ribbon 界面接口 (由 AutoCAD 进程直接提供) -->
     <Reference Include="AdWindows">
       <HintPath>$(CadLibPath)\AdWindows.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- AutoCAD Plant 3D 核心托管 SDK（仅运行时绑定宿主进程，不随插件拷贝） -->
+    <Reference Include="PnP3dObjectsMgd">
+      <HintPath>$(Plant3DLibPath)\PnP3dObjectsMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dPipeUI">
+      <HintPath>$(Plant3DLibPath)\PnP3dPipeUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dACPUtils">
+      <HintPath>$(Plant3DLibPath)\PnP3dACPUtils.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dMain">
+      <HintPath>$(Plant3DLibPath)\PnP3dMain.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnPProjectManagerMgd">
+      <HintPath>$(Plant3DLibPath)\PnPProjectManagerMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dProjectPartsMgd">
+      <HintPath>$(Plant3DLibPath)\PnP3dProjectPartsMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnPDataLinks" Condition="Exists('$(Plant3DLibPath)\PnPDataLinks.dll')">
+      <HintPath>$(Plant3DLibPath)\PnPDataLinks.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnPDataLinks" Condition="!Exists('$(Plant3DLibPath)\PnPDataLinks.dll')">
+      <HintPath>$(CadLibPath)\PnPDataLinks.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dDataLinkManager" Condition="Exists('$(Plant3DLibPath)\PnP3dDataLinkManager.dll')">
+      <HintPath>$(Plant3DLibPath)\PnP3dDataLinkManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dDataLinkManager" Condition="!Exists('$(Plant3DLibPath)\PnP3dDataLinkManager.dll')">
+      <HintPath>$(CadLibPath)\PnP3dDataLinkManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dPartsRepository" Condition="Exists('$(Plant3DLibPath)\PnP3dPartsRepository.dll')">
+      <HintPath>$(Plant3DLibPath)\PnP3dPartsRepository.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PnP3dPartsRepository" Condition="!Exists('$(Plant3DLibPath)\PnP3dPartsRepository.dll')">
+      <HintPath>$(CadLibPath)\PnP3dPartsRepository.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

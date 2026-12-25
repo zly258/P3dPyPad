@@ -1,19 +1,30 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Text;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.ProcessPower.DataLinks;
+using Autodesk.ProcessPower.PartsRepository;
+using Autodesk.ProcessPower.PlantInstance;
+using Autodesk.ProcessPower.PnP3dDataLinks;
+using Autodesk.ProcessPower.PnP3dObjects;
+using Autodesk.ProcessPower.PnP3dPipeRouting;
+using Autodesk.ProcessPower.PnP3dTagUtil;
+using Autodesk.ProcessPower.ProjectManager;
+using AcadApp = Autodesk.AutoCAD.ApplicationServices.Application;
+using Port = Autodesk.ProcessPower.PnP3dObjects.Port;
+using PortCollection = Autodesk.ProcessPower.PnP3dObjects.PortCollection;
 
 namespace P3dPyPad
 {
     /// <summary>
-    /// Plant 3D 2019-2027 通用参数化管线/桥架转换与翻转反射 API 封装。
-    /// 零编译期 Plant 3D DLL 依赖，所有反射异常均解包 TargetInvocationException 并通过 out string error 返回。
-    /// 兼容 net472 (C# 7.3) 与 net8.0-windows。
+    /// Plant 3D 2019-2027 通用参数化管线/桥架转换与翻转强类型 SDK 封装。
+    /// 直接引用 Plant 3D 托管程序集（Private=false，运行时绑定宿主进程），
+    /// 全部原生 DisposableWrapper 均使用 using 在主线程确定性释放，杜绝 GC Finalizer 线程闪退。
     /// </summary>
     internal static class ParametricLineConvertApi
     {
@@ -46,82 +57,26 @@ namespace P3dPyPad
             public Vector3d ZAxis;
         }
 
-        private static Assembly _objectsAsm;
-        private static Assembly _pipeUiAsm;
-        private static Assembly _dataLinksAsm;
-        private static Assembly _dataLinks3dAsm;
-        private static Assembly _acpUtilsAsm;
+        private static bool _loggedDlmSource;
 
         public static bool EnsureLoaded(out string error)
         {
             error = null;
-            _objectsAsm = _objectsAsm ?? FindOrLoadPlantAssembly("PnP3dObjectsMgd");
-            _pipeUiAsm = _pipeUiAsm ?? FindOrLoadPlantAssembly("PnP3dPipeUI");
-            _dataLinksAsm = _dataLinksAsm ?? FindOrLoadPlantAssembly("PnPDataLinks");
-            _dataLinks3dAsm = _dataLinks3dAsm ?? FindOrLoadPlantAssembly("PnP3dDataLinkManager");
-            _acpUtilsAsm = _acpUtilsAsm ?? FindOrLoadPlantAssembly("PnP3dACPUtils");
-
-            if (_objectsAsm == null || _pipeUiAsm == null || _dataLinksAsm == null || _dataLinks3dAsm == null)
+            try
             {
-                var missing = new List<string>();
-                if (_objectsAsm == null) missing.Add("PnP3dObjectsMgd");
-                if (_pipeUiAsm == null) missing.Add("PnP3dPipeUI");
-                if (_dataLinksAsm == null) missing.Add("PnPDataLinks");
-                if (_dataLinks3dAsm == null) missing.Add("PnP3dDataLinkManager");
-                error = "缺少 Plant 3D 程序集: " + string.Join(", ", missing.ToArray());
+                // 触发核心 Plant 3D 程序集类型解析；若在纯 AutoCAD（非 Plant 3D）下运行将在此安全拦截
+                if (typeof(PipeInlineAsset) == null || typeof(DataLinksManager) == null || typeof(DataLinksManager3d) == null)
+                {
+                    error = "缺少 Plant 3D 核心程序集";
+                    return false;
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = UnwrapError(ex);
                 return false;
             }
-            return true;
-        }
-
-        private static Assembly FindOrLoadPlantAssembly(string simpleName)
-        {
-            foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                try
-                {
-                    if (string.Equals(loaded.GetName().Name, simpleName, StringComparison.OrdinalIgnoreCase))
-                        return loaded;
-                }
-                catch { }
-            }
-
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory ?? string.Empty;
-            var candidates = new[]
-            {
-                Path.Combine(baseDir, simpleName + ".dll"),
-                Path.Combine(baseDir, "PLNT3D", simpleName + ".dll"),
-            };
-            foreach (var path in candidates)
-            {
-                if (!File.Exists(path)) continue;
-                try { return Assembly.LoadFrom(path); }
-                catch { }
-            }
-            return null;
-        }
-
-        private static Type ResolveType(string fullName, params Assembly[] preferred)
-        {
-            if (preferred != null)
-            {
-                foreach (var asm in preferred)
-                {
-                    if (asm == null) continue;
-                    var t = asm.GetType(fullName, false);
-                    if (t != null) return t;
-                }
-            }
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                try
-                {
-                    var t = asm.GetType(fullName, false);
-                    if (t != null) return t;
-                }
-                catch { }
-            }
-            return null;
         }
 
         public static string UnwrapError(Exception ex)
@@ -144,12 +99,25 @@ namespace P3dPyPad
             }
         }
 
+        private static void DisposePorts(IEnumerable<PortInfo> ports)
+        {
+            if (ports == null) return;
+            foreach (var p in ports)
+            {
+                if (p != null && p.RawPort != null)
+                {
+                    SafeDispose(p.RawPort);
+                    p.RawPort = null;
+                }
+            }
+        }
+
         internal static void Diag(string message)
         {
             try
             {
-                var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "p3dpypad_convert_api.log");
-                System.IO.File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine);
+                var path = Path.Combine(Path.GetTempPath(), "p3dpypad_convert_api.log");
+                File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine);
             }
             catch { }
         }
@@ -163,9 +131,6 @@ namespace P3dPyPad
             return WithParam(definition, "L", length.ToString("0.###", CultureInfo.InvariantCulture));
         }
 
-        /// <summary>
-        /// 将几何参数串中的指定参数改写为新值；若原串不含该参数则追加。
-        /// </summary>
         public static string WithParam(string definition, string paramName, string paramValue)
         {
             if (string.IsNullOrWhiteSpace(paramName))
@@ -177,9 +142,6 @@ namespace P3dPyPad
             return WithParams(definition, updates);
         }
 
-        /// <summary>
-        /// 批量改写几何参数串中的多个参数；若原串不含某些参数则追加。
-        /// </summary>
         public static string WithParams(string definition, IDictionary<string, string> updates)
         {
             if (updates == null || updates.Count == 0)
@@ -241,57 +203,29 @@ namespace P3dPyPad
 
         public static string GetPartDefinition(object partSizeProps)
         {
-            if (partSizeProps == null) return string.Empty;
+            var psp = partSizeProps as PartSizeProperties;
+            if (psp == null) return string.Empty;
             try
             {
-                var t = partSizeProps.GetType();
-                var defProp = t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Instance);
-                if (defProp != null)
-                {
-                    var val = Convert.ToString(defProp.GetValue(partSizeProps, null), CultureInfo.InvariantCulture);
-                    if (!string.IsNullOrWhiteSpace(val)) return val.Trim();
-                }
+                var val = psp.Definition;
+                return string.IsNullOrWhiteSpace(val) ? string.Empty : val.Trim();
             }
-            catch { }
-            return string.Empty;
+            catch { return string.Empty; }
         }
 
         public static bool SetPartDefinition(object partSizeProps, string definition, out string error)
         {
             error = null;
-            if (partSizeProps == null)
+            var psp = partSizeProps as PartSizeProperties;
+            if (psp == null)
             {
-                error = "PartSizeProperties 为空";
+                error = "PartSizeProperties 为空或类型不匹配";
                 return false;
             }
             try
             {
-                var t = partSizeProps.GetType();
-                bool wroteAny = false;
-                var defProp = t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Instance);
-                if (defProp != null && defProp.CanWrite)
-                {
-                    defProp.SetValue(partSizeProps, definition, null);
-                    wroteAny = true;
-                }
-
-                try
-                {
-                    var setMethod = t.GetMethod("SetPropValue", BindingFlags.Public | BindingFlags.Instance,
-                        null, new[] { typeof(string), typeof(object) }, null);
-                    if (setMethod != null)
-                    {
-                        setMethod.Invoke(partSizeProps, new object[] { "ContentGeometryParamDefinition", definition });
-                        wroteAny = true;
-                    }
-                }
-                catch { }
-
-                if (!wroteAny)
-                {
-                    error = "无法写入 PartSizeProperties.Definition";
-                    return false;
-                }
+                psp.Definition = definition;
+                try { psp.SetPropValue("ContentGeometryParamDefinition", definition); } catch { }
                 return true;
             }
             catch (Exception ex)
@@ -306,29 +240,29 @@ namespace P3dPyPad
             if (partSizeProps == null || string.IsNullOrEmpty(propName)) return null;
             try
             {
-                var m = partSizeProps.GetType().GetMethod("PropValue", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(string) }, null);
-                if (m != null)
+                // AutoCAD 2026 (.NET 8) 下调用 PartSizeProperties.PropValue() 会触发原生 AcPpValue 拷贝构造闪退；
+                // 统一使用强类型 CLR 属性访问。
+                var psp = partSizeProps as PartSizeProperties;
+                if (psp != null)
                 {
-                    return m.Invoke(partSizeProps, new object[] { propName });
+                    if (string.Equals(propName, "NominalDiameter", StringComparison.OrdinalIgnoreCase)) return psp.NominalDiameter;
+                    if (string.Equals(propName, "Name", StringComparison.OrdinalIgnoreCase)) return psp.Name;
+                    if (string.Equals(propName, "Type", StringComparison.OrdinalIgnoreCase)) return psp.Type;
+                    if (string.Equals(propName, "Spec", StringComparison.OrdinalIgnoreCase)) return psp.Spec;
+                    if (string.Equals(propName, "Definition", StringComparison.OrdinalIgnoreCase)) return psp.Definition;
                 }
+                var prop = partSizeProps.GetType().GetProperty(propName, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+                return prop == null ? null : prop.GetValue(partSizeProps, null);
             }
-            catch { }
-            return null;
+            catch { return null; }
         }
 
         public static object GetPartProps(Entity ent)
         {
-            if (ent == null) return null;
-            try
-            {
-                var prop = ent.GetType().GetProperty("PartSizeProperties", BindingFlags.Public | BindingFlags.Instance);
-                return prop == null ? null : prop.GetValue(ent, null);
-            }
-            catch
-            {
-                return null;
-            }
+            var part = ent as Autodesk.ProcessPower.PnP3dObjects.Part;
+            if (part == null) return null;
+            try { return part.PartSizeProperties; }
+            catch { return null; }
         }
 
         public static string GetObjectClassName(Database db, ObjectId id)
@@ -336,13 +270,8 @@ namespace P3dPyPad
             if (db == null || id.IsNull) return string.Empty;
             try
             {
-                string err;
-                if (!EnsureLoaded(out err)) return string.Empty;
                 var dlm = GetDataLinksManager(db);
-                if (dlm == null) return string.Empty;
-                var gc = dlm.GetType().GetMethod("GetObjectClassname", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId) }, null);
-                if (gc == null) return string.Empty;
-                return Convert.ToString(gc.Invoke(dlm, new object[] { id }), CultureInfo.InvariantCulture) ?? string.Empty;
+                return dlm == null ? string.Empty : (dlm.GetObjectClassname(id) ?? string.Empty);
             }
             catch { return string.Empty; }
         }
@@ -352,43 +281,37 @@ namespace P3dPyPad
             var t = GetEntityPropertyText(db, ent, "ContentGeometryTemplate");
             if (!string.IsNullOrEmpty(t)) return t;
 
-            // AutoCAD 2026 (.NET 8) 下不可调用 PartSizeProperties.PropValue()（原生 AcPpValue 闪退）；
-            // 改用强类型 CLR 属性 Name（通常即为脚本模板名）或 SymbolId 对应的块名识别
-            object psp = null;
-            try
-            {
-                psp = GetPartProps(ent);
-                if (psp != null)
-                {
-                    var nameProp = psp.GetType().GetProperty("Name", BindingFlags.Public | BindingFlags.Instance);
-                    var nameVal = nameProp == null ? null : Convert.ToString(nameProp.GetValue(psp, null), CultureInfo.InvariantCulture);
-                    if (!string.IsNullOrWhiteSpace(nameVal)) return nameVal.Trim();
-                }
-            }
-            catch { }
-            finally
-            {
-                SafeDispose(psp);
-            }
-
-            if (db != null && ent != null)
+            // 改用强类型 CLR 属性 Name 或 SymbolId 对应的块名识别，避免调用易触发 AV 的 PropValue()
+            var part = ent as Autodesk.ProcessPower.PnP3dObjects.Part;
+            if (part != null)
             {
                 try
                 {
-                    var symProp = ent.GetType().GetProperty("SymbolId", BindingFlags.Public | BindingFlags.Instance);
-                    var symVal = symProp == null ? null : symProp.GetValue(ent, null);
-                    if (symVal is ObjectId && !((ObjectId)symVal).IsNull)
+                    using (var psp = part.PartSizeProperties)
                     {
-                        using (var tr = db.TransactionManager.StartTransaction())
+                        if (psp != null && !string.IsNullOrWhiteSpace(psp.Name))
                         {
-                            var btr = tr.GetObject((ObjectId)symVal, OpenMode.ForRead, false) as BlockTableRecord;
-                            if (btr != null && !string.IsNullOrWhiteSpace(btr.Name))
-                            {
-                                tr.Commit();
-                                return btr.Name.Trim();
-                            }
-                            tr.Commit();
+                            return psp.Name.Trim();
                         }
+                    }
+                }
+                catch { }
+            }
+
+            var inlineAsset = ent as InlineAsset;
+            if (db != null && inlineAsset != null && !inlineAsset.SymbolId.IsNull)
+            {
+                try
+                {
+                    using (var tr = db.TransactionManager.StartTransaction())
+                    {
+                        var btr = tr.GetObject(inlineAsset.SymbolId, OpenMode.ForRead, false) as BlockTableRecord;
+                        if (btr != null && !string.IsNullOrWhiteSpace(btr.Name))
+                        {
+                            tr.Commit();
+                            return btr.Name.Trim();
+                        }
+                        tr.Commit();
                     }
                 }
                 catch { }
@@ -396,17 +319,11 @@ namespace P3dPyPad
             return string.Empty;
         }
 
-        /// <summary>
-        /// 读取实体所属等级库名称（Spec），先查 PartSizeProperties，再回退 DataLinksManager.GetProperties。
-        /// </summary>
         public static string GetPartSpecName(Database db, Entity ent)
         {
             return GetEntityPropertyText(db, ent, "Spec");
         }
 
-        /// <summary>
-        /// 读取实体所有静态端口的 EndType（去重、忽略空值）。
-        /// </summary>
         public static List<string> GetPortEndTypes(Entity ent)
         {
             var result = new List<string>();
@@ -419,10 +336,7 @@ namespace P3dPyPad
                 if (!string.IsNullOrWhiteSpace(endType))
                 {
                     var trimmed = endType.Trim();
-                    if (seen.Add(trimmed))
-                    {
-                        result.Add(trimmed);
-                    }
+                    if (seen.Add(trimmed)) result.Add(trimmed);
                 }
             }
             return result;
@@ -432,96 +346,44 @@ namespace P3dPyPad
         {
             if (ent == null || string.IsNullOrEmpty(propName)) return string.Empty;
 
-            // 优先使用 DataLinksManager 纯托管属性查询：规避 AutoCAD 2026 (.NET 8) 下
-            // PartSizeProperties.PropValue() 触发原生 AcPpValue 拷贝构造 AccessViolationException 闪退
             if (db != null && !ent.ObjectId.IsNull)
             {
                 try
                 {
-                    string err;
-                    if (EnsureLoaded(out err))
+                    var dlm = GetDataLinksManager(db);
+                    if (dlm != null)
                     {
-                        var dlm = GetDataLinksManager(db);
-                        if (dlm != null)
+                        var names = new StringCollection { propName };
+                        var vals = dlm.GetProperties(ent.ObjectId, names, true);
+                        if (vals != null && vals.Count > 0 && !string.IsNullOrWhiteSpace(vals[0]))
                         {
-                            var names = new StringCollection();
-                            names.Add(propName);
-                            var getProps = dlm.GetType().GetMethod("GetProperties", BindingFlags.Public | BindingFlags.Instance,
-                                null, new[] { typeof(ObjectId), typeof(StringCollection), typeof(bool) }, null);
-                            if (getProps != null)
-                            {
-                                var vals = getProps.Invoke(dlm, new object[] { ent.ObjectId, names, true }) as StringCollection;
-                                if (vals != null && vals.Count > 0 && !string.IsNullOrWhiteSpace(vals[0]))
-                                {
-                                    return vals[0].Trim();
-                                }
-                            }
+                            return vals[0].Trim();
                         }
                     }
                 }
                 catch { }
             }
 
-            // 兜底仅读取强类型 CLR 属性，不再调用易触发原生 AV 闪退的 PartSizeProperties.PropValue
-            object psp = null;
-            try
+            var part = ent as Autodesk.ProcessPower.PnP3dObjects.Part;
+            if (part != null)
             {
-                psp = GetPartProps(ent);
-                if (psp != null)
+                try
                 {
-                    var prop = psp.GetType().GetProperty(propName, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
-                    if (prop != null)
+                    using (var psp = part.PartSizeProperties)
                     {
-                        var pv = Convert.ToString(prop.GetValue(psp, null), CultureInfo.InvariantCulture);
-                        if (!string.IsNullOrWhiteSpace(pv)) return pv.Trim();
+                        var val = GetPropValue(psp, propName);
+                        var text = val == null ? null : Convert.ToString(val, CultureInfo.InvariantCulture);
+                        if (!string.IsNullOrWhiteSpace(text)) return text.Trim();
                     }
                 }
-            }
-            catch { }
-            finally
-            {
-                SafeDispose(psp);
+                catch { }
             }
             return string.Empty;
         }
 
         public static List<PortInfo> GetStaticPorts(Entity ent)
         {
-            var result = new List<PortInfo>();
-            if (ent == null) return result;
-            try
-            {
-                var t = ent.GetType();
-                MethodInfo getPorts = null;
-                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (m.Name != "GetPorts") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 1 && ps[0].ParameterType.IsEnum)
-                    {
-                        getPorts = m;
-                        break;
-                    }
-                }
-                if (getPorts == null) return result;
-
-                var portTypeEnum = getPorts.GetParameters()[0].ParameterType;
-                object staticVal = Enum.IsDefined(portTypeEnum, "Static")
-                    ? Enum.Parse(portTypeEnum, "Static")
-                    : Enum.ToObject(portTypeEnum, 0);
-
-                var ports = getPorts.Invoke(ent, new[] { staticVal }) as IEnumerable;
-                if (ports == null) return result;
-
-                foreach (var port in ports)
-                {
-                    if (port == null) continue;
-                    var info = ReadPortInfo(port);
-                    if (info != null) result.Add(info);
-                }
-            }
-            catch { }
-            return result;
+            return GetPortsInternal(ent, PortType.Static, false);
         }
 
         public static List<PortInfo> GetStaticPorts(Database db, ObjectId id)
@@ -535,7 +397,7 @@ namespace P3dPyPad
                     var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
                     if (ent != null)
                     {
-                        result = GetStaticPorts(ent);
+                        result = GetPortsInternal(ent, PortType.Static, false);
                     }
                     tr.Commit();
                 }
@@ -544,133 +406,164 @@ namespace P3dPyPad
             return result;
         }
 
-        private static PortInfo ReadPortInfo(object port)
+        private static List<PortInfo> GetPortsInternal(Entity ent, PortType portType, bool keepRawPort)
+        {
+            var result = new List<PortInfo>();
+            var part = ent as Autodesk.ProcessPower.PnP3dObjects.Part;
+            if (part == null) return result;
+            PortCollection ports = null;
+            try
+            {
+                ports = part.GetPorts(portType);
+                if (ports == null) return result;
+                foreach (Port port in ports)
+                {
+                    if (port == null) continue;
+                    var info = ReadPortInfo(port, keepRawPort);
+                    if (info != null)
+                    {
+                        result.Add(info);
+                    }
+                    else
+                    {
+                        SafeDispose(port);
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                SafeDispose(ports);
+            }
+            return result;
+        }
+
+        private static List<PortInfo> GetAllPorts(Entity ent, bool keepRawPort)
+        {
+            var result = GetPortsInternal(ent, PortType.Static, keepRawPort);
+            if (result.Count > 0 || ent == null) return result;
+            return GetPortsInternal(ent, PortType.All, keepRawPort);
+        }
+
+        private static PortInfo FindPortByName(Entity ent, string portName, bool keepRawPort)
+        {
+            if (ent == null || string.IsNullOrEmpty(portName)) return null;
+            var ports = GetPortsInternal(ent, PortType.Static, keepRawPort);
+            PortInfo found = null;
+            for (int i = 0; i < ports.Count; i++)
+            {
+                if (found == null && string.Equals(ports[i].Name, portName, StringComparison.OrdinalIgnoreCase))
+                {
+                    found = ports[i];
+                }
+                else if (keepRawPort && ports[i].RawPort != null)
+                {
+                    SafeDispose(ports[i].RawPort);
+                    ports[i].RawPort = null;
+                }
+            }
+            return found;
+        }
+
+        private static PortInfo ReadPortInfo(Port port, bool keepRawPort)
         {
             if (port == null) return null;
-            var pt = port.GetType();
-            var posObj = pt.GetProperty("Position", BindingFlags.Public | BindingFlags.Instance)?.GetValue(port, null);
-            var dirObj = pt.GetProperty("Direction", BindingFlags.Public | BindingFlags.Instance)?.GetValue(port, null);
-            if (!(posObj is Point3d)) return null;
-
-            var nameObj = pt.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance)?.GetValue(port, null);
-            var endObj = pt.GetProperty("EndType", BindingFlags.Public | BindingFlags.Instance)?.GetValue(port, null);
-
-            return new PortInfo
+            try
             {
-                Name = Convert.ToString(nameObj, CultureInfo.InvariantCulture) ?? string.Empty,
-                Position = (Point3d)posObj,
-                Direction = dirObj is Vector3d ? (Vector3d)dirObj : Vector3d.XAxis,
-                EndType = Convert.ToString(endObj, CultureInfo.InvariantCulture) ?? string.Empty,
-                RawPort = port
-            };
+                return new PortInfo
+                {
+                    Name = port.Name ?? string.Empty,
+                    Position = port.Position,
+                    Direction = port.Direction,
+                    EndType = port.EndType ?? string.Empty,
+                    RawPort = keepRawPort ? port : null
+                };
+            }
+            finally
+            {
+                if (!keepRawPort)
+                {
+                    SafeDispose(port);
+                }
+            }
         }
 
         public static bool TryGetNeighbor(ObjectId selfId, PortInfo selfPort, out NeighborLink link, out string error)
         {
             link = null;
             error = null;
-            if (selfId.IsNull || selfPort == null || selfPort.RawPort == null)
-            {
-                return false;
-            }
+            var rawPort = selfPort == null ? null : selfPort.RawPort as Port;
+            if (selfId.IsNull || rawPort == null) return false;
+
             try
             {
-                if (!EnsureLoaded(out error)) return false;
-                var pair = CreatePair(selfId, selfPort.RawPort, out error);
-                if (pair == null) return false;
-
-                var cm = CreateConnectionManager(out error);
-                if (cm == null) return false;
-
-                var getConn = cm.GetType().GetMethod("GetConnectedPairAt", BindingFlags.Public | BindingFlags.Instance);
-                if (getConn == null)
+                using (var cm = new ConnectionManager())
+                using (var pair = CreatePair(selfId, rawPort, false))
+                using (var other = cm.GetConnectedPairAt(pair))
                 {
-                    error = "未找到 ConnectionManager.GetConnectedPairAt";
-                    return false;
-                }
+                    if (other == null || other.IsUnresolved) return false;
+                    var neighborId = other.ObjectId;
+                    if (neighborId.IsNull || neighborId.IsErased || neighborId == selfId) return false;
 
-                var other = getConn.Invoke(cm, new[] { pair });
-                if (other == null) return false;
-
-                var otherType = other.GetType();
-                var unresProp = otherType.GetProperty("IsUnresolved", BindingFlags.Public | BindingFlags.Instance);
-                if (unresProp != null)
-                {
-                    var isUnresolved = unresProp.GetValue(other, null);
-                    if (isUnresolved is bool && (bool)isUnresolved) return false;
-                }
-
-                var oidObj = otherType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(other, null);
-                if (!(oidObj is ObjectId)) return false;
-                var neighborId = (ObjectId)oidObj;
-                if (neighborId.IsNull || neighborId.IsErased || neighborId == selfId) return false;
-
-                var neighborPortObj = otherType.GetProperty("Port", BindingFlags.Public | BindingFlags.Instance)?.GetValue(other, null);
-                var neighborPort = ReadPortInfo(neighborPortObj);
-                if (neighborPort == null) return false;
-
-                // Plant 3D 连接链是 零件--Connection--Connector--Connection--零件（或直接 Connection 到对端）。
-                // GetConnectedPairAt 可能返回中间 Connector 实体：沿 Connection 链找到真正对端零件并保留 ConnectorId。
-                ObjectId connectorId = ObjectId.Null;
-                string connectorSelfPortName = string.Empty;
-                string connectorNbPortName = string.Empty;
-                try
-                {
-                    var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
-                    var db = doc == null ? null : doc.Database;
-                    if (db != null)
+                    PortInfo neighborPort;
+                    using (var otherPort = other.Port)
                     {
-                        Entity nbEnt = null;
-                        using (var tr = db.TransactionManager.StartTransaction())
+                        neighborPort = ReadPortInfo(otherPort, false);
+                    }
+                    if (neighborPort == null) return false;
+
+                    ObjectId connectorId = ObjectId.Null;
+                    string connectorSelfPortName = string.Empty;
+                    string connectorNbPortName = string.Empty;
+                    try
+                    {
+                        var doc = AcadApp.DocumentManager.MdiActiveDocument;
+                        var db = doc == null ? null : doc.Database;
+                        if (db != null)
                         {
-                            nbEnt = tr.GetObject(neighborId, OpenMode.ForRead, false) as Entity;
-                            tr.Commit();
-                        }
-                        if (nbEnt != null && nbEnt.GetType().FullName.IndexOf("Connector", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            connectorId = neighborId;
-                            connectorSelfPortName = neighborPort.Name;
-                            var resolved = ResolveAcrossConnector(cm, selfId, connectorId);
-                            if (resolved != null)
+                            bool isConnector = false;
+                            using (var tr = db.TransactionManager.StartTransaction())
                             {
-                                var nbEntityId = (ObjectId)resolved[0];
-                                var nbPortObj = resolved[1];
-                                var connNbPortObj = resolved.Count > 2 ? resolved[2] : null;
-                                var nbPort = ReadPortInfo(nbPortObj);
-                                var connNbPort = ReadPortInfo(connNbPortObj);
-                                if (connNbPort != null) connectorNbPortName = connNbPort.Name;
-                                if (!nbEntityId.IsNull && !nbEntityId.IsErased && nbPort != null)
+                                var nbEnt = tr.GetObject(neighborId, OpenMode.ForRead, false) as Entity;
+                                isConnector = nbEnt is Connector;
+                                tr.Commit();
+                            }
+                            if (isConnector)
+                            {
+                                connectorId = neighborId;
+                                connectorSelfPortName = neighborPort.Name;
+                                ObjectId resolvedNbId;
+                                PortInfo resolvedNbPort;
+                                string resolvedConnNbPortName;
+                                if (TryResolveAcrossConnector(cm, selfId, connectorId, out resolvedNbId, out resolvedNbPort, out resolvedConnNbPortName))
                                 {
-                                    neighborId = nbEntityId;
-                                    neighborPort = nbPort;
+                                    neighborId = resolvedNbId;
+                                    neighborPort = resolvedNbPort;
+                                    connectorNbPortName = resolvedConnNbPortName;
                                 }
                                 else
                                 {
                                     return false;
                                 }
                             }
-                            else
-                            {
-                                return false;
-                            }
                         }
                     }
-                }
-                catch { }
+                    catch { }
 
-                link = new NeighborLink
-                {
-                    SelfPortName = selfPort.Name,
-                    SelfPortPosition = selfPort.Position,
-                    NeighborId = neighborId,
-                    NeighborPortName = neighborPort.Name,
-                    NeighborPortPosition = neighborPort.Position,
-                    NeighborPortDirection = neighborPort.Direction,
-                    ConnectorId = connectorId,
-                    ConnectorSelfPortName = connectorSelfPortName,
-                    ConnectorNeighborPortName = connectorNbPortName
-                };
-                return true;
+                    link = new NeighborLink
+                    {
+                        SelfPortName = selfPort.Name,
+                        SelfPortPosition = selfPort.Position,
+                        NeighborId = neighborId,
+                        NeighborPortName = neighborPort.Name,
+                        NeighborPortPosition = neighborPort.Position,
+                        NeighborPortDirection = neighborPort.Direction,
+                        ConnectorId = connectorId,
+                        ConnectorSelfPortName = connectorSelfPortName,
+                        ConnectorNeighborPortName = connectorNbPortName
+                    };
+                    return true;
+                }
             }
             catch (Exception ex)
             {
@@ -679,41 +572,73 @@ namespace P3dPyPad
             }
         }
 
-        private static List<object> ResolveAcrossConnector(object cm, ObjectId selfId, ObjectId connectorId)
+        private static bool TryResolveAcrossConnector(
+            ConnectionManager cm,
+            ObjectId selfId,
+            ObjectId connectorId,
+            out ObjectId neighborId,
+            out PortInfo neighborPort,
+            out string connectorNbPortName)
         {
-            // 返回 [对端零件 ObjectId, 对端零件上的 Port 对象]
+            neighborId = ObjectId.Null;
+            neighborPort = null;
+            connectorNbPortName = string.Empty;
+            ConnectionCollection conns = null;
             try
             {
-                var cmType = cm.GetType();
-                var getConns = cmType.GetMethod("GetConnections", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(ObjectId) }, null);
-                if (getConns == null) return null;
-                var conns = getConns.Invoke(cm, new object[] { connectorId }) as IEnumerable;
-                if (conns == null) return null;
-                List<object> candidate = null;
-                foreach (var c in conns)
+                conns = cm.GetConnections(connectorId);
+                if (conns == null) return false;
+                bool found = false;
+                foreach (Connection c in conns)
                 {
                     if (c == null) continue;
-                    var ct = c.GetType();
-                    var id1 = ct.GetProperty("ObjectId1", BindingFlags.Public | BindingFlags.Instance)?.GetValue(c, null);
-                    var id2 = ct.GetProperty("ObjectId2", BindingFlags.Public | BindingFlags.Instance)?.GetValue(c, null);
-                    var p1 = ct.GetProperty("Port1", BindingFlags.Public | BindingFlags.Instance)?.GetValue(c, null);
-                    var p2 = ct.GetProperty("Port2", BindingFlags.Public | BindingFlags.Instance)?.GetValue(c, null);
-                    if (id1 is ObjectId && id2 is ObjectId)
+                    try
                     {
-                        var oid1 = (ObjectId)id1;
-                        var oid2 = (ObjectId)id2;
-                        bool firstIsConnector = oid1 == connectorId;
-                        bool secondIsConnector = oid2 == connectorId;
-                        if (firstIsConnector && oid2 != selfId && !oid2.IsNull && !oid2.IsErased && p2 != null)
-                            candidate = new List<object> { oid2, p2, p1 };
-                        else if (secondIsConnector && oid1 != selfId && !oid1.IsNull && !oid1.IsErased && p1 != null)
-                            candidate = new List<object> { oid1, p1, p2 };
+                        var oid1 = c.ObjectId1;
+                        var oid2 = c.ObjectId2;
+                        if (oid1 == connectorId && oid2 != selfId && !oid2.IsNull && !oid2.IsErased)
+                        {
+                            using (var p2 = c.Port2)
+                            using (var p1 = c.Port1)
+                            {
+                                var nbP = ReadPortInfo(p2, false);
+                                if (nbP != null)
+                                {
+                                    neighborId = oid2;
+                                    neighborPort = nbP;
+                                    connectorNbPortName = p1 == null ? string.Empty : (p1.Name ?? string.Empty);
+                                    found = true;
+                                }
+                            }
+                        }
+                        else if (oid2 == connectorId && oid1 != selfId && !oid1.IsNull && !oid1.IsErased)
+                        {
+                            using (var p1 = c.Port1)
+                            using (var p2 = c.Port2)
+                            {
+                                var nbP = ReadPortInfo(p1, false);
+                                if (nbP != null)
+                                {
+                                    neighborId = oid1;
+                                    neighborPort = nbP;
+                                    connectorNbPortName = p2 == null ? string.Empty : (p2.Name ?? string.Empty);
+                                    found = true;
+                                }
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        SafeDispose(c);
                     }
                 }
-                return candidate;
+                return found;
             }
-            catch { return null; }
+            catch { return false; }
+            finally
+            {
+                SafeDispose(conns);
+            }
         }
 
         public static List<NeighborLink> GetConnectedNeighbors(Database db, ObjectId partId, out List<PortInfo> selfPorts, out string error)
@@ -730,7 +655,7 @@ namespace P3dPyPad
                     var ent = tr.GetObject(partId, OpenMode.ForRead) as Entity;
                     if (ent != null)
                     {
-                        selfPorts = GetStaticPorts(ent);
+                        selfPorts = GetPortsInternal(ent, PortType.Static, true);
                         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         foreach (var port in selfPorts)
                         {
@@ -753,6 +678,10 @@ namespace P3dPyPad
             {
                 error = UnwrapError(ex);
             }
+            finally
+            {
+                DisposePorts(selfPorts);
+            }
             return neighbors;
         }
 
@@ -761,15 +690,7 @@ namespace P3dPyPad
             if (objId.IsNull) return -1;
             try
             {
-                string err;
-                if (!EnsureLoaded(out err)) return -1;
-                var tagType = ResolveType("Autodesk.ProcessPower.PnP3dTagUtil.PnP3dTagFormat", _pipeUiAsm, _objectsAsm);
-                if (tagType == null) return -1;
-                var m = tagType.GetMethod("lineGroupIdFromObjId", BindingFlags.Public | BindingFlags.Static,
-                    null, new[] { typeof(ObjectId) }, null);
-                if (m == null) return -1;
-                var val = m.Invoke(null, new object[] { objId });
-                return val == null ? -1 : Convert.ToInt32(val, CultureInfo.InvariantCulture);
+                return PnP3dTagFormat.lineGroupIdFromObjId(objId);
             }
             catch
             {
@@ -788,20 +709,16 @@ namespace P3dPyPad
             }
             try
             {
-                var t = ent.GetType();
-                var posObj = t.GetProperty("Position", BindingFlags.Public | BindingFlags.Instance)?.GetValue(ent, null);
-                var xObj = t.GetProperty("XAxis", BindingFlags.Public | BindingFlags.Instance)?.GetValue(ent, null);
-                var zObj = t.GetProperty("ZAxis", BindingFlags.Public | BindingFlags.Instance)?.GetValue(ent, null);
-
-                if (posObj is Point3d && xObj is Vector3d && zObj is Vector3d)
+                var inlineAsset = ent as InlineAsset;
+                if (inlineAsset != null)
                 {
-                    var xVec = (Vector3d)xObj;
-                    var zVec = (Vector3d)zObj;
+                    var xVec = inlineAsset.XAxis;
+                    var zVec = inlineAsset.ZAxis;
                     if (xVec.Length > 1e-6 && zVec.Length > 1e-6)
                     {
                         placement = new PlacementInfo
                         {
-                            Position = (Point3d)posObj,
+                            Position = inlineAsset.Position,
                             XAxis = xVec.GetNormal(),
                             ZAxis = zVec.GetNormal()
                         };
@@ -809,24 +726,19 @@ namespace P3dPyPad
                     }
                 }
 
-                // 兜底：通过 Ecs (Matrix3d) 提取原点与 X/Z 轴（避免编译期访问 Matrix3d.CoordinateSystem）
-                var ecsObj = t.GetProperty("Ecs", BindingFlags.Public | BindingFlags.Instance)?.GetValue(ent, null);
-                if (ecsObj is Matrix3d)
+                var ecs = ent.Ecs;
+                var origin = Point3d.Origin.TransformBy(ecs);
+                var xAxis = Vector3d.XAxis.TransformBy(ecs);
+                var zAxis = Vector3d.ZAxis.TransformBy(ecs);
+                if (xAxis.Length > 1e-6 && zAxis.Length > 1e-6)
                 {
-                    var ecs = (Matrix3d)ecsObj;
-                    var origin = Point3d.Origin.TransformBy(ecs);
-                    var xAxis = Vector3d.XAxis.TransformBy(ecs);
-                    var zAxis = Vector3d.ZAxis.TransformBy(ecs);
-                    if (xAxis.Length > 1e-6 && zAxis.Length > 1e-6)
+                    placement = new PlacementInfo
                     {
-                        placement = new PlacementInfo
-                        {
-                            Position = origin,
-                            XAxis = xAxis.GetNormal(),
-                            ZAxis = zAxis.GetNormal()
-                        };
-                        return true;
-                    }
+                        Position = origin,
+                        XAxis = xAxis.GetNormal(),
+                        ZAxis = zAxis.GetNormal()
+                    };
+                    return true;
                 }
 
                 error = "无法读取实体的 Position/XAxis/ZAxis 摆放姿态";
@@ -851,14 +763,15 @@ namespace P3dPyPad
         {
             newId = ObjectId.Null;
             error = null;
-            object adder = null;
+            var psp = partSizeProps as PartSizeProperties;
+            if (db == null) { error = "Database 为空"; return false; }
+            if (psp == null) { error = "PartSizeProperties 为空或类型不匹配"; return false; }
+            if (xAxis.Length < 1e-6) { error = "XAxis 长度为 0"; return false; }
+
+            PipeInlineAsset asset = null;
+            bool suppressAssetDispose = false;
             try
             {
-                if (!EnsureLoaded(out error)) return false;
-                if (db == null) { error = "Database 为空"; return false; }
-                if (partSizeProps == null) { error = "PartSizeProperties 为空"; return false; }
-                if (xAxis.Length < 1e-6) { error = "XAxis 长度为 0"; return false; }
-
                 var xNorm = xAxis.GetNormal();
                 var zSeed = zAxis.Length > 1e-6 ? zAxis.GetNormal() : Vector3d.ZAxis;
                 if (Math.Abs(xNorm.DotProduct(zSeed)) > 0.999)
@@ -868,120 +781,59 @@ namespace P3dPyPad
                 var yNorm = zSeed.CrossProduct(xNorm).GetNormal();
                 var zOrtho = xNorm.CrossProduct(yNorm).GetNormal();
 
-                // 1. ContentManager.GetContentManager().GetSymbol(partSizeProps, db)
-                var cmType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.ContentManager", _objectsAsm);
-                if (cmType == null) { error = "未找到 ContentManager"; return false; }
-                var getCm = cmType.GetMethod("GetContentManager", BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null);
-                if (getCm == null) { error = "未找到 ContentManager.GetContentManager()"; return false; }
-                var cm = getCm.Invoke(null, null);
-                if (cm == null) { error = "ContentManager.GetContentManager() 返回空"; return false; }
+                var contentMgr = ContentManager.GetContentManager();
+                if (contentMgr == null) { error = "ContentManager.GetContentManager() 返回空"; return false; }
+                var symbolId = contentMgr.GetSymbol(psp, db);
+                if (symbolId.IsNull) { error = "ContentManager.GetSymbol 返回空 ObjectId"; return false; }
 
-                MethodInfo getSymbol = null;
-                foreach (var m in cmType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+                asset = new PipeInlineAsset
                 {
-                    if (m.Name != "GetSymbol") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 2 && ps[0].ParameterType.IsInstanceOfType(partSizeProps) && ps[1].ParameterType == typeof(Database))
-                    {
-                        getSymbol = m;
-                        break;
-                    }
-                }
-                if (getSymbol == null) { error = "未找到 ContentManager.GetSymbol(PartSizeProperties, Database)"; return false; }
-
-                var symObj = getSymbol.Invoke(cm, new object[] { partSizeProps, db });
-                if (!(symObj is ObjectId) || ((ObjectId)symObj).IsNull)
+                    SymbolId = symbolId,
+                    Position = position
+                };
+                if (!asset.SetOrientation(xNorm, zOrtho))
                 {
-                    error = "ContentManager.GetSymbol 返回空 ObjectId";
+                    error = "PipeInlineAsset.SetOrientation 返回 false";
                     return false;
                 }
-                var symbolId = (ObjectId)symObj;
 
-                // 2. new PipeInlineAsset() -> SymbolId / Position / SetOrientation
-                var assetType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.PipeInlineAsset", _objectsAsm);
-                if (assetType == null) { error = "未找到 PipeInlineAsset"; return false; }
-                var asset = Activator.CreateInstance(assetType);
-                assetType.GetProperty("SymbolId", BindingFlags.Public | BindingFlags.Instance)?.SetValue(asset, symbolId, null);
-                assetType.GetProperty("Position", BindingFlags.Public | BindingFlags.Instance)?.SetValue(asset, position, null);
-
-                var setOrient = assetType.GetMethod("SetOrientation", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(Vector3d), typeof(Vector3d) }, null);
-                if (setOrient != null)
-                {
-                    var okOrient = setOrient.Invoke(asset, new object[] { xNorm, zOrtho });
-                    if (okOrient is bool && !(bool)okOrient)
-                    {
-                        error = "PipeInlineAsset.SetOrientation 返回 false";
-                        SafeDispose(asset);
-                        return false;
-                    }
-                }
-
-                // 3. DataLinksManager -> DataLinksManager3d -> PipingObjectAdder.Add(part, asset)
                 var dlm = GetDataLinksManager(db);
-                if (dlm == null) { error = "无法获取 DataLinksManager"; SafeDispose(asset); return false; }
-                var dlm3d = GetDataLinksManager3d(dlm);
-                if (dlm3d == null) { error = "无法获取 DataLinksManager3d"; SafeDispose(asset); return false; }
-
-                var adderType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.PipingObjectAdder", _objectsAsm);
-                if (adderType == null) { error = "未找到 PipingObjectAdder"; SafeDispose(asset); return false; }
-
-                ConstructorInfo adderCtor = null;
-                foreach (var c in adderType.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    var ps = c.GetParameters();
-                    if (ps.Length == 2 && ps[0].ParameterType.IsInstanceOfType(dlm3d) && ps[1].ParameterType == typeof(Database))
-                    {
-                        adderCtor = c;
-                        break;
-                    }
-                }
-                if (adderCtor == null) { error = "未找到 PipingObjectAdder(DataLinksManager3d, Database)"; SafeDispose(asset); return false; }
+                if (dlm == null) { error = "无法获取 DataLinksManager"; return false; }
+                var dlm3d = DataLinksManager3d.Get3dManager(dlm);
+                if (dlm3d == null) { error = "无法获取 DataLinksManager3d"; return false; }
 
                 var beforeIds = new HashSet<ObjectId>(PlantSpecTest.GetModelSpaceIds(db));
-                adder = adderCtor.Invoke(new object[] { dlm3d, db });
-                if (lineGroupId >= 0)
+                using (var adder = new PipingObjectAdder(dlm3d, db))
                 {
-                    try
-                    {
-                        adderType.GetProperty("LineGroupId", BindingFlags.Public | BindingFlags.Instance)?.SetValue(adder, lineGroupId, null);
-                    }
-                    catch { }
-                }
+                    if (lineGroupId >= 0) adder.LineGroupId = lineGroupId;
 
-                MethodInfo addMethod = null;
-                foreach (var m in adderType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (m.Name != "Add") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 2 && ps[0].ParameterType.IsInstanceOfType(partSizeProps) && ps[1].ParameterType.IsInstanceOfType(asset))
+                    using (var tr = db.TransactionManager.StartTransaction())
                     {
-                        addMethod = m;
-                        break;
-                    }
-                }
-                if (addMethod == null) { error = "未找到 PipingObjectAdder.Add(PartSizeProperties, PipeInlineAsset)"; SafeDispose(asset); return false; }
+                        try
+                        {
+                            adder.Add(psp, asset);
+                        }
+                        catch
+                        {
+                            // PipingObjectAdder.Add 在 appendEntity 成功但 linkEntity 失败时，内部已调用
+                            // AcDbObject.erase + AcDbObject.close；禁止托管 Dispose/Finalizer 重复 close。
+                            if (!asset.ObjectId.IsNull)
+                            {
+                                suppressAssetDispose = true;
+                                GC.SuppressFinalize(asset);
+                            }
+                            throw;
+                        }
 
-                using (var tr = db.TransactionManager.StartTransaction())
-                {
-                    addMethod.Invoke(adder, new object[] { partSizeProps, asset });
-                    var dbObj = asset as DBObject;
-                    if (dbObj != null && dbObj.ObjectId.IsNull)
-                    {
-                        try { tr.AddNewlyCreatedDBObject(dbObj, true); } catch { }
+                        // PipingObjectAdder.Add 成功 appendEntity 后会分配非空 ObjectId 但不关闭原生对象，
+                        // 必须交由 Transaction 在主线程安全关闭并释放托管包装，彻底杜绝 GC Finalizer 闪退。
+                        if (!asset.ObjectId.IsNull)
+                        {
+                            newId = asset.ObjectId;
+                            try { tr.AddNewlyCreatedDBObject(asset, true); } catch { }
+                        }
+                        tr.Commit();
                     }
-                    tr.Commit();
-                }
-
-                var entAsset = asset as Entity;
-                if (entAsset != null && !entAsset.ObjectId.IsNull)
-                {
-                    newId = entAsset.ObjectId;
-                }
-                else
-                {
-                    var oidVal = assetType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(asset, null);
-                    if (oidVal is ObjectId) newId = (ObjectId)oidVal;
                 }
 
                 if (newId.IsNull)
@@ -1011,88 +863,61 @@ namespace P3dPyPad
             }
             finally
             {
-                SafeDispose(adder);
+                if (asset != null && !suppressAssetDispose)
+                {
+                    SafeDispose(asset);
+                }
             }
         }
 
         public static bool TryUpdateParametricLength(ObjectId partId, double length, out string error)
         {
-            var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            updates["L"] = length.ToString("0.###", CultureInfo.InvariantCulture);
+            var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["L"] = length.ToString("0.###", CultureInfo.InvariantCulture)
+            };
             return TryUpdateParametricParams(partId, updates, out error);
         }
 
         public static bool TryUpdateParametricParams(ObjectId partId, IDictionary<string, string> paramValues, out string error)
         {
             error = null;
-            if (paramValues == null || paramValues.Count == 0)
-            {
-                return true;
-            }
-            object pp = null;
+            if (paramValues == null || paramValues.Count == 0) return true;
             try
             {
-                if (!EnsureLoaded(out error)) return false;
-                var ppType = ResolveType("Autodesk.ProcessPower.PnP3dPipeRouting.ParametricPart", _pipeUiAsm, _objectsAsm);
-                if (ppType == null) { error = "未找到 ParametricPart"; return false; }
-                var ctor = ppType.GetConstructor(BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId) }, null);
-                if (ctor == null) { error = "未找到 ParametricPart(ObjectId)"; return false; }
-
-                pp = ctor.Invoke(new object[] { partId });
-                var paramsProp = ppType.GetProperty("Parameters", BindingFlags.Public | BindingFlags.Instance);
-                var paramList = paramsProp == null ? null : paramsProp.GetValue(pp, null);
-                var enumerable = paramList as IEnumerable;
-                if (enumerable == null) { error = "ParametricPart.Parameters 为空"; return false; }
-
-                int updatedCount = 0;
-                foreach (var item in enumerable)
+                using (var pp = new ParametricPart(partId))
                 {
-                    if (item == null) continue;
-                    var it = item.GetType();
-                    var name = Convert.ToString(it.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance)?.GetValue(item, null), CultureInfo.InvariantCulture);
-                    if (string.IsNullOrEmpty(name)) continue;
-                    string newVal;
-                    if (paramValues.TryGetValue(name, out newVal))
+                    var paramList = pp.Parameters;
+                    if (paramList == null) { error = "ParametricPart.Parameters 为空"; return false; }
+
+                    int updatedCount = 0;
+                    foreach (var item in paramList)
                     {
-                        it.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance)?.SetValue(item, newVal, null);
-                        updatedCount++;
+                        if (item == null || string.IsNullOrEmpty(item.Name)) continue;
+                        string newVal;
+                        if (paramValues.TryGetValue(item.Name, out newVal))
+                        {
+                            item.Value = newVal;
+                            updatedCount++;
+                        }
                     }
-                }
-                if (updatedCount == 0)
-                {
-                    error = "ParametricPart.Parameters 中未找到匹配参数";
-                    return false;
-                }
-
-                MethodInfo updateMethod = null;
-                foreach (var m in ppType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (m.Name != "UpdateEntity") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 2 && ps[0].ParameterType == typeof(ObjectId) && ps[1].ParameterType.IsInstanceOfType(paramList))
+                    if (updatedCount == 0)
                     {
-                        updateMethod = m;
-                        break;
+                        error = "ParametricPart.Parameters 中未找到匹配参数";
+                        return false;
                     }
+                    if (!pp.UpdateEntity(partId, paramList))
+                    {
+                        error = "ParametricPart.UpdateEntity 返回 false";
+                        return false;
+                    }
+                    return true;
                 }
-                if (updateMethod == null) { error = "未找到 ParametricPart.UpdateEntity(ObjectId, ParameterList)"; return false; }
-
-                var ok = updateMethod.Invoke(pp, new object[] { partId, paramList });
-                if (ok is bool && !(bool)ok)
-                {
-                    error = "ParametricPart.UpdateEntity 返回 false";
-                    return false;
-                }
-                return true;
             }
             catch (Exception ex)
             {
                 error = UnwrapError(ex);
                 return false;
-            }
-            finally
-            {
-                SafeDispose(pp);
             }
         }
 
@@ -1110,37 +935,41 @@ namespace P3dPyPad
         {
             error = null;
             if (db == null || partId.IsNull || partId.IsErased) return true;
+            var pairs = new List<Pair>();
+            List<PortInfo> ports = null;
             try
             {
-                if (!EnsureLoaded(out error)) return false;
-                var cm = CreateConnectionManager(out error);
-                if (cm == null) return false;
-
-                var touchedConnectors = new List<ObjectId>();
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
-                    var ent = tr.GetObject(partId, OpenMode.ForWrite, false) as Entity;
+                    var ent = tr.GetObject(partId, OpenMode.ForRead, false) as Entity;
                     if (ent == null || ent.IsErased) { tr.Commit(); return true; }
-                    var ports = GetStaticPorts(ent);
+                    ports = GetPortsInternal(ent, PortType.Static, true);
                     foreach (var p in ports)
                     {
-                        string pairErr;
-                        var pair = CreatePair(partId, p.RawPort, out pairErr);
-                        if (pair == null) continue;
-                        ObjectId connId;
-                        if (TryDisconnectSinglePair(tr, cm, pair, out connId) && !connId.IsNull && !touchedConnectors.Contains(connId))
-                        {
-                            touchedConnectors.Add(connId);
-                        }
+                        var rp = p.RawPort as Port;
+                        if (rp != null) pairs.Add(CreatePair(partId, rp, false));
                     }
                     tr.Commit();
                 }
 
-                if (eraseOrphanedConnectors && touchedConnectors.Count > 0)
+                var touchedConnectors = new List<ObjectId>();
+                using (var cm = new ConnectionManager())
                 {
-                    foreach (var connId in touchedConnectors)
+                    foreach (var pair in pairs)
                     {
-                        TryDisconnectAndEraseConnector(db, cm, connId);
+                        ObjectId connId;
+                        if (TryDisconnectSinglePair(cm, pair, out connId) && !connId.IsNull && !touchedConnectors.Contains(connId))
+                        {
+                            touchedConnectors.Add(connId);
+                        }
+                    }
+
+                    if (eraseOrphanedConnectors && touchedConnectors.Count > 0)
+                    {
+                        foreach (var connId in touchedConnectors)
+                        {
+                            TryDisconnectAndEraseConnector(db, cm, connId);
+                        }
                     }
                 }
                 return true;
@@ -1150,46 +979,35 @@ namespace P3dPyPad
                 error = UnwrapError(ex);
                 return false;
             }
+            finally
+            {
+                foreach (var pair in pairs) SafeDispose(pair);
+                DisposePorts(ports);
+            }
         }
 
-        private static bool TryDisconnectSinglePair(Transaction tr, object cm, object pair, out ObjectId connectedEntityId)
+        private static bool TryDisconnectSinglePair(ConnectionManager cm, Pair pair, out ObjectId connectedEntityId)
         {
             connectedEntityId = ObjectId.Null;
             if (cm == null || pair == null) return false;
-            var cmType = cm.GetType();
-            var pairType = pair.GetType();
-            var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-            if (!CheckIsConnected(cm, isConnected, pair)) return false;
+            if (!CheckIsConnected(cm, pair)) return false;
 
-            ObjectId selfObjId = ObjectId.Null;
-            var selfOidProp = pairType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(pair, null);
-            if (selfOidProp is ObjectId) selfObjId = (ObjectId)selfOidProp;
-
-            object otherPair = null;
+            var selfObjId = pair.ObjectId;
             try
             {
-                var getConn = cmType.GetMethod("GetConnectedPairAt", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                if (getConn != null) otherPair = getConn.Invoke(cm, new[] { pair });
-                if (otherPair != null)
+                using (var otherPair = cm.GetConnectedPairAt(pair))
                 {
-                    var oidObj = otherPair.GetType().GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(otherPair, null);
-                    if (oidObj is ObjectId) connectedEntityId = (ObjectId)oidObj;
-                    if (!connectedEntityId.IsNull && !connectedEntityId.IsErased)
-                    {
-                        try { tr.GetObject(connectedEntityId, OpenMode.ForWrite, false); } catch { }
-                    }
+                    if (otherPair != null) connectedEntityId = otherPair.ObjectId;
                 }
             }
             catch { }
 
-            // AutoCAD Plant 3D 实际仅提供 ConnectionManager.Disconnect(ObjectId, ObjectId)（无 Pair 重载）
-            var discIds = cmType.GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId), typeof(ObjectId) }, null);
-            if (discIds != null && !selfObjId.IsNull && !connectedEntityId.IsNull)
+            if (!selfObjId.IsNull && !connectedEntityId.IsNull)
             {
                 try
                 {
-                    discIds.Invoke(cm, new object[] { selfObjId, connectedEntityId });
-                    bool stillConn = CheckIsConnected(cm, isConnected, pair);
+                    cm.Disconnect(selfObjId, connectedEntityId);
+                    bool stillConn = CheckIsConnected(cm, pair);
                     Diag("DISC_IDS " + selfObjId + " <-> " + connectedEntityId + " stillConnected=" + stillConn);
                     return !stillConn;
                 }
@@ -1198,61 +1016,38 @@ namespace P3dPyPad
                     Diag("DISC_IDS_ERR " + selfObjId + " <-> " + connectedEntityId + ": " + UnwrapError(ex));
                 }
             }
-
-            var disc2 = cmType.GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-            if (disc2 != null && otherPair != null)
-            {
-                try
-                {
-                    disc2.Invoke(cm, new[] { pair, otherPair });
-                    return true;
-                }
-                catch { }
-            }
-
-            var disc1 = cmType.GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-            if (disc1 != null)
-            {
-                try
-                {
-                    disc1.Invoke(cm, new[] { pair });
-                    return true;
-                }
-                catch { }
-            }
             return false;
         }
 
-        private static void TryDisconnectAndEraseConnector(Database db, object cm, ObjectId connectorId)
+        private static void TryDisconnectAndEraseConnector(Database db, ConnectionManager cm, ObjectId connectorId)
         {
             if (db == null || cm == null || connectorId.IsNull || connectorId.IsErased) return;
+            var pairs = new List<Pair>();
+            List<PortInfo> ports = null;
             try
             {
                 bool isConnector = false;
-                var pairs = new List<object>();
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var ent = tr.GetObject(connectorId, OpenMode.ForRead, false) as Entity;
-                    if (ent != null && !ent.IsErased && ent.GetType().FullName.IndexOf("Connector", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (ent is Connector && !ent.IsErased)
                     {
                         isConnector = true;
-                        var ports = GetAllPorts(ent);
+                        ports = GetAllPorts(ent, true);
                         foreach (var p in ports)
                         {
-                            string pErr;
-                            var cPair = CreatePair(connectorId, p.RawPort, out pErr);
-                            if (cPair != null) pairs.Add(cPair);
+                            var rp = p.RawPort as Port;
+                            if (rp != null) pairs.Add(CreatePair(connectorId, rp, false));
                         }
                     }
                     tr.Commit();
                 }
                 if (!isConnector) return;
 
-                // 事务外先断开连接，避免 ForWrite 写锁冲突
                 foreach (var cPair in pairs)
                 {
                     ObjectId unused;
-                    TryDisconnectSinglePair(null, cm, cPair, out unused);
+                    TryDisconnectSinglePair(cm, cPair, out unused);
                 }
 
                 if (!connectorId.IsErased)
@@ -1267,14 +1062,13 @@ namespace P3dPyPad
                 TryUnlinkPart(db, connectorId);
             }
             catch { }
+            finally
+            {
+                foreach (var p in pairs) SafeDispose(p);
+                DisposePorts(ports);
+            }
         }
 
-        /// <summary>
-        /// 在不删除现有存活 Connector 的前提下，将旧零件在指定 Connector 上的连接热切换给新零件：
-        /// 1) 事务1：ForWrite 断开 oldPartId 与 connectorId（此时 connectorId 另一端仍连着邻居，不会被自动删除）；
-        /// 2) 事务2：ForWrite 将 newPartId 对应端口连到 connectorId 的空闲端口；
-        /// 3) 提交后校验 newPartId 端口 IsConnected &amp;&amp; GetConnections &gt; 0。
-        /// </summary>
         public static bool TryHotSwapOnConnector(
             Database db,
             ObjectId oldPartId,
@@ -1289,228 +1083,162 @@ namespace P3dPyPad
                 error = "热切换参数无效或旧 Connector 已不存在";
                 return false;
             }
+            PortInfo newPort = null;
+            List<PortInfo> connPorts = null;
+            var candidatePairs = new List<KeyValuePair<PortInfo, Pair>>();
             try
             {
-                if (!EnsureLoaded(out error)) return false;
-                var cm = CreateConnectionManager(out error);
-                if (cm == null) return false;
-
-                ObjectId connId = neighbor.ConnectorId;
-                string newPortName = null;
-                string freedConnPortName = neighbor.ConnectorSelfPortName;
-
-                // 1. 定位新件上与旧接口重合的静态端口
-                using (var tr = db.TransactionManager.StartTransaction())
+                using (var cm = new ConnectionManager())
                 {
-                    var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
-                    if (newEnt == null || newEnt.IsErased) { error = "新零件不存在或已删除"; return false; }
-                    var newPorts = GetStaticPorts(newEnt);
-                    double bestDist = double.MaxValue;
-                    foreach (var p in newPorts)
+                    ObjectId connId = neighbor.ConnectorId;
+                    string newPortName = null;
+                    string freedConnPortName = neighbor.ConnectorSelfPortName;
+
+                    using (var tr = db.TransactionManager.StartTransaction())
                     {
-                        var d = p.Position.DistanceTo(neighbor.SelfPortPosition);
-                        if (d <= 1.0 && d < bestDist)
+                        var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
+                        if (newEnt == null || newEnt.IsErased) { error = "新零件不存在或已删除"; return false; }
+                        var newPorts = GetStaticPorts(newEnt);
+                        double bestDist = double.MaxValue;
+                        foreach (var p in newPorts)
                         {
-                            bestDist = d;
-                            newPortName = p.Name;
-                        }
-                    }
-                    tr.Commit();
-                }
-                if (string.IsNullOrEmpty(newPortName))
-                {
-                    error = "新零件上未找到与旧连接点重合的静态端口";
-                    return false;
-                }
-
-                // 2. 在事务外断开 oldPartId 与 connId 的连接（避免 ForWrite 写锁冲突；保留 connId 及另一端邻居连接）
-                if (!oldPartId.IsErased)
-                {
-                    var discIds = cm.GetType().GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance,
-                        null, new[] { typeof(ObjectId), typeof(ObjectId) }, null);
-                    if (discIds != null)
-                    {
-                        try { discIds.Invoke(cm, new object[] { oldPartId, connId }); } catch { }
-                    }
-                    else
-                    {
-                        using (var tr = db.TransactionManager.StartTransaction())
-                        {
-                            var oldEnt = tr.GetObject(oldPartId, OpenMode.ForRead, false) as Entity;
-                            if (oldEnt != null && !oldEnt.IsErased)
+                            var d = p.Position.DistanceTo(neighbor.SelfPortPosition);
+                            if (d <= 1.0 && d < bestDist)
                             {
-                                var oldPorts = GetStaticPorts(oldEnt);
-                                PortInfo oldPort = null;
-                                double bestDist = double.MaxValue;
-                                foreach (var p in oldPorts)
-                                {
-                                    var d = p.Position.DistanceTo(neighbor.SelfPortPosition);
-                                    if (d <= 1.0 && d < bestDist) { bestDist = d; oldPort = p; }
-                                }
-                                if (oldPort != null)
-                                {
-                                    string pErr;
-                                    var oldPair = CreatePair(oldPartId, oldPort.RawPort, false, out pErr);
-                                    if (oldPair != null)
-                                    {
-                                        ObjectId discOther;
-                                        TryDisconnectSinglePair(tr, cm, oldPair, out discOther);
-                                    }
-                                }
+                                bestDist = d;
+                                newPortName = p.Name;
                             }
-                            tr.Commit();
                         }
-                    }
-                }
-
-                if (connId.IsErased)
-                {
-                    error = "断开旧管后旧 Connector 已被系统自动回收";
-                    Diag("HOTSWAP_CONN_ERASED conn=" + connId);
-                    return false;
-                }
-
-                // 3. 只读事务读取新件与旧 Connector 的端口（随后立即关闭事务，彻底释放对象锁）
-                PortInfo newPort = null;
-                List<PortInfo> connPorts = null;
-                using (var tr = db.TransactionManager.StartTransaction())
-                {
-                    var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
-                    var connEnt = tr.GetObject(connId, OpenMode.ForRead, false) as Entity;
-                    if (newEnt == null || connEnt == null || newEnt.IsErased || connEnt.IsErased)
-                    {
-                        error = "热切换时新零件或旧 Connector 已失效";
                         tr.Commit();
+                    }
+                    if (string.IsNullOrEmpty(newPortName))
+                    {
+                        error = "新零件上未找到与旧连接点重合的静态端口";
                         return false;
                     }
 
-                    newPort = FindPortByName(newEnt, newPortName);
-                    connPorts = GetAllPorts(connEnt);
-                    tr.Commit();
-                }
-
-                if (newPort == null || connPorts == null || connPorts.Count == 0)
-                {
-                    error = "热切换时未能获取新件或 Connector 端口";
-                    return false;
-                }
-
-                // 4. 在事务外调用 ConnectionManager.Connect（底层 C++ 会自行 acdbOpenObject(kForWrite)，
-                //    若外层事务已 ForWrite 打开实体，Connect 会遇 eWasOpenForWrite 并静默失败）
-                var newPair = CreatePair(newPartId, newPort.RawPort, false, out error);
-                if (newPair == null) return false;
-
-                var cmType = cm.GetType();
-                var pairType = newPair.GetType();
-                var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                if (connect == null) { error = "未找到 ConnectionManager.Connect(Pair, Pair)"; return false; }
-
-                // 优先找 freedConnPortName 对应的空闲端口，否则遍历全部空闲端口
-                var candidates = new List<KeyValuePair<PortInfo, object>>();
-                foreach (var cp in connPorts)
-                {
-                    string cpErr;
-                    var cpPair = CreatePair(connId, cp.RawPort, false, out cpErr);
-                    if (cpPair == null || CheckIsConnected(cm, isConnected, cpPair)) continue;
-                    var item = new KeyValuePair<PortInfo, object>(cp, cpPair);
-                    if (!string.IsNullOrEmpty(freedConnPortName) &&
-                        string.Equals(cp.Name, freedConnPortName, StringComparison.OrdinalIgnoreCase))
+                    if (!oldPartId.IsErased)
                     {
-                        candidates.Insert(0, item);
+                        try { cm.Disconnect(oldPartId, connId); } catch { }
                     }
-                    else
-                    {
-                        candidates.Add(item);
-                    }
-                }
 
-                if (candidates.Count == 0)
-                {
-                    error = "旧 Connector 上无空闲端口";
-                    return false;
-                }
+                    if (connId.IsErased)
+                    {
+                        error = "断开旧管后旧 Connector 已被系统自动回收";
+                        Diag("HOTSWAP_CONN_ERASED conn=" + connId);
+                        return false;
+                    }
 
-                bool connectedAny = false;
-                foreach (var cand in candidates)
-                {
-                    var cpInfo = cand.Key;
-                    var cpPair = cand.Value;
-                    double portDist = cpInfo == null ? -1.0 : newPort.Position.DistanceTo(cpInfo.Position);
-                    double dot = (cpInfo == null || newPort.Direction.Length < 1e-6 || cpInfo.Direction.Length < 1e-6)
-                        ? 0.0
-                        : newPort.Direction.GetNormal().DotProduct(cpInfo.Direction.GetNormal());
-                    int connCntBefore = GetConnectionCount(cm, connId);
-                    int newCntBefore = GetConnectionCount(cm, newPartId);
-                    bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, cpPair }), CultureInfo.InvariantCulture);
-                    if (!can)
+                    using (var tr = db.TransactionManager.StartTransaction())
                     {
-                        Diag(string.Format(CultureInfo.InvariantCulture,
-                            "HOTSWAP_CAN_FALSE new={0}({1}) pos={2:0.#},{3:0.#},{4:0.#} dir={5:0.##},{6:0.##},{7:0.##} vs cp={8}({9}) dist={10:0.###} dot={11:0.###}",
-                            newPortName, newPort.EndType, newPort.Position.X, newPort.Position.Y, newPort.Position.Z,
-                            newPort.Direction.X, newPort.Direction.Y, newPort.Direction.Z,
-                            cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType, portDist, dot));
-                        continue;
-                    }
-                    connect.Invoke(cm, new[] { newPair, cpPair });
-                    int newCntAfter = GetConnectionCount(cm, newPartId);
-                    if (newCntAfter == 0)
-                    {
-                        connect.Invoke(cm, new[] { cpPair, newPair });
-                        newCntAfter = GetConnectionCount(cm, newPartId);
-                    }
-                    if (newCntAfter == 0)
-                    {
-                        string pe1, pe2;
-                        var newPairPp = CreatePair(newPartId, newPort.RawPort, true, out pe1);
-                        var cpPairPp = CreatePair(connId, cpInfo.RawPort, true, out pe2);
-                        if (newPairPp != null && cpPairPp != null)
+                        var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
+                        var connEnt = tr.GetObject(connId, OpenMode.ForRead, false) as Entity;
+                        if (newEnt == null || connEnt == null || newEnt.IsErased || connEnt.IsErased)
                         {
-                            connect.Invoke(cm, new[] { newPairPp, cpPairPp });
-                            newCntAfter = GetConnectionCount(cm, newPartId);
+                            error = "热切换时新零件或旧 Connector 已失效";
+                            tr.Commit();
+                            return false;
+                        }
+                        newPort = FindPortByName(newEnt, newPortName, true);
+                        connPorts = GetAllPorts(connEnt, true);
+                        tr.Commit();
+                    }
+
+                    if (newPort == null || !(newPort.RawPort is Port) || connPorts == null || connPorts.Count == 0)
+                    {
+                        error = "热切换时未能获取新件或 Connector 端口";
+                        return false;
+                    }
+
+                    using (var newPair = CreatePair(newPartId, (Port)newPort.RawPort, false))
+                    {
+                        foreach (var cp in connPorts)
+                        {
+                            var cpRaw = cp.RawPort as Port;
+                            if (cpRaw == null) continue;
+                            var cpPair = CreatePair(connId, cpRaw, false);
+                            if (CheckIsConnected(cm, cpPair))
+                            {
+                                SafeDispose(cpPair);
+                                continue;
+                            }
+                            var item = new KeyValuePair<PortInfo, Pair>(cp, cpPair);
+                            if (!string.IsNullOrEmpty(freedConnPortName) &&
+                                string.Equals(cp.Name, freedConnPortName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                candidatePairs.Insert(0, item);
+                            }
+                            else
+                            {
+                                candidatePairs.Add(item);
+                            }
+                        }
+
+                        if (candidatePairs.Count == 0)
+                        {
+                            error = "旧 Connector 上无空闲端口";
+                            return false;
+                        }
+
+                        bool connectedAny = false;
+                        foreach (var cand in candidatePairs)
+                        {
+                            var cpInfo = cand.Key;
+                            var cpPair = cand.Value;
+                            if (!cm.CanConnect(newPair, cpPair)) continue;
+
+                            cm.Connect(newPair, cpPair);
+                            int newCntAfter = GetConnectionCount(cm, newPartId);
+                            if (newCntAfter == 0)
+                            {
+                                cm.Connect(cpPair, newPair);
+                                newCntAfter = GetConnectionCount(cm, newPartId);
+                            }
+                            if (newCntAfter == 0 && cpInfo.RawPort is Port)
+                            {
+                                using (var newPairPp = CreatePair(newPartId, (Port)newPort.RawPort, true))
+                                using (var cpPairPp = CreatePair(connId, (Port)cpInfo.RawPort, true))
+                                {
+                                    cm.Connect(newPairPp, cpPairPp);
+                                }
+                            }
+                            connectedAny = true;
+                            break;
+                        }
+
+                        if (!connectedAny)
+                        {
+                            error = string.Format(CultureInfo.InvariantCulture,
+                                "ConnectionManager.CanConnect(newSleeve:{0}/{1}, oldConnector:free={2}) 全部返回 false",
+                                newPortName, newPort.EndType, candidatePairs.Count);
+                            return false;
                         }
                     }
-                    if (newCntAfter == 0)
-                    {
-                        Diag(string.Format(CultureInfo.InvariantCulture,
-                            "HOTSWAP_TRY_CONNECT_FAIL new={0}({1}) vs cp={2}({3}) dist={4:0.###} dot={5:0.###} connCnt={6}->{7} newCnt={8}->{9}",
-                            newPortName, newPort.EndType,
-                            cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType,
-                            portDist, dot, connCntBefore, GetConnectionCount(cm, connId), newCntBefore, newCntAfter));
-                    }
-                    connectedAny = true;
-                    break;
-                }
 
-                if (!connectedAny)
-                {
+                    if (VerifySinglePortConnected(db, cm, newPartId, newPortName))
+                    {
+                        return true;
+                    }
+
+                    int postNewCnt = GetConnectionCount(cm, newPartId);
+                    int postConnCnt = GetConnectionCount(cm, connId);
                     error = string.Format(CultureInfo.InvariantCulture,
-                        "ConnectionManager.CanConnect(newSleeve:{0}/{1}, oldConnector:free={2}) 全部返回 false",
-                        newPortName, newPort.EndType, candidates.Count);
+                        "热切换提交后 IsConnected/GetConnections 校验未通过 (postNewCnt={0}, postConnCnt={1})",
+                        postNewCnt, postConnCnt);
                     return false;
                 }
-
-                // 5. 校验新件端口已真正连通
-                if (VerifySinglePortConnected(db, cm, newPartId, newPortName))
-                {
-                    return true;
-                }
-
-                int postNewCnt = GetConnectionCount(cm, newPartId);
-                int postConnCnt = GetConnectionCount(cm, connId);
-                error = string.Format(CultureInfo.InvariantCulture,
-                    "热切换提交后 IsConnected/GetConnections 校验未通过 (postNewCnt={0}, postConnCnt={1})",
-                    postNewCnt, postConnCnt);
-                Diag("HOTSWAP_VERIFY_FAIL old=" + DescribePartIdentity(db, oldPartId) + " | new=" + DescribePartIdentity(db, newPartId) +
-                    " conn=" + connId + " postNewCnt=" + postNewCnt + " postConnCnt=" + postConnCnt);
-                return false;
             }
             catch (Exception ex)
             {
                 error = UnwrapError(ex);
                 Diag("HOTSWAP_ERR new=" + newPartId + " " + error);
                 return false;
+            }
+            finally
+            {
+                foreach (var kv in candidatePairs) SafeDispose(kv.Value);
+                if (newPort != null) SafeDispose(newPort.RawPort);
+                DisposePorts(connPorts);
             }
         }
 
@@ -1526,31 +1254,15 @@ namespace P3dPyPad
             var errs = new List<string>();
             try
             {
-                string loadErr;
-                EnsureLoaded(out loadErr);
-
-                // 0. 先通过 ConnectionManager.Disconnect 断开相连端口；
-                //    preserveConnectors=true 时保留仍连着邻居的存活 Connector 供后续 A1 复用，
-                //    且避免直接 Erase 连带删除旧 Connector（也不使用易报 eCannotBeErasedByCaller 的 RoutingHelper.DisconnectPart）。
                 string discErr;
                 TryDisconnectAllPorts(db, partId, !preserveConnectors, out discErr);
 
-                // 1. 直接擦除实体（ForWrite + Erase()）
                 if (EraseEntityDirect(db, partId, errs)) { TryUnlinkPart(db, partId); return true; }
 
-                // 2. 回退：先解除 DataLinks 数据行再擦除
                 TryUnlinkPart(db, partId);
                 if (EraseEntityDirect(db, partId, errs)) return true;
 
-                // 3. 回退：先 DisconnectPart 再擦除
-                try
-                {
-                    var rhType = ResolveType("Autodesk.ProcessPower.PnP3dPipeRouting.RoutingHelper", _pipeUiAsm, _objectsAsm);
-                    var disc = rhType == null ? null : rhType.GetMethod("DisconnectPart", BindingFlags.Public | BindingFlags.Static,
-                        null, new[] { typeof(ObjectId), typeof(bool) }, null);
-                    if (disc != null) disc.Invoke(null, new object[] { partId, false });
-                }
-                catch { }
+                try { RoutingHelper.DisconnectPart(partId, false); } catch { }
                 if (EraseEntityDirect(db, partId, errs)) { TryUnlinkPart(db, partId); return true; }
 
                 error = string.Join(" | ", errs.ToArray());
@@ -1588,22 +1300,11 @@ namespace P3dPyPad
             try
             {
                 var dlm = GetDataLinksManager(db);
-                var unlink = dlm == null ? null : dlm.GetType().GetMethod("Unlink", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(ObjectId), typeof(bool) }, null);
-                if (unlink != null) unlink.Invoke(dlm, new object[] { partId, true });
+                if (dlm != null) dlm.Unlink(partId, true);
             }
             catch { }
         }
 
-        /// <summary>
-        /// 在 Plant 3D 中为两个相邻零件端口建立真实有效的连接（Part &lt;-&gt; Connector &lt;-&gt; Part）。
-        /// 策略顺序：
-        /// 1) 路径 A1：复用邻居端口上仍存活且另一端空置的旧 Connector；
-        /// 2) 路径 A2（主路径）：清理残留旧 Connector 后，显式新建 Buttweld Connector + PipingObjectAdder.Add
-        ///    + 新事务 ForWrite 双端 ConnectionManager.Connect(partPair, connectorPair)；
-        /// 3) 路径 B（回退）：事务外调用 RoutingHelper.Connect(pair1, pair2, false, false, false, lineGroupId, null/"Buttweld", Tolerance.Global)。
-        /// 每条路径提交后均严格校验双端 IsConnected 与 GetConnections &gt; 0，失败自动清理孤立 Connector。
-        /// </summary>
         public static bool TryConnectPorts(Database db, ObjectId newPartId, NeighborLink neighbor, int lineGroupId, out string error)
         {
             error = null;
@@ -1619,58 +1320,53 @@ namespace P3dPyPad
             }
             try
             {
-                if (!EnsureLoaded(out error)) return false;
-                var cm = CreateConnectionManager(out error);
-                if (cm == null) return false;
-
-                string newPortName;
-                string nbPortName;
-                Point3d jointPos;
-                Vector3d jointDir;
-                object nomDiaObj;
-                string specName;
-                if (!LocateMatchingPorts(db, newPartId, neighbor, out newPortName, out nbPortName, out jointPos, out jointDir, out nomDiaObj, out specName, out error))
+                using (var cm = new ConnectionManager())
                 {
+                    string newPortName;
+                    string nbPortName;
+                    Point3d jointPos;
+                    Vector3d jointDir;
+                    NominalDiameter? nomDiaObj;
+                    string specName;
+                    if (!LocateMatchingPorts(db, newPartId, neighbor, out newPortName, out nbPortName, out jointPos, out jointDir, out nomDiaObj, out specName, out error))
+                    {
+                        return false;
+                    }
+
+                    if (VerifyPortPairConnected(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName))
+                    {
+                        return true;
+                    }
+
+                    string reuseErr;
+                    if (TryReuseLiveConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, out reuseErr))
+                    {
+                        Diag("CONNECT_OK_REUSE new=" + newPartId + " -> nb=" + neighbor.NeighborId);
+                        error = null;
+                        return true;
+                    }
+
+                    EnsurePortFree(db, cm, newPartId, newPortName);
+                    EnsurePortFree(db, cm, neighbor.NeighborId, nbPortName);
+
+                    string rhErr;
+                    if (TryConnectViaRoutingHelper(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, lineGroupId, out rhErr))
+                    {
+                        error = null;
+                        return true;
+                    }
+
+                    string connErr;
+                    if (TryConnectViaNewConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, jointPos, jointDir, nomDiaObj, specName, lineGroupId, out connErr))
+                    {
+                        error = null;
+                        return true;
+                    }
+
+                    error = "Connector建连失败(" + connErr + ")；RoutingHelper回退失败(" + rhErr + ")";
+                    Diag("CONNECT_FAIL new=" + newPartId + " -> nb=" + neighbor.NeighborId + " " + error);
                     return false;
                 }
-
-                if (VerifyPortPairConnected(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName))
-                {
-                    return true;
-                }
-
-                // 路径 A1：复用存活且另一端空置的旧 Connector
-                string reuseErr;
-                if (TryReuseLiveConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, out reuseErr))
-                {
-                    Diag("CONNECT_OK_REUSE new=" + newPartId + " -> nb=" + neighbor.NeighborId);
-                    error = null;
-                    return true;
-                }
-
-                // 清理两端残留旧连接/孤立 Connector，保证两端口自由
-                EnsurePortFree(db, cm, newPartId, newPortName);
-                EnsurePortFree(db, cm, neighbor.NeighborId, nbPortName);
-
-                // 路径 A2（主路径）：事务外调用 Plant 原生 RoutingHelper.Connect（先 jointName=null，再 "Buttweld"）
-                string rhErr;
-                if (TryConnectViaRoutingHelper(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, lineGroupId, out rhErr))
-                {
-                    error = null;
-                    return true;
-                }
-
-                // 路径 B（回退）：手工新建 Buttweld Connector + ConnectionManager.Connect(part, connector) x 2
-                string connErr;
-                if (TryConnectViaNewConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, jointPos, jointDir, nomDiaObj, specName, lineGroupId, out connErr))
-                {
-                    error = null;
-                    return true;
-                }
-
-                error = "Connector建连失败(" + connErr + ")；RoutingHelper回退失败(" + rhErr + ")";
-                Diag("CONNECT_FAIL new=" + newPartId + " -> nb=" + neighbor.NeighborId + " " + error);
-                return false;
             }
             catch (Exception ex)
             {
@@ -1687,7 +1383,7 @@ namespace P3dPyPad
             out string nbPortName,
             out Point3d jointPos,
             out Vector3d jointDir,
-            out object nomDiaObj,
+            out NominalDiameter? nomDiaObj,
             out string specName,
             out string error)
         {
@@ -1701,17 +1397,20 @@ namespace P3dPyPad
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
+                var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Autodesk.ProcessPower.PnP3dObjects.Part;
                 if (newEnt == null || newEnt.IsErased) { error = "新零件不存在或已删除"; return false; }
-                var nbEnt = tr.GetObject(neighbor.NeighborId, OpenMode.ForRead, false) as Entity;
+                var nbEnt = tr.GetObject(neighbor.NeighborId, OpenMode.ForRead, false) as Autodesk.ProcessPower.PnP3dObjects.Part;
                 if (nbEnt == null || nbEnt.IsErased) { error = "邻接零件不存在或已删除"; return false; }
 
-                var newPsp = GetPartProps(newEnt);
-                var nbPsp = GetPartProps(nbEnt);
-                if (newPsp == null) { error = "新零件 PartSizeProperties 为空"; return false; }
-                if (nbPsp == null) { error = "邻接零件 PartSizeProperties 为空"; return false; }
+                using (var newPsp = newEnt.PartSizeProperties)
+                using (var nbPsp = nbEnt.PartSizeProperties)
+                {
+                    if (newPsp == null) { error = "新零件 PartSizeProperties 为空"; return false; }
+                    if (nbPsp == null) { error = "邻接零件 PartSizeProperties 为空"; return false; }
+                    var nd1 = newPsp.NominalDiameter;
+                    nomDiaObj = nd1.Value > 0 ? nd1 : nbPsp.NominalDiameter;
+                }
 
-                nomDiaObj = ReadNominalDiameterObject(newPsp) ?? ReadNominalDiameterObject(nbPsp);
                 specName = GetPartSpecName(db, newEnt);
                 if (string.IsNullOrEmpty(specName)) specName = GetPartSpecName(db, nbEnt);
 
@@ -1761,7 +1460,7 @@ namespace P3dPyPad
 
         private static bool TryReuseLiveConnector(
             Database db,
-            object cm,
+            ConnectionManager cm,
             ObjectId newPartId,
             string newPortName,
             ObjectId nbId,
@@ -1769,6 +1468,9 @@ namespace P3dPyPad
             out string error)
         {
             error = null;
+            PortInfo newPort = null;
+            List<PortInfo> connPorts = null;
+            Pair freeConnPair = null;
             try
             {
                 ObjectId existingConnId = ObjectId.Null;
@@ -1776,81 +1478,64 @@ namespace P3dPyPad
                 {
                     var nbEnt = tr.GetObject(nbId, OpenMode.ForRead, false) as Entity;
                     if (nbEnt == null || nbEnt.IsErased) { tr.Commit(); return false; }
-                    var nbPort = FindPortByName(nbEnt, nbPortName);
-                    if (nbPort == null) { tr.Commit(); return false; }
-                    var nbPair = CreatePair(nbId, nbPort.RawPort, out error);
-                    if (nbPair == null) { tr.Commit(); return false; }
-
-                    var cmType = cm.GetType();
-                    var pairType = nbPair.GetType();
-                    var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                    if (!CheckIsConnected(cm, isConnected, nbPair)) { tr.Commit(); return false; }
-
-                    var getConn = cmType.GetMethod("GetConnectedPairAt", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                    var other = getConn == null ? null : getConn.Invoke(cm, new[] { nbPair });
-                    if (other != null)
+                    var nbPort = FindPortByName(nbEnt, nbPortName, true);
+                    if (nbPort == null || !(nbPort.RawPort is Port)) { tr.Commit(); return false; }
+                    try
                     {
-                        var oidObj = other.GetType().GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(other, null);
-                        if (oidObj is ObjectId)
+                        using (var nbPair = CreatePair(nbId, (Port)nbPort.RawPort, false))
                         {
-                            var candId = (ObjectId)oidObj;
-                            if (!candId.IsNull && !candId.IsErased)
+                            if (!CheckIsConnected(cm, nbPair)) { tr.Commit(); return false; }
+                            using (var other = cm.GetConnectedPairAt(nbPair))
                             {
-                                var candEnt = tr.GetObject(candId, OpenMode.ForRead, false) as Entity;
-                                if (candEnt != null && candEnt.GetType().FullName.IndexOf("Connector", StringComparison.OrdinalIgnoreCase) >= 0)
+                                if (other != null && !other.ObjectId.IsNull && !other.ObjectId.IsErased)
                                 {
-                                    existingConnId = candId;
+                                    var candEnt = tr.GetObject(other.ObjectId, OpenMode.ForRead, false) as Entity;
+                                    if (candEnt is Connector) existingConnId = other.ObjectId;
                                 }
                             }
                         }
+                        tr.Commit();
                     }
-                    tr.Commit();
+                    finally
+                    {
+                        SafeDispose(nbPort.RawPort);
+                    }
                 }
 
                 if (existingConnId.IsNull) return false;
 
-                PortInfo newPort = null;
-                List<PortInfo> connPorts = null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
                     var connEnt = tr.GetObject(existingConnId, OpenMode.ForRead, false) as Entity;
                     if (newEnt == null || connEnt == null || newEnt.IsErased || connEnt.IsErased) { tr.Commit(); return false; }
 
-                    newPort = FindPortByName(newEnt, newPortName);
-                    connPorts = GetAllPorts(connEnt);
+                    newPort = FindPortByName(newEnt, newPortName, true);
+                    connPorts = GetAllPorts(connEnt, true);
                     tr.Commit();
                 }
 
-                if (newPort == null || connPorts == null || connPorts.Count < 2) return false;
+                if (newPort == null || !(newPort.RawPort is Port) || connPorts == null || connPorts.Count < 2) return false;
 
-                var cmType2 = cm.GetType();
-                var newPair = CreatePair(newPartId, newPort.RawPort, false, out error);
-                if (newPair == null) return false;
-                var pairType2 = newPair.GetType();
-                var isConnected2 = cmType2.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType2 }, null);
-                var canConnect = cmType2.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType2, pairType2 }, null);
-                var connect = cmType2.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType2, pairType2 }, null);
-                if (connect == null) return false;
-
-                object freeConnPair = null;
-                foreach (var cp in connPorts)
+                using (var newPair = CreatePair(newPartId, (Port)newPort.RawPort, false))
                 {
-                    string cpErr;
-                    var cpPair = CreatePair(existingConnId, cp.RawPort, false, out cpErr);
-                    if (cpPair != null && !CheckIsConnected(cm, isConnected2, cpPair))
+                    foreach (var cp in connPorts)
                     {
-                        freeConnPair = cpPair;
-                        break;
+                        var cpRaw = cp.RawPort as Port;
+                        if (cpRaw == null) continue;
+                        var cpPair = CreatePair(existingConnId, cpRaw, false);
+                        if (!CheckIsConnected(cm, cpPair))
+                        {
+                            freeConnPair = cpPair;
+                            break;
+                        }
+                        SafeDispose(cpPair);
                     }
+                    if (freeConnPair == null) return false;
+                    if (!cm.CanConnect(newPair, freeConnPair)) return false;
+
+                    cm.Connect(newPair, freeConnPair);
                 }
-                if (freeConnPair == null) return false;
-
-                bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, freeConnPair }), CultureInfo.InvariantCulture);
-                if (!can) return false;
-
-                // 事务外调用 Connect，避免 eWasOpenForWrite 静默失败
-                connect.Invoke(cm, new[] { newPair, freeConnPair });
 
                 return VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName);
             }
@@ -1859,29 +1544,37 @@ namespace P3dPyPad
                 error = UnwrapError(ex);
                 return false;
             }
+            finally
+            {
+                SafeDispose(freeConnPair);
+                if (newPort != null) SafeDispose(newPort.RawPort);
+                DisposePorts(connPorts);
+            }
         }
 
-        private static void EnsurePortFree(Database db, object cm, ObjectId partId, string portName)
+        private static void EnsurePortFree(Database db, ConnectionManager cm, ObjectId partId, string portName)
         {
             if (db == null || cm == null || partId.IsNull || partId.IsErased) return;
+            Pair pair = null;
+            PortInfo port = null;
             try
             {
-                ObjectId oldConnId = ObjectId.Null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
-                    var ent = tr.GetObject(partId, OpenMode.ForWrite, false) as Entity;
+                    var ent = tr.GetObject(partId, OpenMode.ForRead, false) as Entity;
                     if (ent == null || ent.IsErased) { tr.Commit(); return; }
-                    var port = FindPortByName(ent, portName);
-                    if (port != null)
+                    port = FindPortByName(ent, portName, true);
+                    if (port != null && port.RawPort is Port)
                     {
-                        string pErr;
-                        var pair = CreatePair(partId, port.RawPort, out pErr);
-                        if (pair != null)
-                        {
-                            TryDisconnectSinglePair(tr, cm, pair, out oldConnId);
-                        }
+                        pair = CreatePair(partId, (Port)port.RawPort, false);
                     }
                     tr.Commit();
+                }
+
+                ObjectId oldConnId = ObjectId.Null;
+                if (pair != null)
+                {
+                    TryDisconnectSinglePair(cm, pair, out oldConnId);
                 }
                 if (!oldConnId.IsNull && !oldConnId.IsErased)
                 {
@@ -1889,24 +1582,32 @@ namespace P3dPyPad
                 }
             }
             catch { }
+            finally
+            {
+                SafeDispose(pair);
+                if (port != null) SafeDispose(port.RawPort);
+            }
         }
 
         private static bool TryConnectViaNewConnector(
             Database db,
-            object cm,
+            ConnectionManager cm,
             ObjectId newPartId,
             string newPortName,
             ObjectId nbId,
             string nbPortName,
             Point3d jointPos,
             Vector3d jointDir,
-            object nomDiaObj,
+            NominalDiameter? nomDiaObj,
             string specName,
             int lineGroupId,
             out string error)
         {
             error = null;
             ObjectId connId = ObjectId.Null;
+            PortInfo newPort = null;
+            PortInfo nbPort = null;
+            List<PortInfo> connPorts = null;
             try
             {
                 if (!TryCreateButtweldConnector(db, jointPos, jointDir, nomDiaObj, specName, lineGroupId, out connId, out error))
@@ -1914,9 +1615,6 @@ namespace P3dPyPad
                     return false;
                 }
 
-                PortInfo newPort = null;
-                PortInfo nbPort = null;
-                List<PortInfo> connPorts = null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
@@ -1929,18 +1627,18 @@ namespace P3dPyPad
                         return false;
                     }
 
-                    newPort = FindPortByName(newEnt, newPortName);
-                    nbPort = FindPortByName(nbEnt, nbPortName);
-                    connPorts = GetAllPorts(connEnt);
+                    newPort = FindPortByName(newEnt, newPortName, true);
+                    nbPort = FindPortByName(nbEnt, nbPortName, true);
+                    connPorts = GetAllPorts(connEnt, true);
                     tr.Commit();
                 }
 
-                if (newPort == null || nbPort == null)
+                if (newPort == null || !(newPort.RawPort is Port) || nbPort == null || !(nbPort.RawPort is Port))
                 {
                     error = "未能获取新件或邻接件的实时端口对象";
                     return false;
                 }
-                if (connPorts == null || connPorts.Count < 2)
+                if (connPorts == null || connPorts.Count < 2 || !(connPorts[0].RawPort is Port) || !(connPorts[1].RawPort is Port))
                 {
                     error = "新建 Connector 端口数不足 2（实际=" + (connPorts == null ? 0 : connPorts.Count) + "）";
                     return false;
@@ -1948,8 +1646,7 @@ namespace P3dPyPad
 
                 PortInfo connPortForNew = connPorts[0];
                 PortInfo connPortForNb = connPorts[1];
-                if (connPorts[0].Direction.Length > 1e-6 && newPort.Direction.Length > 1e-6 &&
-                    connPorts[1].Direction.Length > 1e-6)
+                if (connPorts[0].Direction.Length > 1e-6 && newPort.Direction.Length > 1e-6 && connPorts[1].Direction.Length > 1e-6)
                 {
                     double dot0 = connPorts[0].Direction.GetNormal().DotProduct(newPort.Direction.GetNormal());
                     double dot1 = connPorts[1].Direction.GetNormal().DotProduct(newPort.Direction.GetNormal());
@@ -1960,43 +1657,32 @@ namespace P3dPyPad
                     }
                 }
 
-                var newPair = CreatePair(newPartId, newPort.RawPort, false, out error);
-                if (newPair == null) return false;
-                var nbPair = CreatePair(nbId, nbPort.RawPort, false, out error);
-                if (nbPair == null) return false;
-                var connPair1 = CreatePair(connId, connPortForNew.RawPort, false, out error);
-                if (connPair1 == null) return false;
-                var connPair2 = CreatePair(connId, connPortForNb.RawPort, false, out error);
-                if (connPair2 == null) return false;
-
-                var cmType = cm.GetType();
-                var pairType = newPair.GetType();
-                var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                if (connect == null) { error = "未找到 ConnectionManager.Connect(Pair, Pair)"; return false; }
-
-                bool can1 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, connPair1 }), CultureInfo.InvariantCulture);
-                bool can2 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { nbPair, connPair2 }), CultureInfo.InvariantCulture);
-                if (!can1 || !can2)
+                using (var newPair = CreatePair(newPartId, (Port)newPort.RawPort, false))
+                using (var nbPair = CreatePair(nbId, (Port)nbPort.RawPort, false))
+                using (var connPair1 = CreatePair(connId, (Port)connPortForNew.RawPort, false))
+                using (var connPair2 = CreatePair(connId, (Port)connPortForNb.RawPort, false))
                 {
-                    var alt1 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, connPair2 }), CultureInfo.InvariantCulture);
-                    var alt2 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { nbPair, connPair1 }), CultureInfo.InvariantCulture);
-                    if (alt1 && alt2)
+                    Pair targetForNew = connPair1;
+                    Pair targetForNb = connPair2;
+                    bool can1 = cm.CanConnect(newPair, targetForNew);
+                    bool can2 = cm.CanConnect(nbPair, targetForNb);
+                    if (!can1 || !can2)
                     {
-                        var tmp = connPair1;
-                        connPair1 = connPair2;
-                        connPair2 = tmp;
+                        if (cm.CanConnect(newPair, connPair2) && cm.CanConnect(nbPair, connPair1))
+                        {
+                            targetForNew = connPair2;
+                            targetForNb = connPair1;
+                        }
+                        else
+                        {
+                            error = "ConnectionManager.CanConnect(part, connector) 返回 false (can1=" + can1 + ", can2=" + can2 + ")";
+                            return false;
+                        }
                     }
-                    else
-                    {
-                        error = "ConnectionManager.CanConnect(part, connector) 返回 false (can1=" + can1 + ", can2=" + can2 + ")";
-                        return false;
-                    }
-                }
 
-                // 事务外调用 Connect，避免 eWasOpenForWrite 静默失败
-                connect.Invoke(cm, new[] { newPair, connPair1 });
-                connect.Invoke(cm, new[] { nbPair, connPair2 });
+                    cm.Connect(newPair, targetForNew);
+                    cm.Connect(nbPair, targetForNb);
+                }
 
                 if (VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName))
                 {
@@ -2016,13 +1702,19 @@ namespace P3dPyPad
                 }
                 return false;
             }
+            finally
+            {
+                if (newPort != null) SafeDispose(newPort.RawPort);
+                if (nbPort != null) SafeDispose(nbPort.RawPort);
+                DisposePorts(connPorts);
+            }
         }
 
         private static bool TryCreateButtweldConnector(
             Database db,
             Point3d position,
             Vector3d xDirection,
-            object nomDiaObj,
+            NominalDiameter? nomDiaObj,
             string specName,
             int lineGroupId,
             out ObjectId connectorId,
@@ -2030,157 +1722,80 @@ namespace P3dPyPad
         {
             connectorId = ObjectId.Null;
             error = null;
-            object adder = null;
             var beforeConnectors = SnapshotModelSpaceConnectors(db);
+            Connector conn = null;
+            bool suppressConnDispose = false;
             try
             {
-                var connType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.Connector", _objectsAsm);
-                var nonSpecType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.NonSpecPart", _objectsAsm);
-                var pspCollType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.PartSizePropertiesCollection", _objectsAsm);
-                var weldSubType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.WeldSubPart", _objectsAsm);
-                if (connType == null || nonSpecType == null || pspCollType == null)
-                {
-                    error = "缺少 Connector/NonSpecPart/PartSizePropertiesCollection 类型";
-                    return false;
-                }
-
                 var dlm = GetDataLinksManager(db);
-                var dlm3d = GetDataLinksManager3d(dlm);
+                var dlm3d = dlm == null ? null : DataLinksManager3d.Get3dManager(dlm);
                 if (dlm3d == null) { error = "无法获取 DataLinksManager3d"; return false; }
 
-                // 按 Autodesk CreatePipeline SDK 与 NonSpecPart.AddPropValue 完整填充必需字段
-                var psp = Activator.CreateInstance(nonSpecType);
-                nonSpecType.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, "Buttweld", null);
-                nonSpecType.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, "Buttweld", null);
-                if (nomDiaObj != null)
+                using (var psp = new NonSpecPart())
+                using (var pspColl = new PartSizePropertiesCollection())
+                using (var adder = new PipingObjectAdder(dlm3d, db))
                 {
-                    try { nonSpecType.GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, nomDiaObj, null); } catch { }
-                    try
+                    psp.Name = "Buttweld";
+                    psp.Type = "Buttweld";
+                    if (nomDiaObj.HasValue && nomDiaObj.Value.Value > 0)
                     {
-                        var ndType = nomDiaObj.GetType();
-                        var ndVal = ndType.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance)?.GetValue(nomDiaObj, null);
-                        var ndUnits = ndType.GetProperty("Units", BindingFlags.Public | BindingFlags.Instance)?.GetValue(nomDiaObj, null);
-                        if (ndVal != null) TryAddOrSetPropValue(psp, "NominalDiameter", Convert.ToDouble(ndVal, CultureInfo.InvariantCulture));
-                        var unitStr = ndUnits == null ? "mm" : ndUnits.ToString();
-                        if (string.IsNullOrWhiteSpace(unitStr) || string.Equals(unitStr, "Undefined", StringComparison.OrdinalIgnoreCase))
+                        var ndVal = nomDiaObj.Value;
+                        try { psp.NominalDiameter = ndVal; } catch { }
+                        try
                         {
-                            unitStr = "mm";
-                        }
-                        TryAddOrSetPropValue(psp, "NominalUnit", unitStr);
-                    }
-                    catch { }
-                }
-                if (!string.IsNullOrEmpty(specName))
-                {
-                    try { nonSpecType.GetProperty("Spec", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, specName, null); } catch { }
-                }
-                TryAddOrSetPropValue(psp, "PartSizeLongDesc", "Buttweld");
-                TryAddOrSetPropValue(psp, "ShortDescription", "Buttweld");
-                TryAddOrSetPropValue(psp, "Shop_Field", "Field");
-
-                var pspColl = Activator.CreateInstance(pspCollType);
-                var collAdd = pspCollType.GetMethod("Add", BindingFlags.Public | BindingFlags.Instance);
-                if (collAdd != null) collAdd.Invoke(pspColl, new[] { psp });
-
-                var adderType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.PipingObjectAdder", _objectsAsm);
-                if (adderType == null) { error = "未找到 PipingObjectAdder"; return false; }
-                ConstructorInfo adderCtor = null;
-                foreach (var c in adderType.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    var ps = c.GetParameters();
-                    if (ps.Length == 2 && ps[0].ParameterType.IsInstanceOfType(dlm3d) && ps[1].ParameterType == typeof(Database))
-                    {
-                        adderCtor = c;
-                        break;
-                    }
-                }
-                if (adderCtor == null) { error = "未找到 PipingObjectAdder(DataLinksManager3d, Database)"; return false; }
-                adder = adderCtor.Invoke(new object[] { dlm3d, db });
-                if (lineGroupId >= 0)
-                {
-                    try { adderType.GetProperty("LineGroupId", BindingFlags.Public | BindingFlags.Instance)?.SetValue(adder, lineGroupId, null); } catch { }
-                }
-
-                // 收集所有支持 Connector 的 Add 重载，优先 3 参 Add(string jointType, PartSizePropertiesCollection, Connector)
-                var addCandidates = new List<KeyValuePair<MethodInfo, Func<object, object[]>>>();
-                foreach (var m in adderType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (m.Name != "Add") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 3 && ps[0].ParameterType == typeof(string) &&
-                        ps[1].ParameterType.IsInstanceOfType(pspColl) && ps[2].ParameterType.IsAssignableFrom(connType))
-                    {
-                        addCandidates.Insert(0, new KeyValuePair<MethodInfo, Func<object, object[]>>(m, cObj => new object[] { "Buttweld", pspColl, cObj }));
-                    }
-                    else if (ps.Length == 3 && ps[0].ParameterType.IsAssignableFrom(connType) &&
-                        ps[1].ParameterType == typeof(string) && ps[2].ParameterType.IsInstanceOfType(pspColl))
-                    {
-                        addCandidates.Insert(0, new KeyValuePair<MethodInfo, Func<object, object[]>>(m, cObj => new object[] { cObj, "Buttweld", pspColl }));
-                    }
-                    else if (ps.Length == 2 && ps[0].ParameterType.IsInstanceOfType(pspColl) && ps[1].ParameterType.IsAssignableFrom(connType))
-                    {
-                        addCandidates.Add(new KeyValuePair<MethodInfo, Func<object, object[]>>(m, cObj => new[] { pspColl, cObj }));
-                    }
-                    else if (ps.Length == 2 && ps[0].ParameterType.IsInstanceOfType(psp) && ps[1].ParameterType.IsAssignableFrom(connType))
-                    {
-                        addCandidates.Add(new KeyValuePair<MethodInfo, Func<object, object[]>>(m, cObj => new[] { psp, cObj }));
-                    }
-                }
-                if (addCandidates.Count == 0)
-                {
-                    error = "未找到 PipingObjectAdder.Add(..., Connector) 重载";
-                    return false;
-                }
-
-                var lastErrs = new List<string>();
-                foreach (var cand in addCandidates)
-                {
-                    object conn = null;
-                    bool addedToDb = false;
-                    try
-                    {
-                        conn = BuildButtweldConnectorInstance(connType, weldSubType, position, xDirection, nomDiaObj, specName);
-                        using (var tr = db.TransactionManager.StartTransaction())
-                        {
-                            cand.Key.Invoke(adder, cand.Value(conn));
-                            var dbObj = conn as DBObject;
-                            if (dbObj != null && dbObj.ObjectId.IsNull)
+                            TryAddOrSetPropValue(psp, "NominalDiameter", ndVal.Value);
+                            var unitStr = ndVal.Units.ToString();
+                            if (string.IsNullOrWhiteSpace(unitStr) || string.Equals(unitStr, "Undefined", StringComparison.OrdinalIgnoreCase))
                             {
-                                try { tr.AddNewlyCreatedDBObject(dbObj, true); } catch { }
+                                unitStr = "mm";
                             }
-                            tr.Commit();
-                            addedToDb = true;
+                            TryAddOrSetPropValue(psp, "NominalUnit", unitStr);
+                        }
+                        catch { }
+                    }
+                    if (!string.IsNullOrEmpty(specName))
+                    {
+                        try { psp.Spec = specName; } catch { }
+                    }
+                    TryAddOrSetPropValue(psp, "PartSizeLongDesc", "Buttweld");
+                    TryAddOrSetPropValue(psp, "ShortDescription", "Buttweld");
+                    TryAddOrSetPropValue(psp, "Shop_Field", "Field");
+
+                    pspColl.Add(psp);
+                    if (lineGroupId >= 0) adder.LineGroupId = lineGroupId;
+
+                    conn = BuildButtweldConnectorInstance(position, xDirection, nomDiaObj, specName);
+                    using (var tr = db.TransactionManager.StartTransaction())
+                    {
+                        try
+                        {
+                            adder.Add("Buttweld", pspColl, conn);
+                        }
+                        catch
+                        {
+                            if (!conn.ObjectId.IsNull)
+                            {
+                                suppressConnDispose = true;
+                                GC.SuppressFinalize(conn);
+                            }
+                            throw;
                         }
 
-                        var entConn = conn as Entity;
-                        if (entConn != null && !entConn.ObjectId.IsNull)
+                        if (!conn.ObjectId.IsNull)
                         {
-                            connectorId = entConn.ObjectId;
+                            connectorId = conn.ObjectId;
+                            try { tr.AddNewlyCreatedDBObject(conn, true); } catch { }
                         }
-                        else
-                        {
-                            var oidVal = connType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(conn, null);
-                            if (oidVal is ObjectId) connectorId = (ObjectId)oidVal;
-                        }
+                        tr.Commit();
+                    }
 
-                        if (!connectorId.IsNull && !connectorId.IsErased)
-                        {
-                            return true;
-                        }
-                        lastErrs.Add(FormatMethodSig(cand.Key) + "->null ObjectId");
-                    }
-                    catch (Exception addEx)
+                    if (!connectorId.IsNull && !connectorId.IsErased)
                     {
-                        lastErrs.Add(FormatMethodSig(cand.Key) + "->" + UnwrapError(addEx));
-                    }
-                    finally
-                    {
-                        if (!addedToDb) SafeDispose(conn);
+                        return true;
                     }
                 }
 
-                error = string.Join(" | ", lastErrs.ToArray());
-                Diag("ADD_CONN_FAIL " + error);
+                error = "PipingObjectAdder.Add(Buttweld, Connector) 返回空 ObjectId";
                 CleanupNewConnectors(db, beforeConnectors);
                 return false;
             }
@@ -2193,62 +1808,46 @@ namespace P3dPyPad
             }
             finally
             {
-                SafeDispose(adder);
+                if (conn != null && !suppressConnDispose) SafeDispose(conn);
             }
         }
 
-        private static object BuildButtweldConnectorInstance(
-            Type connType,
-            Type weldSubType,
+        private static Connector BuildButtweldConnectorInstance(
             Point3d position,
             Vector3d xDirection,
-            object nomDiaObj,
+            NominalDiameter? nomDiaObj,
             string specName)
         {
-            var conn = Activator.CreateInstance(connType);
-            try { connType.GetProperty("SlopeTolerance", BindingFlags.Public | BindingFlags.Instance)?.SetValue(conn, 0.1, null); } catch { }
-            try { connType.GetProperty("OffsetTolerance", BindingFlags.Public | BindingFlags.Instance)?.SetValue(conn, 0.0, null); } catch { }
-            connType.GetProperty("Position", BindingFlags.Public | BindingFlags.Instance)?.SetValue(conn, position, null);
+            var conn = new Connector();
+            try { conn.SlopeTolerance = 0.1; } catch { }
+            try { conn.OffsetTolerance = 0.0; } catch { }
+            conn.Position = position;
 
             var xNorm = xDirection.Length > 1e-6 ? xDirection.GetNormal() : Vector3d.XAxis;
             var upRef = Math.Abs(xNorm.DotProduct(Vector3d.ZAxis)) > 0.99 ? Vector3d.XAxis : Vector3d.ZAxis;
             var yNorm = upRef.CrossProduct(xNorm).GetNormal();
             var zNorm = xNorm.CrossProduct(yNorm).GetNormal();
-            var setOrient = connType.GetMethod("SetOrientation", BindingFlags.Public | BindingFlags.Instance,
-                null, new[] { typeof(Vector3d), typeof(Vector3d) }, null);
-            if (setOrient != null) setOrient.Invoke(conn, new object[] { xNorm, zNorm });
+            conn.SetOrientation(xNorm, zNorm);
 
-            if (weldSubType != null)
+            var weldSub = new WeldSubPart();
+            try { weldSub.Width = 0.0; } catch { }
+            using (var subPsp = weldSub.PartSizeProperties)
             {
-                var weldSub = Activator.CreateInstance(weldSubType);
-                try { weldSubType.GetProperty("Width", BindingFlags.Public | BindingFlags.Instance)?.SetValue(weldSub, 0.0, null); } catch { }
-                var subPsp = weldSubType.GetProperty("PartSizeProperties", BindingFlags.Public | BindingFlags.Instance)?.GetValue(weldSub, null);
                 if (subPsp != null)
                 {
-                    var st = subPsp.GetType();
-                    try { st.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance)?.SetValue(subPsp, "Buttweld", null); } catch { }
-                    if (nomDiaObj != null)
+                    try { subPsp.Type = "Buttweld"; } catch { }
+                    if (nomDiaObj.HasValue && nomDiaObj.Value.Value > 0)
                     {
-                        try { st.GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance)?.SetValue(subPsp, nomDiaObj, null); } catch { }
+                        try { subPsp.NominalDiameter = nomDiaObj.Value; } catch { }
                     }
                     if (!string.IsNullOrEmpty(specName))
                     {
-                        try { st.GetProperty("Spec", BindingFlags.Public | BindingFlags.Instance)?.SetValue(subPsp, specName, null); } catch { }
+                        try { subPsp.Spec = specName; } catch { }
                     }
                 }
-                var addSub = connType.GetMethod("AddSubPart", BindingFlags.Public | BindingFlags.Instance);
-                if (addSub != null) addSub.Invoke(conn, new[] { weldSub });
             }
+            conn.AddSubPart(weldSub);
             return conn;
-        }
-
-        private static string FormatMethodSig(MethodInfo m)
-        {
-            if (m == null) return "";
-            var ps = m.GetParameters();
-            var names = new string[ps.Length];
-            for (int i = 0; i < ps.Length; i++) names[i] = ps[i].ParameterType.Name;
-            return m.Name + "(" + string.Join(",", names) + ")";
         }
 
         private static HashSet<ObjectId> SnapshotModelSpaceConnectors(Database db)
@@ -2265,10 +1864,7 @@ namespace P3dPyPad
                     {
                         if (id.IsNull || id.IsErased) continue;
                         var ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
-                        if (ent != null && ent.GetType().FullName.IndexOf("Connector", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            ids.Add(id);
-                        }
+                        if (ent is Connector) ids.Add(id);
                     }
                     tr.Commit();
                 }
@@ -2282,21 +1878,14 @@ namespace P3dPyPad
             if (db == null || beforeConnectors == null) return;
             try
             {
-                string cmErr;
-                var cm = CreateConnectionManager(out cmErr);
-                var current = SnapshotModelSpaceConnectors(db);
-                foreach (var id in current)
+                using (var cm = new ConnectionManager())
                 {
-                    if (!beforeConnectors.Contains(id) && !id.IsNull && !id.IsErased)
+                    var current = SnapshotModelSpaceConnectors(db);
+                    foreach (var id in current)
                     {
-                        if (cm != null)
+                        if (!beforeConnectors.Contains(id) && !id.IsNull && !id.IsErased)
                         {
                             TryDisconnectAndEraseConnector(db, cm, id);
-                        }
-                        else
-                        {
-                            var errs = new List<string>();
-                            if (EraseEntityDirect(db, id, errs)) TryUnlinkPart(db, id);
                         }
                     }
                 }
@@ -2306,7 +1895,7 @@ namespace P3dPyPad
 
         private static bool TryConnectViaRoutingHelper(
             Database db,
-            object cm,
+            ConnectionManager cm,
             ObjectId newPartId,
             string newPortName,
             ObjectId nbId,
@@ -2315,67 +1904,34 @@ namespace P3dPyPad
             out string error)
         {
             error = null;
+            PortInfo p1 = null;
+            PortInfo p2 = null;
+            Pair pair1 = null;
+            Pair pair2 = null;
             try
             {
-                object pair1 = null;
-                object pair2 = null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
                     var nbEnt = tr.GetObject(nbId, OpenMode.ForRead, false) as Entity;
-                    var p1 = FindPortByName(newEnt, newPortName);
-                    var p2 = FindPortByName(nbEnt, nbPortName);
-                    if (p1 == null || p2 == null)
+                    p1 = FindPortByName(newEnt, newPortName, true);
+                    p2 = FindPortByName(nbEnt, nbPortName, true);
+                    if (p1 == null || !(p1.RawPort is Port) || p2 == null || !(p2.RawPort is Port))
                     {
                         error = "RoutingHelper 回退时未能读取端口";
                         return false;
                     }
-                    pair1 = CreatePair(newPartId, p1.RawPort, out error);
-                    pair2 = pair1 == null ? null : CreatePair(nbId, p2.RawPort, out error);
+                    pair1 = CreatePair(newPartId, (Port)p1.RawPort, false);
+                    pair2 = CreatePair(nbId, (Port)p2.RawPort, false);
                     tr.Commit();
                 }
-                if (pair1 == null || pair2 == null) return false;
-
-                var rhType = ResolveType("Autodesk.ProcessPower.PnP3dPipeRouting.RoutingHelper", _pipeUiAsm, _objectsAsm);
-                if (rhType == null) { error = "未找到 RoutingHelper"; return false; }
-
-                MethodInfo rhConnect = null;
-                foreach (var m in rhType.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                {
-                    if (m.Name != "Connect") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 8 &&
-                        ps[0].ParameterType.IsInstanceOfType(pair1) &&
-                        ps[1].ParameterType.IsInstanceOfType(pair2) &&
-                        ps[2].ParameterType == typeof(bool) &&
-                        ps[3].ParameterType == typeof(bool) &&
-                        ps[4].ParameterType == typeof(bool) &&
-                        ps[5].ParameterType == typeof(int) &&
-                        ps[6].ParameterType == typeof(string) &&
-                        ps[7].ParameterType == typeof(Tolerance))
-                    {
-                        rhConnect = m;
-                        break;
-                    }
-                }
-                if (rhConnect == null) { error = "未找到 RoutingHelper.Connect 8参重载"; return false; }
 
                 foreach (var jointName in new string[] { null, "Buttweld" })
                 {
                     var beforeConnectors = SnapshotModelSpaceConnectors(db);
                     try
                     {
-                        rhConnect.Invoke(null, new object[]
-                        {
-                            pair1,
-                            pair2,
-                            false,
-                            false,
-                            false,
-                            lineGroupId,
-                            jointName,
-                            Tolerance.Global
-                        });
+                        RoutingHelper.Connect(pair1, pair2, false, false, false, lineGroupId, jointName, Tolerance.Global);
                         if (VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName))
                         {
                             error = null;
@@ -2398,16 +1954,24 @@ namespace P3dPyPad
                 error = UnwrapError(ex);
                 return false;
             }
+            finally
+            {
+                SafeDispose(pair2);
+                SafeDispose(pair1);
+                if (p1 != null) SafeDispose(p1.RawPort);
+                if (p2 != null) SafeDispose(p2.RawPort);
+            }
         }
 
         public static bool VerifyPortPairConnected(
             Database db,
-            object cm,
+            object cmObj,
             ObjectId partA,
             string portNameA,
             ObjectId partB,
             string portNameB)
         {
+            var cm = cmObj as ConnectionManager;
             if (db == null || cm == null || partA.IsNull || partB.IsNull || partA.IsErased || partB.IsErased)
                 return false;
             try
@@ -2416,29 +1980,38 @@ namespace P3dPyPad
                 {
                     var entA = tr.GetObject(partA, OpenMode.ForRead, false) as Entity;
                     var entB = tr.GetObject(partB, OpenMode.ForRead, false) as Entity;
-                    var pA = FindPortByName(entA, portNameA);
-                    var pB = FindPortByName(entB, portNameB);
-                    if (pA == null || pB == null) { tr.Commit(); return false; }
-                    string e1;
-                    string e2;
-                    var pairA = CreatePair(partA, pA.RawPort, out e1);
-                    var pairB = CreatePair(partB, pB.RawPort, out e2);
-                    if (pairA == null || pairB == null) { tr.Commit(); return false; }
-
-                    var cmType = cm.GetType();
-                    var pairType = pairA.GetType();
-                    var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                    bool okA = CheckIsConnected(cm, isConnected, pairA);
-                    bool okB = CheckIsConnected(cm, isConnected, pairB);
-                    int cntA = GetConnectionCount(cm, partA);
-                    int cntB = GetConnectionCount(cm, partB);
-                    tr.Commit();
-                    bool passed = okA && okB && cntA > 0 && cntB > 0;
-                    if (!passed)
+                    var pA = FindPortByName(entA, portNameA, true);
+                    var pB = FindPortByName(entB, portNameB, true);
+                    if (pA == null || !(pA.RawPort is Port) || pB == null || !(pB.RawPort is Port))
                     {
-                        Diag("VERIFY_FAIL A=" + okA + "/" + cntA + " B=" + okB + "/" + cntB);
+                        if (pA != null) SafeDispose(pA.RawPort);
+                        if (pB != null) SafeDispose(pB.RawPort);
+                        tr.Commit();
+                        return false;
                     }
-                    return passed;
+                    try
+                    {
+                        using (var pairA = CreatePair(partA, (Port)pA.RawPort, false))
+                        using (var pairB = CreatePair(partB, (Port)pB.RawPort, false))
+                        {
+                            bool okA = CheckIsConnected(cm, pairA);
+                            bool okB = CheckIsConnected(cm, pairB);
+                            int cntA = GetConnectionCount(cm, partA);
+                            int cntB = GetConnectionCount(cm, partB);
+                            tr.Commit();
+                            bool passed = okA && okB && cntA > 0 && cntB > 0;
+                            if (!passed)
+                            {
+                                Diag("VERIFY_FAIL A=" + okA + "/" + cntA + " B=" + okB + "/" + cntB);
+                            }
+                            return passed;
+                        }
+                    }
+                    finally
+                    {
+                        SafeDispose(pA.RawPort);
+                        SafeDispose(pB.RawPort);
+                    }
                 }
             }
             catch
@@ -2447,8 +2020,9 @@ namespace P3dPyPad
             }
         }
 
-        public static bool VerifySinglePortConnected(Database db, object cm, ObjectId partId, string portName)
+        public static bool VerifySinglePortConnected(Database db, object cmObj, ObjectId partId, string portName)
         {
+            var cm = cmObj as ConnectionManager;
             if (db == null || cm == null || partId.IsNull || partId.IsErased || string.IsNullOrEmpty(portName))
                 return false;
             try
@@ -2456,16 +2030,22 @@ namespace P3dPyPad
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var ent = tr.GetObject(partId, OpenMode.ForRead, false) as Entity;
-                    var p = FindPortByName(ent, portName);
-                    if (p == null) { tr.Commit(); return false; }
-                    string err;
-                    var pair = CreatePair(partId, p.RawPort, out err);
-                    if (pair == null) { tr.Commit(); return false; }
-                    var isConnected = cm.GetType().GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pair.GetType() }, null);
-                    bool ok = CheckIsConnected(cm, isConnected, pair);
-                    int cnt = GetConnectionCount(cm, partId);
-                    tr.Commit();
-                    return ok && cnt > 0;
+                    var p = FindPortByName(ent, portName, true);
+                    if (p == null || !(p.RawPort is Port)) { tr.Commit(); return false; }
+                    try
+                    {
+                        using (var pair = CreatePair(partId, (Port)p.RawPort, false))
+                        {
+                            bool ok = CheckIsConnected(cm, pair);
+                            int cnt = GetConnectionCount(cm, partId);
+                            tr.Commit();
+                            return ok && cnt > 0;
+                        }
+                    }
+                    finally
+                    {
+                        SafeDispose(p.RawPort);
+                    }
                 }
             }
             catch
@@ -2476,18 +2056,15 @@ namespace P3dPyPad
 
         public static string DescribePartIdentity(Database db, ObjectId id)
         {
-            var sb = new System.Text.StringBuilder();
+            var sb = new StringBuilder();
             sb.Append("id=").Append(id);
             try
             {
                 var dlm = GetDataLinksManager(db);
                 if (dlm != null)
                 {
-                    var dt = dlm.GetType();
-                    var gc = dt.GetMethod("GetObjectClassname", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId) }, null);
-                    if (gc != null) { try { sb.Append(" class=").Append(Convert.ToString(gc.Invoke(dlm, new object[] { id }))); } catch (Exception e) { sb.Append(" classERR=").Append(UnwrapError(e)); } }
-                    var fr = dt.GetMethod("FindAcPpRowId", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId) }, null);
-                    if (fr != null) { try { sb.Append(" row=").Append(Convert.ToString(fr.Invoke(dlm, new object[] { id }))); } catch (Exception e) { sb.Append(" rowERR=").Append(UnwrapError(e)); } }
+                    try { sb.Append(" class=").Append(dlm.GetObjectClassname(id)); } catch (Exception e) { sb.Append(" classERR=").Append(UnwrapError(e)); }
+                    try { sb.Append(" row=").Append(dlm.FindAcPpRowId(id)); } catch (Exception e) { sb.Append(" rowERR=").Append(UnwrapError(e)); }
                 }
             }
             catch (Exception e) { sb.Append(" dlmERR=").Append(UnwrapError(e)); }
@@ -2499,16 +2076,21 @@ namespace P3dPyPad
                     if (ent != null)
                     {
                         sb.Append(" entity=").Append(ent.GetType().FullName);
-                        var psp = GetPartProps(ent);
-                        if (psp != null)
+                        var part = ent as Autodesk.ProcessPower.PnP3dObjects.Part;
+                        if (part != null)
                         {
-                            var pt = psp.GetType();
-                            foreach (var pn in new[] { "Name", "Type", "Spec", "Definition" })
+                            using (var psp = part.PartSizeProperties)
                             {
-                                try { sb.Append(" ").Append(pn).Append("=").Append(Convert.ToString(pt.GetProperty(pn, BindingFlags.Public | BindingFlags.Instance)?.GetValue(psp, null))); } catch { }
+                                if (psp != null)
+                                {
+                                    sb.Append(" Name=").Append(psp.Name);
+                                    sb.Append(" Type=").Append(psp.Type);
+                                    sb.Append(" Spec=").Append(psp.Spec);
+                                    sb.Append(" Definition=").Append(psp.Definition);
+                                }
+                                else sb.Append(" psp=null");
                             }
                         }
-                        else sb.Append(" psp=null");
                     }
                     tr.Commit();
                 }
@@ -2517,126 +2099,49 @@ namespace P3dPyPad
             return sb.ToString();
         }
 
-        public static int GetConnectionCount(object cm, ObjectId partId)
+        public static int GetConnectionCount(object cmObj, ObjectId partId)
         {
+            var cm = cmObj as ConnectionManager;
             if (cm == null || partId.IsNull || partId.IsErased) return 0;
+            ConnectionCollection conns = null;
             try
             {
-                var getConns = cm.GetType().GetMethod("GetConnections", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(ObjectId) }, null);
-                if (getConns == null) return 0;
-                var conns = getConns.Invoke(cm, new object[] { partId }) as IEnumerable;
+                conns = cm.GetConnections(partId);
                 if (conns == null) return 0;
                 int count = 0;
-                foreach (object item in conns)
+                foreach (Connection item in conns)
                 {
-                    if (item != null) count++;
+                    if (item != null)
+                    {
+                        count++;
+                        SafeDispose(item);
+                    }
                 }
                 return count;
             }
             catch { return 0; }
+            finally
+            {
+                SafeDispose(conns);
+            }
         }
 
         public static void SaveDataLinksChanges(Database db)
         {
-            if (db == null) return;
-            try
-            {
-                string err;
-                if (!EnsureLoaded(out err)) return;
-                var dlm = GetDataLinksManager(db);
-                var save = dlm == null ? null : dlm.GetType().GetMethod("SavePnPDatabaseChanges", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
-                if (save != null)
-                {
-                    save.Invoke(dlm, null);
-                }
-            }
-            catch { }
+            // Plant 3D 项目图纸的数据行变更随 AutoCAD 事务与 DWG 保存自动同步；
+            // 此处不强行调 AcceptChanges()，以保持 UNDO 回滚时图面与 DataLinks 一致。
         }
 
-        private static List<PortInfo> GetAllPorts(Entity ent)
-        {
-            var result = GetStaticPorts(ent);
-            if (result.Count > 0 || ent == null) return result;
-            try
-            {
-                var t = ent.GetType();
-                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    if (m.Name != "GetPorts") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 1 && ps[0].ParameterType.IsEnum)
-                    {
-                        var portTypeEnum = ps[0].ParameterType;
-                        object allVal = Enum.IsDefined(portTypeEnum, "All")
-                            ? Enum.Parse(portTypeEnum, "All")
-                            : Enum.ToObject(portTypeEnum, 0);
-                        var ports = m.Invoke(ent, new[] { allVal }) as IEnumerable;
-                        if (ports != null)
-                        {
-                            foreach (var port in ports)
-                            {
-                                var info = ReadPortInfo(port);
-                                if (info != null) result.Add(info);
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
-            catch { }
-            return result;
-        }
-
-        private static PortInfo FindPortByName(Entity ent, string portName)
-        {
-            if (ent == null || string.IsNullOrEmpty(portName)) return null;
-            var ports = GetStaticPorts(ent);
-            for (int i = 0; i < ports.Count; i++)
-            {
-                if (string.Equals(ports[i].Name, portName, StringComparison.OrdinalIgnoreCase))
-                    return ports[i];
-            }
-            return null;
-        }
-
-        private static object ReadNominalDiameterObject(object psp)
-        {
-            if (psp == null) return null;
-            try
-            {
-                return psp.GetType().GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance)?.GetValue(psp, null);
-            }
-            catch { return null; }
-        }
-
-        private static void TryAddOrSetPropValue(object psp, string propName, object value)
+        private static void TryAddOrSetPropValue(NonSpecPart psp, string propName, object value)
         {
             if (psp == null || string.IsNullOrEmpty(propName)) return;
             try
             {
-                var addM = psp.GetType().GetMethod("AddPropValue", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(string), typeof(object) }, null);
-                if (addM != null)
-                {
-                    addM.Invoke(psp, new[] { propName, value });
-                    return;
-                }
+                psp.AddPropValue(propName, value);
+                return;
             }
             catch { }
-            TrySetPropValue(psp, propName, value);
-        }
-
-        private static void TrySetPropValue(object psp, string propName, object value)
-        {
-            if (psp == null || string.IsNullOrEmpty(propName)) return;
-            try
-            {
-                var m = psp.GetType().GetMethod("SetPropValue", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(string), typeof(object) }, null);
-                if (m != null) m.Invoke(psp, new[] { propName, value });
-            }
-            catch { }
+            try { psp.SetPropValue(propName, value); } catch { }
         }
 
         public static int TryReconnectNeighbors(
@@ -2647,10 +2152,7 @@ namespace P3dPyPad
             out List<string> warnings)
         {
             warnings = new List<string>();
-            if (neighbors == null || neighbors.Count == 0)
-            {
-                return 0;
-            }
+            if (neighbors == null || neighbors.Count == 0) return 0;
             int reconnected = 0;
             for (int i = 0; i < neighbors.Count; i++)
             {
@@ -2714,40 +2216,24 @@ namespace P3dPyPad
             return true;
         }
 
-        private static bool CheckIsConnected(object cm, MethodInfo isConnected, object pair)
+        private static bool CheckIsConnected(ConnectionManager cm, Pair pair)
         {
             if (cm == null || pair == null) return false;
             try
             {
-                if (isConnected != null)
-                {
-                    var res = isConnected.Invoke(cm, new[] { pair });
-                    if (res is bool && (bool)res) return true;
-                }
+                if (cm.IsConnected(pair)) return true;
             }
             catch (Exception ex)
             {
                 Diag("CHECK_ISCONNECTED_ERR " + UnwrapError(ex));
             }
-            // IsConnected(Pair) 在部分 Plant 3D 版本/自定义零件上不可靠；回退用 GetConnectedPairAt 判断
             try
             {
-                var cmType = cm.GetType();
-                var pairType = pair.GetType();
-                var getConn = cmType.GetMethod("GetConnectedPairAt", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { pairType }, null);
-                if (getConn != null)
+                using (var other = cm.GetConnectedPairAt(pair))
                 {
-                    var other = getConn.Invoke(cm, new[] { pair });
-                    if (other != null)
+                    if (other != null && !other.ObjectId.IsNull && !other.IsUnresolved)
                     {
-                        var ot = other.GetType();
-                        var unres = ot.GetProperty("IsUnresolved", BindingFlags.Public | BindingFlags.Instance)?.GetValue(other, null);
-                        var oid = ot.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(other, null);
-                        if (oid is ObjectId && !((ObjectId)oid).IsNull && !(unres is bool && (bool)unres))
-                        {
-                            return true;
-                        }
+                        return true;
                     }
                 }
             }
@@ -2755,41 +2241,25 @@ namespace P3dPyPad
             return false;
         }
 
-        private static object CreatePair(ObjectId objId, object port, out string error)
+        private static Pair CreatePair(ObjectId objId, Port port, bool withPpObjectId)
         {
-            return CreatePair(objId, port, false, out error);
-        }
-
-        private static object CreatePair(ObjectId objId, object port, bool withPpObjectId, out string error)
-        {
-            error = null;
-            var pairType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.Pair", _objectsAsm);
-            if (pairType == null) { error = "未找到 Pair 类型"; return null; }
-            var pair = Activator.CreateInstance(pairType);
-            pairType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.SetValue(pair, objId, null);
-            pairType.GetProperty("Port", BindingFlags.Public | BindingFlags.Instance)?.SetValue(pair, port, null);
+            var pair = new Pair
+            {
+                ObjectId = objId,
+                Port = port
+            };
             if (withPpObjectId)
             {
                 try
                 {
-                    var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+                    var doc = AcadApp.DocumentManager.MdiActiveDocument;
                     var db = doc == null ? null : doc.Database;
                     if (db != null)
                     {
                         var dlm = GetDataLinksManager(db);
                         if (dlm != null)
                         {
-                            var makePp = dlm.GetType().GetMethod("MakeAcPpObjectId", BindingFlags.Public | BindingFlags.Instance,
-                                null, new[] { typeof(ObjectId) }, null);
-                            if (makePp != null)
-                            {
-                                var pp = makePp.Invoke(dlm, new object[] { objId });
-                                if (pp != null)
-                                {
-                                    var ppProp = pairType.GetProperty("PpObjectId", BindingFlags.Public | BindingFlags.Instance);
-                                    if (ppProp != null && ppProp.CanWrite) ppProp.SetValue(pair, pp, null);
-                                }
-                            }
+                            pair.PpObjectId = dlm.MakeAcPpObjectId(objId);
                         }
                     }
                 }
@@ -2798,68 +2268,23 @@ namespace P3dPyPad
             return pair;
         }
 
-        private static object CreateConnectionManager(out string error)
+        private static DataLinksManager GetDataLinksManager(Database db)
         {
-            error = null;
-            var cmType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.ConnectionManager", _objectsAsm);
-            if (cmType == null) { error = "未找到 ConnectionManager 类型"; return null; }
-            return Activator.CreateInstance(cmType);
-        }
-
-        private static bool _loggedDlmSource;
-
-        private static object GetDataLinksManager(Database db)
-        {
-            // 首选当前 Plant 3D 项目的 Piping DataLinksManager（PlantApplication.CurrentProject.ProjectParts["Piping"].DataLinksManager）。
-            // DataLinksManager.GetManager(db) 在项目图纸中可能返回独立的空 DWG 本地库（行号从 100 起，
-            // 与 PLANTPIPEADD 写入项目 Piping.dcf 的实体隔离），导致新插入零件缺 Spec/无法与旧零件建连、
-            // RoutingHelper.Connect 报 InvalidSpecPartException、PipingObjectAdder.Add(Connector) 报 UnableToLinkException。
+            // 首选当前 Plant 3D 项目的 Piping DataLinksManager，避免独立空 DWG 库与项目 Piping.dcf 隔离
             try
             {
-                var plantAppType = ResolveType("Autodesk.ProcessPower.PlantInstance.PlantApplication");
-                if (plantAppType != null)
+                var curProj = PlantApplication.CurrentProject;
+                if (curProj != null && curProj.ProjectParts != null)
                 {
-                    var curProj = plantAppType.GetProperty("CurrentProject", BindingFlags.Public | BindingFlags.Static)?.GetValue(null, null);
-                    if (curProj != null)
+                    var pipingPart = curProj.ProjectParts["Piping"];
+                    if (pipingPart != null && pipingPart.DataLinksManager != null)
                     {
-                        var partsObj = curProj.GetType().GetProperty("ProjectParts", BindingFlags.Public | BindingFlags.Instance)?.GetValue(curProj, null);
-                        if (partsObj != null)
+                        if (!_loggedDlmSource)
                         {
-                            object pipingPart = null;
-                            var getItem = partsObj.GetType().GetMethod("get_Item", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(string) }, null);
-                            if (getItem != null)
-                            {
-                                try { pipingPart = getItem.Invoke(partsObj, new object[] { "Piping" }); } catch { }
-                            }
-                            if (pipingPart == null)
-                            {
-                                var enumerable = partsObj as IEnumerable;
-                                if (enumerable != null)
-                                {
-                                    foreach (var item in enumerable)
-                                    {
-                                        if (item != null && item.GetType().Name.IndexOf("Piping", StringComparison.OrdinalIgnoreCase) >= 0)
-                                        {
-                                            pipingPart = item;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                            if (pipingPart != null)
-                            {
-                                var projDlm = pipingPart.GetType().GetProperty("DataLinksManager", BindingFlags.Public | BindingFlags.Instance)?.GetValue(pipingPart, null);
-                                if (projDlm != null)
-                                {
-                                    if (!_loggedDlmSource)
-                                    {
-                                        _loggedDlmSource = true;
-                                        Diag("DLM_SOURCE=Project.Piping");
-                                    }
-                                    return projDlm;
-                                }
-                            }
+                            _loggedDlmSource = true;
+                            Diag("DLM_SOURCE=Project.Piping");
                         }
+                        return pipingPart.DataLinksManager;
                     }
                 }
             }
@@ -2868,37 +2293,13 @@ namespace P3dPyPad
                 Diag("DLM_PROJECT_ERR " + UnwrapError(ex));
             }
 
-            // 回退：非项目独立图纸使用 DataLinksManager.GetManager(db)
-            var dlmType = ResolveType("Autodesk.ProcessPower.DataLinks.DataLinksManager", _dataLinksAsm);
-            if (dlmType == null) return null;
-            var m = dlmType.GetMethod("GetManager", BindingFlags.Public | BindingFlags.Static,
-                null, new[] { typeof(Database) }, null);
-            var dbDlm = m == null ? null : m.Invoke(null, new object[] { db });
+            var dbDlm = db == null ? null : DataLinksManager.GetManager(db);
             if (dbDlm != null && !_loggedDlmSource)
             {
                 _loggedDlmSource = true;
                 Diag("DLM_SOURCE=Database");
             }
             return dbDlm;
-        }
-
-        private static object GetDataLinksManager3d(object dlm)
-        {
-            if (dlm == null) return null;
-            var dlm3dType = ResolveType("Autodesk.ProcessPower.PnP3dDataLinks.DataLinksManager3d", _dataLinks3dAsm);
-            if (dlm3dType == null) return null;
-            MethodInfo m = null;
-            foreach (var cand in dlm3dType.GetMethods(BindingFlags.Public | BindingFlags.Static))
-            {
-                if (cand.Name != "Get3dManager") continue;
-                var ps = cand.GetParameters();
-                if (ps.Length == 1 && ps[0].ParameterType.IsInstanceOfType(dlm))
-                {
-                    m = cand;
-                    break;
-                }
-            }
-            return m == null ? null : m.Invoke(null, new[] { dlm });
         }
     }
 }

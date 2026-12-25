@@ -35,10 +35,20 @@
     <!-- 向后兼容旧变量 -->
     <CadLibPath Condition="'$(CadLibPath)' == ''">$(CadLibPath_2019)</CadLibPath>
 
-    <Plant3DLibPath Condition="'$(Plant3DLibPath)' == '' and '$(PLANT3D_LIB_2019)' != ''">$(PLANT3D_LIB_2019)</Plant3DLibPath>
-    <Plant3DLibPath Condition="'$(Plant3DLibPath)' == '' and Exists('$(RepoRoot)..\..\vs2019\plant3d_lib_2019')">$(RepoRoot)..\..\vs2019\plant3d_lib_2019</Plant3DLibPath>
-    <Plant3DLibPath Condition="'$(Plant3DLibPath)' == '' and Exists('C:\Program Files\Autodesk\AutoCAD 2019\PLNT3D')">C:\Program Files\Autodesk\AutoCAD 2019\PLNT3D</Plant3DLibPath>
-    <Plant3DLibPath Condition="'$(Plant3DLibPath)' == ''">$(RepoRoot)..\..\vs2019\plant3d_lib_2019</Plant3DLibPath>
+    <!-- 2019-2024 (.NET Framework) Plant 3D 库路径 -->
+    <Plant3DLibPath_2019 Condition="'$(Plant3DLibPath_2019)' == '' and '$(PLANT3D_LIB_2019)' != ''">$(PLANT3D_LIB_2019)</Plant3DLibPath_2019>
+    <Plant3DLibPath_2019 Condition="'$(Plant3DLibPath_2019)' == '' and Exists('$(RepoRoot)..\..\vs2019\plant3d_lib_2019')">$(RepoRoot)..\..\vs2019\plant3d_lib_2019</Plant3DLibPath_2019>
+    <Plant3DLibPath_2019 Condition="'$(Plant3DLibPath_2019)' == '' and Exists('$(CadLibPath_2019)\PLNT3D')">$(CadLibPath_2019)\PLNT3D</Plant3DLibPath_2019>
+    <Plant3DLibPath_2019 Condition="'$(Plant3DLibPath_2019)' == ''">$(RepoRoot)..\..\vs2019\plant3d_lib_2019</Plant3DLibPath_2019>
+
+    <!-- 2025-2027 (.NET 8.0) Plant 3D 库路径 -->
+    <Plant3DLibPath_2026 Condition="'$(Plant3DLibPath_2026)' == '' and '$(PLANT3D_LIB_2026)' != ''">$(PLANT3D_LIB_2026)</Plant3DLibPath_2026>
+    <Plant3DLibPath_2026 Condition="'$(Plant3DLibPath_2026)' == '' and Exists('$(CadLibPath_2026)\PLNT3D')">$(CadLibPath_2026)\PLNT3D</Plant3DLibPath_2026>
+    <Plant3DLibPath_2026 Condition="'$(Plant3DLibPath_2026)' == '' and Exists('$(RepoRoot)..\..\vs2026\plant3d_lib_2026')">$(RepoRoot)..\..\vs2026\plant3d_lib_2026</Plant3DLibPath_2026>
+    <Plant3DLibPath_2026 Condition="'$(Plant3DLibPath_2026)' == ''">$(CadLibPath_2026)\PLNT3D</Plant3DLibPath_2026>
+
+    <!-- 向后兼容旧变量 -->
+    <Plant3DLibPath Condition="'$(Plant3DLibPath)' == ''">$(Plant3DLibPath_2019)</Plant3DLibPath>
 
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
