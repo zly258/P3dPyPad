@@ -122,3 +122,41 @@ def ARC3D2_(s, D=100.0, D2=0.0, R=300.0, A=90.0, ID='ARC3D2_', **kw):
     s.setPoint(sT.pointAt(0), sT.directionAt(0))
     s.setPoint(sT.pointAt(1), sT.directionAt(1))
 ```
+
+
+---
+
+## 六、V3 真机布尔对象生命周期铁律（P0：严禁永久零件当刀具）
+
+### 6.1 真机 20 例残缺共性模式（2026-12-25 327 件实测复盘）
+
+2026-12-25 真机 327/327 默认规格全部 `0 异常` 运行通过，但人工核查 ISO 截图发现至少 **20 例严重残缺**，且全部包含同一高危代码模式——**把需要保留的主阀体 `core` 直接当作另一零件的布尔刀具**（如 `bonnet.subtractFrom(core)` 或 `a.subtractFrom(core)`）：
+- **15 个调节阀**（`VALVE_REGULATING_ZAZN`/`ZAZN_40`/`ZAZP`/`ZAZP_40`/`ZDLM`/`ZDLN`/`ZDLP`/`ZDLQ`/`ZDLX`/`ZJHM`/`ZJHP`/`ZMA`/`ZMAN`/`ZMAP`/`ZMB`）：真机只见执行机构/支架/阀杆，阀体和两侧法兰未显示，但真机 bbox 与离线一致（只查 bbox 必然漏检）。
+- **5 个疏水阀**（`VALVE_TRAP_CS11H_B`/`CS16H`/`CS17H`/`CS19H`/`CS19H_16C`）：真机只见阀盖/上部，主体与下部支管消失且真机 `Zmin` 全部退化为 `0`（最大差达 `114mm`）。
+
+> 注：截图本身尚不足以断言底层究竟是 ACIS 布尔消耗了刀具还是实体提取遗漏，需配合真机探针 P03/P05 实证；但无论底层原因如何，**禁止将保留零件作为布尔刀具**为无条件红线。
+
+### 6.2 正确与禁止写法
+
+```python
+# ❌ 禁止：core 既是最终成品部件，又作为 bonnet 的布尔刀具
+core = build_valve_body(s, ...)
+bonnet = build_bonnet(s, ...)
+bonnet.subtractFrom(core)
+core.setColor(9)
+
+# ✅ 正确：优先在装配接口面天然无正体积干涉；必须裁切时仅构造独立、最小、一次性的临时刀具并立即 erase()
+body = build_valve_body(s, ...)
+bonnet = build_bonnet(s, ...)
+tool = CYLINDER(s, R=seat_radius, H=cut_depth, O=0.0).translate((0.0, 0.0, z_cut))
+bonnet.subtractFrom(tool)
+tool.erase()
+body.setColor(9)
+bonnet.setColor(253)
+```
+
+### 6.3 布尔角色与逐步检查契约
+1. 变量必须明确区分角色：`FINAL` / `TEMP_TOOL` / `INTERNAL_CUTTER` / `SEED`；`FINAL` 绝不可作为 `subtractFrom`/`intersectWith` 刀具，`TEMP_TOOL` 单次使用后必须 `.erase()` 且严禁 use-after-erase。
+2. 禁止简单补 `core.erase()`（会删掉阀体），也禁止为掩盖问题把异色阀体/阀盖强行 `uniteWith` 成单体。
+3. 临时刀具必须与目标有预期正体积相交，避免空切、纯相切、完全重合、零厚度刀口；需多次裁切时重新构造，不得复用句柄或猜测 `.clone()`/`.copy()`。
+4. 并集 `uniteWith` 仅用于设计上同一铸件/焊接整体且存在真实连接或正体积搭接；外壳成形后再准确切孔，切孔后不得再添加堵死管口的实心体。

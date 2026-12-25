@@ -5,6 +5,16 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 
 # AutoCAD Plant 3D 参数化 Python 脚本开发与架构师指南
 
+> **【V3 置顶硬规则 — 真机兼容性与几何完整性门禁】**
+> **执行成功、有效实体、Manifold 全通过、包围盒一致均不是几何完整性的充分条件。模型必须具有真实产品的全部必要功能部件，连接面和占位尺寸与原始数据一致，真机几何及截图检查通过后才能称为已验证。**
+>
+> 1. **白名单原生 API 唯一**：只准使用目标 Plant 3D 版本有原厂源码及原生实测证据的接口、参数组合及变换语义（严禁 `.scaleXYZ()`/`.clone()`/`.copy()`/`.scale()` 及 `ELLIPSOIDSEGMENT` 的 `RX<RY` 反序组合）。禁止把模拟器扩展接口写入交付脚本。
+> 2. **禁止永久零件当布尔刀具**：所有临时布尔刀具必须独立构造、使用一次、正确释放（`.erase()`）；**禁止把需要保留的最终零件（如主阀体 `core`）直接作为另一零件的布尔操作数**（如 `bonnet.subtractFrom(core)`，真机 327 项实测已出现 20 例残缺：15 个调节阀丢阀体/法兰、5 个疏水阀只剩阀盖且 `Zmin=0`）。禁止重复使用已被布尔消耗或 `erase` 的对象。
+> 3. **角色与装配完整性**：每个关键实体必须有角色、预期位置及体积/截面/端面检查；保留真实装配关系、材质颜色及独立零件，不得为使拓扑验收通过而随意 `uniteWith`。
+> 4. **官方数据优先**：DN 与实际 OD、法兰外径/节圆/通径不得混淆。严格保留型号、脚本入口、参数名、默认值和源表规格。未知参数只能标记为参考/外观近似，不得伪造厂家数据。
+> 5. **主几何可靠优先**：先做几何/尺寸/连接正确的简单可靠外形，再增加对外廓和辨识有价值的细节，禁止装饰性细节造成错误、重叠、残缺。
+> 6. **离线/真机状态严格分级**：全量有效规格离线验证与真机代表规格验证分开报告；未经真机几何+视觉验证的结果只能标为 `OFFLINE_PASS` / `NATIVE_GEOMETRY_UNVERIFIED`，不得写成原生验收通过。`CreatedIds.Count == 1` 不代表内部实体完整。
+
 本技能基于 **AutoCAD Plant 3D 官方技术白皮书（PD4214-L & PD1746）** 与 **原厂 `variants.zip` 全量 40,763 个反编译参数化脚本源码** 蒸馏构建，覆盖 `PnP3dACPAdapter.arx` 的 ACIS 建模绑定、原厂公共造型函数库、装饰器/端口/握点规范，以及 6 大工程类别的典范源码母版。
 
 > **原厂脚本的唯一真源是 zip**：本仓库把原厂 `varmain.*` / `aqa.*` 的反编译源码
@@ -38,14 +48,28 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 
 通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
 
-## 工作流程
+## 工作流程与 G0–G7 质量门禁
 
-1. 从图纸和规格表确定坐标、尺寸、端口及单位。查下方对应分册和模板，按 `references/api/11_modeling_rules.md` 检查造型及装饰器。不得编造厂家规格。
-2. 保留异色零件为独立实体，分别调用 `body.setColor(ACI整数)`。不要跨颜色做 `uniteWith`，不要吞掉上色异常。未设色的实体使用默认灰色。HLR 保持线稿。
+| Gate | 强制检查项 | 不通过状态 |
+|---|---|---|
+| **G0 数据** | 厂家型号与样本参数、CSV 对齐、单位、默认值及 `DataSource` 溯源 | `DATA_FAIL` |
+| **G1 静态** | AST 扫描导入/禁用 API（API001–API008）、生命周期（禁止 FINAL 零件作 tool、use-after-erase）、`@activate`/`@param`/端口与命名 | `STATIC_FAIL` |
+| **G2 原语** | 原生最小探针矩阵（P01–P08：轴向、体积、布尔存活、椭球半轴、分色、块内实测）按 Plant 3D 版本缓存证据 | `API_FAIL` / `NATIVE_UNTESTED` |
+| **G3 Manifold** | 全量去重规格 + 默认 + 分支严格模式检查（体积、六向实际 bbox、功能角色、端口、孔洞、接触、禁止静默吞错/保留旧体） | `OFFLINE_GEOMETRY_FAIL` |
+| **G4 原生执行** | 默认规格 + 最小/最大/极值 + 压力等级/连接类型/分支代表规格在真实 Plant 3D 中执行 | `NATIVE_RUNTIME_FAIL` / `NATIVE_UNTESTED` |
+| **G5 原生几何** | 递归遍历嵌套 `BlockTableRecord` 应用累计变换提取真实 `Solid3d`（实际体积/六向 bbox/壳体数/端口/截面），禁止用顶层 `CreatedIds.Count` 或顶层 bbox 替代 | `NATIVE_GEOMETRY_FAIL` / `NATIVE_GEOMETRY_UNVERIFIED` |
+| **G6 视觉** | 真机轴测 + 正交视图/关键截面与离线同参数及源手册对照，检查主阀体/端口/悬空/形态异常 | `VISUAL_FAIL` / `REVIEW_REQUIRED` |
+| **G7 发布** | 6 件套真实出图、数据哈希、分级状态报告；明确要求库时核查 `ActuatorWidth`（非 `ActuatorWidht`）/PCAT 导入放置 | `DELIVERY_FAIL` / `CATALOG_UNVERIFIED` |
+
+> G0–G7 必须**分开输出状态**，禁止只用统一 `success=true`。仅当适用门禁与声称范围全部通过时才标 `RELEASE_PASS`。
+
+执行步骤：
+1. 从图纸和规格表确定坐标、尺寸、端口、单位与最小几何合同（见 `references/api/11_modeling_rules.md`），查下方对应分册和模板。不得编造厂家规格。
+2. 保留异色零件为独立实体，分别调用 `body.setColor(ACI整数)`。不要跨颜色做 `uniteWith`，不要吞掉上色异常；需要裁切时仅构造独立临时刀具并立即 `.erase()`，绝不用保留部件作刀具。未设色的实体使用默认灰色。HLR 保持线稿。
 3. 弯头先验算 `ARC3D(s, D=外径/2, R=中心线半径, A=角度)`，常规圆弯要求 R > D 参数。原点是切线交点。核对两个切点与端口外法线，禁止以圆心为原点重复平移。桥架还要核对开口方向和端面宽高。
-   - **导入与 ACIS 避坑**：`SPHERE` 等扩展函数位于 `varmain.var_basic` 而非 `varmain.primitiv`，用到时必须 `from varmain.var_basic import *`；禁止 `CYLINDER` 出现 `R<=0`、`O>=R` 或极薄空心圆柱（`O>0` 且 `H<=3.5`，应改用实心 `O=0.0` + `subtractFrom`）；禁止 `tuple(o.pointAt(...))`（真机 `Point3d`/`Vector3d` 不可迭代）；多体 `uniteWith` 优先以轴对齐实体为根体，避免 Plant 3D 2026 外包围盒膨胀（详见 `11_modeling_rules.md` 铁律 27）。
-4. 运行 `python -m plant3d_manifold.catalog.validate 路径/NAME.py` 并回归 CSV 规格，核查实体、连通、端口及握点，完成上面的六件交付。
-5. 仅在用户明确要求交付元件库/等级库或发布部署时读 `references/api/10_catalog_and_spec_generation.md` 和 `references/api/12_deployment_checks.md`，并按上文第 2 节完整交付及验收。真机批测参见第 08 分册，批测目录中的 `_iso.png` 是诊断截图，不能替代任何交付图。
+   - **导入与 ACIS 避坑**：`SPHERE` 等扩展函数位于 `varmain.var_basic` 而非 `varmain.primitiv`，用到时必须 `from varmain.var_basic import *`；禁止 `.scaleXYZ()`/`.clone()`/`.copy()`/`.scale()`、`ELLIPSOIDSEGMENT` 的 `RX<RY` 组合、`CYLINDER` 出现 `R<=0`、`O>=R` 或极薄空心圆柱（`O>0` 且 `H<=3.5`）、`tuple(o.pointAt(...))`（真机 `Point3d`/`Vector3d` 不可迭代）；多体 `uniteWith` 优先以轴对齐实体为根体（详见 `01_primitives_and_transforms.md`、`02_csg_memory_and_introspection.md`、`11_modeling_rules.md`）。
+4. 运行 `python -m plant3d_manifold.catalog.validate 路径/NAME.py` 并回归 CSV 全量去重规格，核查实体、连通、功能角色、端口及握点，完成上面的六件交付；未完成真机 G4–G6 时只能标为 `OFFLINE_PASS`。
+5. 仅在用户明确要求交付元件库/等级库或发布部署时读 `references/api/10_catalog_and_spec_generation.md` 和 `references/api/12_deployment_checks.md`，并按上文第 2 节完整交付及验收。真机批测与块内实体提取参见第 08 分册，批测目录中的 `_iso.png` 是诊断截图，不能替代任何交付图。
 
 ## 一、知识库按需加载路由表
 
