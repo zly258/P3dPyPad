@@ -331,9 +331,69 @@ namespace P3dPyPad
             }
         }
 
+        public static string GetObjectClassName(Database db, ObjectId id)
+        {
+            if (db == null || id.IsNull) return string.Empty;
+            try
+            {
+                string err;
+                if (!EnsureLoaded(out err)) return string.Empty;
+                var dlm = GetDataLinksManager(db);
+                if (dlm == null) return string.Empty;
+                var gc = dlm.GetType().GetMethod("GetObjectClassname", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId) }, null);
+                if (gc == null) return string.Empty;
+                return Convert.ToString(gc.Invoke(dlm, new object[] { id }), CultureInfo.InvariantCulture) ?? string.Empty;
+            }
+            catch { return string.Empty; }
+        }
+
         public static string GetPartTemplate(Database db, Entity ent)
         {
-            return GetEntityPropertyText(db, ent, "ContentGeometryTemplate");
+            var t = GetEntityPropertyText(db, ent, "ContentGeometryTemplate");
+            if (!string.IsNullOrEmpty(t)) return t;
+
+            // AutoCAD 2026 (.NET 8) 下不可调用 PartSizeProperties.PropValue()（原生 AcPpValue 闪退）；
+            // 改用强类型 CLR 属性 Name（通常即为脚本模板名）或 SymbolId 对应的块名识别
+            object psp = null;
+            try
+            {
+                psp = GetPartProps(ent);
+                if (psp != null)
+                {
+                    var nameProp = psp.GetType().GetProperty("Name", BindingFlags.Public | BindingFlags.Instance);
+                    var nameVal = nameProp == null ? null : Convert.ToString(nameProp.GetValue(psp, null), CultureInfo.InvariantCulture);
+                    if (!string.IsNullOrWhiteSpace(nameVal)) return nameVal.Trim();
+                }
+            }
+            catch { }
+            finally
+            {
+                SafeDispose(psp);
+            }
+
+            if (db != null && ent != null)
+            {
+                try
+                {
+                    var symProp = ent.GetType().GetProperty("SymbolId", BindingFlags.Public | BindingFlags.Instance);
+                    var symVal = symProp == null ? null : symProp.GetValue(ent, null);
+                    if (symVal is ObjectId && !((ObjectId)symVal).IsNull)
+                    {
+                        using (var tr = db.TransactionManager.StartTransaction())
+                        {
+                            var btr = tr.GetObject((ObjectId)symVal, OpenMode.ForRead, false) as BlockTableRecord;
+                            if (btr != null && !string.IsNullOrWhiteSpace(btr.Name))
+                            {
+                                tr.Commit();
+                                return btr.Name.Trim();
+                            }
+                            tr.Commit();
+                        }
+                    }
+                }
+                catch { }
+            }
+            return string.Empty;
         }
 
         /// <summary>
@@ -1348,9 +1408,39 @@ namespace P3dPyPad
                     bool connectedAny = false;
                     foreach (var cpPair in candidates)
                     {
+                        var cpPortObj = cpPair.GetType().GetProperty("Port", BindingFlags.Public | BindingFlags.Instance)?.GetValue(cpPair, null);
+                        var cpInfo = ReadPortInfo(cpPortObj);
+                        double portDist = cpInfo == null ? -1.0 : newPort.Position.DistanceTo(cpInfo.Position);
+                        double dot = (cpInfo == null || newPort.Direction.Length < 1e-6 || cpInfo.Direction.Length < 1e-6)
+                            ? 0.0
+                            : newPort.Direction.GetNormal().DotProduct(cpInfo.Direction.GetNormal());
+                        int connCntBefore = GetConnectionCount(cm, connId);
+                        int newCntBefore = GetConnectionCount(cm, newPartId);
                         bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, cpPair }), CultureInfo.InvariantCulture);
-                        if (!can) continue;
+                        if (!can)
+                        {
+                            Diag(string.Format(CultureInfo.InvariantCulture,
+                                "HOTSWAP_CAN_FALSE new={0}({1}) pos={2:0.#},{3:0.#},{4:0.#} dir={5:0.##},{6:0.##},{7:0.##} vs cp={8}({9}) dist={10:0.###} dot={11:0.###}",
+                                newPortName, newPort.EndType, newPort.Position.X, newPort.Position.Y, newPort.Position.Z,
+                                newPort.Direction.X, newPort.Direction.Y, newPort.Direction.Z,
+                                cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType, portDist, dot));
+                            continue;
+                        }
                         connect.Invoke(cm, new[] { newPair, cpPair });
+                        int connCntAfter = GetConnectionCount(cm, connId);
+                        int newCntAfter = GetConnectionCount(cm, newPartId);
+                        Diag(string.Format(CultureInfo.InvariantCulture,
+                            "HOTSWAP_TRY_CONNECT new={0}({1}) vs cp={2}({3}) dist={4:0.###} dot={5:0.###} connCnt={6}->{7} newCnt={8}->{9}",
+                            newPortName, newPort.EndType,
+                            cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType,
+                            portDist, dot, connCntBefore, connCntAfter, newCntBefore, newCntAfter));
+                        if (newCntAfter == 0)
+                        {
+                            connect.Invoke(cm, new[] { cpPair, newPair });
+                            Diag(string.Format(CultureInfo.InvariantCulture,
+                                "HOTSWAP_TRY_CONNECT_REV connCnt={0} newCnt={1}",
+                                GetConnectionCount(cm, connId), GetConnectionCount(cm, newPartId)));
+                        }
                         connectedAny = true;
                         break;
                     }
@@ -1372,8 +1462,12 @@ namespace P3dPyPad
                     return true;
                 }
 
-                error = "热切换提交后 IsConnected/GetConnections 校验未通过";
-                Diag("HOTSWAP_VERIFY_FAIL new=" + newPartId + " conn=" + connId);
+                int postNewCnt = GetConnectionCount(cm, newPartId);
+                int postConnCnt = GetConnectionCount(cm, connId);
+                error = string.Format(CultureInfo.InvariantCulture,
+                    "热切换提交后 IsConnected/GetConnections 校验未通过 (postNewCnt={0}, postConnCnt={1})",
+                    postNewCnt, postConnCnt);
+                Diag("HOTSWAP_VERIFY_FAIL new=" + newPartId + " conn=" + connId + " postNewCnt=" + postNewCnt + " postConnCnt=" + postConnCnt);
                 return false;
             }
             catch (Exception ex)

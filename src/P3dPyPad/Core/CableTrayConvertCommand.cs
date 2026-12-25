@@ -510,9 +510,12 @@ namespace P3dPyPad
                                 if (ports.Count == 2)
                                 {
                                     template = CableTrayPlantApi.GetPartTemplate(db, ent);
-                                    Log("FLIP_INSPECT id=" + id + " template=" + template);
-                                    if (!string.IsNullOrEmpty(template) &&
+                                    var objCls = ParametricLineConvertApi.GetObjectClassName(db, id);
+                                    Log("FLIP_INSPECT id=" + id + " template=" + template + " class=" + objCls);
+                                    bool isElbow = (!string.IsNullOrEmpty(template) &&
                                         template.IndexOf("ELBOW", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        || string.Equals(objCls, "Elbow", StringComparison.OrdinalIgnoreCase);
+                                    if (isElbow)
                                     {
                                         string placeErr;
                                         if (CableTrayPlantApi.TryReadPlacement(ent, out placement, out placeErr))
