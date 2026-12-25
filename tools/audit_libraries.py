@@ -76,7 +76,8 @@ LEGACY_CATALOG_IDS = frozenset({
 LEGACY_TEMPLATES = frozenset({"CPP", "CPMGP"})
 
 # Templates without a DN column where NominalDiameter <= 0 is an accepted exemption
-ALLOWED_ZERO_DN_TEMPLATES = frozenset({"SHXI_CV", "SHXI_FL", "SHXI_FLT"})
+# 全部 SHXI 构件已按真实导管外径补齐 NominalDiameter/MatchingPipeOd，不再豁免零口径
+ALLOWED_ZERO_DN_TEMPLATES = frozenset()
 
 # GF whitelist script that has no source GF catalog record (documented exemption)
 GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})

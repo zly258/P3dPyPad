@@ -33,7 +33,7 @@ _META_COLUMNS = {
     "FlangeStd", "GasketStd",
     "Manufacturer", "SKEY", "IsoSymbol", "PartSubType", "PressureClass", "Facing",
     "Schedule", "Weight", "WeightUnit", "FlangeThickness", "WallThickness", "WT",
-    "EngagementLength",
+    "EngagementLength", "ComponentDesignation",
 }
 
 # 与真实 Plant 3D .pcat / .pspc 的 EngineeringItems 表列名严格对齐（单一真源，供右侧发布面板与 CSV 补列共用）
@@ -72,7 +72,7 @@ _CSV_EXTRA_ALLOWED_COLS = {
     "nominaldiameter", "公称直径", "endtype", "endtype2", "endtype3", "endtype4",
     "skey", "isosymbol", "partsubtype", "itemcode", "weight", "wallthickness",
     "engagementlength", "partfamilylongdesc", "partsizelongdesc", "shortdescription",
-    "compatiblestandard",
+    "compatiblestandard", "componentdesignation",
 }
 
 
@@ -280,6 +280,24 @@ _GROUPS = {
         "chain": ["PipeRunComponent", "Coupling"],
         "end": "SW",
         "iso": "TYPE=COUPLING,SKEY=COSW",
+        "category": "Fittings",
+    },
+    "Sleeve": {
+        "domain": "piping",
+        "pnp_class": "Sleeve",
+        "image": "Coupling",
+        "chain": ["PipeRunComponent", "Sleeve"],
+        "end": "BV",
+        "iso": "TYPE=COUPLING,SKEY=CSCP",
+        "category": "Fittings",
+    },
+    "Coupling, Sleeve": {
+        "domain": "piping",
+        "pnp_class": "Sleeve",
+        "image": "Coupling",
+        "chain": ["PipeRunComponent", "Sleeve"],
+        "end": "BV",
+        "iso": "TYPE=COUPLING,SKEY=CSCP",
         "category": "Fittings",
     },
     "Instrument": {
@@ -838,12 +856,22 @@ def _build_size(job, spec, row, preset):
         parts.append(name + "=" + _format_param(typ, value))
 
     primary_od = _first_float(call, ("D", "D1", "D_CASE", "D_CONN"))
+    csv_od = _optional_float(row.get("MatchingPipeOd"))
+    if csv_od is not None and csv_od <= 0.0:
+        csv_od = None
+    is_flange_family = (job.get("pnp_class") in ("Flange", "BlindFlange")) or ("NB" in call)
     nominals = []
     ods = []
     ends = []
     for index in range(1, job["ports"] + 1):
         explicit = _explicit_dn(row, index)
-        od = _port_od(call, index, primary_od)
+        od = _port_od(call, index, primary_od, is_flange_family=is_flange_family)
+        port_csv_od = csv_od if index == 1 else _optional_float(row.get("MatchingPipeOd" + str(index)))
+        if port_csv_od is not None and port_csv_od > 0.0:
+            od = port_csv_od
+        elif index > 1 and (od is None or od <= 0.0):
+            # 多端口未显式指定端口外径时，回退至本端口公称径或主端口外径，防止出现 0
+            od = explicit if (explicit is not None and explicit > 0.0) else (csv_od or primary_od)
         if explicit is not None:
             nominal = explicit
             note = "csv"
@@ -863,7 +891,8 @@ def _build_size(job, spec, row, preset):
         elif index == 1 and note == "missing":
             job["warnings"].append(preset + " 没有 DN 也没有外径 D")
         nominals.append(nominal)
-        ods.append(od if od is not None else nominal)
+        port_od_val = od if (od is not None and od > 0.0) else (nominal if nominal > 0.0 else (ods[0] if ods else 0.0))
+        ods.append(port_od_val)
         ends.append(_end_type(spec, row, index))
 
     short = _cell(row, "ShortDescription") or _cell(row, "ShortDesc") or job["tooltip"]
@@ -897,6 +926,7 @@ def _build_size(job, spec, row, preset):
         if wall_thk is not None and wall_thk <= 0:
             wall_thk = None
     engage_len = _optional_float(row.get("EngagementLength"))
+    component_designation = (_cell(row, "ComponentDesignation")[:32] or None)
     return {
         "preset": preset,
         "call": call,
@@ -925,6 +955,7 @@ def _build_size(job, spec, row, preset):
         "flange_thickness": flange_thk,
         "wall_thickness": wall_thk,
         "engagement_length": engage_len if engage_len is not None else 0.0,
+        "component_designation": component_designation,
     }
 
 
@@ -1205,32 +1236,41 @@ def _cell(row, key):
 
 
 def _explicit_dn(row, index):
-    keys = ("DN", "NominalDiameter", "公称直径") if index == 1 else ("DN" + str(index),)
+    # NominalDiameter 为元件库标准元数据列，优先于脚本几何参数 DN（如蝶阀中 DN 可能是阀体外径）
+    keys = ("NominalDiameter", "DN", "公称直径") if index == 1 else ("DN" + str(index),)
     for key in keys:
         if key in row and str(row[key]).strip():
             return float(_clean_num(row[key]))
     return None
 
 
-def _port_od(call, index, primary):
+def _port_od(call, index, primary, is_flange_family=False):
     if index == 1:
         return primary
     if index == 2:
-        for key in ("D2", "DB"):
+        # 法兰/盲板族中 DB 为螺栓孔径而非支管外径，禁止当作 S2 匹配管外径
+        cand_keys = ("D2",) if is_flange_family else ("D2", "DB")
+        for key in cand_keys:
             if key in call:
                 try:
-                    return float(call[key])
+                    val = float(call[key])
+                    if val > 0.0:
+                        return val
                 except (TypeError, ValueError):
                     pass
-    if index >= 3 and "DB" in call:
+    if index >= 3 and not is_flange_family and "DB" in call:
         try:
-            return float(call["DB"])
+            val = float(call["DB"])
+            if val > 0.0:
+                return val
         except (TypeError, ValueError):
             pass
     key = "D" + str(index)
     if key in call:
         try:
-            return float(call[key])
+            val = float(call[key])
+            if val > 0.0:
+                return val
         except (TypeError, ValueError):
             pass
     return primary

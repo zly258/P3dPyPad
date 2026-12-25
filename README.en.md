@@ -214,7 +214,6 @@ After deploying `P3dPyPad.bundle` and launching AutoCAD Plant 3D:
 | `PYBATCH_RUN` | Run unattended batch verification from the command line or LISP. |
 | `PYLANG` | Toggle plugin UI language between Chinese and English. |
 | `PYTRAYCONV` / `PYTRAYFLIP` | Convert routed pipes into `Sleeve(Custom)` cable tray straights / flip symmetric tray elbows 180° in place. |
-| `PYDUCTCONV` / `PYDUCTFLIP` | HVAC ductwork (`14_hvac` / `HVAC` library): convert routed pipes to rectangular ducts & fittings / flip elbows and eccentric reducers in place. |
 | `PYABOUT` | Display plugin version and environment information. |
 
 ### CLI, Web & Test Commands

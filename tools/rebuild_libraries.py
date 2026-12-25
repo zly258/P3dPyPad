@@ -43,8 +43,8 @@ CUSTOM_SPEC_NAME = "P3dPyPadCustom"
 
 THUMB_SIZES = (32, 64, 200, 640)
 
-# SHXI templates whose CSVs have no DN column (tube-OD instrumentation fittings).
-SHXI_ALLOW_ZERO_DN = frozenset({"SHXI_CV", "SHXI_FL", "SHXI_FLT"})
+# SHXI 全部 CSV 已补齐真实导管外径 NominalDiameter/MatchingPipeOd，不再允许零口径豁免
+SHXI_ALLOW_ZERO_DN = frozenset()
 
 # Library definitions for standalone folder-based libraries.
 STANDALONE_LIBS = (
@@ -421,9 +421,7 @@ def _finalize_db(con: sqlite3.Connection, name: str, description: str) -> dict:
             "UPDATE RepositoryDescriptor SET Name=?, Description=?",
             (name, f"P3dPyPad {description}" if "P3dPyPad" not in description else description),
         )
-    cols = set(store._columns(con, "EngineeringItems"))
-    if "ComponentDesignation" in cols:
-        con.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
+    store.clear_custom_designations(con)
     store.backfill_valve_actuator_fields(con)
     for (cls_name,) in con.execute("SELECT DISTINCT PnPClassName FROM PnPBase").fetchall():
         if cls_name and cls_name != "RepositoryDescriptor":

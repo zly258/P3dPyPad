@@ -182,6 +182,7 @@ _FALLBACK_TABLE_SQL = {
     "BlindFlange": 'CREATE TABLE "BlindFlange"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Support": 'CREATE TABLE "Support"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
     "Instrument": 'CREATE TABLE "Instrument"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
+    "Sleeve": 'CREATE TABLE "Sleeve"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
 }
 
 def donor_file(plant_root, parts, content_dir=None):
@@ -812,8 +813,8 @@ def _delete_orphan_ports(con):
     )
 
 
-def _face_length(call):
-    """端面到端面的长度。和原厂规格里 Valve/Reducer.Length 用的是同一个数。"""
+def _face_length(call, param_types=None, pnp_class=""):
+    """端面到端面的长度。和原厂规格里 Valve/Reducer/Cross/Coupling.Length 用的是同一个数。"""
     if not isinstance(call, dict):
         return None
     for key in ("L", "L_FACE", "H_LEN", "L_LEN", "L_BODY", "L_TOT", "H_TOT"):
@@ -835,6 +836,18 @@ def _face_length(call):
             return 2.0 * float(call["C_LEN"])
         except (TypeError, ValueError):
             pass
+    # 针对卡套四通（K/A）、垂直桥架四通（L1）及卡套直通/变径（A 为 LENGTH）补齐端到端长度
+    if pnp_class == "Cross":
+        for key in ("K", "L1"):
+            val = _pos_float(call, key)
+            if val is not None:
+                return val
+    if pnp_class in ("Reducer", "Coupling", "Sleeve"):
+        a_type = (param_types or {}).get("A")
+        if a_type in ("LENGTH", "LENGTH0"):
+            val = _pos_float(call, "A")
+            if val is not None:
+                return val
     return None
 
 
@@ -1083,6 +1096,32 @@ def backfill_valve_actuator_fields(db_path_or_con):
     return updated
 
 
+def clear_custom_designations(con, keep_classes=("Sleeve",)):
+    """仅清空非保留类的 ComponentDesignation='Custom'，保留 Sleeve 等需要自定义长度的类别。"""
+    if not _table_exists(con, "EngineeringItems"):
+        return 0
+    cols = set(_columns(con, "EngineeringItems"))
+    if "ComponentDesignation" not in cols:
+        return 0
+    keep_tables = [
+        str(cls).strip().replace('"', "")
+        for cls in (keep_classes or ())
+        if cls and _table_exists(con, str(cls).strip())
+    ]
+    if keep_tables:
+        subqueries = " UNION ".join('SELECT PnPID FROM "%s"' % tbl for tbl in keep_tables)
+        cur = con.execute(
+            "UPDATE EngineeringItems SET ComponentDesignation=NULL "
+            "WHERE ComponentDesignation='Custom' AND PnPID NOT IN (%s)" % subqueries
+        )
+    else:
+        cur = con.execute(
+            "UPDATE EngineeringItems SET ComponentDesignation=NULL "
+            "WHERE ComponentDesignation='Custom'"
+        )
+    return cur.rowcount if cur.rowcount is not None and cur.rowcount > 0 else 0
+
+
 def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family, is_spec, catalog_name):
     now = _ticks()
     part_guid = stable_uuid("pnp:%s:%s" % (job["stem"], size["preset"] if not is_spec else "spec:" + size["preset"]))
@@ -1120,6 +1159,7 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "EngagementLength": size.get("engagement_length", 0.0),
         "LengthUnit": "mm",
         "PartCategory": job["category"],
+        "ComponentDesignation": size.get("component_designation") or None,
         "ContentDomain": "P3D",
         "ContentGeometryParamDefinition": size["param_def"],
         "ContentIsoSymbolDefinition": size["iso"],
@@ -1141,7 +1181,8 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
     # 原厂 CS150：Valve.Length / Reducer.Length 等于脚本端面距离（参数 L）。
     # 空着时 Plant 按 0 缩放，阀门退回系统手轮，大小头被压成对尖双锥。
     call = size.get("call") or {}
-    length = _face_length(call)
+    param_types = dict(job.get("params") or ())
+    length = _face_length(call, param_types=param_types, pnp_class=job.get("pnp_class") or "")
     valve_length = _valve_face_length(call) if "Valve" in job["chain"] else length
     valve_meta = derive_valve_actuator_fields(job["stem"], call, subtype=subtype) if "Valve" in job["chain"] else None
     for table in job["chain"]:

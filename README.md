@@ -240,7 +240,6 @@ python plant3d_manifold/main.py pyscripts/custom_scripts/03_valves/VALVE_GATE_GB
 | `PYBATCH_RUN` | 命令行与 LISP 无人值守批量测试入口。 |
 | `PYLANG` | 切换插件界面语言（中文 / 英文）。 |
 | `PYTRAYCONV` / `PYTRAYFLIP` | 桥架圆管一键转 `Sleeve(Custom)` 直段并重连端口 / 对称桥架弯通原地翻转 180°。 |
-| `PYDUCTCONV` / `PYDUCTFLIP` | 通风风管库（`14_hvac` / `HVAC`）：圆管路径一键转矩形风管直段与管件 / 矩形弯头与偏心件原地翻转重连。 |
 | `PYABOUT` | 查看插件版本与运行环境信息。 |
 
 ### 命令行、Web 与测试命令

@@ -173,14 +173,14 @@ namespace P3dPyPad
                 LocalizationManager.T("RibbonBtnPad"),
                 LocalizationManager.T("RibbonBtnPadTip"),
                 PadAccent,
-                "Icon.Geo.Play",
+                "Icon.Ribbon.Pad",
                 "PYPAD"));
             panelTest.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_BATCH",
                 LocalizationManager.T("RibbonBtnBatch"),
                 LocalizationManager.T("RibbonBtnBatchTip"),
                 BatchAccent,
-                "Icon.Geo.Copy",
+                "Icon.Ribbon.Batch",
                 "PYBATCH"));
 
             // 面板二：设备（创建设备）
@@ -190,72 +190,79 @@ namespace P3dPyPad
                 LocalizationManager.T("RibbonBtnEqCreate"),
                 LocalizationManager.T("RibbonBtnEqCreateTip"),
                 EqCreateAccent,
-                "Icon.Geo.Plus",
+                "Icon.Ribbon.EquipmentCreate",
                 "PYEQCREATE"));
 
-            // 面板三：桥架（原生 Nipple 直段手动转换）
+            // 面板三：桥架（管转桥架直段 / 弯通翻转）
             var panelTray = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelTrayConv") };
             panelTray.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_TRAYCONV",
                 LocalizationManager.T("RibbonBtnTrayConv"),
                 LocalizationManager.T("RibbonBtnTrayConvTip"),
                 UniformBlueAccent,
-                "Icon.Geo.Refresh",
+                "Icon.Ribbon.TrayConvert",
                 "PYTRAYCONV"));
+            panelTray.Items.Add(CreateLargeButton(
+                "P3DPYPAD_CMD_TRAYFLIP",
+                LocalizationManager.T("RibbonBtnTrayFlip"),
+                LocalizationManager.T("RibbonBtnTrayFlipTip"),
+                UniformBlueAccent,
+                "Icon.Ribbon.TrayFlip",
+                "PYTRAYFLIP"));
 
-            // 面板三：一键部署（拷贝脚本/注册脚本/注册设备/拷贝等级库 + 还原部署）
+            // 面板四：部署维护（拷贝脚本/注册脚本/登记设备/拷贝等级库 + 还原/体检/缓存）
             var panelDeploy = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelDeploy") };
             panelDeploy.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_DEPLOY",
                 LocalizationManager.T("RibbonBtnDeploy"),
                 LocalizationManager.T("RibbonBtnDeployTip"),
                 UniformBlueAccent,
-                "Icon.Geo.Download",
+                "Icon.Ribbon.Deploy",
                 "PYDEPLOY"));
             panelDeploy.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_ROLLBACK",
                 LocalizationManager.T("RibbonBtnRollback"),
                 LocalizationManager.T("RibbonBtnRollbackTip"),
                 UniformBlueAccent,
-                "Icon.Geo.Refresh",
+                "Icon.Ribbon.Rollback",
                 "PYROLLBACK"));
             panelDeploy.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_CHECK",
                 LocalizationManager.T("RibbonBtnCheck"),
                 LocalizationManager.T("RibbonBtnCheckTip"),
                 UniformBlueAccent,
-                "Icon.Geo.Info",
+                "Icon.Ribbon.Check",
                 "PYCHECK"));
             panelDeploy.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_CLEANCACHE",
                 LocalizationManager.T("RibbonBtnCleanCache"),
                 LocalizationManager.T("RibbonBtnCleanCacheTip"),
                 UniformBlueAccent,
-                "Icon.Geo.Refresh",
+                "Icon.Ribbon.CleanCache",
                 "PYCLEANCACHE"));
 
-            // 面板四：设置（用户手册 / 语言切换 / 关于）
+            // 面板五：帮助（用户手册 / 语言切换 / 关于）
             var panelSettings = new RibbonPanelSource { Title = LocalizationManager.T("RibbonPanelSettings") };
             panelSettings.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_MANUAL",
                 LocalizationManager.T("RibbonBtnManual"),
                 LocalizationManager.T("RibbonBtnManualTip"),
                 AboutAccent,
-                "Icon.Geo.Info",
+                "Icon.Ribbon.Manual",
                 "PYMANUAL"));
             panelSettings.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_LANG",
                 LocalizationManager.IsChinese ? "中 / EN" : "EN / 中",
                 LocalizationManager.T("RibbonBtnLangTip"),
                 LanguageAccent,
-                "Icon.Geo.Translate",
+                "Icon.Ribbon.Lang",
                 "PYLANG"));
             panelSettings.Items.Add(CreateLargeButton(
                 "P3DPYPAD_CMD_ABOUT",
                 LocalizationManager.T("RibbonBtnAbout"),
                 LocalizationManager.T("RibbonBtnAboutTip"),
                 AboutAccent,
-                "Icon.Geo.Info",
+                "Icon.Ribbon.About",
                 "PYABOUT"));
 
             var tab = new RibbonTab

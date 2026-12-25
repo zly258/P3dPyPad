@@ -10,7 +10,7 @@ from varmain.primitiv import *
 from varmain.custom import *
 
 @activate(
-    Group="Pipe",
+    Group="Coupling, Sleeve",  # Sleeve(Custom) 支持在 3D 模型中插入并改写长度 L
     FirstPortEndtypes="BV",
     Ports="2",
     TooltipShort=u"槽式直通",

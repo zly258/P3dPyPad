@@ -32,6 +32,7 @@ CATEGORY_LABELS = {
     "10_PE_socket_fusion": "10 PE 承插热熔管件",
     "11_PE_pipe_rack": "11 管骨架 PE 管件",
     "12_FRP_HGT21633": "12 玻璃钢管件 (HG/T 21633)",
+    "13_GF_Hershey": "13 GF / Hershey 塑料管件",
 }
 
 

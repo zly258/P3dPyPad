@@ -111,7 +111,7 @@ namespace P3dPyPad
             {
                 doc.Editor.WriteMessage(
                     "\nP3dPyPad 已加载。命令: PYPAD 单个测试 | PYBATCH 批量测试 | " +
-                    "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | PYTRAYCONV 管转桥架直段 | " +
+                    "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | PYTRAYCONV 管转桥架直段 | PYTRAYFLIP 翻转弯通 | " +
                     "PYCLEANCACHE 清理缓存 | PYLANG 切换语言 | PYABOUT 关于\n");
                 _bannerPrinted = true;
                 return true;

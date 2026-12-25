@@ -134,10 +134,8 @@ def _generate_specs(src: Path, spec_out: Path):
             "UPDATE RepositoryDescriptor SET Name=?, Description=?",
             (base_name, f"P3dPyPad catalog {base_name}"),
         )
-        cols_c = {r[1] for r in cat_fix.execute("PRAGMA table_info(EngineeringItems)")}
-        if "ComponentDesignation" in cols_c:
-            cat_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
-        from plant3d_manifold.catalog.store import backfill_valve_actuator_fields
+        from plant3d_manifold.catalog.store import backfill_valve_actuator_fields, clear_custom_designations
+        clear_custom_designations(cat_fix)
         v_fixed = backfill_valve_actuator_fields(cat_fix)
         if v_fixed:
             print(f"  Backfilled {v_fixed} Valve rows in {pipe_cat.name} (ActuatorHeight/ActuatorWidth/Length)")
@@ -182,13 +180,12 @@ def _generate_specs(src: Path, spec_out: Path):
     # 同步源元件库中的 BoltSet（ContentGeometryTemplate 为空，不会被上面的模板循环捕获；缺失会导致法兰/阀门连接报找不到 BoltSet）
     bolt_added = _copy_boltsets_to_spec(str(pipe_cat), str(dst), base_name)
 
-    # 清理 ComponentDesignation='Custom'（Spec Editor 会过滤隐藏带 Custom 标记的行）、统一 CatalogId，并补齐全部 *_PNP 视图
-    from plant3d_manifold.catalog.store import _ensure_pnp_view, backfill_valve_actuator_fields
+    # 清理非保留类（保留 Sleeve）的 ComponentDesignation='Custom'、统一 CatalogId，并补齐全部 *_PNP 视图
+    from plant3d_manifold.catalog.store import _ensure_pnp_view, backfill_valve_actuator_fields, clear_custom_designations
     sp_fix = sqlite3.connect(str(dst))
     try:
+        clear_custom_designations(sp_fix)
         cols_s = {r[1] for r in sp_fix.execute("PRAGMA table_info(EngineeringItems)")}
-        if "ComponentDesignation" in cols_s:
-            sp_fix.execute("UPDATE EngineeringItems SET ComponentDesignation=NULL WHERE ComponentDesignation='Custom'")
         if "CatalogId" in cols_s:
             sp_fix.execute("UPDATE EngineeringItems SET CatalogId=? WHERE CatalogId='ChemicalPlant170'", (base_name,))
         backfill_valve_actuator_fields(sp_fix)

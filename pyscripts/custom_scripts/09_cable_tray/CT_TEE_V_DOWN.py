@@ -14,7 +14,7 @@ from varmain.custom import *
     FirstPortEndtypes="BV",
     Ports="3",
     TooltipShort=u"下垂直等径三通",
-    TooltipLong=u"槽式电缆桥架下垂直等径三通(水平主管向上分出垂直支管)",
+    TooltipLong=u"下垂直等径三通(水平主管向下分出垂直支管)",
     LengthUnit="mm",
 )
 @group("MainDimensions", TooltipLong=u"主几何尺寸")
@@ -41,10 +41,10 @@ def CT_TEE_V_DOWN(s, L1=300.0, L2=150.0, B=50.0, H=25.0, LJ=30.0, F=1.2, T=0, **
     diag = (L1 - 2.0 * lj_eff) * math.sin(math.radians(45.0))
     if diag < H:
         diag = H
-    s1 = BOX(s, H=L1, L=B, W=H).translate((0.0, 0.0, -H / 2.0))
-    s2 = BOX(s, H=H, L=B, W=L2).translate((0.0, 0.0, L2 / 2.0 - H))
+    s1 = BOX(s, H=L1, L=B, W=H).translate((0.0, 0.0, H / 2.0))
+    s2 = BOX(s, H=H, L=B, W=L2).translate((0.0, 0.0, -L2 / 2.0 + H))
     s3 = BOX(s, H=diag, L=B, W=diag).rotateY(45.0)
-    s4 = BOX(s, H=L1, L=B, W=L2).translate((0.0, 0.0, L2 / 2.0 - H))
+    s4 = BOX(s, H=L1, L=B, W=L2).translate((0.0, 0.0, -L2 / 2.0 + H))
     s3.intersectWith(s4)
     s1.uniteWith(s2)
     s1.uniteWith(s3)
@@ -53,10 +53,10 @@ def CT_TEE_V_DOWN(s, L1=300.0, L2=150.0, B=50.0, H=25.0, LJ=30.0, F=1.2, T=0, **
     s4.erase()
     if F > 0.0:
         f_eff = min(F, B / 4.0, H / 3.0)
-        s11 = BOX(s, H=L1 + 2.0, L=B - 2.0 * f_eff, W=H - 2.0 * f_eff).translate((0.0, 0.0, -H / 2.0))
-        s12 = BOX(s, H=H - f_eff + 1.0, L=B - 2.0 * f_eff, W=L2 - f_eff + 1.0).translate((-f_eff / 2.0 - 0.5, 0.0, L2 / 2.0 - H + f_eff / 2.0 + 0.5))
-        s13 = BOX(s, H=L1 * math.sin(math.radians(45.0)), L=B - 2.0 * f_eff, W=L1 * math.sin(math.radians(45.0))).rotateY(45.0).translate((-lj_eff, 0.0, -f_eff))
-        s14 = BOX(s, H=L1, L=B, W=L2 - f_eff + 1.0).translate((0.0, 0.0, L2 / 2.0 - H + f_eff / 2.0 + 0.5))
+        s11 = BOX(s, H=L1 + 2.0, L=B - 2.0 * f_eff, W=H - f_eff + 1.0).translate((0.0, 0.0, H / 2.0 + f_eff / 2.0 + 0.5))
+        s12 = BOX(s, H=H - 2.0 * f_eff, L=B - 2.0 * f_eff, W=L2 + 2.0).translate((0.0, 0.0, -L2 / 2.0 + H))
+        s13 = BOX(s, H=diag, L=B - 2.0 * f_eff, W=diag).rotateY(45.0).translate((0.0, 0.0, f_eff))
+        s14 = BOX(s, H=L1, L=B, W=L2).translate((0.0, 0.0, -L2 / 2.0 + H))
         s13.intersectWith(s14)
         s11.uniteWith(s12)
         s11.uniteWith(s13)
@@ -66,13 +66,10 @@ def CT_TEE_V_DOWN(s, L1=300.0, L2=150.0, B=50.0, H=25.0, LJ=30.0, F=1.2, T=0, **
         s1.subtractFrom(s11)
         s11.erase()
         if T == 1:
-            s21 = BOX(s, H=lj_eff, L=B, W=f_eff).translate((lj_eff / 2.0 - L1 / 2.0, 0.0, -f_eff / 2.0))
-            s22 = BOX(s, H=f_eff, L=B, W=lj_eff).translate((-H / 2.0 + f_eff / 2.0, 0.0, L2 - H - lj_eff / 2.0))
-            s21.uniteWith(s22)
-            s22.erase()
+            s21 = BOX(s, H=L1, L=B, W=f_eff).translate((0.0, 0.0, H - f_eff / 2.0))
             s1.uniteWith(s21)
             s21.erase()
-    s.setPoint((-L1 / 2.0, 0.0, -H / 2.0), (-1.0, 0.0, 0.0))
-    s.setPoint((0.0, 0.0, L2 - H), (0.0, 0.0, 1.0))
-    s.setPoint((L1 / 2.0, 0.0, -H / 2.0), (1.0, 0.0, 0.0))
-    s.setLinearDimension('L1', (-L1 / 2.0, 0.0, -H), (L1 / 2.0, 0.0, -H))
+    s.setPoint((-L1 / 2.0, 0.0, H / 2.0), (-1.0, 0.0, 0.0))
+    s.setPoint((0.0, 0.0, -(L2 - H)), (0.0, 0.0, -1.0))
+    s.setPoint((L1 / 2.0, 0.0, H / 2.0), (1.0, 0.0, 0.0))
+    s.setLinearDimension('L1', (-L1 / 2.0, 0.0, H), (L1 / 2.0, 0.0, H))

@@ -274,14 +274,14 @@ def _setup_mini_repo(tmp_path: Path) -> tuple[Path, Path]:
         ],
         ports=2,
     )
-    # 3. SHXI exempt SHXI_CV (no DN/D column -> NominalDiameter=0, allowed by exemption)
+    # 3. SHXI_CV with explicit NominalDiameter/MatchingPipeOd (no zero-DN exemption)
     _write_script_and_csv(
         scripts / "08_shxi_lok",
         "SHXI_CV",
         "Valve",
-        "PartNumber,A,L,EndType,Material,DataSource",
+        "PartNumber,A,L,NominalDiameter,MatchingPipeOd,EndType,Material,DataSource",
         [
-            "SHXI_CV_6,6,50,PL,SUS316L,SHXI",
+            "SHXI_CV_6,6,50,6,6,PL,SUS316L,SHXI",
         ],
         ports=2,
         param_names=("A", "L"),
@@ -427,7 +427,7 @@ def test_apply_rebuild_and_audit_end_to_end(tmp_path: Path) -> None:
     )
     assert audit_rep["ok"], f"Unexpected audit errors: {audit_rep}"
     assert audit_rep["summary"]["errors"] == 0
-    assert any("SHXI_CV" in ex for ex in audit_rep["known_exemptions"])
+    assert not any("SHXI_CV" in ex for ex in audit_rep["known_exemptions"])
 
 
 def test_audit_catches_broken_pspx_orphans_legacy_ids_and_bad_links(tmp_path: Path) -> None:
