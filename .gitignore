@@ -92,3 +92,6 @@ pyscripts/_libs/
 web/public/pyscripts/
 # 资产清单同理由 sync 生成（扫描 pyscripts/ 现算），不入库。
 web/public/pyscripts_manifest.json
+
+# ---- 本地可选扩展目录 ----
+commercial/
