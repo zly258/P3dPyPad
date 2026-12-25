@@ -158,7 +158,7 @@ if ([string]::IsNullOrWhiteSpace($resolvedSpecDir2026) -and -not [string]::IsNul
 }
 
 Write-Host '=====================================================================' -ForegroundColor Cyan
-Write-Host ("  P3dPyPad v{0} 全量一键打包（统一策略：保留 .zip 便携包）" -f $Version) -ForegroundColor Cyan
+Write-Host ("  P3dPyPad v{0} 全量一键打包（固定 3 项：Plugin-Setup.exe / Portable-x64.7z / Skills.zip）" -f $Version) -ForegroundColor Cyan
 Write-Host ("  Python : {0}" -f $pyExe) -ForegroundColor DarkGray
 Write-Host ("  输出目录: {0}" -f $OutDir) -ForegroundColor DarkGray
 Write-Host '=====================================================================' -ForegroundColor Cyan
@@ -174,30 +174,26 @@ try {
     }
 
     if (-not $SkipPadExe) {
-        if ($IncludeExtras) {
-            & $buildScript -PackageType 'pad' -OutDir $OutDir -IsccPath $iscc -PythonExe $pyExe -SignTool $SignTool -Version $Version
-            if ($LASTEXITCODE -ne 0) { throw 'Manifold 独立工作台构建失败。' }
-        } else {
-            Write-Host "`n[步骤] 构建独立 PyGUI 工作台目录 (PyInstaller)..." -ForegroundColor Cyan
-            & $pyExe ([System.IO.Path]::Combine($scriptDir, 'build_pad_exe.py'))
-            if ($LASTEXITCODE -ne 0) { throw 'Manifold 独立工作台 (PyInstaller) 构建失败。' }
-        }
+        Write-Host "`n[步骤] 构建独立 PyGUI 工作台目录 (PyInstaller)..." -ForegroundColor Cyan
+        & $pyExe ([System.IO.Path]::Combine($scriptDir, 'build_pad_exe.py'))
+        if ($LASTEXITCODE -ne 0) { throw 'Manifold 独立工作台 (PyInstaller) 构建失败。' }
     }
 
-    # 2. 压缩独立工作台便携包（优先 .7z，未装 7-Zip 时回退 .zip）
+    # 2. 压缩独立工作台便携包（固定 .7z，不再产出 .zip 或 P3dPyPad-Setup.exe）
     $appDir = [System.IO.Path]::Combine($defaultOutDir, 'P3dPyPad')
     if (-not $SkipPadExe -and (Test-Path -LiteralPath $appDir)) {
-        if (-not [string]::IsNullOrWhiteSpace($sevenZip)) {
-            $out7z = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.7z" -f $Version))
-            if (Test-Path -LiteralPath $out7z) { Remove-Item -LiteralPath $out7z -Force }
-            Push-Location $defaultOutDir
-            try {
-                & $sevenZip a -t7z -mx=7 $out7z 'P3dPyPad' | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw ("7z 压缩失败 (exit {0})。" -f $LASTEXITCODE) }
-                Write-Host ("  OK 生成便携包 7z: {0}" -f $out7z) -ForegroundColor Green
-            } finally {
-                Pop-Location
-            }
+        if ([string]::IsNullOrWhiteSpace($sevenZip)) {
+            throw '缺少 7-Zip (7z.exe)，无法生成 Portable-x64.7z（已禁用 .zip 与 Setup.exe）。'
+        }
+        $out7z = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.7z" -f $Version))
+        if (Test-Path -LiteralPath $out7z) { Remove-Item -LiteralPath $out7z -Force }
+        Push-Location $defaultOutDir
+        try {
+            & $sevenZip a -t7z -mx=7 $out7z 'P3dPyPad' | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw ("7z 压缩失败 (exit {0})。" -f $LASTEXITCODE) }
+            Write-Host ("  OK 生成便携包 7z: {0}" -f $out7z) -ForegroundColor Green
+        } finally {
+            Pop-Location
         }
     }
 

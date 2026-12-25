@@ -4,10 +4,12 @@
     P3dPyPad 一键构建与发布打包脚本（兼容 Windows PowerShell 5.1 与 PowerShell 7+）。
 
 .DESCRIPTION
-    统一构建 AutoCAD Plant 3D 插件安装包与 Manifold 独立桌面工作台（绿色版 ZIP + 安装版 EXE），
+    统一构建 AutoCAD Plant 3D 插件安装包（P3dPyPad-Plugin-Setup-v<ver>.exe）与
+    Manifold 独立桌面工作台绿色便携包（P3dPyPad-v<ver>-Portable-x64.7z），
+    不再产出已废弃的 P3dPyPad-Setup-v<ver>.exe 或 Portable-x64.zip。
     并自动输出构建日志、产物清单 JSON 与 SHA256SUMS.txt。
     核心特性：
-    1. 自动探测 dotnet SDK、Inno Setup 6 (ISCC.exe)、Python + Manifold/PySide6/PyInstaller、Node.js，
+    1. 自动探测 dotnet SDK、Inno Setup 6 (ISCC.exe)、7-Zip (7z.exe)、Python + Manifold/PySide6/PyInstaller、Node.js，
        缺失必需工具时输出中文获取指引并以非 0 退出码中止，缺失可选工具时仅提示不阻断；
     2. 支持按需构建 plugin / pad / all（默认 all = plugin + pad）；
     3. 支持 -SkipBuild 跳过 C# 编译、-OutDir 自定义输出目录、-SignTool 接入代码签名；
@@ -16,8 +18,8 @@
 .PARAMETER PackageType
     构建目标类型：
     - plugin   : 仅构建 AutoCAD Plant 3D 插件安装包 (P3dPyPad-Plugin-Setup-v<ver>.exe)
-    - pad      : 仅构建 Manifold 独立桌面工作台 (P3dPyPad-v<ver>-Portable-x64.zip + P3dPyPad-Setup-v<ver>.exe)
-    - all      : 同时构建 plugin 与 pad 两类安装包及绿色便携 ZIP（默认）
+    - pad      : 仅构建 Manifold 独立桌面工作台便携包 (P3dPyPad-v<ver>-Portable-x64.7z)
+    - all      : 同时构建 plugin 安装包与 pad 便携包（默认）
 
 .PARAMETER SkipBuild
     跳过 dotnet build C# 插件编译步骤（复用 build\bin\Release 下已有双框架 DLL）。
@@ -169,24 +171,32 @@ function Invoke-InnoSetup {
     }
 }
 
-function Ensure-PortableZip {
+function Compress-Portable7z {
     param(
-        [string]$SourceAppDir,
-        [string]$TargetZipPath
+        [string]$SourceRootDir,
+        [string]$FolderName,
+        [string]$Target7zPath,
+        [string]$SevenZipExe
     )
-    if (-not (Test-Path -LiteralPath $SourceAppDir -PathType Container)) {
-        throw ("未找到 Manifold 独立工作台目录: {0}" -f $SourceAppDir)
+    $srcAppDir = [System.IO.Path]::Combine($SourceRootDir, $FolderName)
+    if (-not (Test-Path -LiteralPath $srcAppDir -PathType Container)) {
+        throw ("未找到 Manifold 独立工作台目录: {0}" -f $srcAppDir)
     }
-    if (Test-Path -LiteralPath $TargetZipPath) {
-        Remove-Item -LiteralPath $TargetZipPath -Force
+    if ([string]::IsNullOrWhiteSpace($SevenZipExe)) {
+        throw "缺少必需工具 7-Zip (7z.exe)，无法生成 Portable-x64.7z（已禁用 .zip 与 Setup.exe 回退）。请安装 7-Zip 后重试。"
     }
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::CreateFromDirectory(
-        $SourceAppDir,
-        $TargetZipPath,
-        [System.IO.Compression.CompressionLevel]::Optimal,
-        $true
-    )
+    if (Test-Path -LiteralPath $Target7zPath) {
+        Remove-Item -LiteralPath $Target7zPath -Force
+    }
+    Push-Location $SourceRootDir
+    try {
+        & $SevenZipExe a -t7z -mx=7 $Target7zPath $FolderName | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw ("7z 压缩失败，退出码: {0}" -f $LASTEXITCODE)
+        }
+    } finally {
+        Pop-Location
+    }
 }
 
 try {
@@ -196,7 +206,7 @@ try {
     # 1. 探测依赖工具
     $needPlugin   = ($PackageType -eq 'plugin' -or $PackageType -eq 'all')
     $needPad      = ($PackageType -eq 'pad' -or $PackageType -eq 'all')
-    $needIscc     = $true
+    $needIscc     = $needPlugin
 
     $dotnetExe = Resolve-CandidateTool -ExplicitPath '' -CandidatePaths @() -CommandName 'dotnet.exe'
     $isccExe   = Resolve-CandidateTool -ExplicitPath $IsccPath -CandidatePaths @(
@@ -204,6 +214,10 @@ try {
         'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
         'C:\Program Files\Inno Setup 6\ISCC.exe'
     ) -CommandName 'ISCC.exe'
+    $sevenZipExe = Resolve-CandidateTool -ExplicitPath '' -CandidatePaths @(
+        'C:\Program Files\7-Zip\7z.exe',
+        'C:\Program Files (x86)\7-Zip\7z.exe'
+    ) -CommandName '7z.exe'
 
     $slimPy = [System.IO.Path]::Combine($scriptDir, '.venv-slim\Scripts\python.exe')
     $pyExe = Resolve-CandidateTool -ExplicitPath $PythonExe -CandidatePaths @(
@@ -255,6 +269,9 @@ try {
     }
     if ($needPad -and [string]::IsNullOrWhiteSpace($pyExe)) {
         throw "缺少必需工具 Python（需含 manifold3d、PySide6、PyInstaller），无法打包 Manifold 独立桌面工作台。请先运行 installer\Setup-BuildEnv.ps1 创建 .venv-slim（pip 安装，不再使用 conda），或用 -PythonExe 指定。"
+    }
+    if ($needPad -and [string]::IsNullOrWhiteSpace($sevenZipExe)) {
+        throw "缺少必需工具 7-Zip (7z.exe)，无法生成 P3dPyPad-v<ver>-Portable-x64.7z（不再产出 .zip 或 P3dPyPad-Setup.exe）。"
     }
     if (-not (Test-Path -LiteralPath $issPath)) {
         throw ("未找到 Inno Setup 脚本: {0}" -f $issPath)
@@ -349,8 +366,7 @@ try {
             }
         }
 
-        # 4. 构建 pad 绿色版 ZIP + 安装包 EXE
-        $padAppDir = [System.IO.Path]::Combine($defaultOutDir, 'P3dPyPad')
+        # 4. 构建 pad 绿色便携包（仅产出 .7z，不再产出 .zip 或 P3dPyPad-Setup-v<ver>.exe）
         if ($PackageType -eq 'pad' -or $PackageType -eq 'all') {
             if (-not (Test-Path -LiteralPath $builderPy)) {
                 throw ("未找到工作台打包脚本: {0}" -f $builderPy)
@@ -370,27 +386,10 @@ try {
                 $env:PYTHONUTF8 = $prevUtf8
             }
 
-            $portableZip = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.zip" -f $Version))
-            # 只认当前版本的 Portable zip：旧版本残留的 zip 可能 LastWriteTime 更新（例如上次构建遗留），
-            # 若按任意版本挑“最新”会把它复制成当前版本，导致发布包内容是旧版。
-            $defaultZip = Get-ChildItem -LiteralPath $defaultOutDir -Filter ("P3dPyPad-v{0}-Portable-*.zip" -f $Version) -File -ErrorAction SilentlyContinue |
-                Sort-Object LastWriteTime -Descending | Select-Object -First 1
-            if ($defaultZip -and ($defaultZip.FullName -ne $portableZip)) {
-                Copy-Item -LiteralPath $defaultZip.FullName -Destination $portableZip -Force
-            } elseif (-not (Test-Path -LiteralPath $portableZip)) {
-                Ensure-PortableZip -SourceAppDir $padAppDir -TargetZipPath $portableZip
-            }
-            [void]$builtArtifacts.Add($portableZip)
-            Write-BuildLog ("产出绿色便携 ZIP: {0}" -f $portableZip) 'OK'
-
-            if ($PackageType -eq 'pad' -or $PackageType -eq 'all') {
-                Invoke-InnoSetup -IsccExe $isccExe -TypeArg 'pad' -TargetOutDir $OutDir -SignCmd $SignTool
-                $padExe = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-Setup-v{0}.exe" -f $Version))
-                if (Test-Path -LiteralPath $padExe) {
-                    [void]$builtArtifacts.Add($padExe)
-                    Write-BuildLog ("产出 Manifold 工作台安装包: {0}" -f $padExe) 'OK'
-                }
-            }
+            $portable7z = [System.IO.Path]::Combine($OutDir, ("P3dPyPad-v{0}-Portable-x64.7z" -f $Version))
+            Compress-Portable7z -SourceRootDir $defaultOutDir -FolderName 'P3dPyPad' -Target7zPath $portable7z -SevenZipExe $sevenZipExe
+            [void]$builtArtifacts.Add($portable7z)
+            Write-BuildLog ("产出绿色便携 7z: {0}" -f $portable7z) 'OK'
         }
 
     } finally {

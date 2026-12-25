@@ -15,7 +15,6 @@ def build_targets(old, new):
         ("installer/P3dPyPad.iss", [
             ('#define MyAppVersion "%s"' % old, '#define MyAppVersion "%s"' % new),
             ("Plugin-Setup-v%s.exe" % old, "Plugin-Setup-v%s.exe" % new),
-            ("P3dPyPad-Setup-v%s.exe" % old, "P3dPyPad-Setup-v%s.exe" % new),
             ("AllInOne-Setup-v%s.exe" % old, "AllInOne-Setup-v%s.exe" % new),
         ]),
         ("installer/PackageContents.xml", [

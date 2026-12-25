@@ -1,8 +1,7 @@
-﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 统一安装配置脚本
-; 支持两种发布模式 (通过 ISCC 命令行宏 /DPACKAGE_TYPE=plugin|pad 切换):
-; 1. plugin: AutoCAD Plant 3D 宿主插件一站式安装包 -> P3dPyPad-Plugin-Setup-v1.8.0.exe
-;            （一次装齐 Plant 3D 2019-2027 双框架插件 + 内置 pyscripts 扩展脚本库 + 通用扩展元件/等级库）
-; 2. pad:    Manifold 独立 3D 构件工作台 (PyGUI) 安装包 -> P3dPyPad-Setup-v1.8.0.exe
+﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 插件安装配置脚本
+; 仅构建 plugin 一站式安装包 (/DPACKAGE_TYPE=plugin):
+;   P3dPyPad-Plugin-Setup-v1.8.0.exe（Plant 3D 2019-2027 双框架插件 + 内置 pyscripts + 元件库/等级库）
+; 注：已停发 P3dPyPad-Setup-vX.Y.Z.exe 与 Portable-x64.zip，独立工作台仅产出 Portable-x64.7z。
 ;
 ; 可选代码签名宏（默认关闭）：
 ;   ISCC /DENABLE_SIGNING=1 /Ssigntool="signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $f" P3dPyPad.iss
@@ -27,13 +26,8 @@
   #define MyAppId "{{B6E2A1C4-8F0D-4C3A-9E21-7A5D4C2B10E8}"
   #define MyOutputBaseFilename "P3dPyPad-Plugin-Setup-v" + MyAppVersion
   #define MyDefaultDirName CanonicalBundleDir
-#elif PACKAGE_TYPE == "pad"
-  #define MyAppName "AutoCAD Plant 3D 独立构件设计工作台 (P3dPyPad)"
-  #define MyAppId "{{C7F3B2D5-9E1E-5D4B-AF32-8B6E5D3C21F9}"
-  #define MyOutputBaseFilename "P3dPyPad-Setup-v" + MyAppVersion
-  #define MyDefaultDirName "{autopf}\P3dPyPad"
 #else
-  #error "未知 PACKAGE_TYPE: 仅支持 plugin, pad"
+  #error "未知或已废弃 PACKAGE_TYPE: 仅支持 plugin（不再构建 P3dPyPad-Setup-vX.Y.Z.exe）"
 #endif
 
 [Setup]
@@ -51,12 +45,6 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=commandline
-#elif PACKAGE_TYPE == "pad"
-DisableDirPage=no
-DisableProgramGroupPage=no
-DefaultGroupName={#MyAppName}
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 #else
 DisableDirPage=no
 DisableProgramGroupPage=no
@@ -101,24 +89,6 @@ Name: "scripts"; Description: "内置通用扩展构件脚本库 pyscripts (安�
 Name: "catalog"; Description: "通用自定义扩展元件库与等级库 (供插件【一键部署】自动导入当前项目)"; Types: full compact custom
 #endif
 
-#if PACKAGE_TYPE == "pad"
-[Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式 (P3dPyPad 独立工作台)"; GroupDescription: "附加快捷方式:"
-#endif
-
-[InstallDelete]
-#if PACKAGE_TYPE == "plugin"
-; 安装前清理旧版机级目录与 ProgramData 遗留副本（用户级旧副本在 [Code] 中清理，避免 admin + per-user 警告）
-Type: filesandordirs; Name: "{app}\Contents"
-Type: files; Name: "{app}\PackageContents.xml"
-Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-#endif
-
-[Dirs]
-#if PACKAGE_TYPE == "plugin"
-Name: "{app}"; Permissions: users-readexec
-#endif
-
 [Files]
 #if PACKAGE_TYPE == "plugin"
 ; 部署到 AutoCAD 2019-2027 全版本默认扫描且受 SECURELOAD 信任的 Program Files 插件目录
@@ -139,19 +109,6 @@ Source: "output\catalog\*"; DestDir: "{app}\Contents\catalog"; Flags: ignorevers
 Source: "output\specs\*"; DestDir: "{app}\Contents\specs"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: catalog
 #endif
 
-#if PACKAGE_TYPE == "pad"
-Source: "output\P3dPyPad\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\pyscripts"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
-#endif
-
-[Icons]
-#if PACKAGE_TYPE == "pad"
-Name: "{autodesktop}\P3dPyPad"; Filename: "{app}\P3dPyPad.exe"; Tasks: desktopicon
-Name: "{group}\P3dPyPad 独立工作台"; Filename: "{app}\P3dPyPad.exe"
-Name: "{group}\卸载 P3dPyPad"; Filename: "{uninstallexe}"
-#endif
-
 [Registry]
 #if PACKAGE_TYPE == "plugin"
 Root: HKLM; Subkey: "Software\Autodesk\AutoCAD\ApplicationPlugins\P3dPyPad"; ValueType: string; ValueName: "Name"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
@@ -163,10 +120,6 @@ Root: HKLM; Subkey: "Software\Autodesk\AutoCAD\ApplicationPlugins\P3dPyPad"; Val
 #if PACKAGE_TYPE == "plugin"
 Type: filesandordirs; Name: "{app}"
 Type: filesandordirs; Name: "{commonappdata}\Autodesk\ApplicationPlugins\P3dPyPad.bundle"
-#endif
-
-#if PACKAGE_TYPE == "pad"
-Type: filesandordirs; Name: "{app}"
 #endif
 
 [Code]

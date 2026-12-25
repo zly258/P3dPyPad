@@ -4,8 +4,8 @@
     打包 Manifold 独立桌面工作台（统一入口 => Build-P3dPyPad.ps1 -PackageType pad）。
 
 .DESCRIPTION
-    保留为单独打包工作台的入口，内部复用 Build-P3dPyPad.ps1 的 PyInstaller 目录构建、
-    绿色版 ZIP 与安装程序 EXE 打包逻辑，避免两份实现漂移。
+    保留为单独打包工作台的入口，内部复用 Build-P3dPyPad.ps1 的 PyInstaller 目录构建与
+    绿色便携包（P3dPyPad-v<ver>-Portable-x64.7z）压缩逻辑；不再生成 .zip 或 P3dPyPad-Setup.exe。
 
 .PARAMETER PythonExe
     显式指定用于 PyInstaller 打包的 python.exe 路径；未指定时优先使用 installer\.venv-slim。
