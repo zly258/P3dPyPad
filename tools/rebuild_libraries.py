@@ -260,6 +260,12 @@ def derive_youli_variants(job: dict) -> dict:
 
     cpvc_job = copy.deepcopy(base_job)
     upvc_job = copy.deepcopy(base_job)
+    # 直管统一设为变长（Length=0, UseFixedLength=0），避免弯头连接处按固定 4000mm 截断残留短管
+    for _job in (cpvc_job, upvc_job):
+        if _job.get("pnp_class") == "Pipe":
+            for _sz in _job.get("sizes") or []:
+                _sz["pipe_length"] = 0.0
+                _sz["use_fixed_length"] = 0
 
     pfld_base = first_pfld or base_job.get("tooltip") or base_job["stem"]
     if "(GB/T 18998 / GB/T 4219)" in pfld_base:

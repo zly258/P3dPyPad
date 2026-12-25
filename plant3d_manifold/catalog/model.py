@@ -865,6 +865,7 @@ def _build_size(job, spec, row, preset):
     ends = []
     for index in range(1, job["ports"] + 1):
         explicit = _explicit_dn(row, index)
+        has_param_od = _has_distinct_port_od(call, index, is_flange_family=is_flange_family)
         od = _port_od(call, index, primary_od, is_flange_family=is_flange_family)
         port_csv_od = csv_od if index == 1 else _optional_float(row.get("MatchingPipeOd" + str(index)))
         if port_csv_od is not None and port_csv_od > 0.0:
@@ -875,6 +876,12 @@ def _build_size(job, spec, row, preset):
         if explicit is not None:
             nominal = explicit
             note = "csv"
+        elif index > 1 and port_csv_od is None and not has_param_od and nominals:
+            # 等径多端口构件（如桥架直管/弯通/三通/四通、卡套等径件、佑利等径件）未提供 DN2/MatchingPipeOd2/D2 时，
+            # 必须继承 S1 的公称直径与匹配外径，严禁把 S1.MatchingPipeOd 误写入 S2.NominalDiameter 导致无法匹配弯头
+            nominal = nominals[0]
+            od = ods[0]
+            note = "inherit_s1"
         elif od is not None:
             mapped = _dn_for_od(od)
             if mapped is not None:
@@ -1244,6 +1251,24 @@ def _explicit_dn(row, index):
     return None
 
 
+def _has_distinct_port_od(call, index, is_flange_family=False):
+    """判断脚本几何参数中是否显式给出了第 index 个端口（S2+）的独立外径/支管径。"""
+    if index <= 1 or not isinstance(call, dict):
+        return False
+    if index == 2:
+        cand_keys = ("D2",) if is_flange_family else ("D2", "DB")
+    else:
+        cand_keys = ("D" + str(index),) if is_flange_family else ("DB", "D" + str(index))
+    for key in cand_keys:
+        if key in call:
+            try:
+                if float(call[key]) > 0.0:
+                    return True
+            except (TypeError, ValueError):
+                pass
+    return False
+
+
 def _port_od(call, index, primary, is_flange_family=False):
     if index == 1:
         return primary
@@ -1297,6 +1322,11 @@ def _dn_for_od(od):
 _END_TYPE_ALIASES = {
     "WAF": "WF",
     "WAFER": "WF",
+    # Plant 3D 原生 DefaultConnectorsConfig.xml 不含 BW/EF/PE/THD，归一化到标准可连接端型
+    "BW": "BV",
+    "EF": "BV",
+    "PE": "PL",
+    "THD": "THDF",
 }
 
 
