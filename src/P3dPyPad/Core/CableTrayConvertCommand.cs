@@ -316,6 +316,11 @@ namespace P3dPyPad
                                     rec.NewId.Handle.Value, Math.Round(sp.X), Math.Round(sp.Y), Math.Round(sp.Z));
                                 hotSwappedPorts.Add(pKey);
                             }
+                            else
+                            {
+                                Log("HOTSWAP_FAIL pipe=" + rec.Segment.Id + " sleeve=" + rec.NewId +
+                                    " conn=" + nb.ConnectorId + " err=" + swapErr);
+                            }
                         }
 
                         string eraseErr;

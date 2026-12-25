@@ -1101,6 +1101,10 @@ namespace P3dPyPad
             var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
             if (!CheckIsConnected(cm, isConnected, pair)) return false;
 
+            ObjectId selfObjId = ObjectId.Null;
+            var selfOidProp = pairType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.GetValue(pair, null);
+            if (selfOidProp is ObjectId) selfObjId = (ObjectId)selfOidProp;
+
             object otherPair = null;
             try
             {
@@ -1117,6 +1121,23 @@ namespace P3dPyPad
                 }
             }
             catch { }
+
+            // AutoCAD Plant 3D 实际仅提供 ConnectionManager.Disconnect(ObjectId, ObjectId)（无 Pair 重载）
+            var discIds = cmType.GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(ObjectId), typeof(ObjectId) }, null);
+            if (discIds != null && !selfObjId.IsNull && !connectedEntityId.IsNull)
+            {
+                try
+                {
+                    discIds.Invoke(cm, new object[] { selfObjId, connectedEntityId });
+                    bool stillConn = CheckIsConnected(cm, isConnected, pair);
+                    Diag("DISC_IDS " + selfObjId + " <-> " + connectedEntityId + " stillConnected=" + stillConn);
+                    return !stillConn;
+                }
+                catch (Exception ex)
+                {
+                    Diag("DISC_IDS_ERR " + selfObjId + " <-> " + connectedEntityId + ": " + UnwrapError(ex));
+                }
+            }
 
             var disc2 = cmType.GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
             if (disc2 != null && otherPair != null)
@@ -1336,7 +1357,9 @@ namespace P3dPyPad
 
                     if (!connectedAny)
                     {
-                        error = "ConnectionManager.CanConnect(newSleeve, oldConnector) 全部返回 false";
+                        error = string.Format(CultureInfo.InvariantCulture,
+                            "ConnectionManager.CanConnect(newSleeve:{0}/{1}, oldConnector:free={2}) 全部返回 false",
+                            newPortName, newPort.EndType, candidates.Count);
                         return false;
                     }
                     tr.Commit();
@@ -1887,7 +1910,7 @@ namespace P3dPyPad
                 var dlm3d = GetDataLinksManager3d(dlm);
                 if (dlm3d == null) { error = "无法获取 DataLinksManager3d"; return false; }
 
-                // 按 Autodesk CreatePipeline SDK 完整填充 NonSpecPart 必需字段（含 NominalDiameter.Value / Units）
+                // 按 Autodesk CreatePipeline SDK 与 NonSpecPart.AddPropValue 完整填充必需字段
                 var psp = Activator.CreateInstance(nonSpecType);
                 nonSpecType.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, "Buttweld", null);
                 nonSpecType.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, "Buttweld", null);
@@ -1899,8 +1922,13 @@ namespace P3dPyPad
                         var ndType = nomDiaObj.GetType();
                         var ndVal = ndType.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance)?.GetValue(nomDiaObj, null);
                         var ndUnits = ndType.GetProperty("Units", BindingFlags.Public | BindingFlags.Instance)?.GetValue(nomDiaObj, null);
-                        if (ndVal != null) TrySetPropValue(psp, "NominalDiameter", ndVal);
-                        if (ndUnits != null) TrySetPropValue(psp, "NominalUnit", ndUnits);
+                        if (ndVal != null) TryAddOrSetPropValue(psp, "NominalDiameter", Convert.ToDouble(ndVal, CultureInfo.InvariantCulture));
+                        var unitStr = ndUnits == null ? "mm" : ndUnits.ToString();
+                        if (string.IsNullOrWhiteSpace(unitStr) || string.Equals(unitStr, "Undefined", StringComparison.OrdinalIgnoreCase))
+                        {
+                            unitStr = "mm";
+                        }
+                        TryAddOrSetPropValue(psp, "NominalUnit", unitStr);
                     }
                     catch { }
                 }
@@ -1908,8 +1936,9 @@ namespace P3dPyPad
                 {
                     try { nonSpecType.GetProperty("Spec", BindingFlags.Public | BindingFlags.Instance)?.SetValue(psp, specName, null); } catch { }
                 }
-                TrySetPropValue(psp, "PartSizeLongDesc", "Buttweld");
-                TrySetPropValue(psp, "ShortDescription", "Buttweld");
+                TryAddOrSetPropValue(psp, "PartSizeLongDesc", "Buttweld");
+                TryAddOrSetPropValue(psp, "ShortDescription", "Buttweld");
+                TryAddOrSetPropValue(psp, "Shop_Field", "Field");
 
                 var pspColl = Activator.CreateInstance(pspCollType);
                 var collAdd = pspCollType.GetMethod("Add", BindingFlags.Public | BindingFlags.Instance);
@@ -1977,7 +2006,7 @@ namespace P3dPyPad
                         {
                             cand.Key.Invoke(adder, cand.Value(conn));
                             var dbObj = conn as DBObject;
-                            if (dbObj != null)
+                            if (dbObj != null && dbObj.ObjectId.IsNull)
                             {
                                 try { tr.AddNewlyCreatedDBObject(dbObj, true); } catch { }
                             }
@@ -2441,6 +2470,23 @@ namespace P3dPyPad
                 return psp.GetType().GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance)?.GetValue(psp, null);
             }
             catch { return null; }
+        }
+
+        private static void TryAddOrSetPropValue(object psp, string propName, object value)
+        {
+            if (psp == null || string.IsNullOrEmpty(propName)) return;
+            try
+            {
+                var addM = psp.GetType().GetMethod("AddPropValue", BindingFlags.Public | BindingFlags.Instance,
+                    null, new[] { typeof(string), typeof(object) }, null);
+                if (addM != null)
+                {
+                    addM.Invoke(psp, new[] { propName, value });
+                    return;
+                }
+            }
+            catch { }
+            TrySetPropValue(psp, propName, value);
         }
 
         private static void TrySetPropValue(object psp, string propName, object value)
