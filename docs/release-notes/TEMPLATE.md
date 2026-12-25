@@ -1,98 +1,103 @@
 <!--
-Release 正文模板（Release Notes Template）
-用法：
-  1. 复制本文件为 docs\release-notes\vX.Y.Z.md
-  2. 替换所有 {{...}} 占位符；中英文两段必须一一对应、章节顺序相同
-  3. 打标签（tag 一旦推送不再改动，标签注释保持简短摘要即可）：
-       git tag -a vX.Y.Z -m "vX.Y.Z - <一句话摘要>"
-  4. 发布（正文以本文件为准）：
-       gh release create vX.Y.Z --title "P3dPyPad vX.Y.Z Official Release" `
-         --notes-file docs\release-notes\vX.Y.Z.md --notes-start-tag vX.Y.Z-1 `
-         <资产路径...>
-  5. 发布后核对：gh release view vX.Y.Z
-  6. 正文字段后续调整时，同步更新本目录下对应版本的 md 并执行
-       gh release edit vX.Y.Z --notes-file docs\release-notes\vX.Y.Z.md
-  7. 保持本目录文件与 GitHub Release 正文一致 —— 本目录即发布规范。
-
-风格约定（务必保持一致）：
-  - 顶部语言切换使用居中 HTML：<p align="center"> ... </p>
-  - 中文段在前，English 段在后
-  - 每段小节固定为：📦 安装包类型说明与下载指南 / ✨ 核心功能亮点 / 🚀 快速上手 / 📄 License & Community
-    英文对应：📦 Package Types & Download Guide / ✨ Key Features / 🚀 Quick Start / 📄 License & Community
-  - 资产表列固定为：文件 | 平台 / 目标环境 | 体积 | 说明
-  - 文末给出 SHA256 校验块与变更记录链接
+统一 Release 模板（自本版本起生效；历史 Release 保持原样，不回溯修改）
+产品：P3dPyPad    仓库：https://github.com/zly258/P3dPyPad
+  产品特有说明：
+  - 标题示例：P3dPyPad v{{VERSION}}（不再使用 Official Release 后缀）
+  - 资产示例：`P3dPyPad-Plugin-Setup-v{{VERSION}}.exe`、`P3dPyPad-v{{VERSION}}-Portable-x64.7z`、`P3dPyPad-Skills-v{{VERSION}}.zip`（按实际发布增删）
+  - 仅更新部分资产时，在「下载与校验」表说明哪些资产沿用旧版本
+  - 发布命令示例：gh release create v{{VERSION}} --title "P3dPyPad v{{VERSION}}" --notes-file docs/release-notes/v{{VERSION}}.md
+强制约定：
+  1. Tag 与 Release 标题统一为 v{{VERSION}}（标题为「P3dPyPad v{{VERSION}}」，不加 Official Release / 日期 / 中文后缀）
+  2. 语言顺序：简体中文在前，English 在后
+  3. 小节顺序固定：摘要 → 新增 → 修复 → 变更 → 质量校验(可选) → 下载与校验 → 安装与升级 → 兼容性
+  4. 不适用的小节整段删除，不要保留空标题；小节标题不加 emoji、不加括号后缀
+  5. 资产表文件名与 Release 实际附件逐字一致；沿用旧版本、未重新上传的附件要明确注明
+  6. SHA-256 放在「下载与校验」代码块，格式：<64位小写hash>␠␠<文件名>
+  7. 链接使用完整 GitHub URL；文末保留与上一版本的 Compare 链接
 -->
 
-<p align="center">
-  <a href="#-简体中文"><b>简体中文</b></a> | <a href="#-english"><b>English</b></a>
-</p>
+[简体中文](#zh) | [English](#en)
+
+<a id="zh"></a>
+## 简体中文
+
+**{{SUMMARY_ZH}}**
+
+### 新增
+
+- **{{FEATURE_TITLE_ZH}}**：{{FEATURE_DESC_ZH}}
+
+### 修复
+
+- {{FIX_ZH}}
+
+### 变更
+
+- {{CHANGE_ZH}}
+
+### 质量校验
+
+- {{QUALITY_ZH}}
+
+### 下载与校验
+
+| 文件 | 平台 / 目标环境 | 说明 |
+|---|---|---|
+| `{{ASSET_1}}` | {{TARGET_1}} | {{NOTE_1}} |
+
+```text
+{{SHA256_1}}  {{ASSET_1}}
+```
+
+### 安装与升级
+
+1. {{INSTALL_STEP_1_ZH}}
+
+### 兼容性
+
+- AutoCAD Plant 3D 2019–2024（net472）/ 2025–2027（net8.0-windows），Windows 10/11 x64
+
+**完整变更记录**：https://github.com/zly258/P3dPyPad/compare/{{PREV_TAG}}...{{TAG}}
 
 ---
 
-<a id="-简体中文"></a>
-# 🇨🇳 简体中文：P3dPyPad {{VERSION}} 正式发布
+<a id="en"></a>
+## English
 
-> **{{ONE_LINE_ZH}}**
+**{{SUMMARY_EN}}**
 
-### 📦 安装包类型说明与下载指南
+### Added
 
-| 文件 | 平台 / 目标环境 | 体积 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `{{ASSET_1}}` | {{ASSET_1_TARGET}} | {{ASSET_1_SIZE}} | {{ASSET_1_NOTE}} |
+- **{{FEATURE_TITLE_EN}}**: {{FEATURE_DESC_EN}}
 
-### ✨ 核心功能亮点
+### Fixed
 
-1. **{{FEATURE_1_TITLE}}**：{{FEATURE_1_ZH}}
-2. **{{FEATURE_2_TITLE}}**：{{FEATURE_2_ZH}}
+- {{FIX_EN}}
 
-### 🚀 快速上手
+### Changed
 
-1. {{QUICK_START_1_ZH}}
-2. {{QUICK_START_2_ZH}}
+- {{CHANGE_EN}}
 
-### 📄 License & Community
+### Quality
 
-- 采用 **MIT License** 发布。
-- 在线三维工作台 / 报告：https://zly258.github.io/P3dPyPad/
-- 项目主页：https://github.com/zly258/P3dPyPad
+- {{QUALITY_EN}}
 
-```text
-{{SHA256_BLOCK}}
-```
+### Downloads & Verification
 
-**完整变更记录**：https://github.com/zly258/P3dPyPad/compare/{{PREV_TAG}}...{{VERSION}}
-
----
-
-<a id="-english"></a>
-# 🇺🇸 English: P3dPyPad {{VERSION}} Official Release
-
-> **{{ONE_LINE_EN}}**
-
-### 📦 Package Types & Download Guide
-
-| File | Platform / Target | Size | Notes |
-| :--- | :--- | :--- | :--- |
-| `{{ASSET_1}}` | {{ASSET_1_TARGET}} | {{ASSET_1_SIZE}} | {{ASSET_1_NOTE_EN}} |
-
-### ✨ Key Features
-
-1. **{{FEATURE_1_TITLE_EN}}**: {{FEATURE_1_EN}}
-2. **{{FEATURE_2_TITLE_EN}}**: {{FEATURE_2_EN}}
-
-### 🚀 Quick Start
-
-1. {{QUICK_START_1_EN}}
-2. {{QUICK_START_2_EN}}
-
-### 📄 License & Community
-
-- Distributed under the **MIT License**.
-- Online 3D Workbench & Report: https://zly258.github.io/P3dPyPad/
-- Project home: https://github.com/zly258/P3dPyPad
+| File | Platform / Target | Notes |
+|---|---|---|
+| `{{ASSET_1}}` | {{TARGET_1}} | {{NOTE_1_EN}} |
 
 ```text
-{{SHA256_BLOCK}}
+{{SHA256_1}}  {{ASSET_1}}
 ```
 
-**Full Changelog**: https://github.com/zly258/P3dPyPad/compare/{{PREV_TAG}}...{{VERSION}}
+### Install / Upgrade
+
+1. {{INSTALL_STEP_1_EN}}
+
+### Compatibility
+
+- AutoCAD Plant 3D 2019–2024 (net472) / 2025–2027 (net8.0-windows), Windows 10/11 x64
+
+**Full changelog**: https://github.com/zly258/P3dPyPad/compare/{{PREV_TAG}}...{{TAG}}
