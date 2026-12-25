@@ -71,7 +71,7 @@ flowchart TB
 | **WebAssembly workbench** | Browser preview | Open the [GitHub Pages live demo](https://zly258.github.io/P3dPyPad/) |
 | **From source** | Development / debugging | `python -m plant3d_manifold.main` or `dotnet build src/P3dPyPad/P3dPyPad.csproj` |
 
-**Downloads**: [GitHub Releases](https://github.com/zly258/P3dPyPad/releases/latest) (primary) | [Baidu Netdisk (code `dnwm`)](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) | [Gitee mirror](https://gitee.com/zhangly1403/P3dPyPad)
+**Downloads**: [GitHub Releases](https://github.com/zly258/P3dPyPad/releases/latest) (primary) | [Baidu Netdisk (code `dnwm`)](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) | [Gitee mirror](https://gitee.com/zhangly258/P3dPyPad)
 
 **Three steps**: ① close Plant 3D / Spec Editor and run the installer; ② open a project → Ribbon **Parametric Components** → **Deploy** (`PYDEPLOY`); ③ restart Plant 3D / Spec Editor.
 

@@ -54,7 +54,7 @@ namespace P3dPyPad
                     Subtitle = "AutoCAD Plant 3D 参数化构件工作台",
                     Description = "面向 AutoCAD Plant 3D 2019–2027 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。",
                     CurrentVersion = current,
-                    GiteeUrl = "https://gitee.com/zhangly1403/P3dPyPad",
+                    GiteeUrl = "https://gitee.com/zhangly258/P3dPyPad",
                     LicenseName = "GPL-3.0 License",
                 };
                 StartupNotice.InvokeOnUi = delegate(Action action)

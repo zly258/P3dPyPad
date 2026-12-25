@@ -39,7 +39,7 @@ def make_notice_config():
             "offline modelling and a WebAssembly 3D workbench for AutoCAD Plant 3D 2019–2027."
         ),
         language=lang,
-        gitee_url="https://gitee.com/zhangly1403/P3dPyPad",
+        gitee_url="https://gitee.com/zhangly258/P3dPyPad",
         license_name="GPL-3.0 License",
     )
 

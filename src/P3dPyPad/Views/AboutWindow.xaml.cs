@@ -49,7 +49,7 @@ namespace P3dPyPad
             LblDownloads.Text = zh ? "下载渠道" : "Downloads";
 
             string github = "https://github.com/zly258/P3dPyPad";
-            string gitee = "https://gitee.com/zhangly1403/P3dPyPad";
+            string gitee = "https://gitee.com/zhangly258/P3dPyPad";
             string email = "zhangly1403@qq.com";
             SetLinks(ValHome, (github.Replace("https://", ""), github));
             SetLinks(ValGitee, (gitee.Replace("https://", ""), gitee));

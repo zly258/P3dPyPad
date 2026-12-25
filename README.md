@@ -71,7 +71,7 @@ flowchart TB
 | **WebAssembly 工作台** | 浏览器在线预览 | 打开 [GitHub Pages 在线演示](https://zly258.github.io/P3dPyPad/) |
 | **源码运行** | 开发 / 调试 | `python -m plant3d_manifold.main` 或 `dotnet build src/P3dPyPad/P3dPyPad.csproj` |
 
-**下载渠道**：[GitHub Releases](https://github.com/zly258/P3dPyPad/releases/latest)（主）｜ [百度网盘（提取码 `dnwm`）](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) ｜ [Gitee 镜像](https://gitee.com/zhangly1403/P3dPyPad)
+**下载渠道**：[GitHub Releases](https://github.com/zly258/P3dPyPad/releases/latest)（主）｜ [百度网盘（提取码 `dnwm`）](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) ｜ [Gitee 镜像](https://gitee.com/zhangly258/P3dPyPad)
 
 **三步上手**：① 关闭 Plant 3D / Spec Editor → 安装安装包；② 打开工程 → Ribbon【参数化构件】→【一键部署】(`PYDEPLOY`)；③ 重启 Plant 3D / Spec Editor 即可使用。
 
