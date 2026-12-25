@@ -57,6 +57,9 @@ namespace P3dPyPad
             public Vector3d ZAxis;
         }
 
+        // 桥架零间隙接头（0.001mm 容差：兼顾大坐标下旋转矩阵浮点误差，同时防止 RoutingHelper 移动相邻弯通）。
+        internal const double JointTolerance = 1e-3;
+
         private static bool _loggedDlmSource;
 
         public static bool EnsureLoaded(out string error)
@@ -128,7 +131,8 @@ namespace P3dPyPad
         /// </summary>
         public static string WithLength(string definition, double length)
         {
-            return WithParam(definition, "L", length.ToString("0.###", CultureInfo.InvariantCulture));
+            // L 决定末端口的坐标。保留原管的双精度长度，避免建连后复核时出现微小间隙。
+            return WithParam(definition, "L", length.ToString("R", CultureInfo.InvariantCulture));
         }
 
         public static string WithParam(string definition, string paramName, string paramValue)
@@ -759,7 +763,8 @@ namespace P3dPyPad
             Vector3d zAxis,
             int lineGroupId,
             out ObjectId newId,
-            out string error)
+            out string error,
+            ObjectId existingSymbolId = default(ObjectId))
         {
             newId = ObjectId.Null;
             error = null;
@@ -781,10 +786,15 @@ namespace P3dPyPad
                 var yNorm = zSeed.CrossProduct(xNorm).GetNormal();
                 var zOrtho = xNorm.CrossProduct(yNorm).GetNormal();
 
-                var contentMgr = ContentManager.GetContentManager();
-                if (contentMgr == null) { error = "ContentManager.GetContentManager() 返回空"; return false; }
-                var symbolId = contentMgr.GetSymbol(psp, db);
-                if (symbolId.IsNull) { error = "ContentManager.GetSymbol 返回空 ObjectId"; return false; }
+                // 同模板翻转时复用实例的符号，避免等级库默认臂长覆盖图面已调整的端口位置。
+                var symbolId = existingSymbolId;
+                if (symbolId.IsNull || symbolId.IsErased)
+                {
+                    var contentMgr = ContentManager.GetContentManager();
+                    if (contentMgr == null) { error = "ContentManager.GetContentManager() 返回空"; return false; }
+                    symbolId = contentMgr.GetSymbol(psp, db);
+                    if (symbolId.IsNull) { error = "ContentManager.GetSymbol 返回空 ObjectId"; return false; }
+                }
 
                 asset = new PipeInlineAsset
                 {
@@ -874,7 +884,7 @@ namespace P3dPyPad
         {
             var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["L"] = length.ToString("0.###", CultureInfo.InvariantCulture)
+                ["L"] = length.ToString("R", CultureInfo.InvariantCulture)
             };
             return TryUpdateParametricParams(partId, updates, out error);
         }
@@ -1069,176 +1079,280 @@ namespace P3dPyPad
             }
         }
 
-        public static bool TryHotSwapOnConnector(
-            Database db,
-            ObjectId oldPartId,
-            ObjectId newPartId,
-            NeighborLink neighbor,
-            out string error)
+        // Pair 自带端口副本，只在本次零件切换期间保留。
+        private sealed class PortTransfer : IDisposable
         {
-            error = null;
-            if (db == null || oldPartId.IsNull || newPartId.IsNull || neighbor == null ||
-                neighbor.ConnectorId.IsNull || neighbor.ConnectorId.IsErased)
+            public Pair OldPort;
+            public Pair NewPort;
+            public Pair Peer;
+            public ObjectId NeighborId;
+            public string NeighborName;
+            public string NewName;
+
+            public void Dispose()
             {
-                error = "热切换参数无效或旧 Connector 已不存在";
-                return false;
+                SafeDispose(Peer);
+                SafeDispose(NewPort);
+                SafeDispose(OldPort);
             }
-            PortInfo newPort = null;
-            List<PortInfo> connPorts = null;
-            var candidatePairs = new List<KeyValuePair<PortInfo, Pair>>();
-            try
+        }
+
+        private static bool PointsTo(ConnectionManager cm, Pair from, Pair to)
+        {
+            using (var other = cm.GetConnectedPairAt(from))
             {
-                using (var cm = new ConnectionManager())
+                if (other == null || other.ObjectId != to.ObjectId || other.ObjectId.IsErased) return false;
+                using (var actual = other.Port)
+                using (var expected = to.Port)
                 {
-                    ObjectId connId = neighbor.ConnectorId;
-                    string newPortName = null;
-                    string freedConnPortName = neighbor.ConnectorSelfPortName;
-
-                    using (var tr = db.TransactionManager.StartTransaction())
-                    {
-                        var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
-                        if (newEnt == null || newEnt.IsErased) { error = "新零件不存在或已删除"; return false; }
-                        var newPorts = GetStaticPorts(newEnt);
-                        double bestDist = double.MaxValue;
-                        foreach (var p in newPorts)
-                        {
-                            var d = p.Position.DistanceTo(neighbor.SelfPortPosition);
-                            if (d <= 1.0 && d < bestDist)
-                            {
-                                bestDist = d;
-                                newPortName = p.Name;
-                            }
-                        }
-                        tr.Commit();
-                    }
-                    if (string.IsNullOrEmpty(newPortName))
-                    {
-                        error = "新零件上未找到与旧连接点重合的静态端口";
-                        return false;
-                    }
-
-                    if (!oldPartId.IsErased)
-                    {
-                        try { cm.Disconnect(oldPartId, connId); } catch { }
-                    }
-
-                    if (connId.IsErased)
-                    {
-                        error = "断开旧管后旧 Connector 已被系统自动回收";
-                        Diag("HOTSWAP_CONN_ERASED conn=" + connId);
-                        return false;
-                    }
-
-                    using (var tr = db.TransactionManager.StartTransaction())
-                    {
-                        var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
-                        var connEnt = tr.GetObject(connId, OpenMode.ForRead, false) as Entity;
-                        if (newEnt == null || connEnt == null || newEnt.IsErased || connEnt.IsErased)
-                        {
-                            error = "热切换时新零件或旧 Connector 已失效";
-                            tr.Commit();
-                            return false;
-                        }
-                        newPort = FindPortByName(newEnt, newPortName, true);
-                        connPorts = GetAllPorts(connEnt, true);
-                        tr.Commit();
-                    }
-
-                    if (newPort == null || !(newPort.RawPort is Port) || connPorts == null || connPorts.Count == 0)
-                    {
-                        error = "热切换时未能获取新件或 Connector 端口";
-                        return false;
-                    }
-
-                    using (var newPair = CreatePair(newPartId, (Port)newPort.RawPort, false))
-                    {
-                        foreach (var cp in connPorts)
-                        {
-                            var cpRaw = cp.RawPort as Port;
-                            if (cpRaw == null) continue;
-                            var cpPair = CreatePair(connId, cpRaw, false);
-                            if (CheckIsConnected(cm, cpPair))
-                            {
-                                SafeDispose(cpPair);
-                                continue;
-                            }
-                            var item = new KeyValuePair<PortInfo, Pair>(cp, cpPair);
-                            if (!string.IsNullOrEmpty(freedConnPortName) &&
-                                string.Equals(cp.Name, freedConnPortName, StringComparison.OrdinalIgnoreCase))
-                            {
-                                candidatePairs.Insert(0, item);
-                            }
-                            else
-                            {
-                                candidatePairs.Add(item);
-                            }
-                        }
-
-                        if (candidatePairs.Count == 0)
-                        {
-                            error = "旧 Connector 上无空闲端口";
-                            return false;
-                        }
-
-                        bool connectedAny = false;
-                        foreach (var cand in candidatePairs)
-                        {
-                            var cpInfo = cand.Key;
-                            var cpPair = cand.Value;
-                            if (!cm.CanConnect(newPair, cpPair)) continue;
-
-                            cm.Connect(newPair, cpPair);
-                            int newCntAfter = GetConnectionCount(cm, newPartId);
-                            if (newCntAfter == 0)
-                            {
-                                cm.Connect(cpPair, newPair);
-                                newCntAfter = GetConnectionCount(cm, newPartId);
-                            }
-                            if (newCntAfter == 0 && cpInfo.RawPort is Port)
-                            {
-                                using (var newPairPp = CreatePair(newPartId, (Port)newPort.RawPort, true))
-                                using (var cpPairPp = CreatePair(connId, (Port)cpInfo.RawPort, true))
-                                {
-                                    cm.Connect(newPairPp, cpPairPp);
-                                }
-                            }
-                            connectedAny = true;
-                            break;
-                        }
-
-                        if (!connectedAny)
-                        {
-                            error = string.Format(CultureInfo.InvariantCulture,
-                                "ConnectionManager.CanConnect(newSleeve:{0}/{1}, oldConnector:free={2}) 全部返回 false",
-                                newPortName, newPort.EndType, candidatePairs.Count);
-                            return false;
-                        }
-                    }
-
-                    if (VerifySinglePortConnected(db, cm, newPartId, newPortName))
-                    {
-                        return true;
-                    }
-
-                    int postNewCnt = GetConnectionCount(cm, newPartId);
-                    int postConnCnt = GetConnectionCount(cm, connId);
-                    error = string.Format(CultureInfo.InvariantCulture,
-                        "热切换提交后 IsConnected/GetConnections 校验未通过 (postNewCnt={0}, postConnCnt={1})",
-                        postNewCnt, postConnCnt);
-                    return false;
+                    return actual != null && expected != null && !string.IsNullOrEmpty(expected.Name) &&
+                        string.Equals(actual.Name, expected.Name, StringComparison.OrdinalIgnoreCase);
                 }
             }
-            catch (Exception ex)
+        }
+
+        private static bool ReachesPort(Pair from, ObjectId target, string portName)
+        {
+            // GetConnectedPart 穿过 Connector，GetConnectedPairAt 只返回直接相邻的一侧。
+            using (var other = RoutingHelper.GetConnectedPart(from))
             {
-                error = UnwrapError(ex);
-                Diag("HOTSWAP_ERR new=" + newPartId + " " + error);
-                return false;
+                if (other == null || other.ObjectId != target || target.IsNull || target.IsErased) return false;
+                using (var port = other.Port)
+                {
+                    return port != null && !string.IsNullOrEmpty(portName) &&
+                        string.Equals(port.Name, portName, StringComparison.OrdinalIgnoreCase);
+                }
             }
-            finally
+        }
+
+        private static PortInfo PortAt(IEnumerable<PortInfo> ports, Point3d position)
+        {
+            PortInfo match = null;
+            foreach (var p in ports)
             {
-                foreach (var kv in candidatePairs) SafeDispose(kv.Value);
-                if (newPort != null) SafeDispose(newPort.RawPort);
-                DisposePorts(connPorts);
+                if (p.Position.DistanceTo(position) > JointTolerance) continue;
+                if (match != null) return null;
+                match = p;
+            }
+            return match;
+        }
+
+        private static bool RestoreTransfers(ConnectionManager cm, List<PortTransfer> transfers, int attempted)
+        {
+            // 原生连接独立于图形事务，按相反顺序恢复本次动过的端口。
+            bool restored = true;
+            for (int i = attempted - 1; i >= 0; --i)
+            {
+                var t = transfers[i];
+                try
+                {
+                    if (t.Peer.ObjectId.IsErased) { restored = false; continue; }
+                    if (PointsTo(cm, t.NewPort, t.Peer)) cm.Disconnect(t.NewPort.ObjectId, t.Peer.ObjectId);
+                    if (!CheckIsConnected(cm, t.Peer) && !CheckIsConnected(cm, t.OldPort)) cm.Connect(t.OldPort, t.Peer);
+                    if (!PointsTo(cm, t.OldPort, t.Peer) || !PointsTo(cm, t.Peer, t.OldPort) ||
+                        !ReachesPort(t.OldPort, t.NeighborId, t.NeighborName)) restored = false;
+                }
+                catch (Exception ex)
+                {
+                    restored = false;
+                    Diag("RESTORE_FAIL " + UnwrapError(ex));
+                }
+            }
+            return restored;
+        }
+
+        internal sealed class ReplacementBatch
+        {
+            private sealed class Joint
+            {
+                public ObjectId PartId;
+                public NeighborLink Link;
+                public int LineGroupId;
+            }
+
+            private readonly Database _db;
+            private readonly Dictionary<ObjectId, ObjectId> _replaced = new Dictionary<ObjectId, ObjectId>();
+            private readonly List<Joint> _joints = new List<Joint>();
+
+            private int _checkedJoints;
+
+            internal ReplacementBatch(Database db) { _db = db; }
+
+            private ObjectId CurrentId(ObjectId id)
+            {
+                // 连续框选可能会在下一批再次翻转同一个弯通。
+                ObjectId next;
+                while (_replaced.TryGetValue(id, out next)) id = next;
+                return id;
+            }
+
+            // 同批相邻件可能已经换过，翻转还会互换 S1/S2。按旧接点的世界坐标找新端口。
+            private PortInfo ResolveNeighbor(NeighborLink link, out ObjectId id)
+            {
+                id = CurrentId(link.NeighborId);
+                var port = PortAt(GetStaticPorts(_db, id), link.NeighborPortPosition);
+                if (port == null || (id == link.NeighborId &&
+                    !string.Equals(port.Name, link.NeighborPortName, StringComparison.OrdinalIgnoreCase))) return null;
+                return port;
+            }
+
+            private void PrepareTransfers(ConnectionManager cm, ObjectId oldId, ObjectId newId,
+                List<NeighborLink> links, List<PortTransfer> transfers)
+            {
+                using (var tr = _db.TransactionManager.StartTransaction())
+                {
+                    var oldEnt = tr.GetObject(oldId, OpenMode.ForRead) as Entity;
+                    var newEnt = tr.GetObject(newId, OpenMode.ForRead) as Entity;
+                    var oldPorts = GetPortsInternal(oldEnt, PortType.Static, true);
+                    var newPorts = GetPortsInternal(newEnt, PortType.Static, true);
+                    try
+                    {
+                        if (oldPorts.Count != 2 || newPorts.Count != 2 ||
+                            ReadConnectionCount(cm, oldId) != links.Count || ReadConnectionCount(cm, newId) != 0)
+                            throw new InvalidOperationException("原件连接快照不完整或新件端口已被占用");
+
+                        foreach (var original in oldPorts)
+                        {
+                            var next = PortAt(newPorts, original.Position);
+                            if (next == null || original.Direction.Length < 1e-6 || next.Direction.Length < 1e-6 ||
+                                original.Direction.GetNormal().DotProduct(next.Direction.GetNormal()) < 1.0 - 1e-9)
+                                throw new InvalidOperationException("新件端口与原件位置或方向不一致 " + original.Name);
+
+                            var link = links.Find(n => string.Equals(n.SelfPortName, original.Name, StringComparison.OrdinalIgnoreCase));
+                            if (link == null) continue;
+                            ObjectId target;
+                            var far = ResolveNeighbor(link, out target);
+                            if (far == null || original.Position.DistanceTo(link.SelfPortPosition) > JointTolerance)
+                                throw new InvalidOperationException("原接点已移动 " + original.Name);
+
+                            var move = new PortTransfer { NeighborId = target, NeighborName = far.Name, NewName = next.Name };
+                            transfers.Add(move);
+                            move.OldPort = CreatePair(oldId, (Port)original.RawPort, false);
+                            move.NewPort = CreatePair(newId, (Port)next.RawPort, false);
+                            move.Peer = cm.GetConnectedPairAt(move.OldPort);
+                            var peerId = link.ConnectorId.IsNull ? target : link.ConnectorId;
+                            if (move.Peer == null || move.Peer.ObjectId != peerId || peerId.IsErased ||
+                                !PointsTo(cm, move.Peer, move.OldPort) || !ReachesPort(move.OldPort, target, far.Name))
+                                throw new InvalidOperationException("原端口的接头或邻接零件已变化 " + original.Name);
+                        }
+                        if (transfers.Count != links.Count) throw new InvalidOperationException("无法一一匹配所有原连接");
+                    }
+                    finally { DisposePorts(oldPorts); DisposePorts(newPorts); }
+                    tr.Commit();
+                }
+            }
+
+            internal bool TryReplace(ObjectId oldId, ObjectId newId, List<NeighborLink> links, int lineGroupId, out string error)
+            {
+                error = null;
+                var transfers = new List<PortTransfer>();
+                using (var cm = new ConnectionManager())
+                {
+                    int attempted = 0;
+                    try
+                    {
+                        PrepareTransfers(cm, oldId, newId, links, transfers);
+                        // 与实测可用的原生调用顺序一致，先结束读事务，Connect 时不持有写锁。
+                        foreach (var t in transfers)
+                        {
+                            var peerId = t.Peer.ObjectId;
+                            attempted++;
+                            cm.Disconnect(oldId, peerId);
+                            if (peerId.IsErased || CheckIsConnected(cm, t.OldPort) || CheckIsConnected(cm, t.Peer) ||
+                                !cm.CanConnect(t.NewPort, t.Peer))
+                                throw new InvalidOperationException("无法复用原接头 " + t.NewName);
+                            cm.Connect(t.NewPort, t.Peer);
+                            if (!PointsTo(cm, t.NewPort, t.Peer) || !PointsTo(cm, t.Peer, t.NewPort) ||
+                                !ReachesPort(t.NewPort, t.NeighborId, t.NeighborName))
+                                throw new InvalidOperationException("接头切换后未连到原邻件 " + t.NewName);
+                        }
+                        if (ReadConnectionCount(cm, oldId) != 0 || ReadConnectionCount(cm, newId) != links.Count)
+                            throw new InvalidOperationException("切换后连接数与原件不符");
+                        using (var change = _db.TransactionManager.StartTransaction())
+                        {
+                            change.GetObject(oldId, OpenMode.ForWrite).Erase();
+                            change.Commit();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        error = UnwrapError(ex);
+                        bool restored = !oldId.IsErased && RestoreTransfers(cm, transfers, attempted);
+                        if (!newId.IsErased && GetConnectionCount(cm, newId) == 0)
+                        {
+                            var errs = new List<string>();
+                            if (EraseEntityDirect(_db, newId, errs)) TryUnlinkPart(_db, newId);
+                            else error += "，回滚新件失败 " + string.Join(" | ", errs);
+                        }
+                        else if (!newId.IsErased) error += "，新件仍有连接，请检查 " + newId;
+                        if (!restored || (attempted > 0 && GetConnectionCount(cm, oldId) != links.Count))
+                            error += "，原件连接未完全恢复，请撤销本次操作";
+                        return false;
+                    }
+                    finally { foreach (var t in transfers) t.Dispose(); }
+                }
+                TryUnlinkPart(_db, oldId);
+                _replaced.Add(oldId, newId);
+                foreach (var link in links)
+                    _joints.Add(new Joint { PartId = newId, Link = link, LineGroupId = lineGroupId });
+                return true;
+            }
+
+            internal int AuditConnections(Action<string> log, bool repair, out int repaired)
+            {
+                int missing = 0;
+                repaired = 0;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var cm = new ConnectionManager())
+                {
+                    // 命令内只处理新增的连接。命令退出后再只读核对整条链。
+                    for (int i = repair ? _checkedJoints : 0; i < _joints.Count; i++)
+                    {
+                        var joint = _joints[i];
+                        var link = joint.Link;
+                        var a = CurrentId(joint.PartId);
+                        var pa = PortAt(GetStaticPorts(_db, a), link.SelfPortPosition);
+                        ObjectId b;
+                        var pb = ResolveNeighbor(link, out b);
+                        if (pa == null || pb == null)
+                        {
+                            missing++;
+                            log("AUDIT_MOVED part=" + a + " neighbor=" + b + " original=" + link.SelfPortPosition);
+                            continue;
+                        }
+                        var keyA = a.Handle + ":" + pa.Name;
+                        var keyB = b.Handle + ":" + pb.Name;
+                        var key = a.Handle.Value < b.Handle.Value ? keyA + "|" + keyB : keyB + "|" + keyA;
+                        if (!seen.Add(key)) continue;
+                        bool connected = VerifyPortPairConnected(_db, cm, a, pa.Name, b, pb.Name);
+                        var gap = pa.Position.DistanceTo(pb.Position);
+                        log("AUDIT_PORT " + key + " conn=" + connected + " gap=" + gap.ToString("R", CultureInfo.InvariantCulture));
+                        if (connected) continue;
+                        if (!repair) { missing++; continue; }
+
+                        // 只补原有连接，保留开放端头，避免误接邻近的另一条桥架。
+                        var mapped = new NeighborLink
+                        {
+                            SelfPortName = pa.Name, SelfPortPosition = pa.Position,
+                            NeighborId = b, NeighborPortName = pb.Name, NeighborPortPosition = pb.Position,
+                            NeighborPortDirection = pb.Direction, ConnectorId = link.ConnectorId
+                        };
+                        string error;
+                        if (TryConnectPorts(_db, a, mapped, joint.LineGroupId, out error))
+                        {
+                            repaired++;
+                            log("AUDIT_REPAIR_OK " + key);
+                        }
+                        else
+                        {
+                            missing++;
+                            log("AUDIT_REPAIR_FAIL " + key + " err=" + error);
+                        }
+                    }
+                }
+                if (repair) _checkedJoints = _joints.Count;
+                log("AUDIT_SUMMARY joints=" + seen.Count + " repaired=" + repaired + " stillDisconnected=" + missing);
+                return missing;
             }
         }
 
@@ -1338,16 +1452,20 @@ namespace P3dPyPad
                         return true;
                     }
 
-                    string reuseErr;
-                    if (TryReuseLiveConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, out reuseErr))
+                    // 原接头只剩一侧时，只允许复用该接头。不能为补连而拆掉已经在用的接头。
+                    bool occupiedA = VerifySinglePortConnected(db, cm, newPartId, newPortName);
+                    bool occupiedB = VerifySinglePortConnected(db, cm, neighbor.NeighborId, nbPortName);
+                    if (occupiedA || occupiedB)
                     {
-                        Diag("CONNECT_OK_REUSE new=" + newPartId + " -> nb=" + neighbor.NeighborId);
-                        error = null;
-                        return true;
+                        if (occupiedA != occupiedB && !neighbor.ConnectorId.IsNull && !neighbor.ConnectorId.IsErased)
+                        {
+                            return occupiedB
+                                ? TryReuseLiveConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, neighbor.ConnectorId, out error)
+                                : TryReuseLiveConnector(db, cm, neighbor.NeighborId, nbPortName, newPartId, newPortName, neighbor.ConnectorId, out error);
+                        }
+                        error = "原接点端口已被占用，保留现有连接";
+                        return false;
                     }
-
-                    EnsurePortFree(db, cm, newPartId, newPortName);
-                    EnsurePortFree(db, cm, neighbor.NeighborId, nbPortName);
 
                     string rhErr;
                     if (TryConnectViaRoutingHelper(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, lineGroupId, out rhErr))
@@ -1414,40 +1532,16 @@ namespace P3dPyPad
                 specName = GetPartSpecName(db, newEnt);
                 if (string.IsNullOrEmpty(specName)) specName = GetPartSpecName(db, nbEnt);
 
-                var newPorts = GetStaticPorts(newEnt);
-                PortInfo matchedNewPort = null;
-                double bestNewDist = double.MaxValue;
-                foreach (var p in newPorts)
+                var matchedNewPort = PortAt(GetStaticPorts(newEnt), neighbor.SelfPortPosition);
+                var freshNeighborPort = PortAt(GetStaticPorts(nbEnt), neighbor.NeighborPortPosition);
+                if (matchedNewPort == null || freshNeighborPort == null ||
+                    matchedNewPort.Position.DistanceTo(freshNeighborPort.Position) > JointTolerance ||
+                    matchedNewPort.Direction.Length < 1e-6 || freshNeighborPort.Direction.Length < 1e-6 ||
+                    matchedNewPort.Direction.GetNormal().DotProduct(freshNeighborPort.Direction.GetNormal()) > -1.0 + 1e-9)
                 {
-                    var d = p.Position.DistanceTo(neighbor.NeighborPortPosition);
-                    if (d <= 1.0 && d < bestNewDist) { bestNewDist = d; matchedNewPort = p; }
+                    error = "原接点两端未精确重合或外法向不相对，已停止补连";
+                    return false;
                 }
-                if (matchedNewPort == null) { error = "新零件上未找到距邻接端口 <=1.0mm 的静态端口"; return false; }
-
-                PortInfo freshNeighborPort = null;
-                var nbPorts = GetStaticPorts(nbEnt);
-                if (!string.IsNullOrEmpty(neighbor.NeighborPortName))
-                {
-                    foreach (var p in nbPorts)
-                    {
-                        if (string.Equals(p.Name, neighbor.NeighborPortName, StringComparison.OrdinalIgnoreCase) &&
-                            p.Position.DistanceTo(matchedNewPort.Position) <= 1.0)
-                        {
-                            freshNeighborPort = p;
-                            break;
-                        }
-                    }
-                }
-                if (freshNeighborPort == null)
-                {
-                    double bestNbDist = double.MaxValue;
-                    foreach (var p in nbPorts)
-                    {
-                        var d = p.Position.DistanceTo(matchedNewPort.Position);
-                        if (d <= 1.0 && d < bestNbDist) { bestNbDist = d; freshNeighborPort = p; }
-                    }
-                }
-                if (freshNeighborPort == null) { error = "未能重新定位邻接零件端口 " + neighbor.NeighborPortName; return false; }
 
                 newPortName = matchedNewPort.Name;
                 nbPortName = freshNeighborPort.Name;
@@ -1465,9 +1559,10 @@ namespace P3dPyPad
             string newPortName,
             ObjectId nbId,
             string nbPortName,
+            ObjectId expectedConnId,
             out string error)
         {
-            error = null;
+            error = "原接头无法复用";
             PortInfo newPort = null;
             List<PortInfo> connPorts = null;
             Pair freeConnPair = null;
@@ -1502,7 +1597,7 @@ namespace P3dPyPad
                     }
                 }
 
-                if (existingConnId.IsNull) return false;
+                if (existingConnId != expectedConnId || ReadConnectionCount(cm, existingConnId) != 1) return false;
 
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
@@ -1537,7 +1632,9 @@ namespace P3dPyPad
                     cm.Connect(newPair, freeConnPair);
                 }
 
-                return VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName);
+                if (!VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName)) return false;
+                error = null;
+                return true;
             }
             catch (Exception ex)
             {
@@ -1549,43 +1646,6 @@ namespace P3dPyPad
                 SafeDispose(freeConnPair);
                 if (newPort != null) SafeDispose(newPort.RawPort);
                 DisposePorts(connPorts);
-            }
-        }
-
-        private static void EnsurePortFree(Database db, ConnectionManager cm, ObjectId partId, string portName)
-        {
-            if (db == null || cm == null || partId.IsNull || partId.IsErased) return;
-            Pair pair = null;
-            PortInfo port = null;
-            try
-            {
-                using (var tr = db.TransactionManager.StartTransaction())
-                {
-                    var ent = tr.GetObject(partId, OpenMode.ForRead, false) as Entity;
-                    if (ent == null || ent.IsErased) { tr.Commit(); return; }
-                    port = FindPortByName(ent, portName, true);
-                    if (port != null && port.RawPort is Port)
-                    {
-                        pair = CreatePair(partId, (Port)port.RawPort, false);
-                    }
-                    tr.Commit();
-                }
-
-                ObjectId oldConnId = ObjectId.Null;
-                if (pair != null)
-                {
-                    TryDisconnectSinglePair(cm, pair, out oldConnId);
-                }
-                if (!oldConnId.IsNull && !oldConnId.IsErased)
-                {
-                    TryDisconnectAndEraseConnector(db, cm, oldConnId);
-                }
-            }
-            catch { }
-            finally
-            {
-                SafeDispose(pair);
-                if (port != null) SafeDispose(port.RawPort);
             }
         }
 
@@ -1926,7 +1986,7 @@ namespace P3dPyPad
                     tr.Commit();
                 }
 
-                foreach (var jointName in new string[] { null, "Buttweld" })
+                foreach (var jointName in new string[] { "Buttweld", null })
                 {
                     var beforeConnectors = SnapshotModelSpaceConnectors(db);
                     try
@@ -1994,16 +2054,8 @@ namespace P3dPyPad
                         using (var pairA = CreatePair(partA, (Port)pA.RawPort, false))
                         using (var pairB = CreatePair(partB, (Port)pB.RawPort, false))
                         {
-                            bool okA = CheckIsConnected(cm, pairA);
-                            bool okB = CheckIsConnected(cm, pairB);
-                            int cntA = GetConnectionCount(cm, partA);
-                            int cntB = GetConnectionCount(cm, partB);
+                            bool passed = ReachesPort(pairA, partB, portNameB) && ReachesPort(pairB, partA, portNameA);
                             tr.Commit();
-                            bool passed = okA && okB && cntA > 0 && cntB > 0;
-                            if (!passed)
-                            {
-                                Diag("VERIFY_FAIL A=" + okA + "/" + cntA + " B=" + okB + "/" + cntB);
-                            }
                             return passed;
                         }
                     }
@@ -2051,148 +2103,6 @@ namespace P3dPyPad
             catch
             {
                 return false;
-            }
-        }
-
-        private sealed class OpenPortEndpoint
-        {
-            public ObjectId PartId;
-            public string PortName;
-            public Point3d Position;
-            public Vector3d Direction;
-            public int LineGroupId;
-        }
-
-        /// <summary>
-        /// 对本次转换涉及的所有存活零件（直段 + 新/旧弯通）执行全端口连通性实证自检：
-        /// 若发现任意两个不同零件的静态端口空间重合（<=1.0mm）但未连通，自动补连并复验。
-        /// </summary>
-        public static void AuditAndRepairConnections(
-            Database db,
-            IEnumerable<ObjectId> partIds,
-            int defaultLineGroupId,
-            out int repairedCount,
-            out int stillDisconnectedCount,
-            Action<string> log = null)
-        {
-            repairedCount = 0;
-            stillDisconnectedCount = 0;
-            if (db == null || partIds == null) return;
-
-            var uniqueIds = new List<ObjectId>();
-            var seenIds = new HashSet<ObjectId>();
-            foreach (var id in partIds)
-            {
-                if (!id.IsNull && !id.IsErased && seenIds.Add(id))
-                {
-                    uniqueIds.Add(id);
-                }
-            }
-            if (uniqueIds.Count < 2) return;
-
-            var openEndpoints = new List<OpenPortEndpoint>();
-            using (var cm = new ConnectionManager())
-            {
-                using (var tr = db.TransactionManager.StartTransaction())
-                {
-                    foreach (var id in uniqueIds)
-                    {
-                        var ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
-                        if (ent == null || ent.IsErased) continue;
-                        var ports = GetPortsInternal(ent, PortType.Static, true);
-                        try
-                        {
-                            foreach (var p in ports)
-                            {
-                                var raw = p.RawPort as Port;
-                                if (raw == null) continue;
-                                using (var pair = CreatePair(id, raw, false))
-                                {
-                                    if (!CheckIsConnected(cm, pair))
-                                    {
-                                        int lg = GetLineGroupId(id);
-                                        openEndpoints.Add(new OpenPortEndpoint
-                                        {
-                                            PartId = id,
-                                            PortName = p.Name,
-                                            Position = p.Position,
-                                            Direction = p.Direction,
-                                            LineGroupId = lg >= 0 ? lg : defaultLineGroupId
-                                        });
-                                    }
-                                }
-                            }
-                        }
-                        finally
-                        {
-                            DisposePorts(ports);
-                        }
-                    }
-                    tr.Commit();
-                }
-            }
-
-            if (openEndpoints.Count < 2) return;
-
-            var matched = new bool[openEndpoints.Count];
-            for (int i = 0; i < openEndpoints.Count; i++)
-            {
-                if (matched[i]) continue;
-                var a = openEndpoints[i];
-                int bestIdx = -1;
-                double bestDist = 1.001;
-                for (int j = i + 1; j < openEndpoints.Count; j++)
-                {
-                    if (matched[j]) continue;
-                    var b = openEndpoints[j];
-                    if (a.PartId == b.PartId) continue;
-                    double d = a.Position.DistanceTo(b.Position);
-                    if (d <= bestDist)
-                    {
-                        bestDist = d;
-                        bestIdx = j;
-                    }
-                }
-                if (bestIdx < 0) continue;
-
-                matched[i] = true;
-                matched[bestIdx] = true;
-                var target = openEndpoints[bestIdx];
-                var link = new NeighborLink
-                {
-                    SelfPortName = a.PortName,
-                    SelfPortPosition = a.Position,
-                    NeighborId = target.PartId,
-                    NeighborPortName = target.PortName,
-                    NeighborPortPosition = target.Position,
-                    NeighborPortDirection = target.Direction,
-                    ConnectorId = ObjectId.Null,
-                    ConnectorSelfPortName = string.Empty,
-                    ConnectorNeighborPortName = string.Empty
-                };
-
-                string connErr;
-                int lg = a.LineGroupId >= 0 ? a.LineGroupId : (target.LineGroupId >= 0 ? target.LineGroupId : defaultLineGroupId);
-                if (TryConnectPorts(db, a.PartId, link, lg, out connErr))
-                {
-                    repairedCount++;
-                    if (log != null)
-                    {
-                        log(string.Format(CultureInfo.InvariantCulture,
-                            "AUDIT_REPAIR_OK {0}:{1} <-> {2}:{3} dist={4:0.###}",
-                            a.PartId, a.PortName, target.PartId, target.PortName, bestDist));
-                    }
-                }
-                else
-                {
-                    stillDisconnectedCount++;
-                    if (log != null)
-                    {
-                        log(string.Format(CultureInfo.InvariantCulture,
-                            "AUDIT_REPAIR_FAIL {0}:{1} <-> {2}:{3} dist={4:0.###} err={5}",
-                            a.PartId, a.PortName, target.PartId, target.PortName, bestDist, connErr));
-                    }
-                }
             }
         }
 
@@ -2244,28 +2154,32 @@ namespace P3dPyPad
         public static int GetConnectionCount(object cmObj, ObjectId partId)
         {
             var cm = cmObj as ConnectionManager;
-            if (cm == null || partId.IsNull || partId.IsErased) return 0;
-            ConnectionCollection conns = null;
+            if (cm == null || partId.IsNull || partId.IsErased) return -1;
+            try { return ReadConnectionCount(cm, partId); }
+            catch (Exception ex)
+            {
+                Diag("COUNT_ERR id=" + partId + " " + UnwrapError(ex));
+                return -1;
+            }
+        }
+
+        // 查询失败不等于零连接。替换前后的强校验必须能识别 SDK 读取异常。
+        private static int ReadConnectionCount(ConnectionManager cm, ObjectId partId)
+        {
+            var conns = cm.GetConnections(partId);
+            if (conns == null) throw new InvalidOperationException("无法读取零件连接 " + partId);
             try
             {
-                conns = cm.GetConnections(partId);
-                if (conns == null) return 0;
                 int count = 0;
                 foreach (Connection item in conns)
                 {
-                    if (item != null)
-                    {
-                        count++;
-                        SafeDispose(item);
-                    }
+                    if (item == null) continue;
+                    count++;
+                    SafeDispose(item);
                 }
                 return count;
             }
-            catch { return 0; }
-            finally
-            {
-                SafeDispose(conns);
-            }
+            finally { SafeDispose(conns); }
         }
 
         public static void SaveDataLinksChanges(Database db)

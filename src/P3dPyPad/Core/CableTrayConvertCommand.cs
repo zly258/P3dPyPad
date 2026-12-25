@@ -21,15 +21,16 @@ namespace P3dPyPad
     /// <summary>
     /// 桥架直段转换 (PYTRAYCONV / PYTRAYGEOM) 与弯通原地翻转 (PYTRAYFLIP) 命令：
     /// - PYTRAYCONV：读取选中圆管的起止点、方向、长度、线组与两端邻接端口，从 P3dPyPadCableTray
-    ///   构造 Sleeve(Custom) 桥架直段并写入实际长度 L，先插入并校验端口长度成功后再断开/删除原圆管，
-    ///   最后通过 Pair 重连两端相邻零件；失败时自动回滚新件并保留原管。
+    ///   构造 Sleeve(Custom) 桥架直段并写入实际长度 L，校验新旧端口后将原接头迁移到新件，
+    ///   切换成功后再擦除旧件。
     /// - PYTRAYFLIP：选中对称桥架弯通，绕两端口外法向角平分轴旋转 180° 插入新弯通、校验端口重合后
-    ///   删除原弯通并重连两端端口（等价 FLIPTRAYBEND）。
+    ///   按实际位置迁移原接头（等价 FLIPTRAYBEND）。
     /// - PYTRAYGEOM：静态 Solid3d 槽体兜底命令（隐藏原管、不改 Plant 连接）。
-    /// - 零编译期 Plant 3D DLL 依赖，全反射兼容 AutoCAD Plant 3D 2019–2027。
+    /// - 通过 Plant 3D SDK 读写实体、端口和接头，等级库查询保留跨版本适配。
     /// </summary>
     public sealed class CableTrayConvertCommand
     {
+        private const double JointTolerance = ParametricLineConvertApi.JointTolerance;
         private const string SpecFileName = "P3dPyPadCableTray.pspx";
         private const string SpecFallbackFileName = "P3dPyPadCableTray.pspc";
         private bool _selectAllInModel;
@@ -124,6 +125,7 @@ namespace P3dPyPad
             int totalFailed = 0;
             int totalSkipped = 0;
             const string preferredTemplate = "CT_STRAIGHT";
+            var batch = new ParametricLineConvertApi.ReplacementBatch(db);
 
             try
             {
@@ -255,16 +257,12 @@ namespace P3dPyPad
                         tr.Commit();
                     }
 
-                    // 4. 连续链统一四阶段批量替换管线（直段 + 弯通合并单轮替换，不再先连旧弯通再拆旧弯通）
+                    // 4. 批量准备新件，再按原拓扑逐件迁移接头。
                     using (doc.LockDocument())
                     {
                         var convertedPipes = new List<ConvertedPipeRecord>();
                         var plannedElbows = new List<ElbowPlanRecord>();
                         var convertedElbows = new List<ElbowPlanRecord>();
-                        var oldToNew = new Dictionary<ObjectId, ObjectId>();
-                        var chainPartIds = new HashSet<ObjectId>();
-                        int defaultLineGroupId = -1;
-
                         // Phase 1a: 快照所有待转直管的邻接与线组
                         var pipeSnapshots = new List<ConvertedPipeRecord>();
                         foreach (var seg in segs)
@@ -298,7 +296,6 @@ namespace P3dPyPad
                             string nbErr;
                             var neighbors = ParametricLineConvertApi.GetConnectedNeighbors(db, seg.Id, out unusedPorts, out nbErr);
                             var lineGroupId = ParametricLineConvertApi.GetLineGroupId(seg.Id);
-                            if (defaultLineGroupId < 0 && lineGroupId >= 0) defaultLineGroupId = lineGroupId;
                             pipeSnapshots.Add(new ConvertedPipeRecord
                             {
                                 Segment = seg,
@@ -314,11 +311,9 @@ namespace P3dPyPad
                         {
                             foreach (var eid in selectedElbowIds)
                             {
-                                chainPartIds.Add(eid);
                                 var plan = BuildElbowOrientPlan(db, eid);
                                 if (plan != null)
                                 {
-                                    if (defaultLineGroupId < 0 && plan.LineGroupId >= 0) defaultLineGroupId = plan.LineGroupId;
                                     plannedElbows.Add(plan);
                                 }
                             }
@@ -380,18 +375,18 @@ namespace P3dPyPad
                                     }
 
                                     var newPorts = ParametricLineConvertApi.GetStaticPorts(db, newId);
-                                    if (!ParametricLineConvertApi.PortsMatchEndpoints(newPorts, seg.Start, seg.End, 1.0))
+                                    if (!ParametricLineConvertApi.PortsMatchEndpoints(newPorts, seg.Start, seg.End, JointTolerance))
                                     {
                                         string updErr;
                                         Log("LEN_MISMATCH retry ParametricPart id=" + newId + " ports=" + newPorts.Count);
                                         ParametricLineConvertApi.TryUpdateParametricLength(newId, length, out updErr);
                                         if (!string.IsNullOrEmpty(updErr)) Log("PARAM_UPDATE warn=" + updErr);
                                         newPorts = ParametricLineConvertApi.GetStaticPorts(db, newId);
-                                        if (!ParametricLineConvertApi.PortsMatchEndpoints(newPorts, seg.Start, seg.End, 1.0))
+                                        if (!ParametricLineConvertApi.PortsMatchEndpoints(newPorts, seg.Start, seg.End, JointTolerance))
                                         {
                                             string rbErr;
                                             ParametricLineConvertApi.TryErasePlantPart(db, newId, out rbErr);
-                                            throw new InvalidOperationException("新 Sleeve 端口未落在原管起止点（容差 1.0mm），已回滚并保留原管");
+                                            throw new InvalidOperationException("新 Sleeve 端口与原管端点偏差超过 " + JointTolerance.ToString("G", CultureInfo.InvariantCulture) + " mm，已回滚并保留原管");
                                         }
                                     }
                                 }
@@ -401,7 +396,6 @@ namespace P3dPyPad
                                 }
 
                                 snap.NewId = newId;
-                                oldToNew[seg.Id] = newId;
                                 convertedPipes.Add(snap);
                             }
                             catch (Exception ex)
@@ -420,66 +414,11 @@ namespace P3dPyPad
                             {
                                 try
                                 {
-                                    var matched = elbowParts.FirstOrDefault(p =>
-                                        string.Equals(GetStringProp(p, "ContentGeometryTemplate"), plan.TargetTemplate, StringComparison.OrdinalIgnoreCase) &&
-                                        (!(plan.NominalDiameter > 0) || Math.Abs(GetNominalDiameter(p) - plan.NominalDiameter) < 0.01));
-                                    if (matched == null)
+                                    if (!InsertOrientedElbow(db, elbowParts, plan))
                                     {
-                                        Log("ELBOW_SMART_NOMATCH id=" + plan.OldId + " target=" + plan.TargetTemplate + " nd=" + plan.NominalDiameter.ToString("0.###", CultureInfo.InvariantCulture));
+                                        skippedCount++;
                                         continue;
                                     }
-
-                                    ObjectId newId = ObjectId.Null;
-                                    object freshSpecPart = null;
-                                    try
-                                    {
-                                        freshSpecPart = PlantSpecTest.MakeSpecPart(matched);
-                                        var rawDef = ParametricLineConvertApi.GetPartDefinition(freshSpecPart);
-                                        if (string.IsNullOrEmpty(rawDef)) rawDef = GetStringProp(matched, "ContentGeometryParamDefinition");
-
-                                        if (plan.IsVertical)
-                                        {
-                                            double hVal;
-                                            if (TryParseParamDouble(rawDef, "H", out hVal) && hVal > 0)
-                                            {
-                                                double targetL = plan.Arm + hVal * 0.5;
-                                                string defErr;
-                                                ParametricLineConvertApi.SetPartDefinition(freshSpecPart, ParametricLineConvertApi.WithLength(rawDef, targetL), out defErr);
-                                            }
-                                        }
-                                        else
-                                        {
-                                            double bVal, lVal;
-                                            if (TryParseParamDouble(rawDef, "B", out bVal) && bVal > 0 &&
-                                                (!TryParseParamDouble(rawDef, "L", out lVal) || Math.Abs((lVal - bVal * 0.5) - plan.Arm) > 0.5))
-                                            {
-                                                double targetL = plan.Arm + bVal * 0.5;
-                                                string defErr;
-                                                ParametricLineConvertApi.SetPartDefinition(freshSpecPart, ParametricLineConvertApi.WithLength(rawDef, targetL), out defErr);
-                                            }
-                                        }
-
-                                        string insErr;
-                                        if (!CableTrayPlantApi.TryInsertInlineAsset(db, freshSpecPart, plan.NewPos, plan.NewX, plan.NewZ, plan.LineGroupId, out newId, out insErr))
-                                        {
-                                            throw new InvalidOperationException("插入矫正弯通失败: " + insErr);
-                                        }
-                                    }
-                                    finally
-                                    {
-                                        CableTrayPlantApi.SafeDispose(freshSpecPart);
-                                    }
-
-                                    var newPorts = CableTrayPlantApi.GetStaticPorts(db, newId);
-                                    if (newPorts.Count != 2 || !CableTrayPlantApi.PortsMatchEndpoints(newPorts, plan.P1, plan.P2, 0.5))
-                                    {
-                                        string rbErr;
-                                        CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
-                                        throw new InvalidOperationException("矫正弯通(" + plan.TargetTemplate + ")端口与原端口不重合（容差 0.5mm），已回滚保留原弯通");
-                                    }
-
-                                    plan.NewId = newId;
-                                    oldToNew[plan.OldId] = newId;
                                     convertedElbows.Add(plan);
                                 }
                                 catch (Exception ex)
@@ -492,176 +431,39 @@ namespace P3dPyPad
                             }
                         }
 
-                        // Phase 3: 统一断开并删除已成功替换的旧圆管与旧弯通及其旧 Connector
-                        var erasedPipes = new List<ConvertedPipeRecord>();
+                        // Phase 3: 只更换原 Connector 的本侧。两端均替换时，第二次迁移会找到第一次换好的邻件。
                         foreach (var rec in convertedPipes)
                         {
-                            string eraseErr;
-                            if (!ParametricLineConvertApi.TryErasePlantPart(db, rec.Segment.Id, false, out eraseErr))
+                            string error;
+                            if (!batch.TryReplace(rec.Segment.Id, rec.NewId, rec.Neighbors, rec.LineGroupId, out error))
                             {
-                                string rbErr;
-                                bool rolledBack = ParametricLineConvertApi.TryErasePlantPart(db, rec.NewId, false, out rbErr);
-                                oldToNew.Remove(rec.Segment.Id);
                                 failedCount++;
-                                Log("ERASE_FAIL pipe=" + rec.Segment.Id + " err=" + eraseErr + " rollback=" + rolledBack +
-                                    (string.IsNullOrEmpty(rbErr) ? "" : " rbErr=" + rbErr));
-                                ed.WriteMessage("\n[PYTRAYCONV] 删除原圆管失败（" + eraseErr + "），已回滚新 Sleeve 并保留原圆管");
+                                Log("PIPE_SWAP_FAIL old=" + rec.Segment.Id + " err=" + error);
+                                ed.WriteMessage("\n[PYTRAYCONV] 直段 " + rec.Segment.Id + " 替换失败，" + error);
                                 continue;
                             }
-                            erasedPipes.Add(rec);
+                            placedCount++;
+                            Log("OK pipe=" + rec.Segment.Id + " -> sleeve=" + rec.NewId + " L=" +
+                                rec.Length.ToString("R", CultureInfo.InvariantCulture) + " transferred=" + rec.Neighbors.Count);
                         }
-
-                        var erasedElbows = new List<ElbowPlanRecord>();
                         foreach (var plan in convertedElbows)
                         {
-                            string eraseErr;
-                            if (!ParametricLineConvertApi.TryErasePlantPart(db, plan.OldId, false, out eraseErr))
+                            string error;
+                            if (!batch.TryReplace(plan.OldId, plan.NewId, plan.Neighbors, plan.LineGroupId, out error))
                             {
-                                string rbErr;
-                                CableTrayPlantApi.TryErasePlantPart(db, plan.NewId, out rbErr);
-                                oldToNew.Remove(plan.OldId);
                                 failedCount++;
-                                Log("ELBOW_ERASE_FAIL id=" + plan.OldId + " err=" + eraseErr);
-                                ed.WriteMessage("\n[PYTRAYCONV] 删除旧弯通失败（" + eraseErr + "），已回滚保留原弯通");
+                                Log("ELBOW_SWAP_FAIL old=" + plan.OldId + " err=" + error);
+                                ed.WriteMessage("\n[PYTRAYCONV] 弯通 " + plan.OldId + " 替换失败，" + error);
                                 continue;
                             }
-                            erasedElbows.Add(plan);
-                        }
-
-                        // Phase 4: 基于统一 oldToNew 映射与无向边去重，按连续链顺序一次性建连
-                        var connectedEdges = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                        foreach (var rec in erasedPipes)
-                        {
-                            chainPartIds.Add(rec.NewId);
-                            int reconnected = 0;
-                            int attempted = 0;
-                            foreach (var nb in rec.Neighbors)
-                            {
-                                ObjectId targetNbId = nb.NeighborId;
-                                string targetNbPortName = nb.NeighborPortName;
-                                ObjectId mappedId;
-                                if (oldToNew.TryGetValue(nb.NeighborId, out mappedId))
-                                {
-                                    targetNbId = mappedId;
-                                    targetNbPortName = string.Empty;
-                                }
-                                if (targetNbId.IsNull || targetNbId.IsErased || targetNbId == rec.NewId) continue;
-                                chainPartIds.Add(targetNbId);
-
-                                long h1 = rec.NewId.Handle.Value;
-                                long h2 = targetNbId.Handle.Value;
-                                long lo = h1 < h2 ? h1 : h2;
-                                long hi = h1 < h2 ? h2 : h1;
-                                var pos = nb.NeighborPortPosition;
-                                string edgeKey = string.Format(CultureInfo.InvariantCulture, "{0}|{1}|{2:0}|{3:0}|{4:0}",
-                                    lo, hi, Math.Round(pos.X), Math.Round(pos.Y), Math.Round(pos.Z));
-                                if (!connectedEdges.Add(edgeKey)) continue;
-
-                                attempted++;
-                                var mappedLink = new ParametricLineConvertApi.NeighborLink
-                                {
-                                    SelfPortName = nb.SelfPortName,
-                                    SelfPortPosition = nb.SelfPortPosition,
-                                    NeighborId = targetNbId,
-                                    NeighborPortName = targetNbPortName,
-                                    NeighborPortPosition = nb.NeighborPortPosition,
-                                    NeighborPortDirection = nb.NeighborPortDirection,
-                                    ConnectorId = ObjectId.Null,
-                                    ConnectorSelfPortName = string.Empty,
-                                    ConnectorNeighborPortName = string.Empty
-                                };
-
-                                string connErr;
-                                if (ParametricLineConvertApi.TryConnectPorts(db, rec.NewId, mappedLink, rec.LineGroupId, out connErr))
-                                {
-                                    reconnected++;
-                                }
-                                else
-                                {
-                                    Log("RECONNECT_WARN new=" + rec.NewId + " nb=" + targetNbId + " port=" + targetNbPortName + " err=" + connErr);
-                                    ed.WriteMessage("\n[PYTRAYCONV] 直段已生成，但端口重连未完成 (" + targetNbPortName + "): " + connErr);
-                                }
-                            }
-
-                            placedCount++;
-                            Log("OK pipe=" + rec.Segment.Id + " -> sleeve=" + rec.NewId + " L=" + rec.Length.ToString("0.###", CultureInfo.InvariantCulture) +
-                                " reconnected=" + reconnected + "/" + attempted);
-                        }
-
-                        foreach (var plan in erasedElbows)
-                        {
-                            chainPartIds.Add(plan.NewId);
-                            int reconnected = 0;
-                            int attempted = 0;
-                            foreach (var nb in plan.Neighbors)
-                            {
-                                ObjectId targetNbId = nb.NeighborId;
-                                string targetNbPortName = nb.NeighborPortName;
-                                ObjectId mappedId;
-                                if (oldToNew.TryGetValue(nb.NeighborId, out mappedId))
-                                {
-                                    targetNbId = mappedId;
-                                    targetNbPortName = string.Empty;
-                                }
-                                if (targetNbId.IsNull || targetNbId.IsErased || targetNbId == plan.NewId) continue;
-                                chainPartIds.Add(targetNbId);
-
-                                long h1 = plan.NewId.Handle.Value;
-                                long h2 = targetNbId.Handle.Value;
-                                long lo = h1 < h2 ? h1 : h2;
-                                long hi = h1 < h2 ? h2 : h1;
-                                var pos = nb.NeighborPortPosition;
-                                string edgeKey = string.Format(CultureInfo.InvariantCulture, "{0}|{1}|{2:0}|{3:0}|{4:0}",
-                                    lo, hi, Math.Round(pos.X), Math.Round(pos.Y), Math.Round(pos.Z));
-                                if (!connectedEdges.Add(edgeKey)) continue;
-
-                                attempted++;
-                                var mappedLink = new ParametricLineConvertApi.NeighborLink
-                                {
-                                    SelfPortName = nb.SelfPortName,
-                                    SelfPortPosition = nb.SelfPortPosition,
-                                    NeighborId = targetNbId,
-                                    NeighborPortName = targetNbPortName,
-                                    NeighborPortPosition = nb.NeighborPortPosition,
-                                    NeighborPortDirection = nb.NeighborPortDirection,
-                                    ConnectorId = ObjectId.Null,
-                                    ConnectorSelfPortName = string.Empty,
-                                    ConnectorNeighborPortName = string.Empty
-                                };
-
-                                string connErr;
-                                if (ParametricLineConvertApi.TryConnectPorts(db, plan.NewId, mappedLink, plan.LineGroupId, out connErr))
-                                {
-                                    reconnected++;
-                                }
-                                else
-                                {
-                                    Log("ELBOW_RECONNECT_WARN new=" + plan.NewId + " nb=" + targetNbId + " err=" + connErr);
-                                    ed.WriteMessage("\n[PYTRAYCONV] 弯通已矫正为 " + plan.TargetTemplate + "，但端口重连未完成: " + connErr);
-                                }
-                            }
-
                             orientedElbowsCount++;
-                            Log("ELBOW_SMART_OK old=" + plan.OldId + "(" + plan.OldTemplate + ") -> new=" + plan.NewId + "(" + plan.TargetTemplate + ") reconnected=" + reconnected + "/" + attempted);
+                            Log("ELBOW_SMART_OK old=" + plan.OldId + " -> new=" + plan.NewId + " transferred=" + plan.Neighbors.Count);
                         }
 
-                        // Phase 5: 全链端口连通性实证自检与自动补连
-                        if (!_solidMode && chainPartIds.Count >= 2)
-                        {
-                            int repairedCount;
-                            int stillOpenCount;
-                            ParametricLineConvertApi.AuditAndRepairConnections(
-                                db, chainPartIds, defaultLineGroupId, out repairedCount, out stillOpenCount, Log);
-                            if (repairedCount > 0 || stillOpenCount > 0)
-                            {
-                                Log("AUDIT_SUMMARY repaired=" + repairedCount + " stillDisconnected=" + stillOpenCount);
-                            }
-                        }
-
-                        foreach (var pid in chainPartIds)
-                        {
-                            RefreshEntityGraphics(db, pid);
-                        }
+                        if (!_solidMode) failedCount += AuditBatch(batch, ed, "PYTRAYCONV");
+                        // 注意：建连完成后切勿再对已连接的 PipeInlineAsset 逐个 OpenMode.ForWrite + Draw()，
+                        // 否则可能触发 Plant 3D 对象反应器异常断开部分 Connector；实体已在 TryInsertInlineAsset 中
+                        // 经 tr.AddNewlyCreatedDBObject 正常关闭入库，由 UpdateScreen + 锁外 _.REGEN 完成图形刷新。
                     }
 
                     totalPlaced += placedCount;
@@ -702,12 +504,46 @@ namespace P3dPyPad
             if (!_solidMode && (totalPlaced > 0 || totalOrientedElbows > 0))
             {
                 try { AcadApp.UpdateScreen(); } catch { }
-                // 退出命令循环、释放文档锁后异步刷新一次，彻底清除 Plant 3D 断开标记覆盖层（蓝色水滴）
-                try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
+                RefreshAndVerify(doc, batch, "PYTRAYCONV");
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
                     "\n[PYTRAYCONV] 累计转换 {0} 段桥架直段，智能矫正 {1} 个弯通（跳过 {2}，失败 {3}）。",
                     totalPlaced, totalOrientedElbows, totalSkipped, totalFailed));
             }
+        }
+
+        private static void RefreshAndVerify(Document doc, ParametricLineConvertApi.ReplacementBatch batch, string command)
+        {
+            try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
+            // Plant 可能在命令结束时重新检查接头。空闲时只读复查，不另起修改或影响撤销。
+            EventHandler verify = null;
+            verify = (sender, args) =>
+            {
+                AcadApp.Idle -= verify;
+                try
+                {
+                    if (AcadApp.DocumentManager.MdiActiveDocument != doc) return;
+                    if (!doc.Editor.IsQuiescent)
+                    {
+                        AcadApp.Idle += verify;
+                        return;
+                    }
+                    int unused;
+                    int missing = batch.AuditConnections(s => Log(command + " POST_" + s), false, out unused);
+                    if (missing > 0)
+                        doc.Editor.WriteMessage("\n[" + command + "] 命令结束后有 " + missing + " 处原连接未通过复查，请查看 p3dpypad_pytrayconv.log。");
+                }
+                catch (Exception ex) { Log(command + " POST_AUDIT_FAIL " + ParametricLineConvertApi.UnwrapError(ex)); }
+            };
+            AcadApp.Idle += verify;
+        }
+
+        private static int AuditBatch(ParametricLineConvertApi.ReplacementBatch batch, Editor ed, string command)
+        {
+            int repaired;
+            int missing = batch.AuditConnections(Log, true, out repaired);
+            if (repaired > 0 || missing > 0)
+                ed.WriteMessage("\n[" + command + "] 原接头复核，补连 " + repaired + " 处，未恢复 " + missing + " 处。");
+            return missing;
         }
 
         [CommandMethod("PYTRAYFLIP", CommandFlags.UsePickSet)]
@@ -727,6 +563,7 @@ namespace P3dPyPad
                 return;
             }
 
+            var batch = new ParametricLineConvertApi.ReplacementBatch(db);
             int totalFlipped = 0;
             int totalSkipped = 0;
             int totalFailed = 0;
@@ -787,14 +624,15 @@ namespace P3dPyPad
                                 CableTrayPlantApi.PlacementInfo placement = null;
                                 string template = string.Empty;
                                 bool validEntity = false;
+                                ObjectId originalSymbol = ObjectId.Null;
 
                                 using (var tr = db.TransactionManager.StartTransaction())
                                 {
                                     var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
                                     if (ent != null && !ent.IsErased && ent.Visible)
                                     {
-                                        var entTypeName = ent.GetType().FullName ?? string.Empty;
-                                        if (entTypeName.IndexOf("PipeInlineAsset", StringComparison.OrdinalIgnoreCase) < 0)
+                                        var asset = ent as Autodesk.ProcessPower.PnP3dObjects.PipeInlineAsset;
+                                        if (asset == null)
                                         {
                                             tr.Commit();
                                             skippedCount++;
@@ -814,6 +652,7 @@ namespace P3dPyPad
                                                 string placeErr;
                                                 if (CableTrayPlantApi.TryReadPlacement(ent, out placement, out placeErr))
                                                 {
+                                                    originalSymbol = asset.SymbolId;
                                                     partProps = CableTrayPlantApi.GetPartProps(ent);
                                                     if (partProps != null)
                                                     {
@@ -857,10 +696,17 @@ namespace P3dPyPad
                                         skippedCount++;
                                         continue;
                                     }
-                                    int subFail = 0;
-                                    int vFixed = SmartOrientElbows(db, ed, specRepo, new List<ObjectId> { id }, ref subFail);
-                                    flippedCount += vFixed;
-                                    failedCount += subFail;
+                                    var options = PlantSpecTest.SelectParts(specRepo, "Elbow", 500);
+                                    if (!InsertOrientedElbow(db, options, vPlan))
+                                    {
+                                        skippedCount++;
+                                        continue;
+                                    }
+                                    string verticalError;
+                                    if (!batch.TryReplace(id, vPlan.NewId, vPlan.Neighbors, vPlan.LineGroupId, out verticalError))
+                                        throw new InvalidOperationException(verticalError);
+                                    flippedCount++;
+                                    Log("FLIP_VERTICAL_OK old=" + id + " -> new=" + vPlan.NewId + " transferred=" + vPlan.Neighbors.Count);
                                     continue;
                                 }
 
@@ -881,8 +727,8 @@ namespace P3dPyPad
                                 var p2Prime = p2.TransformBy(rot);
                                 var d1Prime = d1.TransformBy(rot).GetNormal();
                                 var d2Prime = d2.TransformBy(rot).GetNormal();
-                                if (p1Prime.DistanceTo(p2) >= 0.5 ||
-                                    p2Prime.DistanceTo(p1) >= 0.5 ||
+                                if (p1Prime.DistanceTo(p2) > JointTolerance ||
+                                    p2Prime.DistanceTo(p1) > JointTolerance ||
                                     d1Prime.DotProduct(d2) <= 0.99 ||
                                     d2Prime.DotProduct(d1) <= 0.99)
                                 {
@@ -933,7 +779,12 @@ namespace P3dPyPad
                                     }
                                     if (freshSpecPart != null)
                                     {
-                                        inserted = CableTrayPlantApi.TryInsertInlineAsset(db, freshSpecPart, newPos, newX, newZ, lineGroupId, out newId, out insErr);
+                                        var liveDefinition = ParametricLineConvertApi.GetPartDefinition(partProps);
+                                        if (!string.IsNullOrEmpty(liveDefinition) &&
+                                            !ParametricLineConvertApi.SetPartDefinition(freshSpecPart, liveDefinition, out insErr))
+                                            throw new InvalidOperationException(insErr);
+                                        inserted = ParametricLineConvertApi.TryInsertInlineAsset(db, freshSpecPart, newPos, newX, newZ,
+                                            lineGroupId, out newId, out insErr, originalSymbol);
                                         if (!inserted) Log("FLIP_INSERT_SPEC_FAIL id=" + id + " err=" + insErr + "，回退原弯通属性");
                                     }
                                     else
@@ -949,63 +800,44 @@ namespace P3dPyPad
                                 {
                                     CableTrayPlantApi.SafeDispose(freshSpecPart);
                                 }
-                                if (!inserted && !CableTrayPlantApi.TryInsertInlineAsset(db, partProps, newPos, newX, newZ, lineGroupId, out newId, out insErr))
+                                if (!inserted && !ParametricLineConvertApi.TryInsertInlineAsset(db, partProps, newPos, newX, newZ,
+                                    lineGroupId, out newId, out insErr, originalSymbol))
                                 {
                                     throw new InvalidOperationException("插入翻转后的弯通失败: " + insErr);
                                 }
 
                                 var newPorts = CableTrayPlantApi.GetStaticPorts(db, newId);
-                                if (newPorts.Count != 2 || !CableTrayPlantApi.PortsMatchEndpoints(newPorts, p1, p2, 0.5))
+                                if (newPorts.Count != 2 || !CableTrayPlantApi.PortsMatchEndpoints(newPorts, p1, p2, JointTolerance))
                                 {
                                     string rbErr;
                                     CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
-                                    throw new InvalidOperationException("翻转后新弯通端口与原端口不重合（容差 0.5mm），已回滚并保留原弯通");
+                                    throw new InvalidOperationException("翻转后新弯通端口与原端口不重合，已回滚并保留原弯通");
                                 }
 
-                                string eraseErr;
-                                if (!ParametricLineConvertApi.TryErasePlantPart(db, id, false, out eraseErr))
+                                string swapError;
+                                if (!batch.TryReplace(id, newId, neighbors, lineGroupId, out swapError))
                                 {
-                                    string rbErr;
-                                    bool rolledBack = CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
-                                    Log("FLIP_ERASE_FAIL id=" + id + " err=" + eraseErr + " rollback=" + rolledBack +
-                                        (string.IsNullOrEmpty(rbErr) ? "" : " rbErr=" + rbErr));
-                                    throw new InvalidOperationException("删除原弯通失败（" + eraseErr + "），已回滚新弯通并保留原弯通");
+                                    failedCount++;
+                                    Log("FLIP_SWAP_FAIL old=" + id + " err=" + swapError);
+                                    ed.WriteMessage("\n[PYTRAYFLIP] 弯通 " + id + " 翻转失败，" + swapError);
+                                    continue;
                                 }
-
-                                int reconnected = 0;
-                                for (int ni = 0; ni < neighbors.Count; ni++)
-                                {
-                                    var nb = neighbors[ni];
-                                    nb.ConnectorId = ObjectId.Null;
-                                    string connErr;
-                                    if (ParametricLineConvertApi.TryConnectPorts(db, newId, nb, lineGroupId, out connErr))
-                                    {
-                                        reconnected++;
-                                        RefreshEntityGraphics(db, nb.NeighborId);
-                                    }
-                                    else
-                                    {
-                                        Log("FLIP_RECONNECT_WARN new=" + newId + " nb=" + nb.NeighborId + " port=" + nb.NeighborPortName + " err=" + connErr);
-                                        ed.WriteMessage("\n[PYTRAYFLIP] 弯通已翻转，但端口重连未完成 (" + nb.NeighborPortName + "): " + connErr);
-                                    }
-                                }
-
-                                RefreshEntityGraphics(db, newId);
                                 flippedCount++;
-                                Log("FLIP_OK old=" + id + " -> new=" + newId + " template=" + template + " reconnected=" + reconnected + "/" + neighbors.Count);
+                                Log("FLIP_OK old=" + id + " -> new=" + newId + " template=" + template + " transferred=" + neighbors.Count);
                             }
                             catch (Exception ex)
                             {
                                 failedCount++;
                                 var msg = CableTrayPlantApi.UnwrapError(ex);
                                 Log("FLIP_FAIL id=" + id + " err=" + msg);
-                                ed.WriteMessage("\n[PYTRAYFLIP] 翻转弯通 " + id + " 失败，已保留原弯通 (" + msg + ")");
+                                ed.WriteMessage("\n[PYTRAYFLIP] 翻转弯通 " + id + " 失败 (" + msg + ")");
                             }
                             finally
                             {
                                 CableTrayPlantApi.SafeDispose(partProps);
                             }
                         }
+                        failedCount += AuditBatch(batch, ed, "PYTRAYFLIP");
                     }
 
                     totalFlipped += flippedCount;
@@ -1028,7 +860,7 @@ namespace P3dPyPad
             if (totalFlipped > 0)
             {
                 try { AcadApp.UpdateScreen(); } catch { }
-                try { doc.SendStringToExecute("_.REGEN ", true, false, false); } catch { }
+                RefreshAndVerify(doc, batch, "PYTRAYFLIP");
             }
 
             Log("PYTRAYFLIP DONE flipped=" + totalFlipped + " skipped=" + totalSkipped + " failed=" + totalFailed);
@@ -1390,222 +1222,44 @@ namespace P3dPyPad
             }
         }
 
-        /// <summary>
-        /// 智能矫正选中的 90° 桥架弯通（保留供独立调用）。
-        /// </summary>
-        private static int SmartOrientElbows(Database db, Editor ed, object repo, List<ObjectId> elbowIds, ref int failedCount)
+        // 直段转换和立面翻转共用同一个弯通的放置与端口校验流程。
+        private static bool InsertOrientedElbow(Database db, List<object> elbowParts, ElbowPlanRecord plan)
         {
-            if (repo == null || elbowIds == null || elbowIds.Count == 0) return 0;
-            var elbowParts = PlantSpecTest.SelectParts(repo, "Elbow", 500);
-            if (elbowParts == null || elbowParts.Count == 0) return 0;
-
-            int fixedCount = 0;
-            foreach (var id in elbowIds)
+            var matched = elbowParts?.FirstOrDefault(p =>
+                string.Equals(GetStringProp(p, "ContentGeometryTemplate"), plan.TargetTemplate, StringComparison.OrdinalIgnoreCase) &&
+                (!(plan.NominalDiameter > 0) || Math.Abs(GetNominalDiameter(p) - plan.NominalDiameter) < 0.01));
+            if (matched == null)
             {
-                if (id.IsNull || id.IsErased) continue;
-                try
-                {
-                    List<CableTrayPlantApi.PortInfo> ports = null;
-                    CableTrayPlantApi.PlacementInfo placement = null;
-                    string liveTpl = string.Empty;
-                    double nd = 0;
-                    using (var tr = db.TransactionManager.StartTransaction())
-                    {
-                        var ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
-                        if (ent != null && !ent.IsErased && ent.Visible)
-                        {
-                            ports = CableTrayPlantApi.GetStaticPorts(ent);
-                            if (ports.Count == 2)
-                            {
-                                liveTpl = CableTrayPlantApi.GetPartTemplate(db, ent);
-                                string placeErr;
-                                CableTrayPlantApi.TryReadPlacement(ent, out placement, out placeErr);
-                                object psp = null;
-                                try
-                                {
-                                    psp = CableTrayPlantApi.GetPartProps(ent);
-                                    if (psp != null)
-                                    {
-                                        var ndProp = psp.GetType().GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance);
-                                        if (ndProp != null) nd = ReadDiameter(ndProp.GetValue(psp, null));
-                                    }
-                                }
-                                finally
-                                {
-                                    CableTrayPlantApi.SafeDispose(psp);
-                                }
-                            }
-                        }
-                        tr.Commit();
-                    }
-
-                    if (ports == null || ports.Count != 2 || placement == null) continue;
-                    var p1 = ports[0].Position;
-                    var p2 = ports[1].Position;
-                    var d1 = ports[0].Direction.GetNormal();
-                    var d2 = ports[1].Direction.GetNormal();
-                    if (Math.Abs(d1.DotProduct(d2)) > 0.15) continue; // 仅处理 90° 弯通
-
-                    double arm1 = (p1 - p2).DotProduct(d1);
-                    double arm2 = (p2 - p1).DotProduct(d2);
-                    if (arm1 < 10.0 || Math.Abs(arm1 - arm2) > 1.0) continue;
-                    var vertex = p1 - d1 * arm1;
-                    if (vertex.DistanceTo(p2 - d2 * arm2) > 1.0) continue;
-
-                    var normTpl = NormalizeTemplateName(liveTpl);
-                    bool d1Horiz = Math.Abs(d1.Z) < 0.1;
-                    bool d2Horiz = Math.Abs(d2.Z) < 0.1;
-                    bool d1Vert = Math.Abs(d1.Z) > 0.9;
-                    bool d2Vert = Math.Abs(d2.Z) > 0.9;
-
-                    string targetTpl = null;
-                    Point3d newPos = Point3d.Origin;
-                    Vector3d newX = Vector3d.XAxis;
-                    Vector3d newZ = Vector3d.ZAxis;
-                    bool isVerticalElbow = false;
-
-                    if (d1Horiz && d2Horiz)
-                    {
-                        // 水平 90° 弯通：已朝上则跳过
-                        if ((string.Equals(normTpl, "CT_ELBOW_H90", StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(normTpl, "CT_ELBOW_H90_R", StringComparison.OrdinalIgnoreCase)) &&
-                            placement.ZAxis.Z > 0.9)
-                        {
-                            continue;
-                        }
-                        targetTpl = "CT_ELBOW_H90";
-                        var cross = d1.CrossProduct(d2);
-                        var xDir = cross.Z >= 0 ? d1 : d2;
-                        newX = new Vector3d(xDir.X, xDir.Y, 0.0).GetNormal();
-                        newZ = Vector3d.ZAxis;
-                        newPos = vertex;
-                    }
-                    else if ((d1Horiz && d2Vert) || (d2Horiz && d1Vert))
-                    {
-                        // 立面 90° 弯通：底弯选 CT_ELBOW_V_UP，顶弯选 CT_ELBOW_V_DOWN
-                        var dh = d1Horiz ? new Vector3d(d1.X, d1.Y, 0.0).GetNormal() : new Vector3d(d2.X, d2.Y, 0.0).GetNormal();
-                        var dv = d1Vert ? d1 : d2;
-                        targetTpl = dv.Z > 0 ? "CT_ELBOW_V_UP" : "CT_ELBOW_V_DOWN";
-                        newX = -dh;
-                        newZ = Vector3d.ZAxis;
-                        newPos = vertex + dh * arm1;
-                        isVerticalElbow = true;
-
-                        if (string.Equals(normTpl, targetTpl, StringComparison.OrdinalIgnoreCase) &&
-                            placement.ZAxis.Z > 0.9 &&
-                            placement.XAxis.DotProduct(newX) > 0.9)
-                        {
-                            continue;
-                        }
-                    }
-                    else
-                    {
-                        continue;
-                    }
-
-                    var matched = elbowParts.FirstOrDefault(p =>
-                        string.Equals(GetStringProp(p, "ContentGeometryTemplate"), targetTpl, StringComparison.OrdinalIgnoreCase) &&
-                        (!(nd > 0) || Math.Abs(GetNominalDiameter(p) - nd) < 0.01));
-                    if (matched == null)
-                    {
-                        Log("ELBOW_SMART_NOMATCH id=" + id + " target=" + targetTpl + " nd=" + nd.ToString("0.###", CultureInfo.InvariantCulture));
-                        continue;
-                    }
-
-                    List<ParametricLineConvertApi.PortInfo> unusedSelfPorts;
-                    string nbErr;
-                    var neighbors = ParametricLineConvertApi.GetConnectedNeighbors(db, id, out unusedSelfPorts, out nbErr);
-                    var lineGroupId = CableTrayPlantApi.GetLineGroupId(id);
-
-                    ObjectId newId = ObjectId.Null;
-                    object freshSpecPart = null;
-                    try
-                    {
-                        freshSpecPart = PlantSpecTest.MakeSpecPart(matched);
-                        var rawDef = ParametricLineConvertApi.GetPartDefinition(freshSpecPart);
-                        if (string.IsNullOrEmpty(rawDef)) rawDef = GetStringProp(matched, "ContentGeometryParamDefinition");
-
-                        if (isVerticalElbow)
-                        {
-                            double hVal;
-                            if (TryParseParamDouble(rawDef, "H", out hVal) && hVal > 0)
-                            {
-                                double targetL = arm1 + hVal * 0.5;
-                                string defErr;
-                                ParametricLineConvertApi.SetPartDefinition(freshSpecPart, ParametricLineConvertApi.WithLength(rawDef, targetL), out defErr);
-                            }
-                        }
-                        else
-                        {
-                            double bVal, lVal;
-                            if (TryParseParamDouble(rawDef, "B", out bVal) && bVal > 0 &&
-                                (!TryParseParamDouble(rawDef, "L", out lVal) || Math.Abs((lVal - bVal * 0.5) - arm1) > 0.5))
-                            {
-                                double targetL = arm1 + bVal * 0.5;
-                                string defErr;
-                                ParametricLineConvertApi.SetPartDefinition(freshSpecPart, ParametricLineConvertApi.WithLength(rawDef, targetL), out defErr);
-                            }
-                        }
-
-                        string insErr;
-                        if (!CableTrayPlantApi.TryInsertInlineAsset(db, freshSpecPart, newPos, newX, newZ, lineGroupId, out newId, out insErr))
-                        {
-                            throw new InvalidOperationException("插入矫正弯通失败: " + insErr);
-                        }
-                    }
-                    finally
-                    {
-                        CableTrayPlantApi.SafeDispose(freshSpecPart);
-                    }
-
-                    var newPorts = CableTrayPlantApi.GetStaticPorts(db, newId);
-                    if (newPorts.Count != 2 || !CableTrayPlantApi.PortsMatchEndpoints(newPorts, p1, p2, 0.5))
-                    {
-                        string rbErr;
-                        CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
-                        throw new InvalidOperationException("矫正弯通(" + targetTpl + ")端口与原端口不重合（容差 0.5mm），已回滚保留原弯通");
-                    }
-
-                    string eraseErr;
-                    if (!ParametricLineConvertApi.TryErasePlantPart(db, id, false, out eraseErr))
-                    {
-                        string rbErr;
-                        CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
-                        throw new InvalidOperationException("删除旧弯通失败（" + eraseErr + "），已回滚");
-                    }
-
-                    int reconnected = 0;
-                    for (int ni = 0; ni < neighbors.Count; ni++)
-                    {
-                        var nb = neighbors[ni];
-                        nb.ConnectorId = ObjectId.Null;
-                        string connErr;
-                        if (ParametricLineConvertApi.TryConnectPorts(db, newId, nb, lineGroupId, out connErr))
-                        {
-                            reconnected++;
-                            RefreshEntityGraphics(db, nb.NeighborId);
-                        }
-                        else
-                        {
-                            ed.WriteMessage("\n[PYTRAYCONV] 弯通已矫正为 " + targetTpl + "，但端口重连未完成 (" + nb.NeighborPortName + "): " + connErr);
-                        }
-                    }
-
-                    // 标记新弯通图形已更新并同步刷入 3D 视口缓存，避免删掉同位置旧弯通后弯通暂时不可见
-                    RefreshEntityGraphics(db, newId);
-
-                    fixedCount++;
-                    Log("ELBOW_SMART_OK old=" + id + "(" + normTpl + ") -> new=" + newId + "(" + targetTpl + ") reconnected=" + reconnected + "/" + neighbors.Count);
-                }
-                catch (Exception ex)
-                {
-                    failedCount++;
-                    var msg = CableTrayPlantApi.UnwrapError(ex);
-                    Log("ELBOW_SMART_FAIL id=" + id + " err=" + msg);
-                    ed.WriteMessage("\n[PYTRAYCONV] 矫正弯通 " + id + " 失败，已保留原弯通 (" + msg + ")");
-                }
+                Log("ELBOW_SMART_NOMATCH id=" + plan.OldId + " target=" + plan.TargetTemplate + " nd=" + plan.NominalDiameter);
+                return false;
             }
-            return fixedCount;
+
+            var specPart = PlantSpecTest.MakeSpecPart(matched);
+            try
+            {
+                var rawDef = ParametricLineConvertApi.GetPartDefinition(specPart);
+                if (string.IsNullOrEmpty(rawDef)) rawDef = GetStringProp(matched, "ContentGeometryParamDefinition");
+                double size;
+                string error;
+                if (TryParseParamDouble(rawDef, plan.IsVertical ? "H" : "B", out size) && size > 0)
+                {
+                    var definition = ParametricLineConvertApi.WithLength(rawDef, plan.Arm + size * 0.5);
+                    if (!ParametricLineConvertApi.SetPartDefinition(specPart, definition, out error))
+                        throw new InvalidOperationException("写入弯通臂长失败 " + error);
+                }
+                if (!CableTrayPlantApi.TryInsertInlineAsset(db, specPart, plan.NewPos, plan.NewX, plan.NewZ, plan.LineGroupId, out plan.NewId, out error))
+                    throw new InvalidOperationException("插入矫正弯通失败 " + error);
+            }
+            finally { CableTrayPlantApi.SafeDispose(specPart); }
+
+            var newPorts = CableTrayPlantApi.GetStaticPorts(db, plan.NewId);
+            if (newPorts.Count != 2 || !CableTrayPlantApi.PortsMatchEndpoints(newPorts, plan.P1, plan.P2, JointTolerance))
+            {
+                string rollbackError;
+                CableTrayPlantApi.TryErasePlantPart(db, plan.NewId, out rollbackError);
+                throw new InvalidOperationException("矫正弯通端口与原端口不重合，保留原弯通 " + rollbackError);
+            }
+            return true;
         }
 
         /// <summary>
