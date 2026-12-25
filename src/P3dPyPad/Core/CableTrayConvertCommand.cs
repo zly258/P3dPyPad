@@ -34,6 +34,8 @@ namespace P3dPyPad
         private const string SpecFallbackFileName = "P3dPyPadCableTray.pspc";
         private bool _selectAllInModel;
         private bool _solidMode;
+        private static readonly List<string> _logBuf = new List<string>();
+        private static bool _bufferingLogs;
 
         private sealed class PipeSegmentInfo
         {
@@ -71,9 +73,10 @@ namespace P3dPyPad
         [CommandMethod("PYTRAYCONV", CommandFlags.UsePickSet)]
         public void ConvertPipesToCableTrayNipple()
         {
+            BeginLogBuffer();
             Log("PYTRAYCONV START solidMode=" + _solidMode);
             var doc = AcadApp.DocumentManager.MdiActiveDocument;
-            if (doc == null) return;
+            if (doc == null) { FlushLogBuffer(); return; }
             var ed = doc.Editor;
             var db = doc.Database;
 
@@ -82,6 +85,7 @@ namespace P3dPyPad
             {
                 ed.WriteMessage("\n[PYTRAYCONV] 无法加载 Plant 3D 程序集（请在 AutoCAD Plant 3D 中运行此命令）。");
                 Log("PYTRAYCONV EXIT no-plant");
+                FlushLogBuffer();
                 return;
             }
 
@@ -90,16 +94,18 @@ namespace P3dPyPad
             {
                 ed.WriteMessage("\n[PYTRAYCONV] 未找到 P3dPyPadCableTray.pspx/.pspc（请先执行 PYDEPLOY 或检查当前项目等级库目录）。");
                 Log("PYTRAYCONV EXIT no-spec");
+                FlushLogBuffer();
                 return;
             }
 
             // 1. 优先使用图面预选对象；没有预选再提示选择
-            var selectedIds = CollectSelectedIds(ed, db, _selectAllInModel, "\n选择要转换为桥架直段的圆管: ");
+            var selectedIds = CollectSelectedIds(ed, db, _selectAllInModel, "\n选择要转换为桥架直段的圆管(可框选含弯通一键矫正): ");
             Log("PYTRAYCONV SELECT count=" + selectedIds.Count);
             if (selectedIds.Count == 0)
             {
-                ed.WriteMessage("\n[PYTRAYCONV] 未选择管道，已取消。");
+                ed.WriteMessage("\n[PYTRAYCONV] 未选择管道或弯通，已取消。");
                 Log("PYTRAYCONV EXIT no-selection");
+                FlushLogBuffer();
                 return;
             }
 
@@ -107,6 +113,7 @@ namespace P3dPyPad
             object repo = null;
             List<object> trayParts = null;
             int placedCount = 0;
+            int orientedElbowsCount = 0;
             int failedCount = 0;
             int skippedCount = 0;
             const string preferredTemplate = "CT_STRAIGHT";
@@ -143,44 +150,56 @@ namespace P3dPyPad
                     .ToList();
                 if (candidates.Count == 0) candidates = trayParts;
 
-                // 3. 在只读事务中筛选 Pipe 实体并提取起止点与公称直径
+                // 3. 在只读事务中筛选 Pipe 直管与 2 端口桥架弯通（框选整段桥架时一并智能矫正弯通）
                 var segs = new List<PipeSegmentInfo>();
+                var selectedElbowIds = new List<ObjectId>();
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     foreach (var id in selectedIds)
                     {
                         if (id.IsNull || id.IsErased) continue;
                         var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
-                        if (ent == null || !ent.Visible || ent.GetType().FullName != "Autodesk.ProcessPower.PnP3dObjects.Pipe")
-                            continue;
-
-                        Log("SCAN cls=" + ent.GetType().FullName + " id=" + id);
-                        Point3d p1;
-                        Point3d p2;
-                        double pipeNd;
-                        if (!TryExtractSegment(ent, out p1, out p2, out pipeNd) || p1.DistanceTo(p2) < 5.0)
+                        if (ent == null || !ent.Visible) continue;
+                        var fullName = ent.GetType().FullName ?? string.Empty;
+                        if (fullName == "Autodesk.ProcessPower.PnP3dObjects.Pipe")
                         {
-                            skippedCount++;
-                            continue;
+                            Point3d p1;
+                            Point3d p2;
+                            double pipeNd;
+                            if (!TryExtractSegment(ent, out p1, out p2, out pipeNd) || p1.DistanceTo(p2) < 5.0)
+                            {
+                                skippedCount++;
+                                continue;
+                            }
+                            if (!(pipeNd > 0))
+                            {
+                                var od = ReadOuterDiameter(ent, p1, p2);
+                                var matches = candidates.Where(part => od > 0 && Math.Abs(
+                                    ReadDiameter(GetPartValue(part, "MatchingPipeOd")) - od) < 0.01)
+                                    .Select(GetNominalDiameter).Where(n => n > 0).Distinct().ToList();
+                                if (matches.Count == 1) pipeNd = matches[0];
+                            }
+                            segs.Add(new PipeSegmentInfo
+                            {
+                                Id = id,
+                                Start = p1,
+                                End = p2,
+                                NominalDiameter = pipeNd
+                            });
                         }
-                        if (!(pipeNd > 0))
+                        else if (!_solidMode && fullName.IndexOf("PipeInlineAsset", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            var od = ReadOuterDiameter(ent, p1, p2);
-                            var matches = candidates.Where(part => od > 0 && Math.Abs(
-                                ReadDiameter(GetPartValue(part, "MatchingPipeOd")) - od) < 0.01)
-                                .Select(GetNominalDiameter).Where(n => n > 0).Distinct().ToList();
-                            if (matches.Count == 1) pipeNd = matches[0];
-                            Log("OD=" + od + " matches=" + string.Join(",", matches.Select(m => m.ToString("0.###", CultureInfo.InvariantCulture)).ToArray()));
+                            var ports = CableTrayPlantApi.GetStaticPorts(ent);
+                            if (ports.Count == 2)
+                            {
+                                var tpl = CableTrayPlantApi.GetPartTemplate(db, ent);
+                                if ((!string.IsNullOrEmpty(tpl) && tpl.IndexOf("ELBOW", StringComparison.OrdinalIgnoreCase) >= 0) ||
+                                    string.Equals(ParametricLineConvertApi.GetObjectClassName(db, id), "Elbow", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    selectedElbowIds.Add(id);
+                                }
+                            }
                         }
-                        Log("RESOLVED id=" + id + " nd=" + pipeNd.ToString("0.###", CultureInfo.InvariantCulture) +
-                            " L=" + p1.DistanceTo(p2).ToString("0.###", CultureInfo.InvariantCulture));
-                        segs.Add(new PipeSegmentInfo
-                        {
-                            Id = id,
-                            Start = p1,
-                            End = p2,
-                            NominalDiameter = pipeNd
-                        });
                     }
                     tr.Commit();
                 }
@@ -217,13 +236,15 @@ namespace P3dPyPad
 
                             var length = seg.Start.DistanceTo(seg.End);
                             var dir = (seg.End - seg.Start).GetNormal();
-                            var zAxis = Math.Abs(dir.DotProduct(Vector3d.ZAxis)) > 0.999 ? Vector3d.XAxis : Vector3d.ZAxis;
 
-                            // 4.1 删除前记录两端邻接连接与线组
+                            // 4.1 删除前记录两端邻接连接与线组；立管直段从相邻弯通水平端口推导 ZAxis，保证槽口与立面弯通对齐不扭转
                             List<ParametricLineConvertApi.PortInfo> pipePorts;
                             string nbErr;
                             var neighbors = ParametricLineConvertApi.GetConnectedNeighbors(db, seg.Id, out pipePorts, out nbErr);
                             var lineGroupId = ParametricLineConvertApi.GetLineGroupId(seg.Id);
+                            var zAxis = Math.Abs(dir.DotProduct(Vector3d.ZAxis)) > 0.999
+                                ? ResolveVerticalTrayZAxis(db, neighbors)
+                                : Vector3d.ZAxis;
                             Log("PIPE id=" + seg.Id + " L=" + length.ToString("0.###", CultureInfo.InvariantCulture) +
                                 " lineGroup=" + lineGroupId + " neighbors=" + neighbors.Count);
 
@@ -248,7 +269,7 @@ namespace P3dPyPad
                                 }
                                 Log("DEF raw=" + rawDef + " -> new=" + newDef);
 
-                                // 4.3 先插入新 Sleeve 直段，失败则直接中止该段并保留原管
+                                // 4.3 插入真实 Sleeve(Custom) 槽式桥架直段（不走 SubstitutePipe 假替换）
                                 string insErr;
                                 if (!ParametricLineConvertApi.TryInsertInlineAsset(db, specPart, seg.Start, dir, zAxis, lineGroupId, out newId, out insErr))
                                 {
@@ -299,35 +320,15 @@ namespace P3dPyPad
                         }
                     }
 
-                    // Phase 3: 逐管在保留旧 Connector 上热切换连接（断开旧管 -> 立即连上新 Sleeve，
-                    //          确保 Connector 始终 >=1 端在线不被回收），随后删除旧圆管。
+                    // Phase 3: 统一断开并删除已成功替换的旧圆管及其旧 Connector（释放邻接端口，供 Phase 4 用 Plant 原生 RoutingHelper.Connect 重建标准焊缝连接）
                     var erasedRecords = new List<ConvertedPipeRecord>();
-                    var hotSwappedPorts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var rec in converted)
                     {
-                        foreach (var nb in rec.Neighbors)
-                        {
-                            if (nb.ConnectorId.IsNull || nb.ConnectorId.IsErased) continue;
-                            string swapErr;
-                            if (ParametricLineConvertApi.TryHotSwapOnConnector(db, rec.Segment.Id, rec.NewId, nb, out swapErr))
-                            {
-                                var sp = nb.SelfPortPosition;
-                                string pKey = string.Format(CultureInfo.InvariantCulture, "{0}|{1:0}|{2:0}|{3:0}",
-                                    rec.NewId.Handle.Value, Math.Round(sp.X), Math.Round(sp.Y), Math.Round(sp.Z));
-                                hotSwappedPorts.Add(pKey);
-                            }
-                            else
-                            {
-                                Log("HOTSWAP_FAIL pipe=" + rec.Segment.Id + " sleeve=" + rec.NewId +
-                                    " conn=" + nb.ConnectorId + " err=" + swapErr);
-                            }
-                        }
-
                         string eraseErr;
-                        if (!ParametricLineConvertApi.TryErasePlantPart(db, rec.Segment.Id, true, out eraseErr))
+                        if (!ParametricLineConvertApi.TryErasePlantPart(db, rec.Segment.Id, false, out eraseErr))
                         {
                             string rbErr;
-                            bool rolledBack = ParametricLineConvertApi.TryErasePlantPart(db, rec.NewId, true, out rbErr);
+                            bool rolledBack = ParametricLineConvertApi.TryErasePlantPart(db, rec.NewId, false, out rbErr);
                             oldToNew.Remove(rec.Segment.Id);
                             failedCount++;
                             Log("ERASE_FAIL pipe=" + rec.Segment.Id + " err=" + eraseErr + " rollback=" + rolledBack +
@@ -338,7 +339,7 @@ namespace P3dPyPad
                         erasedRecords.Add(rec);
                     }
 
-                    // Phase 4: 对未通过热切换完成的端口执行 oldToNew 重映射 + 无向边去重补连与校验
+                    // Phase 4: 基于 oldToNew 重映射 + 无向边去重，统一调用 Plant 原生 RoutingHelper.Connect 建连并校验
                     var connectedEdges = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var rec in erasedRecords)
                     {
@@ -372,21 +373,6 @@ namespace P3dPyPad
                             }
 
                             attempted++;
-                            var sp = nb.SelfPortPosition;
-                            string selfKey = string.Format(CultureInfo.InvariantCulture, "{0}|{1:0}|{2:0}|{3:0}",
-                                rec.NewId.Handle.Value, Math.Round(sp.X), Math.Round(sp.Y), Math.Round(sp.Z));
-                            bool selfSwapped = hotSwappedPorts.Contains(selfKey);
-                            bool nbWasConverted = oldToNew.ContainsKey(nb.NeighborId);
-                            string nbKey = string.Format(CultureInfo.InvariantCulture, "{0}|{1:0}|{2:0}|{3:0}",
-                                targetNbId.Handle.Value, Math.Round(pos.X), Math.Round(pos.Y), Math.Round(pos.Z));
-                            bool nbSwapped = !nbWasConverted || hotSwappedPorts.Contains(nbKey);
-
-                            if (selfSwapped && nbSwapped)
-                            {
-                                reconnected++;
-                                continue;
-                            }
-
                             var mappedLink = new ParametricLineConvertApi.NeighborLink
                             {
                                 SelfPortName = nb.SelfPortName,
@@ -395,9 +381,9 @@ namespace P3dPyPad
                                 NeighborPortName = targetNbPortName,
                                 NeighborPortPosition = nb.NeighborPortPosition,
                                 NeighborPortDirection = nb.NeighborPortDirection,
-                                ConnectorId = nb.ConnectorId,
-                                ConnectorSelfPortName = nb.ConnectorSelfPortName,
-                                ConnectorNeighborPortName = nb.ConnectorNeighborPortName
+                                ConnectorId = ObjectId.Null,
+                                ConnectorSelfPortName = string.Empty,
+                                ConnectorNeighborPortName = string.Empty
                             };
 
                             string connErr;
@@ -417,19 +403,27 @@ namespace P3dPyPad
                             " reconnected=" + reconnected + "/" + attempted);
                     }
 
-                    if (placedCount > 0)
+                    // Phase 5: 智能矫正选中的弯通（水平弯通自动翻正槽口朝上；立面弯通自动由 H90 替换为 V_UP / V_DOWN 并等臂长匹配端口）
+                    if (!_solidMode && selectedElbowIds.Count > 0)
+                    {
+                        orientedElbowsCount = SmartOrientElbows(db, ed, repo, selectedElbowIds, ref failedCount);
+                    }
+
+                    if (placedCount > 0 || orientedElbowsCount > 0)
                     {
                         ParametricLineConvertApi.SaveDataLinksChanges(db);
+                        ed.Regen();
                     }
                 }
             }
             finally
             {
                 CableTrayPlantApi.SafeDispose(repo);
+                FlushLogBuffer();
             }
 
             Log("PYTRAYCONV DONE spec=" + specPath + " placed=" + placedCount +
-                " skipped=" + skippedCount + " failed=" + failedCount + " template=" + preferredTemplate);
+                " elbows=" + orientedElbowsCount + " skipped=" + skippedCount + " failed=" + failedCount + " template=" + preferredTemplate);
 
             if (_solidMode)
             {
@@ -438,16 +432,16 @@ namespace P3dPyPad
                     skippedCount + "，失败 " + failedCount + "。可用 UNDO 撤销。");
                 return;
             }
-            if (placedCount > 0)
+            if (placedCount > 0 || orientedElbowsCount > 0)
             {
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                    "\n[PYTRAYCONV] 已转换 {0} 段圆管为 Sleeve(Custom) 桥架直段（已写入实际长度 L 并重连端口），跳过 {1} 个，失败 {2} 个。如需静态实体兜底请使用 PYTRAYGEOM。",
-                    placedCount, skippedCount, failedCount));
+                    "\n[PYTRAYCONV] 已转换 {0} 段圆管为 Sleeve(Custom) 桥架直段，智能矫正 {1} 个弯通（平面朝上/立面直换），跳过 {2} 个，失败 {3} 个。",
+                    placedCount, orientedElbowsCount, skippedCount, failedCount));
             }
             else
             {
                 ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                    "\n[PYTRAYCONV] 没有成功转换的直段管道（跳过 {0} 个，失败 {1} 个）。如需静态实体兜底请使用 PYTRAYGEOM。",
+                    "\n[PYTRAYCONV] 没有需要转换的直段管道或待矫正弯通（跳过 {0} 个，失败 {1} 个）。",
                     skippedCount, failedCount));
             }
         }
@@ -480,7 +474,10 @@ namespace P3dPyPad
             int flippedCount = 0;
             int skippedCount = 0;
             int failedCount = 0;
+            object specRepo = null;
 
+            try
+            {
             using (doc.LockDocument())
             {
                 foreach (var id in selectedIds)
@@ -587,9 +584,9 @@ namespace P3dPyPad
                         }
 
                         // 记录两端邻接与线组
-                        List<CableTrayPlantApi.PortInfo> unusedSelfPorts;
+                        List<ParametricLineConvertApi.PortInfo> unusedSelfPorts;
                         string nbErr;
-                        var neighbors = CableTrayPlantApi.GetConnectedNeighbors(db, id, out unusedSelfPorts, out nbErr);
+                        var neighbors = ParametricLineConvertApi.GetConnectedNeighbors(db, id, out unusedSelfPorts, out nbErr);
                         var lineGroupId = CableTrayPlantApi.GetLineGroupId(id);
 
                         // 计算翻转后新摆放姿态并插入新弯通
@@ -597,10 +594,48 @@ namespace P3dPyPad
                         var newX = placement.XAxis.TransformBy(rot).GetNormal();
                         var newZ = placement.ZAxis.TransformBy(rot).GetNormal();
 
-                        ObjectId newId;
-                        string insErr;
+                        ObjectId newId = ObjectId.Null;
+                        string insErr = null;
                         Log("FLIP_INSERT id=" + id + " template=" + template + " lineGroup=" + lineGroupId);
-                        if (!CableTrayPlantApi.TryInsertInlineAsset(db, partProps, newPos, newX, newZ, lineGroupId, out newId, out insErr))
+
+                        // 优先用等级库里的全新 SpecPart（带完整 Spec/几何模板/参数定义）插入；
+                        // 图面既有弯通的 PartSizeProperties 只带实例名 Plant3DCatalogItem_*_<hash>，
+                        // 不含可解析的 ContentGeometryTemplate，ContentManager.GetSymbol 会抛 UnableToAcquireGeometryException。
+                        object freshSpecPart = null;
+                        bool inserted = false;
+                        try
+                        {
+                            if (specRepo == null)
+                            {
+                                var flipSpecPath = ResolveCableTraySpecPath(doc);
+                                if (!string.IsNullOrEmpty(flipSpecPath) && File.Exists(flipSpecPath))
+                                {
+                                    specRepo = PlantSpecTest.OpenSpecification(flipSpecPath);
+                                }
+                            }
+                            if (specRepo != null)
+                            {
+                                freshSpecPart = BuildFreshElbowSpecPart(specRepo, partProps, template);
+                            }
+                            if (freshSpecPart != null)
+                            {
+                                inserted = CableTrayPlantApi.TryInsertInlineAsset(db, freshSpecPart, newPos, newX, newZ, lineGroupId, out newId, out insErr);
+                                if (!inserted) Log("FLIP_INSERT_SPEC_FAIL id=" + id + " err=" + insErr + "，回退原弯通属性");
+                            }
+                            else
+                            {
+                                Log("FLIP_SPECPART_NOT_FOUND id=" + id + " template=" + template);
+                            }
+                        }
+                        catch (Exception specEx)
+                        {
+                            Log("FLIP_SPECPART_EX id=" + id + " err=" + CableTrayPlantApi.UnwrapError(specEx));
+                        }
+                        finally
+                        {
+                            CableTrayPlantApi.SafeDispose(freshSpecPart);
+                        }
+                        if (!inserted && !CableTrayPlantApi.TryInsertInlineAsset(db, partProps, newPos, newX, newZ, lineGroupId, out newId, out insErr))
                         {
                             throw new InvalidOperationException("插入翻转后的弯通失败: " + insErr);
                         }
@@ -614,9 +649,9 @@ namespace P3dPyPad
                             throw new InvalidOperationException("翻转后新弯通端口与原端口不重合（容差 0.5mm），已回滚并保留原弯通");
                         }
 
-                        // 删除原弯通；若失败则回滚新弯通并保留原弯通
+                        // 删除原弯通及旧 Connector，再用 Plant 原生 RoutingHelper.Connect 重建标准焊缝连接
                         string eraseErr;
-                        if (!CableTrayPlantApi.TryErasePlantPart(db, id, out eraseErr))
+                        if (!ParametricLineConvertApi.TryErasePlantPart(db, id, false, out eraseErr))
                         {
                             string rbErr;
                             bool rolledBack = CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
@@ -626,10 +661,12 @@ namespace P3dPyPad
                         }
 
                         int reconnected = 0;
-                        foreach (var nb in neighbors)
+                        for (int ni = 0; ni < neighbors.Count; ni++)
                         {
+                            var nb = neighbors[ni];
+                            nb.ConnectorId = ObjectId.Null;
                             string connErr;
-                            if (CableTrayPlantApi.TryConnectPorts(db, newId, nb, lineGroupId, out connErr))
+                            if (ParametricLineConvertApi.TryConnectPorts(db, newId, nb, lineGroupId, out connErr))
                             {
                                 reconnected++;
                             }
@@ -658,13 +695,315 @@ namespace P3dPyPad
                 if (flippedCount > 0)
                 {
                     ParametricLineConvertApi.SaveDataLinksChanges(db);
+                    ed.Regen();
                 }
+            }
+            }
+            finally
+            {
+                CableTrayPlantApi.SafeDispose(specRepo);
             }
 
             Log("PYTRAYFLIP DONE flipped=" + flippedCount + " skipped=" + skippedCount + " failed=" + failedCount);
             ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
                 "\n[PYTRAYFLIP] 已翻转 {0} 个桥架弯通，跳过 {1} 个，失败 {2} 个。",
                 flippedCount, skippedCount, failedCount));
+        }
+
+        /// <summary>
+        /// 为竖直桥架直段（±Z）从相邻弯通的水平端口方向推导局部 ZAxis（U型槽口法向），
+        /// 保证立管槽口与上下立面弯通（CT_ELBOW_V_UP / CT_ELBOW_V_DOWN）100% 对齐不扭转。
+        /// 优先取较低端（底弯）的水平外法向；若无相邻水平端口则回退 XAxis。
+        /// </summary>
+        private static Vector3d ResolveVerticalTrayZAxis(Database db, List<ParametricLineConvertApi.NeighborLink> neighbors)
+        {
+            if (db == null || neighbors == null || neighbors.Count == 0) return Vector3d.XAxis;
+            Vector3d bestDir = Vector3d.XAxis;
+            double bestZ = double.MaxValue;
+            bool found = false;
+            foreach (var nb in neighbors)
+            {
+                if (nb == null || nb.NeighborId.IsNull || nb.NeighborId.IsErased) continue;
+                var nbPorts = ParametricLineConvertApi.GetStaticPorts(db, nb.NeighborId);
+                foreach (var p in nbPorts)
+                {
+                    if (Math.Abs(p.Direction.Z) < 0.1)
+                    {
+                        var horiz = new Vector3d(p.Direction.X, p.Direction.Y, 0.0);
+                        if (horiz.Length > 0.5 && p.Position.Z < bestZ)
+                        {
+                            bestZ = p.Position.Z;
+                            bestDir = horiz.GetNormal();
+                            found = true;
+                        }
+                    }
+                }
+            }
+            return found ? bestDir : Vector3d.XAxis;
+        }
+
+        private static string NormalizeTemplateName(string liveTemplate)
+        {
+            if (string.IsNullOrEmpty(liveTemplate)) return string.Empty;
+            var tpl = liveTemplate.Trim();
+            if (tpl.StartsWith("Plant3DCatalogItem_", StringComparison.OrdinalIgnoreCase))
+                tpl = tpl.Substring("Plant3DCatalogItem_".Length);
+            return System.Text.RegularExpressions.Regex.Replace(tpl, "_[0-9a-fA-F]{16}$", string.Empty);
+        }
+
+        private static bool TryParseParamDouble(string definition, string key, out double value)
+        {
+            value = 0;
+            if (string.IsNullOrEmpty(definition) || string.IsNullOrEmpty(key)) return false;
+            foreach (var token in definition.Split(',', ';'))
+            {
+                var eq = token.IndexOf('=');
+                if (eq <= 0) continue;
+                if (string.Equals(token.Substring(0, eq).Trim(), key, StringComparison.OrdinalIgnoreCase))
+                {
+                    return double.TryParse(token.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 智能矫正选中的 90° 桥架弯通：
+        /// - 平面水平弯通：确保使用 CT_ELBOW_H90 且槽口朝上（ZAxis.Z &gt; 0.9）；翻扣朝下时原地翻正并热切换重连；
+        /// - 立面垂直弯通：将 PLANTPIPEADD 误放的水平弯通替换为真正的 CT_ELBOW_V_UP（底弯）或 CT_ELBOW_V_DOWN（顶弯），
+        ///   并按原弯通臂长自动改写 L = arm + H/2 使两端口零缝隙重合，原地热切换重连两端。
+        /// </summary>
+        private static int SmartOrientElbows(Database db, Editor ed, object repo, List<ObjectId> elbowIds, ref int failedCount)
+        {
+            if (repo == null || elbowIds == null || elbowIds.Count == 0) return 0;
+            var elbowParts = PlantSpecTest.SelectParts(repo, "Elbow", 500);
+            if (elbowParts == null || elbowParts.Count == 0) return 0;
+
+            int fixedCount = 0;
+            foreach (var id in elbowIds)
+            {
+                if (id.IsNull || id.IsErased) continue;
+                try
+                {
+                    List<CableTrayPlantApi.PortInfo> ports = null;
+                    CableTrayPlantApi.PlacementInfo placement = null;
+                    string liveTpl = string.Empty;
+                    double nd = 0;
+                    using (var tr = db.TransactionManager.StartTransaction())
+                    {
+                        var ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+                        if (ent != null && !ent.IsErased && ent.Visible)
+                        {
+                            ports = CableTrayPlantApi.GetStaticPorts(ent);
+                            if (ports.Count == 2)
+                            {
+                                liveTpl = CableTrayPlantApi.GetPartTemplate(db, ent);
+                                string placeErr;
+                                CableTrayPlantApi.TryReadPlacement(ent, out placement, out placeErr);
+                                object psp = null;
+                                try
+                                {
+                                    psp = CableTrayPlantApi.GetPartProps(ent);
+                                    if (psp != null)
+                                    {
+                                        var ndProp = psp.GetType().GetProperty("NominalDiameter", BindingFlags.Public | BindingFlags.Instance);
+                                        if (ndProp != null) nd = ReadDiameter(ndProp.GetValue(psp, null));
+                                    }
+                                }
+                                finally
+                                {
+                                    CableTrayPlantApi.SafeDispose(psp);
+                                }
+                            }
+                        }
+                        tr.Commit();
+                    }
+
+                    if (ports == null || ports.Count != 2 || placement == null) continue;
+                    var p1 = ports[0].Position;
+                    var p2 = ports[1].Position;
+                    var d1 = ports[0].Direction.GetNormal();
+                    var d2 = ports[1].Direction.GetNormal();
+                    if (Math.Abs(d1.DotProduct(d2)) > 0.15) continue; // 仅处理 90° 弯通
+
+                    double arm1 = (p1 - p2).DotProduct(d1);
+                    double arm2 = (p2 - p1).DotProduct(d2);
+                    if (arm1 < 10.0 || Math.Abs(arm1 - arm2) > 1.0) continue;
+                    var vertex = p1 - d1 * arm1;
+                    if (vertex.DistanceTo(p2 - d2 * arm2) > 1.0) continue;
+
+                    var normTpl = NormalizeTemplateName(liveTpl);
+                    bool d1Horiz = Math.Abs(d1.Z) < 0.1;
+                    bool d2Horiz = Math.Abs(d2.Z) < 0.1;
+                    bool d1Vert = Math.Abs(d1.Z) > 0.9;
+                    bool d2Vert = Math.Abs(d2.Z) > 0.9;
+
+                    string targetTpl = null;
+                    Point3d newPos = Point3d.Origin;
+                    Vector3d newX = Vector3d.XAxis;
+                    Vector3d newZ = Vector3d.ZAxis;
+                    bool isVerticalElbow = false;
+
+                    if (d1Horiz && d2Horiz)
+                    {
+                        // 水平 90° 弯通：已朝上则跳过
+                        if ((string.Equals(normTpl, "CT_ELBOW_H90", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(normTpl, "CT_ELBOW_H90_R", StringComparison.OrdinalIgnoreCase)) &&
+                            placement.ZAxis.Z > 0.9)
+                        {
+                            continue;
+                        }
+                        targetTpl = "CT_ELBOW_H90";
+                        var cross = d1.CrossProduct(d2);
+                        var xDir = cross.Z >= 0 ? d1 : d2;
+                        newX = new Vector3d(xDir.X, xDir.Y, 0.0).GetNormal();
+                        newZ = Vector3d.ZAxis;
+                        newPos = vertex;
+                    }
+                    else if ((d1Horiz && d2Vert) || (d2Horiz && d1Vert))
+                    {
+                        // 立面 90° 弯通：底弯选 CT_ELBOW_V_UP，顶弯选 CT_ELBOW_V_DOWN
+                        var dh = d1Horiz ? new Vector3d(d1.X, d1.Y, 0.0).GetNormal() : new Vector3d(d2.X, d2.Y, 0.0).GetNormal();
+                        var dv = d1Vert ? d1 : d2;
+                        targetTpl = dv.Z > 0 ? "CT_ELBOW_V_UP" : "CT_ELBOW_V_DOWN";
+                        newX = -dh;
+                        newZ = Vector3d.ZAxis;
+                        newPos = vertex + dh * arm1;
+                        isVerticalElbow = true;
+
+                        if (string.Equals(normTpl, targetTpl, StringComparison.OrdinalIgnoreCase) &&
+                            placement.ZAxis.Z > 0.9 &&
+                            placement.XAxis.DotProduct(newX) > 0.9)
+                        {
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    var matched = elbowParts.FirstOrDefault(p =>
+                        string.Equals(GetStringProp(p, "ContentGeometryTemplate"), targetTpl, StringComparison.OrdinalIgnoreCase) &&
+                        (!(nd > 0) || Math.Abs(GetNominalDiameter(p) - nd) < 0.01));
+                    if (matched == null)
+                    {
+                        Log("ELBOW_SMART_NOMATCH id=" + id + " target=" + targetTpl + " nd=" + nd.ToString("0.###", CultureInfo.InvariantCulture));
+                        continue;
+                    }
+
+                    List<ParametricLineConvertApi.PortInfo> unusedSelfPorts;
+                    string nbErr;
+                    var neighbors = ParametricLineConvertApi.GetConnectedNeighbors(db, id, out unusedSelfPorts, out nbErr);
+                    var lineGroupId = CableTrayPlantApi.GetLineGroupId(id);
+
+                    ObjectId newId = ObjectId.Null;
+                    object freshSpecPart = null;
+                    try
+                    {
+                        freshSpecPart = PlantSpecTest.MakeSpecPart(matched);
+                        var rawDef = ParametricLineConvertApi.GetPartDefinition(freshSpecPart);
+                        if (string.IsNullOrEmpty(rawDef)) rawDef = GetStringProp(matched, "ContentGeometryParamDefinition");
+
+                        if (isVerticalElbow)
+                        {
+                            double hVal;
+                            if (TryParseParamDouble(rawDef, "H", out hVal) && hVal > 0)
+                            {
+                                double targetL = arm1 + hVal * 0.5;
+                                string defErr;
+                                ParametricLineConvertApi.SetPartDefinition(freshSpecPart, ParametricLineConvertApi.WithLength(rawDef, targetL), out defErr);
+                            }
+                        }
+                        else
+                        {
+                            double bVal, lVal;
+                            if (TryParseParamDouble(rawDef, "B", out bVal) && bVal > 0 &&
+                                (!TryParseParamDouble(rawDef, "L", out lVal) || Math.Abs((lVal - bVal * 0.5) - arm1) > 0.5))
+                            {
+                                double targetL = arm1 + bVal * 0.5;
+                                string defErr;
+                                ParametricLineConvertApi.SetPartDefinition(freshSpecPart, ParametricLineConvertApi.WithLength(rawDef, targetL), out defErr);
+                            }
+                        }
+
+                        string insErr;
+                        if (!CableTrayPlantApi.TryInsertInlineAsset(db, freshSpecPart, newPos, newX, newZ, lineGroupId, out newId, out insErr))
+                        {
+                            throw new InvalidOperationException("插入矫正弯通失败: " + insErr);
+                        }
+                    }
+                    finally
+                    {
+                        CableTrayPlantApi.SafeDispose(freshSpecPart);
+                    }
+
+                    var newPorts = CableTrayPlantApi.GetStaticPorts(db, newId);
+                    if (newPorts.Count != 2 || !CableTrayPlantApi.PortsMatchEndpoints(newPorts, p1, p2, 0.5))
+                    {
+                        string rbErr;
+                        CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
+                        throw new InvalidOperationException("矫正弯通(" + targetTpl + ")端口与原端口不重合（容差 0.5mm），已回滚保留原弯通");
+                    }
+
+                    string eraseErr;
+                    if (!ParametricLineConvertApi.TryErasePlantPart(db, id, false, out eraseErr))
+                    {
+                        string rbErr;
+                        CableTrayPlantApi.TryErasePlantPart(db, newId, out rbErr);
+                        throw new InvalidOperationException("删除旧弯通失败（" + eraseErr + "），已回滚");
+                    }
+
+                    int reconnected = 0;
+                    for (int ni = 0; ni < neighbors.Count; ni++)
+                    {
+                        var nb = neighbors[ni];
+                        nb.ConnectorId = ObjectId.Null;
+                        string connErr;
+                        if (ParametricLineConvertApi.TryConnectPorts(db, newId, nb, lineGroupId, out connErr))
+                        {
+                            reconnected++;
+                        }
+                        else
+                        {
+                            ed.WriteMessage("\n[PYTRAYCONV] 弯通已矫正为 " + targetTpl + "，但端口重连未完成 (" + nb.NeighborPortName + "): " + connErr);
+                        }
+                    }
+
+                    fixedCount++;
+                    Log("ELBOW_SMART_OK old=" + id + "(" + normTpl + ") -> new=" + newId + "(" + targetTpl + ") reconnected=" + reconnected + "/" + neighbors.Count);
+                }
+                catch (Exception ex)
+                {
+                    failedCount++;
+                    var msg = CableTrayPlantApi.UnwrapError(ex);
+                    Log("ELBOW_SMART_FAIL id=" + id + " err=" + msg);
+                    ed.WriteMessage("\n[PYTRAYCONV] 矫正弯通 " + id + " 失败，已保留原弯通 (" + msg + ")");
+                }
+            }
+            return fixedCount;
+        }
+
+        /// <summary>
+        /// 依据图面既有弯通的实例名（Plant3DCatalogItem_&lt;模板&gt;_&lt;16位hash&gt;）还原等级库几何模板名，
+        /// 并按公称直径从等级库 Elbow 中取出对应零件，转成可直接插入的 SpecPart。
+        /// </summary>
+        private static object BuildFreshElbowSpecPart(object repo, object livePartProps, string liveTemplate)
+        {
+            if (repo == null || string.IsNullOrEmpty(liveTemplate)) return null;
+            var tpl = liveTemplate.Trim();
+            if (tpl.StartsWith("Plant3DCatalogItem_", StringComparison.OrdinalIgnoreCase))
+                tpl = tpl.Substring("Plant3DCatalogItem_".Length);
+            tpl = System.Text.RegularExpressions.Regex.Replace(tpl, "_[0-9a-fA-F]{16}$", string.Empty);
+
+            var nd = ReadDiameter(CableTrayPlantApi.GetPropValue(livePartProps, "NominalDiameter"));
+            var parts = PlantSpecTest.SelectParts(repo, "Elbow", 500);
+            if (parts == null) return null;
+            var matched = parts.FirstOrDefault(p =>
+                string.Equals(GetStringProp(p, "ContentGeometryTemplate"), tpl, StringComparison.OrdinalIgnoreCase) &&
+                (!(nd > 0) || Math.Abs(GetNominalDiameter(p) - nd) < 0.01));
+            Log("FLIP_SPEC_MATCH tpl=" + tpl + " nd=" + nd.ToString("0.###", CultureInfo.InvariantCulture) + " found=" + (matched != null));
+            return matched == null ? null : PlantSpecTest.MakeSpecPart(matched);
         }
 
         private static List<ObjectId> CollectSelectedIds(Editor ed, Database db, bool selectAllInModel, string promptMessage)
@@ -765,12 +1104,40 @@ namespace P3dPyPad
             return sb.ToString();
         }
 
-        private static void Log(string message)
+        private static void BeginLogBuffer()
         {
+            _logBuf.Clear();
+            _bufferingLogs = true;
+        }
+
+        private static void FlushLogBuffer()
+        {
+            _bufferingLogs = false;
+            if (_logBuf.Count == 0) return;
             try
             {
                 var path = Path.Combine(Path.GetTempPath(), "p3dpypad_pytrayconv.log");
-                File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine);
+                File.AppendAllText(path, string.Join(Environment.NewLine, _logBuf.ToArray()) + Environment.NewLine);
+            }
+            catch { }
+            finally
+            {
+                _logBuf.Clear();
+            }
+        }
+
+        private static void Log(string message)
+        {
+            var line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message;
+            if (_bufferingLogs)
+            {
+                _logBuf.Add(line);
+                return;
+            }
+            try
+            {
+                var path = Path.Combine(Path.GetTempPath(), "p3dpypad_pytrayconv.log");
+                File.AppendAllText(path, line + Environment.NewLine);
             }
             catch { }
         }
@@ -802,6 +1169,34 @@ namespace P3dPyPad
                 }
             }
             return string.Empty;
+        }
+
+        /// <summary>
+        /// 原生替换后，在模型空间按两端口位置（容差 1.0mm）定位新生成的直段实体。
+        /// </summary>
+        private static ObjectId FindSubstitutedSleeve(Database db, Point3d start, Point3d end)
+        {
+            try
+            {
+                var ids = PlantSpecTest.GetModelSpaceIds(db);
+                for (int i = ids.Length - 1; i >= 0; i--)
+                {
+                    var id = ids[i];
+                    if (id.IsNull || id.IsErased) continue;
+                    try
+                    {
+                        var ports = ParametricLineConvertApi.GetStaticPorts(db, id);
+                        if (ports != null && ports.Count == 2 &&
+                            ParametricLineConvertApi.PortsMatchEndpoints(ports, start, end, 1.0))
+                        {
+                            return id;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return ObjectId.Null;
         }
 
         private static object MatchByNominalDiameter(List<object> candidates, double pipeNd)

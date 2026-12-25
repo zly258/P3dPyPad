@@ -1827,8 +1827,8 @@ namespace P3dPyPad
             var dst = new FileInfo(target);
             if (!dst.Exists || src.Length != dst.Length || src.LastWriteTimeUtc != dst.LastWriteTimeUtc) return false;
             using (var hash = SHA256.Create())
-            using (var a = File.OpenRead(source))
-            using (var b = File.OpenRead(target))
+            using (var a = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var b = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 return hash.ComputeHash(a).SequenceEqual(hash.ComputeHash(b));
         }
 
@@ -1927,7 +1927,15 @@ namespace P3dPyPad
                 }
                 if (owned) snapshot?.PrepareOwnedFileWrite(dst);
                 else snapshot?.PrepareFileWrite(dst);
-                File.Copy(file, dst, true);
+                try
+                {
+                    File.Copy(file, dst, true);
+                }
+                catch (IOException ioEx)
+                {
+                    // 目标文件被 Plant 3D / Spec Editor 占用：给出明确处理指引（部署会整体回滚，不会产生半应用状态）
+                    throw new IOException("文件被占用，无法覆盖：" + dst + "\n请关闭 Spec Editor 并完全退出 AutoCAD Plant 3D 后，在不打开项目的状态重新启动并再次部署；部署完成后必须重启 Plant 3D。(" + ioEx.Message + ")", ioEx);
+                }
                 copied++;
             }
             return copied;

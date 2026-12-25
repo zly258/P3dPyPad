@@ -1285,7 +1285,6 @@ namespace P3dPyPad
                 if (cm == null) return false;
 
                 ObjectId connId = neighbor.ConnectorId;
-                Diag("HOTSWAP_START old=" + DescribePartIdentity(db, oldPartId) + " | new=" + DescribePartIdentity(db, newPartId) + " | conn=" + connId + " connSelfPort=" + neighbor.ConnectorSelfPortName);
                 string newPortName = null;
                 string freedConnPortName = neighbor.ConnectorSelfPortName;
 
@@ -1313,35 +1312,43 @@ namespace P3dPyPad
                     return false;
                 }
 
-                // 2. 事务1：仅断开 oldPartId 与 connId 的连接（保留 connId 及另一端邻居连接）
+                // 2. 在事务外断开 oldPartId 与 connId 的连接（避免 ForWrite 写锁冲突；保留 connId 及另一端邻居连接）
                 if (!oldPartId.IsErased)
                 {
-                    using (var tr = db.TransactionManager.StartTransaction())
+                    var discIds = cm.GetType().GetMethod("Disconnect", BindingFlags.Public | BindingFlags.Instance,
+                        null, new[] { typeof(ObjectId), typeof(ObjectId) }, null);
+                    if (discIds != null)
                     {
-                        var oldEnt = tr.GetObject(oldPartId, OpenMode.ForWrite, false) as Entity;
-                        var connEnt = tr.GetObject(connId, OpenMode.ForWrite, false) as Entity;
-                        if (oldEnt != null && !oldEnt.IsErased && connEnt != null && !connEnt.IsErased)
+                        try { discIds.Invoke(cm, new object[] { oldPartId, connId }); } catch { }
+                    }
+                    else
+                    {
+                        using (var tr = db.TransactionManager.StartTransaction())
                         {
-                            var oldPorts = GetStaticPorts(oldEnt);
-                            PortInfo oldPort = null;
-                            double bestDist = double.MaxValue;
-                            foreach (var p in oldPorts)
+                            var oldEnt = tr.GetObject(oldPartId, OpenMode.ForRead, false) as Entity;
+                            if (oldEnt != null && !oldEnt.IsErased)
                             {
-                                var d = p.Position.DistanceTo(neighbor.SelfPortPosition);
-                                if (d <= 1.0 && d < bestDist) { bestDist = d; oldPort = p; }
-                            }
-                            if (oldPort != null)
-                            {
-                                string pErr;
-                                var oldPair = CreatePair(oldPartId, oldPort.RawPort, out pErr);
-                                if (oldPair != null)
+                                var oldPorts = GetStaticPorts(oldEnt);
+                                PortInfo oldPort = null;
+                                double bestDist = double.MaxValue;
+                                foreach (var p in oldPorts)
                                 {
-                                    ObjectId discOther;
-                                    TryDisconnectSinglePair(tr, cm, oldPair, out discOther);
+                                    var d = p.Position.DistanceTo(neighbor.SelfPortPosition);
+                                    if (d <= 1.0 && d < bestDist) { bestDist = d; oldPort = p; }
+                                }
+                                if (oldPort != null)
+                                {
+                                    string pErr;
+                                    var oldPair = CreatePair(oldPartId, oldPort.RawPort, false, out pErr);
+                                    if (oldPair != null)
+                                    {
+                                        ObjectId discOther;
+                                        TryDisconnectSinglePair(tr, cm, oldPair, out discOther);
+                                    }
                                 }
                             }
+                            tr.Commit();
                         }
-                        tr.Commit();
                     }
                 }
 
@@ -1352,113 +1359,130 @@ namespace P3dPyPad
                     return false;
                 }
 
-                // 3. 事务2：将 newPartId 连到 connId 的空闲端口
+                // 3. 只读事务读取新件与旧 Connector 的端口（随后立即关闭事务，彻底释放对象锁）
+                PortInfo newPort = null;
+                List<PortInfo> connPorts = null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
-                    var newEnt = tr.GetObject(newPartId, OpenMode.ForWrite, false) as Entity;
-                    var connEnt = tr.GetObject(connId, OpenMode.ForWrite, false) as Entity;
+                    var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
+                    var connEnt = tr.GetObject(connId, OpenMode.ForRead, false) as Entity;
                     if (newEnt == null || connEnt == null || newEnt.IsErased || connEnt.IsErased)
                     {
                         error = "热切换时新零件或旧 Connector 已失效";
+                        tr.Commit();
                         return false;
                     }
 
-                    var newPort = FindPortByName(newEnt, newPortName);
-                    var connPorts = GetAllPorts(connEnt);
-                    if (newPort == null || connPorts.Count == 0)
-                    {
-                        error = "热切换时未能获取新件或 Connector 端口";
-                        return false;
-                    }
-
-                    var newPair = CreatePair(newPartId, newPort.RawPort, out error);
-                    if (newPair == null) return false;
-
-                    var cmType = cm.GetType();
-                    var pairType = newPair.GetType();
-                    var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                    var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                    var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                    if (connect == null) { error = "未找到 ConnectionManager.Connect(Pair, Pair)"; return false; }
-
-                    // 优先找 freedConnPortName 对应的空闲端口，否则遍历全部空闲端口
-                    var candidates = new List<object>();
-                    foreach (var cp in connPorts)
-                    {
-                        string cpErr;
-                        var cpPair = CreatePair(connId, cp.RawPort, out cpErr);
-                        if (cpPair == null || CheckIsConnected(cm, isConnected, cpPair)) continue;
-                        if (!string.IsNullOrEmpty(freedConnPortName) &&
-                            string.Equals(cp.Name, freedConnPortName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            candidates.Insert(0, cpPair);
-                        }
-                        else
-                        {
-                            candidates.Add(cpPair);
-                        }
-                    }
-
-                    if (candidates.Count == 0)
-                    {
-                        error = "旧 Connector 上无空闲端口";
-                        return false;
-                    }
-
-                    bool connectedAny = false;
-                    foreach (var cpPair in candidates)
-                    {
-                        var cpPortObj = cpPair.GetType().GetProperty("Port", BindingFlags.Public | BindingFlags.Instance)?.GetValue(cpPair, null);
-                        var cpInfo = ReadPortInfo(cpPortObj);
-                        double portDist = cpInfo == null ? -1.0 : newPort.Position.DistanceTo(cpInfo.Position);
-                        double dot = (cpInfo == null || newPort.Direction.Length < 1e-6 || cpInfo.Direction.Length < 1e-6)
-                            ? 0.0
-                            : newPort.Direction.GetNormal().DotProduct(cpInfo.Direction.GetNormal());
-                        int connCntBefore = GetConnectionCount(cm, connId);
-                        int newCntBefore = GetConnectionCount(cm, newPartId);
-                        bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, cpPair }), CultureInfo.InvariantCulture);
-                        if (!can)
-                        {
-                            Diag(string.Format(CultureInfo.InvariantCulture,
-                                "HOTSWAP_CAN_FALSE new={0}({1}) pos={2:0.#},{3:0.#},{4:0.#} dir={5:0.##},{6:0.##},{7:0.##} vs cp={8}({9}) dist={10:0.###} dot={11:0.###}",
-                                newPortName, newPort.EndType, newPort.Position.X, newPort.Position.Y, newPort.Position.Z,
-                                newPort.Direction.X, newPort.Direction.Y, newPort.Direction.Z,
-                                cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType, portDist, dot));
-                            continue;
-                        }
-                        connect.Invoke(cm, new[] { newPair, cpPair });
-                        int connCntAfter = GetConnectionCount(cm, connId);
-                        int newCntAfter = GetConnectionCount(cm, newPartId);
-                        Diag(string.Format(CultureInfo.InvariantCulture,
-                            "HOTSWAP_TRY_CONNECT new={0}({1}) vs cp={2}({3}) dist={4:0.###} dot={5:0.###} connCnt={6}->{7} newCnt={8}->{9}",
-                            newPortName, newPort.EndType,
-                            cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType,
-                            portDist, dot, connCntBefore, connCntAfter, newCntBefore, newCntAfter));
-                        if (newCntAfter == 0)
-                        {
-                            connect.Invoke(cm, new[] { cpPair, newPair });
-                            Diag(string.Format(CultureInfo.InvariantCulture,
-                                "HOTSWAP_TRY_CONNECT_REV connCnt={0} newCnt={1}",
-                                GetConnectionCount(cm, connId), GetConnectionCount(cm, newPartId)));
-                        }
-                        connectedAny = true;
-                        break;
-                    }
-
-                    if (!connectedAny)
-                    {
-                        error = string.Format(CultureInfo.InvariantCulture,
-                            "ConnectionManager.CanConnect(newSleeve:{0}/{1}, oldConnector:free={2}) 全部返回 false",
-                            newPortName, newPort.EndType, candidates.Count);
-                        return false;
-                    }
+                    newPort = FindPortByName(newEnt, newPortName);
+                    connPorts = GetAllPorts(connEnt);
                     tr.Commit();
                 }
 
-                // 4. 提交后校验新件端口已真正连通
+                if (newPort == null || connPorts == null || connPorts.Count == 0)
+                {
+                    error = "热切换时未能获取新件或 Connector 端口";
+                    return false;
+                }
+
+                // 4. 在事务外调用 ConnectionManager.Connect（底层 C++ 会自行 acdbOpenObject(kForWrite)，
+                //    若外层事务已 ForWrite 打开实体，Connect 会遇 eWasOpenForWrite 并静默失败）
+                var newPair = CreatePair(newPartId, newPort.RawPort, false, out error);
+                if (newPair == null) return false;
+
+                var cmType = cm.GetType();
+                var pairType = newPair.GetType();
+                var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
+                var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
+                var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
+                if (connect == null) { error = "未找到 ConnectionManager.Connect(Pair, Pair)"; return false; }
+
+                // 优先找 freedConnPortName 对应的空闲端口，否则遍历全部空闲端口
+                var candidates = new List<KeyValuePair<PortInfo, object>>();
+                foreach (var cp in connPorts)
+                {
+                    string cpErr;
+                    var cpPair = CreatePair(connId, cp.RawPort, false, out cpErr);
+                    if (cpPair == null || CheckIsConnected(cm, isConnected, cpPair)) continue;
+                    var item = new KeyValuePair<PortInfo, object>(cp, cpPair);
+                    if (!string.IsNullOrEmpty(freedConnPortName) &&
+                        string.Equals(cp.Name, freedConnPortName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        candidates.Insert(0, item);
+                    }
+                    else
+                    {
+                        candidates.Add(item);
+                    }
+                }
+
+                if (candidates.Count == 0)
+                {
+                    error = "旧 Connector 上无空闲端口";
+                    return false;
+                }
+
+                bool connectedAny = false;
+                foreach (var cand in candidates)
+                {
+                    var cpInfo = cand.Key;
+                    var cpPair = cand.Value;
+                    double portDist = cpInfo == null ? -1.0 : newPort.Position.DistanceTo(cpInfo.Position);
+                    double dot = (cpInfo == null || newPort.Direction.Length < 1e-6 || cpInfo.Direction.Length < 1e-6)
+                        ? 0.0
+                        : newPort.Direction.GetNormal().DotProduct(cpInfo.Direction.GetNormal());
+                    int connCntBefore = GetConnectionCount(cm, connId);
+                    int newCntBefore = GetConnectionCount(cm, newPartId);
+                    bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, cpPair }), CultureInfo.InvariantCulture);
+                    if (!can)
+                    {
+                        Diag(string.Format(CultureInfo.InvariantCulture,
+                            "HOTSWAP_CAN_FALSE new={0}({1}) pos={2:0.#},{3:0.#},{4:0.#} dir={5:0.##},{6:0.##},{7:0.##} vs cp={8}({9}) dist={10:0.###} dot={11:0.###}",
+                            newPortName, newPort.EndType, newPort.Position.X, newPort.Position.Y, newPort.Position.Z,
+                            newPort.Direction.X, newPort.Direction.Y, newPort.Direction.Z,
+                            cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType, portDist, dot));
+                        continue;
+                    }
+                    connect.Invoke(cm, new[] { newPair, cpPair });
+                    int newCntAfter = GetConnectionCount(cm, newPartId);
+                    if (newCntAfter == 0)
+                    {
+                        connect.Invoke(cm, new[] { cpPair, newPair });
+                        newCntAfter = GetConnectionCount(cm, newPartId);
+                    }
+                    if (newCntAfter == 0)
+                    {
+                        string pe1, pe2;
+                        var newPairPp = CreatePair(newPartId, newPort.RawPort, true, out pe1);
+                        var cpPairPp = CreatePair(connId, cpInfo.RawPort, true, out pe2);
+                        if (newPairPp != null && cpPairPp != null)
+                        {
+                            connect.Invoke(cm, new[] { newPairPp, cpPairPp });
+                            newCntAfter = GetConnectionCount(cm, newPartId);
+                        }
+                    }
+                    if (newCntAfter == 0)
+                    {
+                        Diag(string.Format(CultureInfo.InvariantCulture,
+                            "HOTSWAP_TRY_CONNECT_FAIL new={0}({1}) vs cp={2}({3}) dist={4:0.###} dot={5:0.###} connCnt={6}->{7} newCnt={8}->{9}",
+                            newPortName, newPort.EndType,
+                            cpInfo == null ? "?" : cpInfo.Name, cpInfo == null ? "?" : cpInfo.EndType,
+                            portDist, dot, connCntBefore, GetConnectionCount(cm, connId), newCntBefore, newCntAfter));
+                    }
+                    connectedAny = true;
+                    break;
+                }
+
+                if (!connectedAny)
+                {
+                    error = string.Format(CultureInfo.InvariantCulture,
+                        "ConnectionManager.CanConnect(newSleeve:{0}/{1}, oldConnector:free={2}) 全部返回 false",
+                        newPortName, newPort.EndType, candidates.Count);
+                    return false;
+                }
+
+                // 5. 校验新件端口已真正连通
                 if (VerifySinglePortConnected(db, cm, newPartId, newPortName))
                 {
-                    Diag("HOTSWAP_OK new=" + newPartId + " port=" + newPortName + " conn=" + connId);
                     return true;
                 }
 
@@ -1467,7 +1491,8 @@ namespace P3dPyPad
                 error = string.Format(CultureInfo.InvariantCulture,
                     "热切换提交后 IsConnected/GetConnections 校验未通过 (postNewCnt={0}, postConnCnt={1})",
                     postNewCnt, postConnCnt);
-                Diag("HOTSWAP_VERIFY_FAIL new=" + newPartId + " conn=" + connId + " postNewCnt=" + postNewCnt + " postConnCnt=" + postConnCnt);
+                Diag("HOTSWAP_VERIFY_FAIL old=" + DescribePartIdentity(db, oldPartId) + " | new=" + DescribePartIdentity(db, newPartId) +
+                    " conn=" + connId + " postNewCnt=" + postNewCnt + " postConnCnt=" + postConnCnt);
                 return false;
             }
             catch (Exception ex)
@@ -1616,20 +1641,18 @@ namespace P3dPyPad
                 EnsurePortFree(db, cm, newPartId, newPortName);
                 EnsurePortFree(db, cm, neighbor.NeighborId, nbPortName);
 
-                // 路径 A2（主路径）：新建 Buttweld Connector + ConnectionManager.Connect(part, connector) x 2
-                string connErr;
-                if (TryConnectViaNewConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, jointPos, jointDir, nomDiaObj, specName, lineGroupId, out connErr))
+                // 路径 A2（主路径）：事务外调用 Plant 原生 RoutingHelper.Connect（先 jointName=null，再 "Buttweld"）
+                string rhErr;
+                if (TryConnectViaRoutingHelper(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, lineGroupId, out rhErr))
                 {
-                    Diag("CONNECT_OK_NEW_CONNECTOR new=" + newPartId + " -> nb=" + neighbor.NeighborId);
                     error = null;
                     return true;
                 }
 
-                // 路径 B（回退）：事务外调用 RoutingHelper.Connect（先 jointName=null，再 "Buttweld"）
-                string rhErr;
-                if (TryConnectViaRoutingHelper(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, lineGroupId, out rhErr))
+                // 路径 B（回退）：手工新建 Buttweld Connector + ConnectionManager.Connect(part, connector) x 2
+                string connErr;
+                if (TryConnectViaNewConnector(db, cm, newPartId, newPortName, neighbor.NeighborId, nbPortName, jointPos, jointDir, nomDiaObj, specName, lineGroupId, out connErr))
                 {
-                    Diag("CONNECT_OK_ROUTING_HELPER new=" + newPartId + " -> nb=" + neighbor.NeighborId);
                     error = null;
                     return true;
                 }
@@ -1775,44 +1798,48 @@ namespace P3dPyPad
 
                 if (existingConnId.IsNull) return false;
 
+                PortInfo newPort = null;
+                List<PortInfo> connPorts = null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
-                    var newEnt = tr.GetObject(newPartId, OpenMode.ForWrite, false) as Entity;
-                    var connEnt = tr.GetObject(existingConnId, OpenMode.ForWrite, false) as Entity;
+                    var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
+                    var connEnt = tr.GetObject(existingConnId, OpenMode.ForRead, false) as Entity;
                     if (newEnt == null || connEnt == null || newEnt.IsErased || connEnt.IsErased) { tr.Commit(); return false; }
 
-                    var newPort = FindPortByName(newEnt, newPortName);
-                    var connPorts = GetAllPorts(connEnt);
-                    if (newPort == null || connPorts.Count < 2) { tr.Commit(); return false; }
-
-                    var cmType = cm.GetType();
-                    var newPair = CreatePair(newPartId, newPort.RawPort, out error);
-                    if (newPair == null) { tr.Commit(); return false; }
-                    var pairType = newPair.GetType();
-                    var isConnected = cmType.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType }, null);
-                    var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                    var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                    if (connect == null) { tr.Commit(); return false; }
-
-                    object freeConnPair = null;
-                    foreach (var cp in connPorts)
-                    {
-                        string cpErr;
-                        var cpPair = CreatePair(existingConnId, cp.RawPort, out cpErr);
-                        if (cpPair != null && !CheckIsConnected(cm, isConnected, cpPair))
-                        {
-                            freeConnPair = cpPair;
-                            break;
-                        }
-                    }
-                    if (freeConnPair == null) { tr.Commit(); return false; }
-
-                    bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, freeConnPair }), CultureInfo.InvariantCulture);
-                    if (!can) { tr.Commit(); return false; }
-
-                    connect.Invoke(cm, new[] { newPair, freeConnPair });
+                    newPort = FindPortByName(newEnt, newPortName);
+                    connPorts = GetAllPorts(connEnt);
                     tr.Commit();
                 }
+
+                if (newPort == null || connPorts == null || connPorts.Count < 2) return false;
+
+                var cmType2 = cm.GetType();
+                var newPair = CreatePair(newPartId, newPort.RawPort, false, out error);
+                if (newPair == null) return false;
+                var pairType2 = newPair.GetType();
+                var isConnected2 = cmType2.GetMethod("IsConnected", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType2 }, null);
+                var canConnect = cmType2.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType2, pairType2 }, null);
+                var connect = cmType2.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType2, pairType2 }, null);
+                if (connect == null) return false;
+
+                object freeConnPair = null;
+                foreach (var cp in connPorts)
+                {
+                    string cpErr;
+                    var cpPair = CreatePair(existingConnId, cp.RawPort, false, out cpErr);
+                    if (cpPair != null && !CheckIsConnected(cm, isConnected2, cpPair))
+                    {
+                        freeConnPair = cpPair;
+                        break;
+                    }
+                }
+                if (freeConnPair == null) return false;
+
+                bool can = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, freeConnPair }), CultureInfo.InvariantCulture);
+                if (!can) return false;
+
+                // 事务外调用 Connect，避免 eWasOpenForWrite 静默失败
+                connect.Invoke(cm, new[] { newPair, freeConnPair });
 
                 return VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName);
             }
@@ -1876,83 +1903,89 @@ namespace P3dPyPad
                     return false;
                 }
 
+                PortInfo newPort = null;
+                PortInfo nbPort = null;
+                List<PortInfo> connPorts = null;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
-                    var newEnt = tr.GetObject(newPartId, OpenMode.ForWrite, false) as Entity;
-                    var nbEnt = tr.GetObject(nbId, OpenMode.ForWrite, false) as Entity;
-                    var connEnt = tr.GetObject(connId, OpenMode.ForWrite, false) as Entity;
+                    var newEnt = tr.GetObject(newPartId, OpenMode.ForRead, false) as Entity;
+                    var nbEnt = tr.GetObject(nbId, OpenMode.ForRead, false) as Entity;
+                    var connEnt = tr.GetObject(connId, OpenMode.ForRead, false) as Entity;
                     if (newEnt == null || nbEnt == null || connEnt == null)
                     {
                         error = "打开待连接实体或新建 Connector 失败";
+                        tr.Commit();
                         return false;
                     }
 
-                    var newPort = FindPortByName(newEnt, newPortName);
-                    var nbPort = FindPortByName(nbEnt, nbPortName);
-                    var connPorts = GetAllPorts(connEnt);
-                    if (newPort == null || nbPort == null)
-                    {
-                        error = "未能获取新件或邻接件的实时端口对象";
-                        return false;
-                    }
-                    if (connPorts.Count < 2)
-                    {
-                        error = "新建 Connector 端口数不足 2（实际=" + connPorts.Count + "）";
-                        return false;
-                    }
-
-                    PortInfo connPortForNew = connPorts[0];
-                    PortInfo connPortForNb = connPorts[1];
-                    if (connPorts[0].Direction.Length > 1e-6 && newPort.Direction.Length > 1e-6 &&
-                        connPorts[1].Direction.Length > 1e-6)
-                    {
-                        double dot0 = connPorts[0].Direction.GetNormal().DotProduct(newPort.Direction.GetNormal());
-                        double dot1 = connPorts[1].Direction.GetNormal().DotProduct(newPort.Direction.GetNormal());
-                        if (dot1 < dot0)
-                        {
-                            connPortForNew = connPorts[1];
-                            connPortForNb = connPorts[0];
-                        }
-                    }
-
-                    var newPair = CreatePair(newPartId, newPort.RawPort, out error);
-                    if (newPair == null) return false;
-                    var nbPair = CreatePair(nbId, nbPort.RawPort, out error);
-                    if (nbPair == null) return false;
-                    var connPair1 = CreatePair(connId, connPortForNew.RawPort, out error);
-                    if (connPair1 == null) return false;
-                    var connPair2 = CreatePair(connId, connPortForNb.RawPort, out error);
-                    if (connPair2 == null) return false;
-
-                    var cmType = cm.GetType();
-                    var pairType = newPair.GetType();
-                    var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                    var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
-                    if (connect == null) { error = "未找到 ConnectionManager.Connect(Pair, Pair)"; return false; }
-
-                    bool can1 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, connPair1 }), CultureInfo.InvariantCulture);
-                    bool can2 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { nbPair, connPair2 }), CultureInfo.InvariantCulture);
-                    if (!can1 || !can2)
-                    {
-                        var alt1 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, connPair2 }), CultureInfo.InvariantCulture);
-                        var alt2 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { nbPair, connPair1 }), CultureInfo.InvariantCulture);
-                        if (alt1 && alt2)
-                        {
-                            var tmp = connPair1;
-                            connPair1 = connPair2;
-                            connPair2 = tmp;
-                        }
-                        else
-                        {
-                            error = "ConnectionManager.CanConnect(part, connector) 返回 false (can1=" + can1 + ", can2=" + can2 + ")";
-                            return false;
-                        }
-                    }
-
-                    connect.Invoke(cm, new[] { newPair, connPair1 });
-                    connect.Invoke(cm, new[] { nbPair, connPair2 });
+                    newPort = FindPortByName(newEnt, newPortName);
+                    nbPort = FindPortByName(nbEnt, nbPortName);
+                    connPorts = GetAllPorts(connEnt);
                     tr.Commit();
                 }
+
+                if (newPort == null || nbPort == null)
+                {
+                    error = "未能获取新件或邻接件的实时端口对象";
+                    return false;
+                }
+                if (connPorts == null || connPorts.Count < 2)
+                {
+                    error = "新建 Connector 端口数不足 2（实际=" + (connPorts == null ? 0 : connPorts.Count) + "）";
+                    return false;
+                }
+
+                PortInfo connPortForNew = connPorts[0];
+                PortInfo connPortForNb = connPorts[1];
+                if (connPorts[0].Direction.Length > 1e-6 && newPort.Direction.Length > 1e-6 &&
+                    connPorts[1].Direction.Length > 1e-6)
+                {
+                    double dot0 = connPorts[0].Direction.GetNormal().DotProduct(newPort.Direction.GetNormal());
+                    double dot1 = connPorts[1].Direction.GetNormal().DotProduct(newPort.Direction.GetNormal());
+                    if (dot1 < dot0)
+                    {
+                        connPortForNew = connPorts[1];
+                        connPortForNb = connPorts[0];
+                    }
+                }
+
+                var newPair = CreatePair(newPartId, newPort.RawPort, false, out error);
+                if (newPair == null) return false;
+                var nbPair = CreatePair(nbId, nbPort.RawPort, false, out error);
+                if (nbPair == null) return false;
+                var connPair1 = CreatePair(connId, connPortForNew.RawPort, false, out error);
+                if (connPair1 == null) return false;
+                var connPair2 = CreatePair(connId, connPortForNb.RawPort, false, out error);
+                if (connPair2 == null) return false;
+
+                var cmType = cm.GetType();
+                var pairType = newPair.GetType();
+                var canConnect = cmType.GetMethod("CanConnect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
+                var connect = cmType.GetMethod("Connect", BindingFlags.Public | BindingFlags.Instance, null, new[] { pairType, pairType }, null);
+                if (connect == null) { error = "未找到 ConnectionManager.Connect(Pair, Pair)"; return false; }
+
+                bool can1 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, connPair1 }), CultureInfo.InvariantCulture);
+                bool can2 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { nbPair, connPair2 }), CultureInfo.InvariantCulture);
+                if (!can1 || !can2)
+                {
+                    var alt1 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { newPair, connPair2 }), CultureInfo.InvariantCulture);
+                    var alt2 = canConnect == null || Convert.ToBoolean(canConnect.Invoke(cm, new[] { nbPair, connPair1 }), CultureInfo.InvariantCulture);
+                    if (alt1 && alt2)
+                    {
+                        var tmp = connPair1;
+                        connPair1 = connPair2;
+                        connPair2 = tmp;
+                    }
+                    else
+                    {
+                        error = "ConnectionManager.CanConnect(part, connector) 返回 false (can1=" + can1 + ", can2=" + can2 + ")";
+                        return false;
+                    }
+                }
+
+                // 事务外调用 Connect，避免 eWasOpenForWrite 静默失败
+                connect.Invoke(cm, new[] { newPair, connPair1 });
+                connect.Invoke(cm, new[] { nbPair, connPair2 });
 
                 if (VerifyPortPairConnected(db, cm, newPartId, newPortName, nbId, nbPortName))
                 {
@@ -2713,37 +2746,44 @@ namespace P3dPyPad
 
         private static object CreatePair(ObjectId objId, object port, out string error)
         {
+            return CreatePair(objId, port, false, out error);
+        }
+
+        private static object CreatePair(ObjectId objId, object port, bool withPpObjectId, out string error)
+        {
             error = null;
             var pairType = ResolveType("Autodesk.ProcessPower.PnP3dObjects.Pair", _objectsAsm);
             if (pairType == null) { error = "未找到 Pair 类型"; return null; }
             var pair = Activator.CreateInstance(pairType);
             pairType.GetProperty("ObjectId", BindingFlags.Public | BindingFlags.Instance)?.SetValue(pair, objId, null);
             pairType.GetProperty("Port", BindingFlags.Public | BindingFlags.Instance)?.SetValue(pair, port, null);
-            // Pair 同时需要 PpObjectId（DataLinks 对象 ID），否则 ConnectionManager.Connect 为 no-op
-            try
+            if (withPpObjectId)
             {
-                var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
-                var db = doc == null ? null : doc.Database;
-                if (db != null)
+                try
                 {
-                    var dlm = GetDataLinksManager(db);
-                    if (dlm != null)
+                    var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+                    var db = doc == null ? null : doc.Database;
+                    if (db != null)
                     {
-                        var makePp = dlm.GetType().GetMethod("MakeAcPpObjectId", BindingFlags.Public | BindingFlags.Instance,
-                            null, new[] { typeof(ObjectId) }, null);
-                        if (makePp != null)
+                        var dlm = GetDataLinksManager(db);
+                        if (dlm != null)
                         {
-                            var pp = makePp.Invoke(dlm, new object[] { objId });
-                            if (pp != null)
+                            var makePp = dlm.GetType().GetMethod("MakeAcPpObjectId", BindingFlags.Public | BindingFlags.Instance,
+                                null, new[] { typeof(ObjectId) }, null);
+                            if (makePp != null)
                             {
-                                var ppProp = pairType.GetProperty("PpObjectId", BindingFlags.Public | BindingFlags.Instance);
-                                if (ppProp != null && ppProp.CanWrite) ppProp.SetValue(pair, pp, null);
+                                var pp = makePp.Invoke(dlm, new object[] { objId });
+                                if (pp != null)
+                                {
+                                    var ppProp = pairType.GetProperty("PpObjectId", BindingFlags.Public | BindingFlags.Instance);
+                                    if (ppProp != null && ppProp.CanWrite) ppProp.SetValue(pair, pp, null);
+                                }
                             }
                         }
                     }
                 }
+                catch { }
             }
-            catch { }
             return pair;
         }
 
@@ -2755,13 +2795,80 @@ namespace P3dPyPad
             return Activator.CreateInstance(cmType);
         }
 
+        private static bool _loggedDlmSource;
+
         private static object GetDataLinksManager(Database db)
         {
+            // 首选当前 Plant 3D 项目的 Piping DataLinksManager（PlantApplication.CurrentProject.ProjectParts["Piping"].DataLinksManager）。
+            // DataLinksManager.GetManager(db) 在项目图纸中可能返回独立的空 DWG 本地库（行号从 100 起，
+            // 与 PLANTPIPEADD 写入项目 Piping.dcf 的实体隔离），导致新插入零件缺 Spec/无法与旧零件建连、
+            // RoutingHelper.Connect 报 InvalidSpecPartException、PipingObjectAdder.Add(Connector) 报 UnableToLinkException。
+            try
+            {
+                var plantAppType = ResolveType("Autodesk.ProcessPower.PlantInstance.PlantApplication");
+                if (plantAppType != null)
+                {
+                    var curProj = plantAppType.GetProperty("CurrentProject", BindingFlags.Public | BindingFlags.Static)?.GetValue(null, null);
+                    if (curProj != null)
+                    {
+                        var partsObj = curProj.GetType().GetProperty("ProjectParts", BindingFlags.Public | BindingFlags.Instance)?.GetValue(curProj, null);
+                        if (partsObj != null)
+                        {
+                            object pipingPart = null;
+                            var getItem = partsObj.GetType().GetMethod("get_Item", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(string) }, null);
+                            if (getItem != null)
+                            {
+                                try { pipingPart = getItem.Invoke(partsObj, new object[] { "Piping" }); } catch { }
+                            }
+                            if (pipingPart == null)
+                            {
+                                var enumerable = partsObj as IEnumerable;
+                                if (enumerable != null)
+                                {
+                                    foreach (var item in enumerable)
+                                    {
+                                        if (item != null && item.GetType().Name.IndexOf("Piping", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            pipingPart = item;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if (pipingPart != null)
+                            {
+                                var projDlm = pipingPart.GetType().GetProperty("DataLinksManager", BindingFlags.Public | BindingFlags.Instance)?.GetValue(pipingPart, null);
+                                if (projDlm != null)
+                                {
+                                    if (!_loggedDlmSource)
+                                    {
+                                        _loggedDlmSource = true;
+                                        Diag("DLM_SOURCE=Project.Piping");
+                                    }
+                                    return projDlm;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Diag("DLM_PROJECT_ERR " + UnwrapError(ex));
+            }
+
+            // 回退：非项目独立图纸使用 DataLinksManager.GetManager(db)
             var dlmType = ResolveType("Autodesk.ProcessPower.DataLinks.DataLinksManager", _dataLinksAsm);
             if (dlmType == null) return null;
             var m = dlmType.GetMethod("GetManager", BindingFlags.Public | BindingFlags.Static,
                 null, new[] { typeof(Database) }, null);
-            return m == null ? null : m.Invoke(null, new object[] { db });
+            var dbDlm = m == null ? null : m.Invoke(null, new object[] { db });
+            if (dbDlm != null && !_loggedDlmSource)
+            {
+                _loggedDlmSource = true;
+                Diag("DLM_SOURCE=Database");
+            }
+            return dbDlm;
         }
 
         private static object GetDataLinksManager3d(object dlm)
