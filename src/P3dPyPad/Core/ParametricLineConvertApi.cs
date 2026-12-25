@@ -2054,6 +2054,148 @@ namespace P3dPyPad
             }
         }
 
+        private sealed class OpenPortEndpoint
+        {
+            public ObjectId PartId;
+            public string PortName;
+            public Point3d Position;
+            public Vector3d Direction;
+            public int LineGroupId;
+        }
+
+        /// <summary>
+        /// 对本次转换涉及的所有存活零件（直段 + 新/旧弯通）执行全端口连通性实证自检：
+        /// 若发现任意两个不同零件的静态端口空间重合（<=1.0mm）但未连通，自动补连并复验。
+        /// </summary>
+        public static void AuditAndRepairConnections(
+            Database db,
+            IEnumerable<ObjectId> partIds,
+            int defaultLineGroupId,
+            out int repairedCount,
+            out int stillDisconnectedCount,
+            Action<string> log = null)
+        {
+            repairedCount = 0;
+            stillDisconnectedCount = 0;
+            if (db == null || partIds == null) return;
+
+            var uniqueIds = new List<ObjectId>();
+            var seenIds = new HashSet<ObjectId>();
+            foreach (var id in partIds)
+            {
+                if (!id.IsNull && !id.IsErased && seenIds.Add(id))
+                {
+                    uniqueIds.Add(id);
+                }
+            }
+            if (uniqueIds.Count < 2) return;
+
+            var openEndpoints = new List<OpenPortEndpoint>();
+            using (var cm = new ConnectionManager())
+            {
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    foreach (var id in uniqueIds)
+                    {
+                        var ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+                        if (ent == null || ent.IsErased) continue;
+                        var ports = GetPortsInternal(ent, PortType.Static, true);
+                        try
+                        {
+                            foreach (var p in ports)
+                            {
+                                var raw = p.RawPort as Port;
+                                if (raw == null) continue;
+                                using (var pair = CreatePair(id, raw, false))
+                                {
+                                    if (!CheckIsConnected(cm, pair))
+                                    {
+                                        int lg = GetLineGroupId(id);
+                                        openEndpoints.Add(new OpenPortEndpoint
+                                        {
+                                            PartId = id,
+                                            PortName = p.Name,
+                                            Position = p.Position,
+                                            Direction = p.Direction,
+                                            LineGroupId = lg >= 0 ? lg : defaultLineGroupId
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            DisposePorts(ports);
+                        }
+                    }
+                    tr.Commit();
+                }
+            }
+
+            if (openEndpoints.Count < 2) return;
+
+            var matched = new bool[openEndpoints.Count];
+            for (int i = 0; i < openEndpoints.Count; i++)
+            {
+                if (matched[i]) continue;
+                var a = openEndpoints[i];
+                int bestIdx = -1;
+                double bestDist = 1.001;
+                for (int j = i + 1; j < openEndpoints.Count; j++)
+                {
+                    if (matched[j]) continue;
+                    var b = openEndpoints[j];
+                    if (a.PartId == b.PartId) continue;
+                    double d = a.Position.DistanceTo(b.Position);
+                    if (d <= bestDist)
+                    {
+                        bestDist = d;
+                        bestIdx = j;
+                    }
+                }
+                if (bestIdx < 0) continue;
+
+                matched[i] = true;
+                matched[bestIdx] = true;
+                var target = openEndpoints[bestIdx];
+                var link = new NeighborLink
+                {
+                    SelfPortName = a.PortName,
+                    SelfPortPosition = a.Position,
+                    NeighborId = target.PartId,
+                    NeighborPortName = target.PortName,
+                    NeighborPortPosition = target.Position,
+                    NeighborPortDirection = target.Direction,
+                    ConnectorId = ObjectId.Null,
+                    ConnectorSelfPortName = string.Empty,
+                    ConnectorNeighborPortName = string.Empty
+                };
+
+                string connErr;
+                int lg = a.LineGroupId >= 0 ? a.LineGroupId : (target.LineGroupId >= 0 ? target.LineGroupId : defaultLineGroupId);
+                if (TryConnectPorts(db, a.PartId, link, lg, out connErr))
+                {
+                    repairedCount++;
+                    if (log != null)
+                    {
+                        log(string.Format(CultureInfo.InvariantCulture,
+                            "AUDIT_REPAIR_OK {0}:{1} <-> {2}:{3} dist={4:0.###}",
+                            a.PartId, a.PortName, target.PartId, target.PortName, bestDist));
+                    }
+                }
+                else
+                {
+                    stillDisconnectedCount++;
+                    if (log != null)
+                    {
+                        log(string.Format(CultureInfo.InvariantCulture,
+                            "AUDIT_REPAIR_FAIL {0}:{1} <-> {2}:{3} dist={4:0.###} err={5}",
+                            a.PartId, a.PortName, target.PartId, target.PortName, bestDist, connErr));
+                    }
+                }
+            }
+        }
+
         public static string DescribePartIdentity(Database db, ObjectId id)
         {
             var sb = new StringBuilder();
