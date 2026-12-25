@@ -225,192 +225,11 @@ class _ModelBuildTask(QtCore.QRunnable):
             )
 
 
-class _BatchTestSignals(QtCore.QObject):
-    """批量测试后台任务信号转发器。"""
-
-    item_started = QtCore.Signal(int, int, int, str)
-    item_finished = QtCore.Signal(int, int, int, str, bool, str, str)
-    batch_finished = QtCore.Signal(int, int, int, bool)
-
-
-class _BatchTestTask(QtCore.QRunnable):
-    """在线程池中顺序测试目录下的所有构件脚本，不阻塞 GUI 线程。"""
-
-    def __init__(self, run_id, script_paths, cancel_event):
-        super(_BatchTestTask, self).__init__()
-        self.setAutoDelete(True)
-        self.run_id = run_id
-        self.script_paths = list(script_paths)
-        self.cancel_event = cancel_event
-        self.signals = _BatchTestSignals()
-
-    def run(self):
-        from ..catalog.validate import _find_unsupported_primitive_calls
-        from ..runner.sandbox import run_script_in_sandbox
-
-        total = len(self.script_paths)
-        passed = 0
-        failed = 0
-        stopped = False
-
-        for idx, py_path in enumerate(self.script_paths, 1):
-            if self.cancel_event.is_set():
-                stopped = True
-                break
-            self.signals.item_started.emit(self.run_id, idx, total, py_path)
-            t0 = time.perf_counter()
-            try:
-                api_issues = _find_unsupported_primitive_calls(py_path)
-                if api_issues:
-                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                    failed += 1
-                    msg = "; ".join(api_issues)
-                    self.signals.item_finished.emit(
-                        self.run_id, idx, total, py_path, False,
-                        f"{elapsed_ms:.0f}ms | {msg}", msg,
-                    )
-                    continue
-
-                session, entry_name, shapes = run_script_in_sandbox(py_path)
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                if not shapes:
-                    failed += 1
-                    msg = f"脚本 {entry_name} 未生成任何有效 3D 实体"
-                    self.signals.item_finished.emit(
-                        self.run_id, idx, total, py_path, False,
-                        f"{elapsed_ms:.0f}ms | {msg}", msg,
-                    )
-                else:
-                    passed += 1
-                    summary = f"{entry_name} | 实体:{len(shapes)} 端口:{len(session.ports)} | {elapsed_ms:.0f}ms"
-                    self.signals.item_finished.emit(
-                        self.run_id, idx, total, py_path, True, summary, summary,
-                    )
-            except BaseException as exc:
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                failed += 1
-                tb = traceback.format_exc()
-                brief = f"{type(exc).__name__}: {exc}"
-                self.signals.item_finished.emit(
-                    self.run_id, idx, total, py_path, False,
-                    f"{elapsed_ms:.0f}ms | {brief}", tb,
-                )
-
-        self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
-
-
-class _BatchImageTask(QtCore.QRunnable):
-    """在线程池中顺序为目录下的所有构件脚本生成标准四档预览图（保留原相对子目录）。"""
-
-    def __init__(self, run_id, script_paths, source_root, out_dir, cancel_event):
-        super(_BatchImageTask, self).__init__()
-        self.setAutoDelete(True)
-        self.run_id = run_id
-        self.script_paths = list(script_paths)
-        self.source_root = source_root or ""
-        self.out_dir = out_dir
-        self.cancel_event = cancel_event
-        self.signals = _BatchTestSignals()
-
-    def _target_subdir(self, py_path):
-        script_dir = os.path.dirname(os.path.abspath(py_path))
-        if self.source_root:
-            try:
-                root_abs = os.path.abspath(self.source_root)
-                rel = os.path.relpath(script_dir, root_abs)
-                if rel and rel != "." and not rel.startswith(".."):
-                    return os.path.normpath(os.path.join(self.out_dir, rel))
-            except ValueError:
-                pass
-        return os.path.abspath(self.out_dir)
-
-    def run(self):
-        from ..catalog.model import inspect_script
-        from ..catalog.preview import (
-            close_display,
-            open_offscreen_display,
-            render_custom_script_previews,
-        )
-        from ..catalog.preview_update import _pick_representative_size
-        from ..runner.sandbox import run_script_in_sandbox
-
-        total = len(self.script_paths)
-        passed = 0
-        failed = 0
-        stopped = False
-
-        display = None
-        try:
-            os.makedirs(self.out_dir, exist_ok=True)
-            display = open_offscreen_display()
-        except BaseException as exc:
-            err = f"离屏渲染视口创建失败: {exc}"
-            for idx, py_path in enumerate(self.script_paths, 1):
-                failed += 1
-                self.signals.item_finished.emit(
-                    self.run_id, idx, total, py_path, False, err, traceback.format_exc()
-                )
-            self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
-            return
-
-        try:
-            for idx, py_path in enumerate(self.script_paths, 1):
-                if self.cancel_event.is_set():
-                    stopped = True
-                    break
-                self.signals.item_started.emit(self.run_id, idx, total, py_path)
-                t0 = time.perf_counter()
-                try:
-                    job = inspect_script(py_path, auto_generate_sizes=True)
-                    stem = job.get("stem") or os.path.splitext(os.path.basename(py_path))[0]
-                    preset, call_values = _pick_representative_size(job)
-                    if call_values is None:
-                        call_values = {}
-                    target_dir = self._target_subdir(py_path)
-                    os.makedirs(target_dir, exist_ok=True)
-
-                    session, entry_name, shapes = run_script_in_sandbox(py_path, call_values)
-                    if not shapes:
-                        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                        failed += 1
-                        msg = f"脚本 {entry_name} 未生成任何有效 3D 实体"
-                        self.signals.item_finished.emit(
-                            self.run_id, idx, total, py_path, False,
-                            f"{elapsed_ms:.0f}ms | {msg}", msg,
-                        )
-                        continue
-
-                    out_map = render_custom_script_previews(
-                        display,
-                        shapes,
-                        target_dir,
-                        stem,
-                        session=session,
-                        params_meta=job.get("params_meta") or job.get("params"),
-                        call_values=call_values,
-                    )
-                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                    passed += 1
-                    names = ", ".join(os.path.basename(out_map[s]) for s in (640, 200, 64, 32) if s in out_map)
-                    summary = f"{stem} | {len(out_map)} 张图 ({names}) | 规格:{preset or '默认'} | {elapsed_ms:.0f}ms"
-                    detail = f"输出目录: {target_dir}\n{summary}"
-                    self.signals.item_finished.emit(
-                        self.run_id, idx, total, py_path, True, summary, detail,
-                    )
-                except BaseException as exc:
-                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                    failed += 1
-                    tb = traceback.format_exc()
-                    brief = f"{type(exc).__name__}: {exc}"
-                    self.signals.item_finished.emit(
-                        self.run_id, idx, total, py_path, False,
-                        f"{elapsed_ms:.0f}ms | {brief}", tb,
-                    )
-        finally:
-            if display is not None:
-                close_display(display)
-
-        self.signals.batch_finished.emit(self.run_id, passed, failed, stopped)
+from .batch_tasks import (
+    BatchImageTask as _BatchImageTask,
+    BatchTaskSignals as _BatchTestSignals,
+    BatchTestTask as _BatchTestTask,
+)
 
 
 class Plant3dPadAppWindow(QtWidgets.QMainWindow):
@@ -427,6 +246,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         except Exception:
             pass
         self._current_script_path = None
+        self._update_reload_enabled()
         self._current_csv_path = None
         self._presets = []
         self._shapes = []
@@ -589,6 +409,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
 
         self.btn_reload = QtWidgets.QPushButton("重载", toolbar_widget)
         self.btn_reload.setFixedHeight(26)
+        self.btn_reload.setEnabled(False)
         self.btn_reload.clicked.connect(self._on_reload_script)
         tb_layout.addWidget(self.btn_reload)
 
@@ -683,6 +504,10 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.file_tree.batch_run_requested.connect(self.start_batch_test)
         self.file_tree.batch_stop_requested.connect(self.stop_batch_test)
         self.file_tree.batch_images_requested.connect(lambda: self.start_batch_images())
+        self.file_tree.subset_test_requested.connect(lambda paths: self.start_batch_test(paths=paths))
+        self.file_tree.subset_images_requested.connect(lambda paths: self.start_batch_images(paths=paths))
+        self.file_tree.open_output_requested.connect(self._on_open_batch_output)
+        self.file_tree.export_failed_requested.connect(self._on_export_failed_report)
         self.main_splitter.addWidget(self.file_tree)
 
         # 兼容性包装容器 (防止历史脚本调用报错)
@@ -856,23 +681,24 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         viewer_row_layout.addWidget(self.viewer_side_bar)
         right_layout.addWidget(viewer_row, stretch=1)
 
-        self.file_tree.setMinimumWidth(260)
+        self.file_tree.setMinimumWidth(290)
         edit_container.setMinimumWidth(340)
         right_container.setMinimumWidth(500)
 
         self.main_splitter.addWidget(right_container)
-        self.main_splitter.setSizes([280, 380, 780])
+        self.main_splitter.setSizes([320, 380, 740])
         self.main_splitter.setStretchFactor(0, 0)
         self.main_splitter.setStretchFactor(1, 0)
         self.main_splitter.setStretchFactor(2, 1)
 
-        main_layout.addWidget(self.main_splitter, stretch=1)
+        # 2+3. 主工作区与底部日志区使用纵向可拖拽分隔条，批量测试时可自由拉大日志面板
+        self.vertical_splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical, design_page)
+        self.vertical_splitter.addWidget(self.main_splitter)
 
-        # 3. 底部日志区
-        bottom_widget = QtWidgets.QWidget(design_page)
-        bottom_widget.setFixedHeight(82)
+        bottom_widget = QtWidgets.QWidget(self.vertical_splitter)
+        bottom_widget.setMinimumHeight(72)
         bottom_layout = QtWidgets.QVBoxLayout(bottom_widget)
-        bottom_layout.setContentsMargins(0, 0, 0, 0)
+        bottom_layout.setContentsMargins(0, 2, 0, 0)
         bottom_layout.setSpacing(2)
 
         self.lbl_log = QtWidgets.QLabel("执行与调试日志", bottom_widget)
@@ -882,7 +708,11 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.log_box.setReadOnly(True)
         bottom_layout.addWidget(self.log_box)
 
-        main_layout.addWidget(bottom_widget)
+        self.vertical_splitter.addWidget(bottom_widget)
+        self.vertical_splitter.setStretchFactor(0, 1)
+        self.vertical_splitter.setStretchFactor(1, 0)
+        self.vertical_splitter.setSizes([660, 96])
+        main_layout.addWidget(self.vertical_splitter, stretch=1)
 
         # 4. 主窗口底部全局任务栏/状态栏 (跨所有标签页常驻，右下角为语言切换)
         status_bar = self.statusBar()
@@ -979,6 +809,13 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
                 preview_proc.waitForFinished(1500)
             except Exception:
                 pass
+        # 主动清空几何缓存与视口对象引用，减少退出时的 nanobind 泄漏提示
+        self._shape_cache.clear()
+        self._shape_cache_order.clear()
+        self._ais_objects = []
+        self._shapes = []
+        self._build_tasks.clear()
+        self._batch_tasks.clear()
         viewport = getattr(self, "viewer_widget", None)
         if viewport is not None and hasattr(viewport, "shutdown"):
             try:
@@ -1212,7 +1049,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         if self._design_mode == 0:
             self.main_splitter.setSizes([0, 480, 960])
         else:
-            self.main_splitter.setSizes([300, 380, 760])
+            self.main_splitter.setSizes([320, 380, 740])
 
     def _mount_design_page(self, mode):
         """把唯一的工作台容器挂载到「单个测试」(0) 或「批量测试」(1) Tab 下。"""
@@ -1250,9 +1087,19 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             self.btn_new_script.setVisible(not is_batch)
         if hasattr(self, "btn_open_script"):
             self.btn_open_script.setVisible(not is_batch)
+        if hasattr(self, "vertical_splitter"):
+            total_h = max(400, self.vertical_splitter.height() or 760)
+            log_h = 150 if is_batch else 92
+            self.vertical_splitter.setSizes([max(260, total_h - log_h), log_h])
 
+        self._update_reload_enabled()
         self._apply_mode_splitter_sizes()
         QtCore.QTimer.singleShot(0, self._sync_viewport)
+
+    def _update_reload_enabled(self):
+        if hasattr(self, "btn_reload"):
+            has_file = bool(self._current_script_path and os.path.isfile(self._current_script_path))
+            self.btn_reload.setEnabled(has_file)
 
     def _switch_mode(self, mode_idx=0):
         """切换构件设计模式：0=单个测试，1=批量测试（同步顶层 Tab 索引）。"""
@@ -1317,7 +1164,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._batch_cancel_event = threading.Event()
 
         self.file_tree.reset_test_statuses()
-        self.file_tree.set_batch_running(True)
+        self.file_tree.set_action_buttons(show_open_output=False, show_export_failed=False)
+        self.file_tree.set_batch_running(True, kind="test")
         self.file_tree.set_batch_summary(f"测试中: 0/{len(targets)} ...")
         self.log_box.setPlainText(f"开始批量测试，共 {len(targets)} 个脚本...\n")
         self._begin_loading(f"批量测试 0/{len(targets)}", done=0, total=len(targets), wait_cursor=False)
@@ -1329,7 +1177,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._batch_tasks.add(task)
         QtCore.QThreadPool.globalInstance().start(task)
 
-    def start_batch_images(self, out_dir=None, paths=None):
+    def start_batch_images(self, out_dir=None, paths=None, skip_existing=None):
         """批量生成目录树中所有（或当前过滤可见的）脚本的四档规范预览图（按原相对路径保留子目录）。"""
         import threading
 
@@ -1355,6 +1203,10 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             if not out_dir:
                 return
 
+        if skip_existing is None:
+            chk = getattr(self.file_tree, "chk_skip_existing", None)
+            skip_existing = bool(chk.isChecked()) if chk is not None else False
+
         self._batch_run_id += 1
         run_id = self._batch_run_id
         self._batch_running = True
@@ -1366,20 +1218,51 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._batch_cancel_event = threading.Event()
 
         self.file_tree.reset_test_statuses()
-        self.file_tree.set_batch_running(True)
+        self.file_tree.set_action_buttons(show_open_output=False, show_export_failed=False)
+        self.file_tree.set_batch_running(True, kind="images")
         self.file_tree.set_batch_summary(f"生成四档图中: 0/{len(targets)} ...")
+        mode_tag = "，跳过已有" if skip_existing else ""
         self.log_box.setPlainText(
-            f"开始批量生成四档规范预览图（640/200/64/32，保留原相对子目录），共 {len(targets)} 个脚本...\n"
+            f"开始批量生成四档规范预览图（640/200/64/32，保留原相对子目录{mode_tag}），共 {len(targets)} 个脚本...\n"
             f"输出目录: {out_dir}\n"
         )
         self._begin_loading(f"生成四档图 0/{len(targets)}", done=0, total=len(targets), wait_cursor=False)
 
-        task = _BatchImageTask(run_id, targets, source_root, out_dir, self._batch_cancel_event)
+        task = _BatchImageTask(
+            run_id, targets, source_root, out_dir, self._batch_cancel_event,
+            skip_existing=skip_existing,
+        )
         task.signals.item_started.connect(self._on_batch_item_started)
         task.signals.item_finished.connect(self._on_batch_item_finished)
         task.signals.batch_finished.connect(self._on_batch_finished)
         self._batch_tasks.add(task)
         QtCore.QThreadPool.globalInstance().start(task)
+
+    def _on_open_batch_output(self):
+        out_dir = getattr(self, "_batch_out_dir", "") or ""
+        if out_dir and os.path.isdir(out_dir):
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(out_dir))
+
+    def _on_export_failed_report(self):
+        import csv
+
+        failed = self.file_tree.get_failed_results()
+        if not failed:
+            QtWidgets.QMessageBox.information(self, "提示", "当前没有失败记录可导出。")
+            return
+        default_dir = getattr(self, "_batch_out_dir", "") or getattr(self.file_tree, "_root_dir", "") or ""
+        default_path = os.path.join(default_dir, "batch_failed_report.csv") if default_dir else "batch_failed_report.csv"
+        dst, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "导出失败脚本清单", default_path, "CSV 文件 (*.csv);;文本文件 (*.txt)"
+        )
+        if not dst:
+            return
+        with open(dst, "w", encoding="utf-8-sig", newline="") as fp:
+            writer = csv.writer(fp)
+            writer.writerow(["script_path", "file_name", "error_detail"])
+            for py_path, detail in failed:
+                writer.writerow([py_path, os.path.basename(py_path), (detail or "").replace("\r", " ").replace("\n", " ")])
+        self.lbl_status.setText(f"已导出 {len(failed)} 条失败记录: {os.path.basename(dst)}")
 
     def stop_batch_test(self):
         """请求停止正在进行的批量测试或批量生图。"""
@@ -1425,6 +1308,11 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._batch_running = False
         self.file_tree.set_batch_running(False)
         is_images = getattr(self, "_batch_kind", "test") == "images"
+        out_dir = getattr(self, "_batch_out_dir", "") or ""
+        self.file_tree.set_action_buttons(
+            show_open_output=bool(is_images and out_dir and os.path.isdir(out_dir)),
+            show_export_failed=(failed > 0),
+        )
         if is_images:
             prefix = "批量生成四档图已中止" if stopped else "批量生成四档图完成"
             summary = f"{prefix}：共 {passed + failed}/{self._batch_total}，成功 {passed}，失败 {failed}"
@@ -1593,7 +1481,8 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self.btn_reset_defaults.setText(tr("btn_reset_defaults"))
         self.code_header.setText(tr("code_header", "Python 源码"))
         if hasattr(self, "btn_toggle_code"):
-            is_vis = self.code_editor.isVisible()
+            # 用 not isHidden() 而不是 isVisible()，避免窗口 show() 之前误判为收起状态
+            is_vis = not self.code_editor.isHidden()
             self.btn_toggle_code.setText(("收起源码 ▲" if is_vis else "展开源码 ▼") if current_language() == "zh" else ("Collapse Code ▲" if is_vis else "Expand Code ▼"))
 
         self.right_header.setText(tr("lbl_3d_model", "3D 视口"))
@@ -1780,6 +1669,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             with open(path, 'r', encoding='utf-8-sig') as f:
                 code = f.read()
             self._current_script_path = path
+            self._update_reload_enabled()
             self.lbl_script_path.setText(os.path.basename(path))
             self.lbl_script_path.setToolTip(path)
             self._suppress_code_parse = True
@@ -2240,6 +2130,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
             if not file_path:
                 return
             self._current_script_path = file_path
+            self._update_reload_enabled()
         try:
             with open(self._current_script_path, "w", encoding="utf-8") as fp:
                 fp.write(self.code_editor.toPlainText())
@@ -2265,6 +2156,7 @@ class Plant3dPadAppWindow(QtWidgets.QMainWindow):
         self._build_queued = None
         self._build_generation += 1
         self._current_script_path = None
+        self._update_reload_enabled()
         self._current_csv_path = None
         self._presets.clear()
 

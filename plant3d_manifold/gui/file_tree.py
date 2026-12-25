@@ -9,8 +9,12 @@ class FileTreeWidget(QtWidgets.QWidget):
     script_selected = QtCore.Signal(str) # 发射当前选中的 .py 物理全路径
     directory_changed = QtCore.Signal(str) # 发射当前浏览的根目录物理全路径
     batch_run_requested = QtCore.Signal() # 发射一键批量测试请求
-    batch_stop_requested = QtCore.Signal() # 发射停止批量测试请求
+    batch_stop_requested = QtCore.Signal() # 发射停止批量测试/生图请求
     batch_images_requested = QtCore.Signal() # 发射批量生成四档预览图请求
+    subset_test_requested = QtCore.Signal(list) # 发射指定子集（文件夹/单脚本）测试请求
+    subset_images_requested = QtCore.Signal(list) # 发射指定子集（文件夹/单脚本）生成四档图请求
+    open_output_requested = QtCore.Signal() # 发射打开上次四档图输出目录请求
+    export_failed_requested = QtCore.Signal() # 发射导出失败清单请求
 
     _ROLE_PATH = QtCore.Qt.UserRole
     _ROLE_BASE_TEXT = QtCore.Qt.UserRole + 1
@@ -22,6 +26,7 @@ class FileTreeWidget(QtWidgets.QWidget):
         self._root_dir = default_dir or ""
         self._only_failed = False
         self._batch_running = False
+        self._batch_kind = "test"
         self._path_items = {}
         self._setup_ui()
 
@@ -75,28 +80,50 @@ class FileTreeWidget(QtWidgets.QWidget):
 
         layout.addWidget(batch_box)
 
-        # 3. 搜索过滤框 + 仅看失败（同一行，减少垂直占用）
-        search_box = QtWidgets.QWidget(self)
-        search_layout = QtWidgets.QHBoxLayout(search_box)
-        search_layout.setContentsMargins(0, 0, 0, 0)
-        search_layout.setSpacing(6)
-
-        self.txt_search = QtWidgets.QLineEdit(search_box)
+        # 3. 搜索过滤框（单独一行占满，输入空间更宽敞）
+        self.txt_search = QtWidgets.QLineEdit(self)
         self.txt_search.setFixedHeight(26)
         self.txt_search.setPlaceholderText(tr("tree_search_placeholder"))
         self.txt_search.textChanged.connect(self._on_search_changed)
-        search_layout.addWidget(self.txt_search, stretch=1)
+        layout.addWidget(self.txt_search)
 
-        self.chk_only_failed = QtWidgets.QCheckBox(tr("chk_only_failed", "仅看失败"), search_box)
+        # 4. 选项与快捷操作条（仅看失败 / 跳过已有 / 打开输出 / 导出失败）
+        opt_box = QtWidgets.QWidget(self)
+        opt_layout = QtWidgets.QHBoxLayout(opt_box)
+        opt_layout.setContentsMargins(0, 0, 0, 0)
+        opt_layout.setSpacing(6)
+
+        self.chk_only_failed = QtWidgets.QCheckBox(tr("chk_only_failed", "仅看失败"), opt_box)
         self.chk_only_failed.toggled.connect(self._on_only_failed_toggled)
-        search_layout.addWidget(self.chk_only_failed)
+        opt_layout.addWidget(self.chk_only_failed)
 
-        layout.addWidget(search_box)
+        self.chk_skip_existing = QtWidgets.QCheckBox(tr("chk_skip_existing", "跳过已有"), opt_box)
+        self.chk_skip_existing.setToolTip(
+            tr("chk_skip_existing_tip", "若输出目录已存在该脚本全部 4 张非空预览图则直接跳过")
+        )
+        opt_layout.addWidget(self.chk_skip_existing)
+        opt_layout.addStretch(1)
 
-        # 4. 目录树形控件
+        self.btn_open_output = QtWidgets.QPushButton(tr("btn_open_output", "打开输出"), opt_box)
+        self.btn_open_output.setFixedHeight(22)
+        self.btn_open_output.setVisible(False)
+        self.btn_open_output.clicked.connect(lambda: self.open_output_requested.emit())
+        opt_layout.addWidget(self.btn_open_output)
+
+        self.btn_export_failed = QtWidgets.QPushButton(tr("btn_export_failed", "导出失败"), opt_box)
+        self.btn_export_failed.setFixedHeight(22)
+        self.btn_export_failed.setVisible(False)
+        self.btn_export_failed.clicked.connect(lambda: self.export_failed_requested.emit())
+        opt_layout.addWidget(self.btn_export_failed)
+
+        layout.addWidget(opt_box)
+
+        # 4. 目录树形控件（支持右键对单个文件夹/单脚本操作）
         self.tree = QtWidgets.QTreeWidget(self)
         self.tree.setHeaderHidden(True)
         self.tree.setAnimated(True)
+        self.tree.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self._on_tree_context_menu)
         self.tree.currentItemChanged.connect(self._on_item_changed)
         layout.addWidget(self.tree, stretch=1)
 
@@ -139,12 +166,16 @@ class FileTreeWidget(QtWidgets.QWidget):
         from .i18n import tr, current_language
         if hasattr(self, "btn_browse"):
             self.btn_browse.setText(tr("tree_btn_browse"))
+            self.btn_browse.setEnabled(not self._batch_running)
         if hasattr(self, "txt_search"):
             self.txt_search.setPlaceholderText(tr("tree_search_placeholder"))
         if hasattr(self, "btn_batch_run"):
-            self.btn_batch_run.setText(
-                tr("btn_batch_stop", "停止") if self._batch_running else tr("btn_batch_run", "一键测试全部")
-            )
+            if self._batch_running:
+                stop_key = "btn_batch_stop_images" if self._batch_kind == "images" else "btn_batch_stop"
+                stop_fallback = "停止生成" if self._batch_kind == "images" else "停止测试"
+                self.btn_batch_run.setText(tr(stop_key, stop_fallback))
+            else:
+                self.btn_batch_run.setText(tr("btn_batch_run", "一键测试全部"))
         if hasattr(self, "btn_batch_images"):
             self.btn_batch_images.setText(tr("btn_batch_images", "生成四档图..."))
             self.btn_batch_images.setToolTip(
@@ -153,6 +184,16 @@ class FileTreeWidget(QtWidgets.QWidget):
             self.btn_batch_images.setEnabled(not self._batch_running)
         if hasattr(self, "chk_only_failed"):
             self.chk_only_failed.setText(tr("chk_only_failed", "仅看失败"))
+        if hasattr(self, "chk_skip_existing"):
+            self.chk_skip_existing.setText(tr("chk_skip_existing", "跳过已有"))
+            self.chk_skip_existing.setToolTip(
+                tr("chk_skip_existing_tip", "若输出目录已存在该脚本全部 4 张非空预览图则直接跳过")
+            )
+            self.chk_skip_existing.setEnabled(not self._batch_running)
+        if hasattr(self, "btn_open_output"):
+            self.btn_open_output.setText(tr("btn_open_output", "打开输出"))
+        if hasattr(self, "btn_export_failed"):
+            self.btn_export_failed.setText(tr("btn_export_failed", "导出失败"))
         cnt = getattr(self, "_total_count", 0)
         if current_language() == "zh":
             self.lbl_count.setText(f"共 {cnt} 个构件脚本")
@@ -169,10 +210,67 @@ class FileTreeWidget(QtWidgets.QWidget):
         if not self._batch_running:
             self.batch_images_requested.emit()
 
-    def set_batch_running(self, running: bool):
-        """切换批量测试按钮状态（运行中显示“停止测试”）。"""
+    def set_batch_running(self, running: bool, kind: str = "test"):
+        """切换批量任务按钮状态（运行中区分“停止测试/停止生成”并禁用目录切换）。"""
         self._batch_running = bool(running)
+        if running:
+            self._batch_kind = kind or "test"
         self.retranslate_ui()
+
+    def set_action_buttons(self, show_open_output: bool = False, show_export_failed: bool = False):
+        """按需显示「打开输出」和「导出失败」快捷按钮。"""
+        if hasattr(self, "btn_open_output"):
+            self.btn_open_output.setVisible(bool(show_open_output))
+        if hasattr(self, "btn_export_failed"):
+            self.btn_export_failed.setVisible(bool(show_export_failed))
+
+    def collect_item_scripts(self, item):
+        """收集某个树节点下的所有脚本路径（单文件或文件夹递归）。"""
+        if item is None:
+            return []
+        path = item.data(0, self._ROLE_PATH)
+        if path and path.endswith(".py"):
+            return [path]
+        result = []
+
+        def _walk(node):
+            for i in range(node.childCount()):
+                child = node.child(i)
+                p = child.data(0, self._ROLE_PATH)
+                if p and p.endswith(".py"):
+                    result.append(p)
+                else:
+                    _walk(child)
+
+        _walk(item)
+        return result
+
+    def _on_tree_context_menu(self, pos):
+        """右键菜单：支持对单个文件夹或单个脚本测试或生成四档规范预览图。"""
+        item = self.tree.itemAt(pos)
+        if item is None or self._batch_running:
+            return
+        scripts = self.collect_item_scripts(item)
+        if not scripts:
+            return
+        is_single = (len(scripts) == 1 and bool(item.data(0, self._ROLE_PATH)))
+        menu = QtWidgets.QMenu(self)
+        act_test = menu.addAction("测试该脚本" if is_single else f"测试该目录 ({len(scripts)} 个)")
+        act_images = menu.addAction("生成四档图..." if is_single else f"生成该目录四档图 ({len(scripts)} 个)...")
+        chosen = menu.exec(self.tree.viewport().mapToGlobal(pos))
+        if chosen == act_test:
+            self.subset_test_requested.emit(scripts)
+        elif chosen == act_images:
+            self.subset_images_requested.emit(scripts)
+
+    def get_failed_results(self):
+        """返回当前所有失败项列表：[(py_path, detail), ...]。"""
+        failed = []
+        for path in self.iter_script_paths(visible_only=False):
+            status, detail = self.get_script_test_result(path)
+            if status == "fail":
+                failed.append((path, detail))
+        return failed
 
     def set_batch_summary(self, text: str):
         """在目录树底部展示批量测试统计摘要。"""

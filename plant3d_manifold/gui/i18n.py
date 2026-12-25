@@ -191,12 +191,20 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "en": "Parse @param metadata and default values from the editor code",
     },
     "btn_batch_run": {"zh": "一键测试全部", "en": "Test All Scripts"},
-    "btn_batch_stop": {"zh": "停止", "en": "Stop"},
+    "btn_batch_stop": {"zh": "停止测试", "en": "Stop Test"},
+    "btn_batch_stop_images": {"zh": "停止生成", "en": "Stop Export"},
     "btn_batch_images": {"zh": "生成四档图...", "en": "Export 4 Images..."},
     "btn_batch_images_tip": {
         "zh": "选择输出目录，按原相对子目录批量生成 _640/_200/_64/_32 规范预览图",
         "en": "Pick output directory and export _640/_200/_64/_32 previews preserving relative subfolders",
     },
+    "chk_skip_existing": {"zh": "跳过已有", "en": "Skip Existing"},
+    "chk_skip_existing_tip": {
+        "zh": "若输出目录已存在该脚本全部 4 张非空预览图则直接跳过",
+        "en": "Skip scripts whose 4 preview PNGs already exist and are non-empty",
+    },
+    "btn_open_output": {"zh": "打开输出", "en": "Open Output"},
+    "btn_export_failed": {"zh": "导出失败", "en": "Export Failed"},
     "chk_only_failed": {"zh": "仅看失败", "en": "Failed Only"},
     "batch_summary_idle": {
         "zh": "未执行批量测试",
@@ -222,8 +230,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "lbl_spec": {"zh": "规格:", "en": "Preset:"},
     "btn_reset_defaults": {"zh": "还原默认", "en": "Reset Defaults"},
     "code_header": {
-        "zh": " Python 脚本源码 (可直接修改代码，Ctrl+S 保存，F5 运行)",
-        "en": " Python Script Source (Ctrl+S to save, F5 to run & render)",
+        "zh": "Python 源码 (Ctrl+S 保存 · F5 运行)",
+        "en": "Python Source (Ctrl+S · F5)",
     },
     "lbl_3d_model": {"zh": "3D 实体模型", "en": "3D Solid Model"},
     "lbl_style": {"zh": "显示:", "en": "Style:"},

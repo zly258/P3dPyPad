@@ -106,7 +106,8 @@ def audit_and_complete_csv(py_path, write=True):
     script_params = set()
     if py_path and os.path.isfile(py_path):
         try:
-            text = open(py_path, "r", encoding="utf-8", errors="ignore").read()
+            with open(py_path, "r", encoding="utf-8", errors="ignore") as fp:
+                text = fp.read()
             for m in re.finditer(r"def\s+[A-Za-z_]\w*\s*\(([^)]*)\)", text):
                 for part in m.group(1).split(","):
                     name = part.split("=", 1)[0].strip().lstrip("*")

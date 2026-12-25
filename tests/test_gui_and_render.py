@@ -387,11 +387,21 @@ class TestDisplayStyleAndViews(unittest.TestCase):
                          "存在画面完全相同的标准视图: " + str(seen))
 
     def test_combos_reflect_programmatic_changes(self):
-        """快捷键/代码触发时，下拉框必须同步，不能只改内部状态。"""
+        """快捷键/代码触发时，右侧显示与视图按钮高亮必须同步，不能只改内部状态。"""
+        from plant3d_manifold.gui import theme
+
         self.win._set_view("top")
-        self.assertEqual(self.win.combo_view.currentData(), "top")
+        self.assertEqual(self.win._current_view, "top")
+        self.assertEqual(
+            self.win._view_buttons["top"].styleSheet(),
+            theme.STYLE_SIDE_BTN_ACTIVE,
+        )
         self.win.set_display_style("wireframe")
-        self.assertEqual(self.win.combo_style.currentData(), "wireframe")
+        self.assertEqual(self.win._display_style, "wireframe")
+        self.assertEqual(
+            self.win._style_buttons["wireframe"].styleSheet(),
+            theme.STYLE_SIDE_BTN_ACTIVE,
+        )
         # 无效视图名不应改动当前视图
         self.win._set_view("nonsense")
         self.assertEqual(self.win._current_view, "top")
