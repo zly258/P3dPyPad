@@ -859,7 +859,13 @@ def _build_size(job, spec, row, preset):
     csv_od = _optional_float(row.get("MatchingPipeOd"))
     if csv_od is not None and csv_od <= 0.0:
         csv_od = None
-    is_flange_family = (job.get("pnp_class") in ("Flange", "BlindFlange")) or ("NB" in call)
+    is_flange_family = (
+        (job.get("pnp_class") in ("Flange", "BlindFlange", "Gasket"))
+        or ("NB" in call)
+        or ("N" in call and "DH" in call)
+        or ("N_BOLT" in call and "D_BOLT" in call)
+        or all(k in call for k in ("D1", "D2", "D3"))
+    )
     nominals = []
     ods = []
     ends = []
@@ -900,7 +906,8 @@ def _build_size(job, spec, row, preset):
         nominals.append(nominal)
         port_od_val = od if (od is not None and od > 0.0) else (nominal if nominal > 0.0 else (ods[0] if ods else 0.0))
         ods.append(port_od_val)
-        ends.append(_end_type(spec, row, index))
+        fallback_end = ends[0] if ends else spec["end"]
+        ends.append(_end_type(spec, row, index, fallback_end=fallback_end))
 
     short = _cell(row, "ShortDescription") or _cell(row, "ShortDesc") or job["tooltip"]
     long_desc = _cell(row, "PartSizeLongDesc") or _cell(row, "LongDesc") or (short + ", " + preset)
@@ -1253,12 +1260,9 @@ def _explicit_dn(row, index):
 
 def _has_distinct_port_od(call, index, is_flange_family=False):
     """判断脚本几何参数中是否显式给出了第 index 个端口（S2+）的独立外径/支管径。"""
-    if index <= 1 or not isinstance(call, dict):
+    if index <= 1 or not isinstance(call, dict) or is_flange_family:
         return False
-    if index == 2:
-        cand_keys = ("D2",) if is_flange_family else ("D2", "DB")
-    else:
-        cand_keys = ("D" + str(index),) if is_flange_family else ("DB", "D" + str(index))
+    cand_keys = ("D2", "DB") if index == 2 else ("DB", "D" + str(index))
     for key in cand_keys:
         if key in call:
             try:
@@ -1270,11 +1274,10 @@ def _has_distinct_port_od(call, index, is_flange_family=False):
 
 
 def _port_od(call, index, primary, is_flange_family=False):
-    if index == 1:
+    if index == 1 or is_flange_family:
         return primary
     if index == 2:
-        # 法兰/盲板族中 DB 为螺栓孔径而非支管外径，禁止当作 S2 匹配管外径
-        cand_keys = ("D2",) if is_flange_family else ("D2", "DB")
+        cand_keys = ("D2", "DB")
         for key in cand_keys:
             if key in call:
                 try:
@@ -1283,7 +1286,7 @@ def _port_od(call, index, primary, is_flange_family=False):
                         return val
                 except (TypeError, ValueError):
                     pass
-    if index >= 3 and not is_flange_family and "DB" in call:
+    if index >= 3 and "DB" in call:
         try:
             val = float(call["DB"])
             if val > 0.0:
@@ -1322,20 +1325,22 @@ def _dn_for_od(od):
 _END_TYPE_ALIASES = {
     "WAF": "WF",
     "WAFER": "WF",
-    # Plant 3D 原生 DefaultConnectorsConfig.xml 不含 BW/EF/PE/THD，归一化到标准可连接端型
+    # Plant 3D 原生 DefaultConnectorsConfig.xml 不含 BW/EF/PE/THD/CL，归一化到标准可连接端型
     "BW": "BV",
     "EF": "BV",
     "PE": "PL",
     "THD": "THDF",
+    "CL": "TC",
 }
 
 
-def _end_type(spec, row, index):
+def _end_type(spec, row, index, fallback_end=None):
     key = "EndType" if index == 1 else "EndType" + str(index)
     text = _cell(row, key)
     if text:
         return _END_TYPE_ALIASES.get(text.upper(), text)
-    return spec["end"]
+    # 副端口未显式指定 EndType2..4 时继承主端口 EndType，避免误回退到类别默认端型（如 BV/FL/SW）
+    return fallback_end or spec["end"]
 
 
 def _coerce(typ, raw):

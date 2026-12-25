@@ -1432,10 +1432,16 @@ def _elbow_geometry_fields(job, call):
             angle = 180.0
         elif "45" in stem:
             angle = 45.0
-        elif "90" in stem or stem.startswith("CT_ELBOW_") or "ELBOW" in stem:
+        elif "90" in stem or stem.startswith("CT_ELBOW_") or "ELBOW" in stem or stem in (
+            "BEND_3D_5D_SHT3408", "FITTING_FRP_HDPE_FUSION", "FITTING_SW_GBT14383"
+        ):
             angle = 90.0
 
     radius = None
+    if stem == "ELBOW_180_SR_B169":
+        o_dist = _pos_float(call, "O_DIST")
+        if o_dist is not None:
+            radius = round(o_dist * 0.5, 3)
     if stem in ("CT_ELBOW_H90", "CT_ELBOW_H90_R"):
         l_val = _pos_float(call, "L")
         b_val = _pos_float(call, "B")
