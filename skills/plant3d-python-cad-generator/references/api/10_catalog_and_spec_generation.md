@@ -186,3 +186,19 @@ python tools/audit_libraries.py --repo .
 5. **四档缩略图命名与零孤立图**：每个 `.pcat` 均须有同名目录 `<catalog_stem>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`（取自脚本四档图），覆盖该库全部 `PartFamilyId` 且 0 孤立图；待替换或多余旧图先移入备份目录。
 6. **无 DN 豁免清单**：仅 `SHXI_CV`、`SHXI_FL`、`SHXI_FLT` 允许 `NominalDiameter <= 0`；其余脚本的 Port 1/2+ 必须具有正值通径。
 7. **GF / Hershey 保护**：`rebuild_libraries.py` 不修改/不破坏 GF 与 Hershey 库，由 `audit_libraries.py` 统一校验（`GF_BallValve_Pneumatic_PPA` 为已知单行白名单豁免）。
+
+---
+
+## 7. Plant 3D 2026 真机连接、紧固件与插件 API 避坑（2026-12-25 增补）
+
+| 症状 | 根因 | 规范做法 |
+| :--- | :--- | :--- |
+| 插入 `Valve` 提示 `Missing ActuatorWidht or ActuatorHeight. Calculated the two values.`（官方拼写即 `Widht`） | `Valve` 表 `ActuatorHeight` / `ActuatorWidth` / `Length` 为 `NULL` 或 `<= 0`（或缺少 `ActuatorType` / `OperatorType`）；另注：`Instrument` 表原生不含此两列，Plant 3D 对在线仪表插入仍可能打印此提示，属于原厂行为 | 所有 `Valve` 族入库时必须调用 `store.derive_valve_actuator_fields` / `backfill_valve_actuator_fields` 写入正值 `Length`、`ActuatorHeight`、`ActuatorWidth`（mm）及非空 `ActuatorType`/`OperatorType`，并确认 `Valve_PNP` 视图包含上述列；`audit_libraries.py` 强校验 `bad_dim == 0` |
+| `无法连接零件：配置文件中没有为端点类型 FL 和 BW 定义连接` | `DefaultConnectorsConfig.xml` 不含 `BW`/`EF`/`PE`/`THD`/`CL`；或旧图纸 `*.dwg` 中保留了修改前插入的旧 `BW` 管件；或 `CustomScripts` 下残留旧目录导致 `variants.map` 指向旧脚本 | `model.py` 统一归一化 `BW/EF → BV`、`PE → PL`、`THD → THDF`、`CL → TC`；重测时须清理 `CustomScripts` 下历史重复目录（如旧 `p3d_gf`/`p3d_shxi`）并重跑 `PLANTREGISTERCUSTOMSCRIPTS`，并在新建图纸或重插零件后验证 |
+| `Flanged` / `Lug` / `Wafer*` 连接报找不到 `Gasket` 或 `BoltSet`（含 `Facing Is Null`） | `.pspc` 等级库未补齐与 `FL`/`LFL`/`WF`/`LUG` 端口 `(NominalDiameter, PressureClass, Facing)` 一一匹配的 `Gasket` 与 `BoltSet(IsLugSet=0/1)` | 等级库收尾阶段必须调用 `store.seed_flange_fasteners(con, spec_name, is_spec=True)`：用 SQLite `IS` 比较可空列 `PressureClass`/`Facing`（保留 SQL `NULL`），`Gasket` 使用 `PartCategory='Fasteners'`、`EndType='Undefined_ET'`、`ContentGeometryTemplate='CPMGP'` 且补齐同口径 `S2` 端口；`BoltSet` 同时写入 `IsLugSet=0` 与 `IsLugSet=1`（无 `PartPort` 行） |
+| 承插/对夹/支耳管件或阀门出现 `S1=SW, S2=BV` 或 `S1=WF, S2=FL` 混端 | CSV 仅填 `EndType` 留空 `EndType2` 时，旧 `_end_type` 错误回退到类别默认端型 `spec["end"]`（如 `BV`/`FL`） | `_end_type` 留空时必须继承主端口 `S1.EndType`；仅在 CSV 显式填写 `EndType2..4` 时才允许异端 |
+| 法兰/垫片/蝶阀出现 `S1.ND=15, S2.ND=65` 或 `S1.ND=50, S2.ND=125` | 把螺栓圆直径/环径参数 `D2` 误当作副端口 `S2` 外径及公称通径 | `Flange`/`BlindFlange`/`Gasket` 以及含 `N+DH`、`N_BOLT+D_BOLT` 或 `D1+D2+D3` 的等径件忽略 `D2` 作为端口径，统一继承 `S1.NominalDiameter` 与 `S1.MatchingPipeOd`；桥架 `CT_*` 等径件同理严禁把 `S1.MatchingPipeOd` 写入 `S2.NominalDiameter` |
+| 自动布管 `PLANTPIPEADD` 在弯头处插入多余短管或无法起管 | 等级库缺 `Pipe` 行、或 `Pipe` 设了 `UseFixedLength=1`/`Length>0`、`ComponentDesignation='Custom'`、或 `Elbow` 缺 `PathAngle`/`CurveRadius` | 需要独立布管的等级库必须含变长 `Pipe`（`Length=0, UseFixedLength=0`, 非 `Custom`），端型与管件一致（如桥架统一 `BV`）；所有 `Elbow` 必填正值 `PathAngle`（度）与 `CurveRadius`（mm），对称弯通优先排在 `.pspx` `content/PartUsePriorities.xml` 前列 |
+| AutoCAD Plant 3D 2026 (.NET 8) 插件调用 `PartSizeProperties.PropValue("...")` 直接闪退（`AccessViolationException`） | 原生 `AcPpValue.{ctor}` 拷贝构造在 .NET 8 下触发不可捕获 AV | 禁止调用 `PartSizeProperties.PropValue(string)`；属性查询优先走 `DataLinksManager.GetProperties` 纯托管接口，模板/类识别回退强类型 CLR 属性（如 `Name`、`SymbolId` 块名、`GetObjectClassname`） |
+| 反射调用 `ConnectionManager.Disconnect(Pair, Pair)` 静默不生效 | `PnP3dObjectsMgd.dll` 中 `ConnectionManager.Disconnect` 实际仅有 `Disconnect(ObjectId, ObjectId)` 重载，无 `Pair` 重载 | 断连必须调用 `Disconnect(ObjectId part1ObjId, ObjectId part2ObjId)`；`NonSpecPart` 新增属性必须使用 `AddPropValue(name, value)` 而非 `SetPropValue` |
+| 仪表/阀门渲染成两枚尖对尖默认圆锥且功能异常 | `CustomScripts` 存在同名旧副本（如 `p3d_gf\` 与 `p3d_gf_hershey\` 并存、`p3d_shxi\` 与 `p3d_shxi_lok\` 并存），`variants.map` 指向旧副本或旧脚本参数默认值不对齐 | 保持 `CustomScripts` 下每个脚本主名全盘唯一（禁止多目录同名），修改目录映射后清理旧目录并重新执行 `PLANTREGISTERCUSTOMSCRIPTS` |

@@ -423,6 +423,82 @@ def _check_sqlite_db(
                 f"{bad_param_defs} rows have unparseable ContentGeometryParamDefinition "
                 f"(samples: {bad_param_samples})"
             )
+        # Extra strict checks: Valve dimensions, illegal EndType, and spec fastener coverage
+        if "Valve" in tables:
+            v_cols = {r[1] for r in cur.execute("PRAGMA table_info(Valve)").fetchall()}
+            req_v = [c for c in ("Length", "ActuatorHeight", "ActuatorWidth") if c in v_cols]
+            if req_v:
+                cond = " OR ".join(f'"{c}" IS NULL OR "{c}" <= 0' for c in req_v)
+                bad_v = cur.execute(f'SELECT COUNT(*) FROM "Valve" WHERE {cond}').fetchone()[0]
+                if bad_v:
+                    errors.append(
+                        f"{bad_v} Valve row(s) missing positive {req_v}"
+                    )
+
+        illegal_ets = ("BW", "EF", "PE", "THD", "CL")
+        et_marks = ",".join("?" for _ in illegal_ets)
+        bad_et_ei = cur.execute(
+            f"SELECT DISTINCT ei.EndType FROM EngineeringItems ei "
+            f"LEFT JOIN PnPBase b ON b.PnPID = ei.PnPID "
+            f"WHERE UPPER(COALESCE(ei.EndType,'')) IN ({et_marks}) "
+            f"AND COALESCE(b.PnPClassName,'') NOT IN ('Support','BoltSet','Gasket')",
+            illegal_ets,
+        ).fetchall()
+        bad_et_port = []
+        if "Port" in tables:
+            bad_et_port = cur.execute(
+                f"SELECT DISTINCT p.EndType FROM Port p "
+                f"WHERE UPPER(COALESCE(p.EndType,'')) IN ({et_marks})",
+                illegal_ets,
+            ).fetchall()
+        bad_et_set = sorted({r[0] for r in bad_et_ei + bad_et_port if r[0]})
+        if bad_et_set:
+            errors.append(
+                f"Illegal EndType(s) not in DefaultConnectorsConfig.xml: {bad_et_set}"
+            )
+
+        if kind == "pspc" and {"Fasteners", "Gasket", "BoltSet"} <= tables:
+            fl_combos = set(cur.execute(
+                "SELECT DISTINCT ROUND(NominalDiameter,4), PressureClass, Facing "
+                "FROM EngineeringItems WHERE EndType IN ('FL','LFL','WF','LUG') "
+                "AND NominalDiameter IS NOT NULL AND NominalDiameter > 0"
+            ).fetchall())
+            if "Port" in tables:
+                fl_combos |= set(cur.execute(
+                    "SELECT DISTINCT ROUND(NominalDiameter,4), PressureClass, Facing "
+                    "FROM Port WHERE EndType IN ('FL','LFL','WF','LUG') "
+                    "AND NominalDiameter IS NOT NULL AND NominalDiameter > 0"
+                ).fetchall())
+            miss_g = miss_b0 = miss_b1 = 0
+            for nd_val, pc_val, fc_val in fl_combos:
+                if not cur.execute(
+                    "SELECT 1 FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "WHERE b.PnPClassName='Gasket' AND e.PartCategory='Fasteners' "
+                    "AND ABS(e.NominalDiameter-?)<1e-4 AND e.PressureClass IS ? AND e.Facing IS ? LIMIT 1",
+                    (nd_val, pc_val, fc_val),
+                ).fetchone():
+                    miss_g += 1
+                if not cur.execute(
+                    "SELECT 1 FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "JOIN BoltSet bs ON bs.PnPID=e.PnPID "
+                    "WHERE b.PnPClassName='BoltSet' AND ABS(e.NominalDiameter-?)<1e-4 "
+                    "AND e.PressureClass IS ? AND e.Facing IS ? AND COALESCE(bs.IsLugSet,0)=0 LIMIT 1",
+                    (nd_val, pc_val, fc_val),
+                ).fetchone():
+                    miss_b0 += 1
+                if not cur.execute(
+                    "SELECT 1 FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "JOIN BoltSet bs ON bs.PnPID=e.PnPID "
+                    "WHERE b.PnPClassName='BoltSet' AND ABS(e.NominalDiameter-?)<1e-4 "
+                    "AND e.PressureClass IS ? AND e.Facing IS ? AND COALESCE(bs.IsLugSet,0)=1 LIMIT 1",
+                    (nd_val, pc_val, fc_val),
+                ).fetchone():
+                    miss_b1 += 1
+            if miss_g or miss_b0 or miss_b1:
+                errors.append(
+                    f"Missing flange fasteners: Gasket={miss_g}, BoltSet(0)={miss_b0}, BoltSet(1)={miss_b1}"
+                )
+
         if zero_dn_bad:
             errors.append(
                 f"Disallowed NominalDiameter<=0 rows: {dict(sorted(zero_dn_bad.items()))}"
