@@ -1122,6 +1122,256 @@ def clear_custom_designations(con, keep_classes=("Sleeve",)):
     return cur.rowcount if cur.rowcount is not None and cur.rowcount > 0 else 0
 
 
+_AUTOFLANGE_EXEMPT_TEMPLATES = frozenset({
+    "FLANGE_EQ_NBT47021_22",
+    "GASKET_BOLT_ENVELOPE_EXT",
+    "GASKET_CAMPROFILE_20611",
+    "GASKET_GRAPHITE_20609",
+    "GASKET_NONMETAL_HGT20606",
+    "GASKET_PTFE_ENVELOPE_20607",
+    "GASKET_PTFE_FLAT",
+    "GASKET_RTJ_OCTAGONAL",
+    "GASKET_SPIRAL_HGT20610",
+})
+
+
+def normalize_flange_ports_and_autoflange(con, spec_name, is_spec=True):
+    """修复 2 口 Flange 的 S2 端型（严禁 S1/S2 同为 FL）并补齐缺失的 AutoFlange 匹配法兰。
+
+    背景：AutoCAD Plant 3D 的 AutoFlange 要求匹配 Flange 的 S1.EndType='FL' 且 S2 连接管道端型
+    （PL/BV/SW/SO/THDF），若 S1/S2 均为 FL 则会报 "AutoFlange 无法对两个简单式法兰进行连接"。
+    """
+    if not (
+        _table_exists(con, "EngineeringItems")
+        and _table_exists(con, "Port")
+        and _table_exists(con, "PartPort")
+    ):
+        return {"s2_fixed": 0, "blinds_fixed": 0, "autoflange_added": 0, "pn_fixed": 0}
+
+    s2_fixed = 0
+    blinds_fixed = 0
+    autoflange_added = 0
+    pn_fixed = 0
+
+    # 1. 统一欧洲逗号小数压力等级（如 PN2,5 -> PN2.5）
+    c1 = con.execute("UPDATE EngineeringItems SET PressureClass='PN2.5' WHERE PressureClass='PN2,5'")
+    c2 = con.execute("UPDATE Port SET PressureClass='PN2.5' WHERE PressureClass='PN2,5'")
+    pn_fixed = max(c1.rowcount or 0, 0) + max(c2.rowcount or 0, 0)
+
+    # 2. GF 盲板（Blindflansche 误放 Flange 类且带 2 端口）：删 S2 并改为单端口，避免被 AutoFlange 误选
+    ei_cols_set = set(_columns(con, "EngineeringItems"))
+    blind_ids = []
+    if "ConnectionPortCount" in ei_cols_set:
+        blind_ids = [
+            r[0] for r in con.execute(
+                "SELECT e.PnPID FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                "WHERE b.PnPClassName='Flange' AND e.ContentGeometryTemplate='GF_BlindFlange_Gasket' "
+                "AND (e.ShortDescription LIKE '%Blindflansch%' OR e.PartFamilyLongDesc LIKE '%Blindflansch%') "
+                "AND COALESCE(e.ConnectionPortCount, 0) > 1"
+            ).fetchall()
+        ]
+    if blind_ids:
+        marks = ",".join("?" for _ in blind_ids)
+        rel_ids = [r[0] for r in con.execute(f"SELECT PnPID FROM PartPort WHERE Part IN ({marks})", blind_ids).fetchall()]
+        port_ids = [r[0] for r in con.execute(f"SELECT Port FROM PartPort WHERE Part IN ({marks})", blind_ids).fetchall()]
+        if rel_ids:
+            rm = ",".join("?" for _ in rel_ids)
+            con.execute(f"DELETE FROM PnPRowRelations WHERE RelationshipTypeName='PartPort' AND RELID IN ({rm})", rel_ids)
+        con.execute(f"DELETE FROM PartPort WHERE Part IN ({marks})", blind_ids)
+        if port_ids:
+            pm = ",".join("?" for _ in port_ids)
+            con.execute(f"DELETE FROM Port WHERE PnPID IN ({pm})", port_ids)
+            con.execute(f"DELETE FROM PnPBase WHERE PnPClassName='Port' AND PnPID IN ({pm})", port_ids)
+        con.execute(f"UPDATE EngineeringItems SET ConnectionPortCount=1 WHERE PnPID IN ({marks})", blind_ids)
+        blinds_fixed = len(blind_ids)
+
+    # 3. 判定当前库默认管道端型（含 PL Pipe 用 PL，否则 BV）
+    pipe_ets = {
+        str(r[0] or "").upper()
+        for r in con.execute(
+            "SELECT DISTINCT e.EndType FROM EngineeringItems e "
+            "JOIN PnPBase b ON b.PnPID=e.PnPID WHERE b.PnPClassName='Pipe'"
+        ).fetchall()
+    }
+    target_pipe_end = "PL" if "PL" in pipe_ets else "BV"
+    if str(spec_name or "").startswith(("P3dPyPadGF", "P3dPyPadHS", "P3dPyPadYL")):
+        target_pipe_end = "PL"
+
+    # 3a. 纠正 HSCPVC 等反向法兰（S1='SW', S2='FL' -> S1='FL', S2='PL'）
+    rev_rows = con.execute(
+        "SELECT e.PnPID, pr.PnPID FROM EngineeringItems e "
+        "JOIN PnPBase b ON b.PnPID=e.PnPID "
+        "JOIN PartPort pp ON pp.Part=e.PnPID JOIN Port pr ON pr.PnPID=pp.Port "
+        "WHERE b.PnPClassName='Flange' AND e.EndType IN ('SW','PL','BV') AND pr.EndType='FL'"
+    ).fetchall()
+    for pid, port_id in rev_rows:
+        con.execute("UPDATE EngineeringItems SET EndType='FL' WHERE PnPID=?", (pid,))
+        con.execute("UPDATE Port SET EndType=? WHERE PnPID=?", (target_pipe_end, port_id))
+        s2_fixed += 1
+
+    # 3b. 纠正所有 2 口非豁免 Flange（S1='FL' 且 S2='FL' -> S1='FL', S2=target_pipe_end）
+    exempt_marks = ",".join("?" for _ in _AUTOFLANGE_EXEMPT_TEMPLATES)
+    fl_fl_rows = con.execute(
+        "SELECT pr.PnPID FROM EngineeringItems e "
+        "JOIN PnPBase b ON b.PnPID=e.PnPID "
+        "JOIN PartPort pp ON pp.Part=e.PnPID JOIN Port pr ON pr.PnPID=pp.Port "
+        f"WHERE b.PnPClassName='Flange' AND e.EndType='FL' AND pr.EndType='FL' "
+        f"AND e.ContentGeometryTemplate NOT IN ({exempt_marks})",
+        tuple(_AUTOFLANGE_EXEMPT_TEMPLATES),
+    ).fetchall()
+    if fl_fl_rows:
+        p_ids = [r[0] for r in fl_fl_rows]
+        con.executemany("UPDATE Port SET EndType=? WHERE PnPID=?", [(target_pipe_end, pid) for pid in p_ids])
+        s2_fixed += len(p_ids)
+
+    # 4. 仅在含 Pipe 的等级库中补齐缺失的 AutoFlange 匹配法兰（从同库真实法兰行克隆，保留合法 CatalogId/CatalogPartFamilyId）
+    if is_spec and (pipe_ets & {"PL", "BV", "UNIVERSAL_ET"}):
+        pipe_nds = {
+            round(float(r[0]), 3)
+            for r in con.execute(
+                "SELECT DISTINCT e.NominalDiameter FROM EngineeringItems e "
+                "JOIN PnPBase b ON b.PnPID=e.PnPID "
+                "WHERE b.PnPClassName='Pipe' AND e.NominalDiameter IS NOT NULL AND e.NominalDiameter > 0"
+            ).fetchall()
+        }
+        fl_avail = set(con.execute(
+            "SELECT DISTINCT ROUND(e.NominalDiameter,3), e.PressureClass, e.Facing "
+            "FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+            "JOIN PartPort pp ON pp.Part=e.PnPID JOIN Port pr ON pr.PnPID=pp.Port "
+            "WHERE b.PnPClassName='Flange' AND e.EndType='FL' "
+            "AND pr.EndType IN ('PL','BV','SW','SO','THDF','Universal_ET')"
+        ).fetchall())
+        vl_need = sorted(
+            {
+                (round(float(r[0]), 3), r[1], r[2])
+                for r in con.execute(
+                    "SELECT DISTINCT e.NominalDiameter, e.PressureClass, e.Facing "
+                    "FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "WHERE b.PnPClassName='Valve' AND e.EndType IN ('FL','WF','LUG') "
+                    "AND e.NominalDiameter IS NOT NULL AND e.NominalDiameter > 0"
+                ).fetchall()
+                if round(float(r[0]), 3) in pipe_nds
+            },
+            key=lambda k: (k[0], str(k[1] or ""), str(k[2] or "")),
+        )
+        missing = [k for k in vl_need if k not in fl_avail]
+        if missing:
+            ei_cols = _columns(con, "EngineeringItems")
+            fl_tbl_exists = _table_exists(con, "Flange")
+            fl_cols = _columns(con, "Flange") if fl_tbl_exists else []
+            # 读取同库全部可用 2 口法兰作为克隆母本（优先 GF_StubEnd_BackingFlange / YOULI_FLANGE_LJ_GB）
+            donors = con.execute(
+                "SELECT e.PnPID, ROUND(e.NominalDiameter,3), e.ContentGeometryTemplate, pr.PnPID "
+                "FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                "JOIN PartPort pp ON pp.Part=e.PnPID JOIN Port pr ON pr.PnPID=pp.Port "
+                "WHERE b.PnPClassName='Flange' AND e.EndType='FL' "
+                "AND pr.EndType IN ('PL','BV','SW','SO','THDF','Universal_ET') "
+                "AND COALESCE(e.ItemCode,'') NOT LIKE 'PYPAD_AF_%' "
+                "ORDER BY CASE "
+                "  WHEN e.ContentGeometryTemplate='GF_StubEnd_BackingFlange' THEN 0 "
+                "  WHEN e.ContentGeometryTemplate='YOULI_FLANGE_LJ_GB' THEN 0 "
+                "  ELSE 1 END, e.PnPID"
+            ).fetchall()
+            if donors:
+                alloc = _IdAllocator(con)
+                now = _ticks()
+                for nd_val, pc_val, fc_val in missing:
+                    # 优先同口径母本，无则取最接近口径
+                    donor = next((d for d in donors if abs(d[1] - nd_val) < 1e-3), None)
+                    if donor is None:
+                        donor = min(donors, key=lambda d: abs(d[1] - nd_val))
+                    src_pid, _, src_tmpl, src_port_id = donor
+                    src_ei = dict(zip(
+                        ei_cols,
+                        con.execute("SELECT * FROM EngineeringItems WHERE PnPID=?", (src_pid,)).fetchone(),
+                    ))
+                    pc_tag = str(pc_val) if pc_val else "NONE"
+                    fc_tag = str(fc_val) if fc_val else "NULL"
+                    af_tag = f"DN{nd_val:g}_{pc_tag}_{fc_tag}"
+                    part_id = alloc.next_base()
+                    size_uuid = stable_uuid(f"specsize:{spec_name}:AUTOFLANGE:{af_tag}")
+                    part_guid = stable_uuid(f"pnp:{spec_name}:AUTOFLANGE:{af_tag}")
+                    _insert(con, "PnPBase", {
+                        "PnPID": part_id,
+                        "PnPClassName": "Flange",
+                        "PnPStatus": 0,
+                        "PnPRevision": 0,
+                        "PnPGuid": guid_blob(part_guid),
+                        "PnPTimestamp": now,
+                    })
+                    src_ei["PnPID"] = part_id
+                    src_ei["SizeRecordId"] = guid_blob(size_uuid)
+                    src_ei["NominalDiameter"] = nd_val
+                    src_ei["EndType"] = "FL"
+                    src_ei["PressureClass"] = pc_val
+                    src_ei["Facing"] = fc_val
+                    src_ei["ConnectionPortCount"] = 2
+                    src_ei["ItemCode"] = f"PYPAD_AF_{af_tag}"[:255]
+                    if src_ei.get("PartSizeLongDesc"):
+                        src_ei["PartSizeLongDesc"] = (f"{src_ei['PartSizeLongDesc']} [AutoFlange {pc_tag}]")[:255]
+                    _insert(con, "EngineeringItems", src_ei)
+                    if _table_exists(con, "PipeRunComponent"):
+                        _insert(con, "PipeRunComponent", {"PnPID": part_id})
+                    if fl_tbl_exists:
+                        fl_row = con.execute("SELECT * FROM Flange WHERE PnPID=?", (src_pid,)).fetchone()
+                        if fl_row:
+                            fl_dict = dict(zip(fl_cols, fl_row))
+                            fl_dict["PnPID"] = part_id
+                            _insert(con, "Flange", fl_dict)
+                        else:
+                            _insert(con, "Flange", {"PnPID": part_id})
+                    # 写入 S2 端口（连接管道端 target_pipe_end）
+                    port_cols = _columns(con, "Port")
+                    src_pr = dict(zip(
+                        port_cols,
+                        con.execute("SELECT * FROM Port WHERE PnPID=?", (src_port_id,)).fetchone(),
+                    ))
+                    port_id = alloc.next_base()
+                    rel_id = alloc.next_rel()
+                    port_uuid = stable_uuid(f"port:{spec_name}:AUTOFLANGE:{af_tag}:S2")
+                    _insert(con, "PnPBase", {
+                        "PnPID": port_id,
+                        "PnPClassName": "Port",
+                        "PnPStatus": 0,
+                        "PnPRevision": 0,
+                        "PnPGuid": guid_blob(stable_uuid(f"pnpport:{spec_name}:AUTOFLANGE:{af_tag}:S2")),
+                        "PnPTimestamp": now,
+                    })
+                    src_pr["PnPID"] = port_id
+                    src_pr["SizeRecordId"] = guid_blob(port_uuid)
+                    src_pr["PortName"] = "S2"
+                    src_pr["NominalDiameter"] = nd_val
+                    src_pr["EndType"] = target_pipe_end
+                    src_pr["PressureClass"] = pc_val
+                    src_pr["Facing"] = fc_val
+                    _insert(con, "Port", src_pr)
+                    _insert(con, "PartPort", {
+                        "PnPID": rel_id,
+                        "PnPGuid": guid_blob(stable_uuid(f"rel:{spec_name}:AUTOFLANGE:{af_tag}:S2")),
+                        "PnPTimestamp": now,
+                        "Part": part_id,
+                        "Port": port_id,
+                        "Name": "S2",
+                    })
+                    con.execute(
+                        'INSERT INTO PnPRowRelations ("ROWID", RELID, RelationshipTypeName) VALUES (?,?,?)',
+                        (part_id, rel_id, "PartPort"),
+                    )
+                    con.execute(
+                        'INSERT INTO PnPRowRelations ("ROWID", RELID, RelationshipTypeName) VALUES (?,?,?)',
+                        (port_id, rel_id, "PartPort"),
+                    )
+                    autoflange_added += 1
+                alloc.flush(con)
+
+    return {
+        "s2_fixed": s2_fixed,
+        "blinds_fixed": blinds_fixed,
+        "autoflange_added": autoflange_added,
+        "pn_fixed": pn_fixed,
+    }
+
+
 _FLANGED_END_TYPES = ("FL", "LFL", "WF", "LUG")
 
 # 依据 DIN 2501 / HG/T 20592 PN10/PN16 公称通径推导双头螺柱规格（规格名、数量、法兰对夹长度 mm）

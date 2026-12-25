@@ -262,6 +262,7 @@ def _check_sqlite_db(
             "ei.CatalogPartFamilyId" if has_cat_family_id else "NULL AS CatalogPartFamilyId",
             "ei.NominalDiameter" if has_nd else "NULL AS NominalDiameter",
             "ei.PartCategory" if "PartCategory" in ei_cols else "NULL AS PartCategory",
+            "ei.ItemCode" if "ItemCode" in ei_cols else "NULL AS ItemCode",
         ]
         rows = cur.execute(
             f"SELECT {', '.join(select_cols)} "
@@ -302,14 +303,15 @@ def _check_sqlite_db(
             or db_path.name.startswith("HERSHEY_")
         )
 
-        for pnp_id, fid, tpl, param_def, pnp_cls, cat_id, cat_fid, nd, part_cat in rows:
+        for pnp_id, fid, tpl, param_def, pnp_cls, cat_id, cat_fid, nd, part_cat, item_code in rows:
             is_seeded_fastener = (
                 str(pnp_cls or "") in ("Gasket", "BoltSet")
                 and str(part_cat or "") == "Fasteners"
             )
+            is_autoflange_clone = str(item_code or "").startswith("PYPAD_AF_")
             if is_seeded_fastener:
                 fastener_rows += 1
-            else:
+            elif not is_autoflange_clone:
                 part_rows += 1
 
             fid_norm = _norm_guid(fid)
@@ -498,6 +500,53 @@ def _check_sqlite_db(
                 errors.append(
                     f"Missing flange fasteners: Gasket={miss_g}, BoltSet(0)={miss_b0}, BoltSet(1)={miss_b1}"
                 )
+
+            # AutoFlange 门禁：含 PL/BV 直管的等级库，2 口 Flange 不允许 S1/S2 同为 FL，且每个法兰端 Valve 须有同口径/压力/密封面的配对 Flange
+            pipe_ets_af = {
+                str(r[0] or "").upper()
+                for r in cur.execute(
+                    "SELECT DISTINCT e.EndType FROM EngineeringItems e "
+                    "JOIN PnPBase b ON b.PnPID=e.PnPID WHERE b.PnPClassName='Pipe'"
+                ).fetchall()
+            }
+            if pipe_ets_af & {"PL", "BV", "UNIVERSAL_ET"} and "Port" in tables and "PartPort" in tables:
+                fl_fl_bad = cur.execute(
+                    "SELECT DISTINCT e.ContentGeometryTemplate FROM EngineeringItems e "
+                    "JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "JOIN PartPort pp ON pp.Part=e.PnPID JOIN Port pr ON pr.PnPID=pp.Port "
+                    "WHERE b.PnPClassName='Flange' AND e.EndType='FL' AND pr.EndType='FL' "
+                    "AND e.ContentGeometryTemplate NOT IN ('FLANGE_EQ_NBT47021_22','GASKET_BOLT_ENVELOPE_EXT','GASKET_CAMPROFILE_20611','GASKET_GRAPHITE_20609','GASKET_NONMETAL_HGT20606','GASKET_PTFE_ENVELOPE_20607','GASKET_PTFE_FLAT','GASKET_RTJ_OCTAGONAL','GASKET_SPIRAL_HGT20610')"
+                ).fetchall()
+                if fl_fl_bad:
+                    errors.append(
+                        f"2-port Flange has S1=FL and S2=FL (breaks AutoFlange): {[r[0] for r in fl_fl_bad]}"
+                    )
+                pipe_nds_af = {
+                    round(float(r[0]), 3)
+                    for r in cur.execute(
+                        "SELECT DISTINCT e.NominalDiameter FROM EngineeringItems e "
+                        "JOIN PnPBase b ON b.PnPID=e.PnPID "
+                        "WHERE b.PnPClassName='Pipe' AND e.NominalDiameter IS NOT NULL AND e.NominalDiameter > 0"
+                    ).fetchall()
+                }
+                fl_avail = set(cur.execute(
+                    "SELECT DISTINCT ROUND(e.NominalDiameter,3), e.PressureClass, e.Facing "
+                    "FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "JOIN PartPort pp ON pp.Part=e.PnPID JOIN Port pr ON pr.PnPID=pp.Port "
+                    "WHERE b.PnPClassName='Flange' AND e.EndType='FL' "
+                    "AND pr.EndType IN ('PL','BV','SW','SO','THDF','Universal_ET')"
+                ).fetchall())
+                vl_fl_need = set(cur.execute(
+                    "SELECT DISTINCT ROUND(e.NominalDiameter,3), e.PressureClass, e.Facing "
+                    "FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID "
+                    "WHERE b.PnPClassName='Valve' AND e.EndType IN ('FL','WF','LUG') "
+                    "AND e.NominalDiameter IS NOT NULL AND e.NominalDiameter > 0"
+                ).fetchall())
+                miss_af = sorted(x for x in vl_fl_need if x[0] in pipe_nds_af and x not in fl_avail)
+                if miss_af:
+                    errors.append(
+                        f"Missing AutoFlange(S1=FL,S2=pipe) for {len(miss_af)} Valve (ND,PC,Facing) combo(s): {miss_af[:5]}"
+                    )
 
         if zero_dn_bad:
             errors.append(

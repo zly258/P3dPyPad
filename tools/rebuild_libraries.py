@@ -429,6 +429,7 @@ def _finalize_db(con: sqlite3.Connection, name: str, description: str, is_spec: 
         )
     store.clear_custom_designations(con)
     store.backfill_valve_actuator_fields(con)
+    store.normalize_flange_ports_and_autoflange(con, name, is_spec=is_spec)
     fastener_info = {"combos": 0, "gaskets_added": 0, "boltsets_added": 0}
     if is_spec:
         fastener_info = store.seed_flange_fasteners(con, name, is_spec=True)
