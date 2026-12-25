@@ -439,7 +439,8 @@ begin
       WizardForm.FinishedLabel.Caption + #13#10#13#10 +
       '重要提示：请完全退出并重新启动 AutoCAD Plant 3D，使热更新代理 (variants.map) 与插件生效。' + #13#10 +
       '1) 在 Plant 3D 中点击顶部「参数化构件」->「脚本测试」(或输入 PYPAD) 即可开始使用；' + #13#10 +
-      '2) 内置化工脚本库已释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts，可直接打开选用。';
+      '2) 内置化工脚本库已释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts，可直接打开选用；' + #13#10 +
+      '3) 升级用户请在打开工程项目后重新执行一次「一键部署」(PYDEPLOY)，再完全退出并重启 AutoCAD Plant 3D 以更新库文件。';
   end;
 end;
 

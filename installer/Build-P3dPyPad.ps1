@@ -287,11 +287,26 @@ try {
             Write-BuildLog "双框架插件 DLL 校验通过。" 'OK'
         }
 
-        # 2.5 从唯一源头 pyscripts\_libs 暂存库文件到 installer\output\catalog|specs（构建暂存，供 Inno Setup 打入）
+        # 2.5 从唯一源头 pyscripts\_libs 审计并通过门禁后暂存到 installer\output\catalog|specs
         $libsSrc = [System.IO.Path]::Combine($repoRoot, 'pyscripts\_libs')
         $stageCat = [System.IO.Path]::Combine($defaultOutDir, 'catalog')
         $stageSpec = [System.IO.Path]::Combine($defaultOutDir, 'specs')
         if (Test-Path -LiteralPath $libsSrc) {
+            $auditPy = Resolve-CandidateTool -ExplicitPath '' -CandidatePaths @(
+                $pyExe,
+                $slimPy
+            ) -CommandName 'python.exe'
+            $auditScript = [System.IO.Path]::Combine($repoRoot, 'tools\audit_libraries.py')
+            if ($auditPy -and (Test-Path -LiteralPath $auditScript)) {
+                Write-BuildLog ("[门禁] 执行元件库/等级库完整性审计: {0}" -f $auditScript) 'INFO'
+                & $auditPy $auditScript --repo $repoRoot --libs-dir $libsSrc
+                if ($LASTEXITCODE -ne 0) {
+                    throw ("元件库/等级库审计门禁未通过（退出码 {0}），已中止打包。" -f $LASTEXITCODE)
+                }
+            } else {
+                throw "缺少 Python 或 tools\audit_libraries.py，无法执行库完整性打包门禁。"
+            }
+
             New-Item -ItemType Directory -Path $stageCat -Force | Out-Null
             New-Item -ItemType Directory -Path $stageSpec -Force | Out-Null
             Get-ChildItem -LiteralPath $stageCat -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -305,7 +320,23 @@ try {
             Get-ChildItem -LiteralPath $libsSrc -File | Where-Object { $_.Extension -in '.pspc', '.pspx' } | ForEach-Object {
                 Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageSpec $_.Name) -Force
             }
-            Write-BuildLog ("已从 pyscripts\_libs 暂存库文件到 installer\output\catalog|specs") 'INFO'
+
+            # 暂存后逐项校验哈希与桥架 Sleeve 直段，确保打入安装包的文件与审计源头完全一致
+            foreach ($pair in @(
+                @((Join-Path $libsSrc 'P3dPyPadCableTray.pcat'), (Join-Path $stageCat 'P3dPyPadCableTray.pcat')),
+                @((Join-Path $libsSrc 'P3dPyPadCableTray.pspc'), (Join-Path $stageSpec 'P3dPyPadCableTray.pspc')),
+                @((Join-Path $libsSrc 'P3dPyPadCableTray.pspx'), (Join-Path $stageSpec 'P3dPyPadCableTray.pspx'))
+            )) {
+                if (-not (Test-Path -LiteralPath $pair[1])) {
+                    throw ("暂存缺失桥架关键库文件: {0}" -f $pair[1])
+                }
+                $hSrc = (Get-FileHash -LiteralPath $pair[0] -Algorithm SHA256).Hash
+                $hDst = (Get-FileHash -LiteralPath $pair[1] -Algorithm SHA256).Hash
+                if ($hSrc -ne $hDst) {
+                    throw ("暂存库文件 SHA-256 不一致: {0}" -f $pair[1])
+                }
+            }
+            Write-BuildLog ("已从 pyscripts\_libs 审计并暂存库文件到 installer\output\catalog|specs") 'INFO'
         }
 
         # 3. 构建 plugin 安装包

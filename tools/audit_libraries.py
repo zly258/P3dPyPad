@@ -806,6 +806,9 @@ def audit_libraries(
                 rep["errors"].append(
                     f"Template count mismatch: actual={rep['templates']}, expected={exp['exact_templates']}"
                 )
+            # 桥架直段功能门禁：必须包含 Sleeve 类且挂有 CT_STRAIGHT 模板，防止回归成 Pipe-only 导致 PYTRAYCONV 失效
+            if pcat.name == "P3dPyPadCableTray.pcat":
+                _check_cabletray_sleeve(pcat, rep["errors"])
 
         # Check GF exemption note
         if pcat.name.startswith("P3dPyPadGF") or pcat.name.startswith("GF_"):
@@ -880,6 +883,9 @@ def audit_libraries(
                 rep["errors"].append(
                     f"Template count mismatch: actual={rep['part_templates']}, expected={exp['exact_templates']}"
                 )
+            # 桥架等级库功能门禁：必须包含 Sleeve 类且挂有 CT_STRAIGHT 模板
+            if pspc.name == "P3dPyPadCableTray.pspc":
+                _check_cabletray_sleeve(pspc, rep["errors"])
 
         known_exemptions.extend(rep["exemptions"])
         spec_reports[pspc.name] = rep
@@ -942,6 +948,30 @@ def audit_libraries(
         "thumbnails": thumb_reports,
         "manifests": manifest_reports,
     }
+
+
+def _check_cabletray_sleeve(db_path: Path, errors: list[str]) -> None:
+    """校验桥架库包含 Sleeve(Custom) 直段与 CT_STRAIGHT 模板，避免回归导致 PYTRAYCONV 报未找到直段。"""
+    try:
+        con = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+        try:
+            sleeve_cnt = con.execute(
+                "SELECT COUNT(*) FROM PnPBase WHERE PnPClassName='Sleeve'"
+            ).fetchone()[0]
+            ct_straight_cnt = con.execute(
+                "SELECT COUNT(*) FROM EngineeringItems e "
+                "JOIN PnPBase b ON e.PnPID = b.PnPID "
+                "WHERE b.PnPClassName='Sleeve' AND e.ContentGeometryTemplate='CT_STRAIGHT'"
+            ).fetchone()[0]
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        errors.append(f"CableTray Sleeve gate failed to inspect DB: {exc}")
+        return
+    if sleeve_cnt <= 0:
+        errors.append("CableTray missing Sleeve straight rows (PYTRAYCONV requires Sleeve/Coupling)")
+    if ct_straight_cnt <= 0:
+        errors.append("CableTray Sleeve missing ContentGeometryTemplate='CT_STRAIGHT'")
 
 
 def _print_console_summary(report: dict[str, Any]) -> None:

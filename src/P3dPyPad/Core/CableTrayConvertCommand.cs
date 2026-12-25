@@ -139,8 +139,25 @@ namespace P3dPyPad
 
                 if (trayParts == null || trayParts.Count == 0)
                 {
-                    ed.WriteMessage("\n[PYTRAYCONV] " + Path.GetFileName(specPath) + " 中未找到桥架直段零件（Sleeve/Coupling）。");
-                    Log("PYTRAYCONV EXIT no-parts");
+                    var metaInfo = string.Empty;
+                    try
+                    {
+                        var fi = new FileInfo(specPath);
+                        if (fi.Exists)
+                        {
+                            metaInfo = string.Format(
+                                CultureInfo.InvariantCulture,
+                                " [路径={0}, 大小={1} B, 修改时间={2:yyyy-MM-dd HH:mm:ss}]",
+                                specPath, fi.Length, fi.LastWriteTime);
+                        }
+                    }
+                    catch { }
+                    ed.WriteMessage(
+                        "\n[PYTRAYCONV] " + Path.GetFileName(specPath)
+                        + " 中未找到桥架直段零件（Sleeve/Coupling）。"
+                        + metaInfo
+                        + " 当前可能加载了旧版桥架库，请安装新版插件后重新执行 PYDEPLOY（勾选 P3dPyPadCableTray），并完全退出重启 AutoCAD Plant 3D。");
+                    Log("PYTRAYCONV EXIT no-parts" + metaInfo);
                     return;
                 }
 
