@@ -782,6 +782,8 @@ export function transpilePythonToJs(pyCode) {
       const defName = anyDefMatch[1];
       const rawArgs = anyDefMatch[2];
       const isEntry = defName === functionName || (!meta.functionName && /^\s*s\b/.test(rawArgs));
+      const kwMatch = rawArgs.match(/\*\*([A-Za-z_][A-Za-z0-9_]*)/);
+      const kwVarName = kwMatch ? safeJsIdent(kwMatch[1]) : null;
       if (isEntry) {
         functionName = defName;
         indentStack.push(indentLevel + 4);
@@ -795,6 +797,11 @@ export function transpilePythonToJs(pyCode) {
           } else {
             jsLines.push(' '.repeat(indentLevel + 2) + `let ${safeName} = __kwargs[${JSON.stringify(p.name)}] !== undefined ? String(__kwargs[${JSON.stringify(p.name)}]) : ${JSON.stringify(p.defaultValue)};`);
           }
+        }
+        // 绑定入口函数的 **kw / **kwargs 关键字参数字典，避免 kw.get(...) 报 ReferenceError
+        if (kwVarName && !meta.params.some(p => safeJsIdent(p.name) === kwVarName)) {
+          declaredVars.add(kwVarName);
+          jsLines.push(' '.repeat(indentLevel + 2) + `let ${kwVarName} = __kwargs;`);
         }
       } else {
         // 辅助函数（顶层或嵌套 def _helper(...)）
@@ -898,6 +905,33 @@ export function transpilePythonToJs(pyCode) {
         indentStack.push(indentLevel + 4);
       }
       continue;
+    }
+
+    // 支持单行 for 语句: for half in halves:half.setColor(252)
+    if (trimmed.startsWith('for ')) {
+      const colonPos = findTopLevelColon(trimmed);
+      if (colonPos !== -1 && colonPos < trimmed.length - 1) {
+        const header = trimmed.slice(0, colonPos).trim();
+        const bodyStr = trimmed.slice(colonPos + 1).trim();
+        const singleForMatch = header.match(/^for\s+([A-Za-z0-9_,\s]+)\s+in\s+([\s\S]+)$/);
+        if (singleForMatch && bodyStr) {
+          const loopVars = singleForMatch[1].split(',').map(v => safeJsIdent(v.trim())).filter(Boolean);
+          let iterable = singleForMatch[2].trim();
+          iterable = renameJsReservedIdents(iterable);
+          iterable = convertTuplesToArrays(iterable);
+          iterable = convertPythonMathAndTypes(iterable);
+          if (iterable.startsWith('(') && iterable.endsWith(')')) {
+            let clean = iterable.slice(1, -1).trim();
+            if (clean.endsWith(',')) clean = clean.slice(0, -1).trim();
+            iterable = '[' + clean + ']';
+          }
+          loopVars.forEach(v => declaredVars.add(v));
+          const body = processStatement(bodyStr, declaredVars);
+          const loopTarget = loopVars.length > 1 ? `[${loopVars.join(', ')}]` : loopVars[0];
+          jsLines.push(' '.repeat(indentLevel) + `for (let ${loopTarget} of ${iterable}) { ${body} }`);
+          continue;
+        }
+      }
     }
 
     // 支持单变量与解构元组循环: for x in ... / for sx, sy in ...
@@ -1373,6 +1407,21 @@ export async function runPlant3dScript(pyCode, params = {}, kernel) {
   };
 }
 
+
+function findTopLevelColon(expr) {
+  let depth = 0, quote = '';
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === "'" || ch === '"') quote = ch;
+    else if ('([{'.includes(ch)) depth++;
+    else if (')]}'.includes(ch)) depth--;
+    else if (ch === ':' && depth === 0) return i;
+  }
+  return -1;
+}
 
 function hasOuterComma(expr) {
   let depth = 0, quote = '';

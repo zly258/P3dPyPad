@@ -46,21 +46,23 @@ const els = {};
 /**
  * 显示/隐藏视口加载遮罩
  */
+function setRunButtonsBusy(busy) {
+  for (const btn of [els.btnRun, els.btnRunToolbar]) {
+    if (!btn) continue;
+    btn.classList.toggle('loading', busy);
+    btn.disabled = busy;
+  }
+}
+
 function showLoading(text) {
   if (els.loadingText) els.loadingText.textContent = text || t('loading_default');
   if (els.viewportLoading) els.viewportLoading.classList.remove('hidden');
-  if (els.btnRun) {
-    els.btnRun.classList.add('loading');
-    els.btnRun.disabled = true;
-  }
+  setRunButtonsBusy(true);
 }
 
 function hideLoading() {
   if (els.viewportLoading) els.viewportLoading.classList.add('hidden');
-  if (els.btnRun) {
-    els.btnRun.classList.remove('loading');
-    els.btnRun.disabled = false;
-  }
+  setRunButtonsBusy(false);
 }
 
 /**
@@ -131,6 +133,7 @@ function cacheDOMElements() {
   els.codeBackdrop = document.querySelector('.md-code-backdrop');
   els.presetSelect = document.getElementById('preset-select');
   els.btnRun = document.getElementById('btn-run');
+  els.btnRunToolbar = document.getElementById('btn-run-toolbar');
   els.btnReset = document.getElementById('btn-reset');
   els.btnFit = document.getElementById('btn-fit');
   els.btnIso = document.getElementById('btn-iso');
@@ -161,7 +164,7 @@ function highlightPython(code) {
     .replace(/>/g, '&gt;');
 
   // 词法正则
-  const tokenRegex = /(#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[a-zA-Z_]\w*|\b(?:def|class|return|import|from|as|if|elif|else|for|while|try|except|finally|with|in|not|and|or|is|None|True|False|pass|break|continue|lambda|yield|global|nonlocal)\b|\b(?:BOX|CYLINDER|CONE|TORUS|SPHERE|DISK|PYRAMID|REVOLUTION|EXTRUSION|ARC3D|Point3d|Vector3d|activate|group|param|LENGTH|LENGTH0|STRING|setPoint|setLinearDimension|uniteWith|subtractFrom|intersectWith|erase|rotateX|rotateY|rotateZ|translate|float|int|str|len|range|print|abs|max|min|round)\b|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|[+\-*\/%=<>!&|^~]+)/g;
+  const tokenRegex = /(#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[a-zA-Z_]\w*|\b(?:def|class|return|import|from|as|if|elif|else|for|while|try|except|finally|with|in|not|and|or|is|None|True|False|pass|break|continue|lambda|yield|global|nonlocal)\b|\b(?:BOX|CYLINDER|CONE|TORUS|SPHERE|DISK|PYRAMID|REVOLUTION|EXTRUSION|ARC3D|Point3d|Vector3d|activate|group|param|LENGTH|LENGTH0|STRING|setPoint|setLinearDimension|setColor|uniteWith|subtractFrom|intersectWith|erase|rotateX|rotateY|rotateZ|translate|float|int|str|len|range|print|abs|max|min|round)\b|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|[+\-*\/%=<>!&|^~]+)/g;
 
   let lastIndex = 0;
   let html = '';
@@ -183,7 +186,7 @@ function highlightPython(code) {
       html += `<span class="tok-decorator">${escapeHtml(text)}</span>`;
     } else if (/^(def|class|return|import|from|as|if|elif|else|for|while|try|except|finally|with|in|not|and|or|is|None|True|False|pass|break|continue|lambda|yield|global|nonlocal)$/.test(text)) {
       html += `<span class="tok-keyword">${escapeHtml(text)}</span>`;
-    } else if (/^(BOX|CYLINDER|CONE|TORUS|SPHERE|DISK|PYRAMID|REVOLUTION|EXTRUSION|ARC3D|Point3d|Vector3d|activate|group|param|LENGTH|LENGTH0|STRING|setPoint|setLinearDimension|uniteWith|subtractFrom|intersectWith|erase|rotateX|rotateY|rotateZ|translate|float|int|str|len|range|print|abs|max|min|round)$/.test(text)) {
+    } else if (/^(BOX|CYLINDER|CONE|TORUS|SPHERE|DISK|PYRAMID|REVOLUTION|EXTRUSION|ARC3D|Point3d|Vector3d|activate|group|param|LENGTH|LENGTH0|STRING|setPoint|setLinearDimension|setColor|uniteWith|subtractFrom|intersectWith|erase|rotateX|rotateY|rotateZ|translate|float|int|str|len|range|print|abs|max|min|round)$/.test(text)) {
       html += `<span class="tok-primitive">${escapeHtml(text)}</span>`;
     } else if (/^\d/.test(text)) {
       html += `<span class="tok-number">${escapeHtml(text)}</span>`;
@@ -330,7 +333,7 @@ function updatePreviewInfoCard(item) {
  */
 async function initScriptCatalog() {
   try {
-    const resp = await fetch('./public/pyscripts_manifest.json?v=20261224_02');
+    const resp = await fetch('./public/pyscripts_manifest.json?v=20261225_01');
     if (resp.ok) {
       const rawList = await resp.json();
       // 彻底排除原厂系统脚本 (system_defaults)
@@ -806,6 +809,12 @@ function bindUIEvents() {
     executeCurrentCode();
   });
 
+  if (els.btnRunToolbar) {
+    els.btnRunToolbar.addEventListener('click', () => {
+      executeCurrentCode();
+    });
+  }
+
   els.btnReset.addEventListener('click', () => {
     if (currentScriptItem) {
       loadScriptById(currentScriptItem.id);
@@ -982,6 +991,10 @@ function applyLanguage(lang) {
   if (els.btnRun) {
     els.btnRun.textContent = t('btn_run');
     els.btnRun.title = t('btn_run_tip');
+  }
+  if (els.btnRunToolbar) {
+    els.btnRunToolbar.textContent = t('btn_run');
+    els.btnRunToolbar.title = t('btn_run_tip');
   }
   if (els.btnReset) {
     els.btnReset.textContent = t('btn_reset');

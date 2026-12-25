@@ -1,6 +1,6 @@
 ---
 name: plant3d-python-cad-generator
-description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、阀门、执行机构、非标设备组件）Python 脚本生成与逆向分析专家技能。当用户需要根据 DXF 图纸、标准图集截图、尺寸表、CSV 规格表或自然语言需求编写 AutoCAD Plant 3D 自定义脚本（基于 PnP3dACPAdapter.arx / varmain.primitiv / varmain.var_basic / aqa.math）、每件交付同名 PY、CSV、三张着色图和一张带标注 HLR 图、调试 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT 报错、排查 DEV_PROXY 热重载注入导致的 SyntaxError、或查询原厂 variants.zip 组件库时使用。
+description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、阀门、执行机构、非标设备组件）Python 脚本生成与逆向分析专家技能。当用户需要根据 DXF 图纸、标准图集截图、尺寸表、CSV 规格表或自然语言需求编写 AutoCAD Plant 3D 自定义脚本（基于 PnP3dACPAdapter.arx / varmain.primitiv / varmain.var_basic / aqa.math）、规范交付同名脚本/CSV/四档图片（以及在用户明确要求时一并交付规范命名的元件库 .pcat/.acat 与等级库 .pspc/.pspx）、调试 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT 报错、排查 DEV_PROXY 热重载注入导致的 SyntaxError、或查询原厂 variants.zip 组件库时使用。
 ---
 
 # AutoCAD Plant 3D 参数化 Python 脚本开发与架构师指南
@@ -14,15 +14,29 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 
 ## 新建或修改构件时的交付要求
 
-除非用户另有明确要求，每个构件在同一目录实际交付以下六个文件。文件主名与入口函数完全一致，使用 ASCII 字母、数字和下划线，首字符为字母。不得只给代码、出图命令或效果描述。
+### 1. 默认必交产物（每件 6 件套，严格规范命名）
+
+除非用户另有明确要求，每个构件必须在**同一目录**实际交付以下六个文件。主名 `NAME` 与入口函数 `def NAME(...)` **完全一致**，仅使用 ASCII 字母、数字和下划线且首字符为字母（`^[A-Za-z][A-Za-z0-9_]*$`），禁止中文、空格、连字符、子目录 `previews/` 或 `_iso.png`/`_hd.png`/`_preview.png` 等旧命名或自造命名。不得只给代码、出图命令或效果描述。
 
 | 文件 | 必须满足 |
 |---|---|
-| `NAME.py`、`NAME.csv` | 可运行脚本和非空规格表，参数名和默认规格一致 |
-| `NAME_32.png`、`NAME_64.png`、`NAME_200.png` | 对应像素的正方形，白底、同一轴测方向、着色实体带轮廓线，按脚本 ACI 着色 |
-| `NAME_640.png` | 640×640，白底黑线 HLR 消隐图，尺寸线、箭头和真实参数名，不用数值替代参数名 |
+| `NAME.py` | 可运行脚本，入口函数名与文件主名一致，参数名与默认规格和 CSV 一致 |
+| `NAME.csv` | UTF-8 无 BOM 非空规格表；首列固定 `PartNumber`，必须含 `DataSource` 列，其余列名与 `@param` 一致 |
+| `NAME_32.png`、`NAME_64.png`、`NAME_200.png` | 对应像素正方形、RGB 无 alpha、白底、同一轴测方向、着色实体带轮廓线，按脚本 ACI `setColor` 着色（未设色用默认灰） |
+| `NAME_640.png` | 640×640、RGB 无 alpha、白底黑线 HLR 消隐图，含尺寸线、箭头和真实参数名，禁止用具体数值替代参数名 |
 
-先读 `references/api/07_manifold_offline_verification.md`。在项目根目录执行 `python skills/plant3d-python-cad-generator/scripts/deliver.py 路径/NAME.py`。只用项目渲染器，禁止手绘、AI 代画、同图缩放冒充 HLR、漏图或用批测截图充数。打开 200 和 640 核对颜色、朝向、标注与遮挡。最终回复列出六个文件或提供包含六件的压缩包。缺少依赖、参数资料或任何一件时明确报告缺项，不能宣称完成。
+先读 `references/api/07_manifold_offline_verification.md`。在项目根目录执行 `python skills/plant3d-python-cad-generator/scripts/deliver.py 路径/NAME.py`。只用项目渲染器，禁止手绘、AI 代画、同图缩放冒充 HLR、漏图或用批测截图充数。打开 `NAME_200.png` 和 `NAME_640.png` 核对颜色、朝向、标注与遮挡。
+
+### 2. 按需必交产物（仅当用户明确要求交付元件库或等级库时）
+
+用户**未明确要求**时，不擅自生成或改动 `.pcat/.acat/.pspc/.pspx` 二进制库；一旦用户**明确要求**交付元件库（Catalog）或等级库（Spec），除随库每个构件完整的 6 件套外，还**必须**同时实际交付以下规范命名产物并通过对应门禁，不得只交付散脚本。细节与字段字典见 `references/api/10_catalog_and_spec_generation.md` 与 `references/api/12_deployment_checks.md`。
+
+| 交付类型 | 必须交付的文件与规范命名 | 必须满足 |
+|---|---|---|
+| 元件库（Catalog） | `<LibName>.pcat`（明确指定时可用 `.acat`）、同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`、`<LibName>.manifest.json` | 仓库内统一置于 `pyscripts/_libs/`；`LibName` 规范命名（ASCII、禁止旧名 `ChemicalPlant170`/`P3dPyPadCustom`）；缩略图覆盖全部 `PartFamilyId` 且零孤立图；`RepositoryDescriptor.Type` 为标准 `PipePartCatalog`、`ContentType='Standard'` |
+| 等级库（Spec） | `<LibName>.pspc`、标准 OPC ZIP `<LibName>.pspx`、`<LibName>.manifest.json`（及所引用的配套 `<CatalogName>.pcat` 与脚本 6 件套） | `.pspc` 为 `SQLite format 3\0`、`.pspx` 为 `PK\x03\x04` ZIP 且 `_rels/.rels` 中 `PlantSpecContent` 指向同名 `<LibName>.pspc`；`CatalogId` 严格等于对应 `.pcat` 的 `RepositoryDescriptor.Name` 且 `CatalogPartFamilyId` 全量命中；`PnPBase` 全部类具备 `<Class>_PNP` 视图 |
+
+通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
 
 ## 工作流程
 
@@ -31,7 +45,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 3. 弯头先验算 `ARC3D(s, D=外径/2, R=中心线半径, A=角度)`，常规圆弯要求 R > D 参数。原点是切线交点。核对两个切点与端口外法线，禁止以圆心为原点重复平移。桥架还要核对开口方向和端面宽高。
    - **导入与 ACIS 避坑**：`SPHERE` 等扩展函数位于 `varmain.var_basic` 而非 `varmain.primitiv`，用到时必须 `from varmain.var_basic import *`；禁止 `CYLINDER` 出现 `R<=0`、`O>=R` 或极薄空心圆柱（`O>0` 且 `H<=3.5`，应改用实心 `O=0.0` + `subtractFrom`）；禁止 `tuple(o.pointAt(...))`（真机 `Point3d`/`Vector3d` 不可迭代）；多体 `uniteWith` 优先以轴对齐实体为根体，避免 Plant 3D 2026 外包围盒膨胀（详见 `11_modeling_rules.md` 铁律 27）。
 4. 运行 `python -m plant3d_manifold.catalog.validate 路径/NAME.py` 并回归 CSV 规格，核查实体、连通、端口及握点，完成上面的六件交付。
-5. 仅在需要发布时读 `references/api/12_deployment_checks.md` 和 `references/api/10_catalog_and_spec_generation.md`。真机批测参见第 08 分册，批测目录中的 `_iso.png` 是诊断截图，不能替代任何交付图。
+5. 仅在用户明确要求交付元件库/等级库或发布部署时读 `references/api/10_catalog_and_spec_generation.md` 和 `references/api/12_deployment_checks.md`，并按上文第 2 节完整交付及验收。真机批测参见第 08 分册，批测目录中的 `_iso.png` 是诊断截图，不能替代任何交付图。
 
 ## 一、知识库按需加载路由表
 

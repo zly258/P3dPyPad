@@ -454,6 +454,13 @@ html, body {
   pointer-events: none;
 }
 
+/* 视口工具栏紧凑主按钮（与渲染模式下拉等高对齐） */
+.md-btn-toolbar {
+  height: var(--wpf-control-height-sm);
+  padding: 0 10px;
+  font-size: var(--wpf-font-size-caption);
+}
+
 /* 次要轮廓按钮：重置代码 / 取消 / 关闭 */
 .md-button-outlined {
   background-color: var(--wpf-btn-secondary-bg);

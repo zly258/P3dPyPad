@@ -2,7 +2,7 @@
 """AutoCAD Plant 3D 全自动无人值守批量测试与异常分析总调度器 (Unattended Test Runner)。
 
 核心能力：
-1. 自动探测当前系统安装的 AutoCAD Plant 3D (2019~2026)；
+1. 自动探测当前系统安装的 AutoCAD Plant 3D (2019~2027)；
 2. 启动 Win32 模态阻塞弹窗自动拦截看门狗 (ModalWatchdog)，静默放行所有异常、修复与代理弹窗；
 3. 自动拉起或连接 AutoCAD Plant 3D 进程并确保插件自启动加载；
 4. 自动下发 `PYBATCH_RUN` 进行构件脚本全量建模、着色渲染与单图出图（默认四视图拼图）；
@@ -69,7 +69,7 @@ def find_autocad_plant3d_exe() -> Optional[str]:
         return env_acad
 
     candidates = []
-    for year in range(2026, 2018, -1):  # 高版本优先：2026 → 2019
+    for year in range(2027, 2018, -1):  # 高版本优先：2027 → 2019
         candidates.append(rf"C:\Program Files\Autodesk\AutoCAD {year}\acad.exe")
     for c in candidates:
         if os.path.isfile(c):

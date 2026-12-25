@@ -22,7 +22,7 @@ const workerPending = new Map();
 function getOrCreateWorker() {
   if (workerInstance) return workerInstance;
   if (typeof Worker === 'undefined') return null;
-  const w = new Worker(new URL('./kernel.worker.js', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./kernel.worker.js?v=20261225_01', import.meta.url), { type: 'module' });
   w.onmessage = ev => {
     const msg = ev.data || {};
     const entry = workerPending.get(msg.id);

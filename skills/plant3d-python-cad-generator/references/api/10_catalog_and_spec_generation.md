@@ -18,6 +18,14 @@
 **唯一源头**：仓库内全部库文件（`.pcat/.acat/.pspc/.pspx`、同名缩略图目录 `32/64/200/640`、manifest）统一放在 **`pyscripts/_libs/`**（`.gitignore` 忽略，不入 git）。
 `installer/output/catalog|specs` 只是打包时的临时暂存目录，由 `Build-P3dPyPad.ps1` / `Publish-PluginExe.ps1` 从 `pyscripts/_libs/` 复制生成，**不要手工维护第二份**。
 
+### 1.1 交付范围与命名规范（按需附加交付）
+
+- **触发条件**：默认仅交付每件构件 6 件套（`NAME.py`、`NAME.csv`、`NAME_32.png`、`NAME_64.png`、`NAME_200.png`、`NAME_640.png`）。仅当用户**明确要求**交付元件库或等级库时，才在 6 件套之外一并生成并交付库产物；一旦明确要求，不得漏交下列任何一项：
+  1. **元件库**：`<LibName>.pcat`（明确指定时可用 `.acat`）+ 同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`（覆盖全部 `PartFamilyId`，零孤立图）+ `<LibName>.manifest.json`；
+  2. **等级库**：`<LibName>.pspc` + 标准 OPC ZIP `<LibName>.pspx`（`PK\x03\x04` 头、`_rels/.rels` 指向同名 `<LibName>.pspc`）+ `<LibName>.manifest.json`（及所引用的 `<CatalogName>.pcat` 与随库脚本 6 件套）；
+  3. **命名与一致性约束**：库名 `<LibName>` 使用清晰规范的命名（禁用旧名 `ChemicalPlant170`、`P3dPyPadCustom`）；脚本主名 `NAME` 满足 `^[A-Za-z][A-Za-z0-9_]*$` 并与入口函数一致；禁用 `_iso.png`/`_hd.png` 或 `previews/` 子目录；仓库内新增脚本同步登记 `CATALOG_INDEX.csv`；
+  4. **验收门禁**：交付前通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、全部 `<Class>_PNP` 视图存在性检查、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`，未通过项或缺失项必须如实报告。
+
 ---
 
 ## 2. SQLite 表与字段字典
