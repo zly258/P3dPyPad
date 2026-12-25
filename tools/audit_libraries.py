@@ -261,6 +261,7 @@ def _check_sqlite_db(
             "ei.CatalogId" if has_catalog_id else "NULL AS CatalogId",
             "ei.CatalogPartFamilyId" if has_cat_family_id else "NULL AS CatalogPartFamilyId",
             "ei.NominalDiameter" if has_nd else "NULL AS NominalDiameter",
+            "ei.PartCategory" if "PartCategory" in ei_cols else "NULL AS PartCategory",
         ]
         rows = cur.execute(
             f"SELECT {', '.join(select_cols)} "
@@ -272,6 +273,9 @@ def _check_sqlite_db(
             errors.append("EngineeringItems has 0 rows")
 
         empty_templates = 0
+        fastener_rows = 0
+        part_rows = 0
+        part_template_set: set[str] = set()
         legacy_cat_hits: set[str] = set()
         legacy_tpl_hits: set[str] = set()
         unknown_scripts: set[str] = set()
@@ -298,7 +302,16 @@ def _check_sqlite_db(
             or db_path.name.startswith("HERSHEY_")
         )
 
-        for pnp_id, fid, tpl, param_def, pnp_cls, cat_id, cat_fid, nd in rows:
+        for pnp_id, fid, tpl, param_def, pnp_cls, cat_id, cat_fid, nd, part_cat in rows:
+            is_seeded_fastener = (
+                str(pnp_cls or "") in ("Gasket", "BoltSet")
+                and str(part_cat or "") == "Fasteners"
+            )
+            if is_seeded_fastener:
+                fastener_rows += 1
+            else:
+                part_rows += 1
+
             fid_norm = _norm_guid(fid)
             if not fid_norm:
                 missing_family_id += 1
@@ -308,16 +321,26 @@ def _check_sqlite_db(
                     family_classes[fid_norm] = str(pnp_cls)
 
             tpl_str = str(tpl or "").strip()
+            is_cpmgp_gasket = (
+                is_seeded_fastener and str(pnp_cls or "") == "Gasket" and tpl_str == "CPMGP"
+            )
+            is_boltset_empty_tpl = (
+                is_seeded_fastener and str(pnp_cls or "") == "BoltSet" and not tpl_str
+            )
             if not tpl_str:
-                empty_templates += 1
+                if not is_boltset_empty_tpl:
+                    empty_templates += 1
             else:
                 template_set.add(tpl_str)
-                if is_custom_lib and tpl_str in LEGACY_TEMPLATES:
+                if not is_seeded_fastener:
+                    part_template_set.add(tpl_str)
+                if is_custom_lib and tpl_str in LEGACY_TEMPLATES and not is_cpmgp_gasket:
                     legacy_tpl_hits.add(tpl_str)
                 if (
                     not skip_script_check
                     and known_scripts
                     and not is_gf_or_hershey
+                    and not is_cpmgp_gasket
                     and tpl_str not in known_scripts
                 ):
                     unknown_scripts.add(tpl_str)
@@ -327,7 +350,8 @@ def _check_sqlite_db(
             if cat_id_str in LEGACY_CATALOG_IDS:
                 legacy_cat_hits.add(cat_id_str)
 
-            if kind == "pspc":
+            # 等级库自动补齐的 Fasteners（Gasket/BoltSet）不强制要求在元件库有对应行
+            if kind == "pspc" and not (is_seeded_fastener and not cat_id_str):
                 spec_links.append((cat_id_str, _norm_guid(cat_fid), tpl_str))
 
             # Param definition parse check
@@ -373,6 +397,9 @@ def _check_sqlite_db(
 
         result["families"] = len(family_ids)
         result["templates"] = len(template_set)
+        result["part_rows"] = part_rows
+        result["part_templates"] = len(part_template_set)
+        result["fastener_rows"] = fastener_rows
         result["template_names"] = sorted(template_set)
         result["family_ids"] = family_ids
         result["family_classes"] = family_classes
@@ -717,16 +744,16 @@ def audit_libraries(
         rep["pspx_valid"] = len(pspx_errs) == 0
         rep["errors"].extend(pspx_errs)
 
-        # Coverage check if standard project spec
+        # Coverage check if standard project spec (按主元件口径核对，排除自动补齐的 Fasteners)
         if strict_coverage and pspc.name in EXPECTED_LIBRARY_SPECS:
             exp = EXPECTED_LIBRARY_SPECS[pspc.name]
-            if rep["rows"] != exp["exact_rows"]:
+            if rep["part_rows"] != exp["exact_rows"]:
                 rep["errors"].append(
-                    f"Row count mismatch: actual={rep['rows']}, expected={exp['exact_rows']}"
+                    f"Row count mismatch: actual={rep['part_rows']}, expected={exp['exact_rows']}"
                 )
-            if rep["templates"] != exp["exact_templates"]:
+            if rep["part_templates"] != exp["exact_templates"]:
                 rep["errors"].append(
-                    f"Template count mismatch: actual={rep['templates']}, expected={exp['exact_templates']}"
+                    f"Template count mismatch: actual={rep['part_templates']}, expected={exp['exact_templates']}"
                 )
 
         known_exemptions.extend(rep["exemptions"])

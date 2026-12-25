@@ -493,10 +493,19 @@ namespace P3dPyPad
                             var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
                             if (ent != null && !ent.IsErased && ent.Visible)
                             {
+                                var entTypeName = ent.GetType().FullName ?? string.Empty;
+                                if (entTypeName.IndexOf("PipeInlineAsset", StringComparison.OrdinalIgnoreCase) < 0)
+                                {
+                                    ed.WriteMessage("\n[PYTRAYFLIP] 跳过非弯通实体 (" + ent.GetType().Name + ")。");
+                                    tr.Commit();
+                                    skippedCount++;
+                                    continue;
+                                }
                                 ports = CableTrayPlantApi.GetStaticPorts(ent);
                                 if (ports.Count == 2)
                                 {
                                     template = CableTrayPlantApi.GetPartTemplate(db, ent);
+                                    Log("FLIP_INSPECT id=" + id + " template=" + template);
                                     if (!string.IsNullOrEmpty(template) &&
                                         template.IndexOf("ELBOW", StringComparison.OrdinalIgnoreCase) >= 0)
                                     {
@@ -582,6 +591,7 @@ namespace P3dPyPad
 
                         ObjectId newId;
                         string insErr;
+                        Log("FLIP_INSERT id=" + id + " template=" + template + " lineGroup=" + lineGroupId);
                         if (!CableTrayPlantApi.TryInsertInlineAsset(db, partProps, newPos, newX, newZ, lineGroupId, out newId, out insErr))
                         {
                             throw new InvalidOperationException("插入翻转后的弯通失败: " + insErr);
@@ -636,6 +646,10 @@ namespace P3dPyPad
                     {
                         CableTrayPlantApi.SafeDispose(partProps);
                     }
+                }
+                if (flippedCount > 0)
+                {
+                    ParametricLineConvertApi.SaveDataLinksChanges(db);
                 }
             }
 

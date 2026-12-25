@@ -420,8 +420,8 @@ def _resolve_donors(plant_root: Path) -> dict:
     }
 
 
-def _finalize_db(con: sqlite3.Connection, name: str, description: str) -> dict:
-    """Ensure PnP views, valve actuator fields, description, and integrity_check."""
+def _finalize_db(con: sqlite3.Connection, name: str, description: str, is_spec: bool = False) -> dict:
+    """Ensure PnP views, valve actuator fields, flange fasteners, description, and integrity_check."""
     if description:
         con.execute(
             "UPDATE RepositoryDescriptor SET Name=?, Description=?",
@@ -429,6 +429,9 @@ def _finalize_db(con: sqlite3.Connection, name: str, description: str) -> dict:
         )
     store.clear_custom_designations(con)
     store.backfill_valve_actuator_fields(con)
+    fastener_info = {"combos": 0, "gaskets_added": 0, "boltsets_added": 0}
+    if is_spec:
+        fastener_info = store.seed_flange_fasteners(con, name, is_spec=True)
     for (cls_name,) in con.execute("SELECT DISTINCT PnPClassName FROM PnPBase").fetchall():
         if cls_name and cls_name != "RepositoryDescriptor":
             store._ensure_pnp_view(con, cls_name, force_recreate=False)
@@ -440,13 +443,43 @@ def _finalize_db(con: sqlite3.Connection, name: str, description: str) -> dict:
     chk = con.execute("PRAGMA integrity_check").fetchone()[0]
     if chk != "ok":
         raise RuntimeError(f"PRAGMA integrity_check failed for {name}: {chk}")
-    rows = con.execute("SELECT COUNT(*) FROM EngineeringItems").fetchone()[0]
-    tmpls = con.execute(
-        "SELECT COUNT(DISTINCT ContentGeometryTemplate) FROM EngineeringItems "
-        "WHERE ContentGeometryTemplate IS NOT NULL AND TRIM(ContentGeometryTemplate) != ''"
-    ).fetchone()[0]
-    fams = con.execute("SELECT COUNT(DISTINCT PartFamilyId) FROM EngineeringItems").fetchone()[0]
-    return {"rows": rows, "templates": tmpls, "families": fams}
+    # 排除自动补齐的 Fasteners（Gasket/BoltSet），保持主元件统计口径稳定
+    ei_cols = {r[1] for r in con.execute("PRAGMA table_info(EngineeringItems)").fetchall()}
+    if "PartCategory" in ei_cols:
+        part_filter = (
+            "NOT (b.PnPClassName IN ('Gasket', 'BoltSet') AND e.PartCategory = 'Fasteners')"
+        )
+        rows = con.execute(
+            f"SELECT COUNT(*) FROM EngineeringItems e JOIN PnPBase b ON b.PnPID = e.PnPID WHERE {part_filter}"
+        ).fetchone()[0]
+        tmpls = con.execute(
+            f"SELECT COUNT(DISTINCT e.ContentGeometryTemplate) FROM EngineeringItems e "
+            f"JOIN PnPBase b ON b.PnPID = e.PnPID "
+            f"WHERE {part_filter} AND e.ContentGeometryTemplate IS NOT NULL AND TRIM(e.ContentGeometryTemplate) != ''"
+        ).fetchone()[0]
+        fams = con.execute(
+            f"SELECT COUNT(DISTINCT e.PartFamilyId) FROM EngineeringItems e "
+            f"JOIN PnPBase b ON b.PnPID = e.PnPID WHERE {part_filter}"
+        ).fetchone()[0]
+        fastener_rows = con.execute(
+            "SELECT COUNT(*) FROM EngineeringItems e JOIN PnPBase b ON b.PnPID = e.PnPID "
+            "WHERE b.PnPClassName IN ('Gasket', 'BoltSet') AND e.PartCategory = 'Fasteners'"
+        ).fetchone()[0]
+    else:
+        rows = con.execute("SELECT COUNT(*) FROM EngineeringItems").fetchone()[0]
+        tmpls = con.execute(
+            "SELECT COUNT(DISTINCT ContentGeometryTemplate) FROM EngineeringItems "
+            "WHERE ContentGeometryTemplate IS NOT NULL AND TRIM(ContentGeometryTemplate) != ''"
+        ).fetchone()[0]
+        fams = con.execute("SELECT COUNT(DISTINCT PartFamilyId) FROM EngineeringItems").fetchone()[0]
+        fastener_rows = 0
+    return {
+        "rows": rows,
+        "templates": tmpls,
+        "families": fams,
+        "fastener_rows": fastener_rows,
+        "fasteners_seeded": fastener_info,
+    }
 
 
 def _write_entries_to_db(
@@ -510,7 +543,7 @@ def _write_entries_to_db(
                     port_uuid = stable_uuid(f"{ns}:port:{job['stem']}:{size['preset']}:S{port_idx}")
                     store._insert_port(con, job, size, part_id, port_id, rel_id, port_idx, port_uuid)
         alloc.flush(con)
-        return _finalize_db(con, name, description)
+        return _finalize_db(con, name, description, is_spec=is_spec)
     except Exception:
         try:
             con.execute("ROLLBACK")

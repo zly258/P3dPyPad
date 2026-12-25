@@ -251,10 +251,6 @@ namespace P3dPyPad
                     var val = Convert.ToString(defProp.GetValue(partSizeProps, null), CultureInfo.InvariantCulture);
                     if (!string.IsNullOrWhiteSpace(val)) return val.Trim();
                 }
-
-                var pv = GetPropValue(partSizeProps, "ContentGeometryParamDefinition");
-                var s = Convert.ToString(pv, CultureInfo.InvariantCulture);
-                if (!string.IsNullOrWhiteSpace(s)) return s.Trim();
             }
             catch { }
             return string.Empty;
@@ -375,16 +371,44 @@ namespace P3dPyPad
         private static string GetEntityPropertyText(Database db, Entity ent, string propName)
         {
             if (ent == null || string.IsNullOrEmpty(propName)) return string.Empty;
+
+            // 优先使用 DataLinksManager 纯托管属性查询：规避 AutoCAD 2026 (.NET 8) 下
+            // PartSizeProperties.PropValue() 触发原生 AcPpValue 拷贝构造 AccessViolationException 闪退
+            if (db != null && !ent.ObjectId.IsNull)
+            {
+                try
+                {
+                    string err;
+                    if (EnsureLoaded(out err))
+                    {
+                        var dlm = GetDataLinksManager(db);
+                        if (dlm != null)
+                        {
+                            var names = new StringCollection();
+                            names.Add(propName);
+                            var getProps = dlm.GetType().GetMethod("GetProperties", BindingFlags.Public | BindingFlags.Instance,
+                                null, new[] { typeof(ObjectId), typeof(StringCollection), typeof(bool) }, null);
+                            if (getProps != null)
+                            {
+                                var vals = getProps.Invoke(dlm, new object[] { ent.ObjectId, names, true }) as StringCollection;
+                                if (vals != null && vals.Count > 0 && !string.IsNullOrWhiteSpace(vals[0]))
+                                {
+                                    return vals[0].Trim();
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            // 兜底仅读取强类型 CLR 属性，不再调用易触发原生 AV 闪退的 PartSizeProperties.PropValue
             object psp = null;
             try
             {
                 psp = GetPartProps(ent);
                 if (psp != null)
                 {
-                    var val = GetPropValue(psp, propName);
-                    var text = Convert.ToString(val, CultureInfo.InvariantCulture);
-                    if (!string.IsNullOrWhiteSpace(text)) return text.Trim();
-
                     var prop = psp.GetType().GetProperty(propName, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
                     if (prop != null)
                     {
@@ -398,28 +422,6 @@ namespace P3dPyPad
             {
                 SafeDispose(psp);
             }
-
-            if (db == null || ent.ObjectId.IsNull) return string.Empty;
-            try
-            {
-                string err;
-                if (!EnsureLoaded(out err)) return string.Empty;
-                var dlm = GetDataLinksManager(db);
-                if (dlm == null) return string.Empty;
-                var names = new StringCollection();
-                names.Add(propName);
-                var getProps = dlm.GetType().GetMethod("GetProperties", BindingFlags.Public | BindingFlags.Instance,
-                    null, new[] { typeof(ObjectId), typeof(StringCollection), typeof(bool) }, null);
-                if (getProps != null)
-                {
-                    var vals = getProps.Invoke(dlm, new object[] { ent.ObjectId, names, true }) as StringCollection;
-                    if (vals != null && vals.Count > 0 && !string.IsNullOrWhiteSpace(vals[0]))
-                    {
-                        return vals[0].Trim();
-                    }
-                }
-            }
-            catch { }
             return string.Empty;
         }
 
@@ -904,7 +906,7 @@ namespace P3dPyPad
                 {
                     addMethod.Invoke(adder, new object[] { partSizeProps, asset });
                     var dbObj = asset as DBObject;
-                    if (dbObj != null)
+                    if (dbObj != null && dbObj.ObjectId.IsNull)
                     {
                         try { tr.AddNewlyCreatedDBObject(dbObj, true); } catch { }
                     }

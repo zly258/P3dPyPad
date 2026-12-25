@@ -1122,6 +1122,296 @@ def clear_custom_designations(con, keep_classes=("Sleeve",)):
     return cur.rowcount if cur.rowcount is not None and cur.rowcount > 0 else 0
 
 
+_FLANGED_END_TYPES = ("FL", "LFL", "WF", "LUG")
+
+# 依据 DIN 2501 / HG/T 20592 PN10/PN16 公称通径推导双头螺柱规格（规格名、数量、法兰对夹长度 mm）
+_METRIC_BOLT_TABLE = (
+    (15.0, "M12", 4, 65.0),
+    (25.0, "M12", 4, 70.0),
+    (32.0, "M16", 4, 75.0),
+    (40.0, "M16", 4, 80.0),
+    (50.0, "M16", 4, 85.0),
+    (65.0, "M16", 4, 85.0),
+    (80.0, "M16", 8, 90.0),
+    (100.0, "M16", 8, 95.0),
+    (125.0, "M16", 8, 100.0),
+    (150.0, "M20", 8, 110.0),
+    (200.0, "M20", 12, 115.0),
+    (250.0, "M24", 12, 130.0),
+    (300.0, "M24", 12, 135.0),
+    (350.0, "M24", 16, 145.0),
+    (400.0, "M27", 16, 155.0),
+    (500.0, "M30", 20, 170.0),
+    (600.0, "M33", 20, 185.0),
+    (800.0, "M36", 24, 210.0),
+    (1000.0, "M39", 28, 230.0),
+    (1200.0, "M45", 32, 255.0),
+    (1600.0, "M52", 36, 290.0),
+    (2000.0, "M56", 44, 320.0),
+)
+
+
+def _metric_bolt_spec(nd):
+    nd_val = float(nd)
+    for limit_nd, bolt_size, count, length in _METRIC_BOLT_TABLE:
+        if nd_val <= limit_nd + 1e-6:
+            return bolt_size, count, length
+    return "M64", 48, 360.0
+
+
+def seed_flange_fasteners(con, spec_name, is_spec=True):
+    """为等级库中的全部 FL/LFL/WF/LUG 端口补齐缺失的 Gasket 与 BoltSet（IsLugSet=0/1）。
+
+    匹配条件严格对齐 DefaultConnectorsConfig.xml：
+      - Flanged: Gasket(ND, Facing, PressureClass) + BoltSet(ND, IsLugSet=0, Facing, PressureClass)
+      - Lug: Gasket(ND, Facing, PressureClass) + BoltSet(ND, IsLugSet=1, Facing, PressureClass)
+      - WaferFlanged / WaferWafer: Gasket(ND, Facing, PressureClass)
+    幂等写入：使用 SQLite `IS` 运算符比较可空列（PressureClass / Facing），避免 NULL 漏判重复。
+    """
+    if not is_spec:
+        return {"combos": 0, "gaskets_added": 0, "boltsets_added": 0}
+    if not (
+        _table_exists(con, "EngineeringItems")
+        and _table_exists(con, "Fasteners")
+        and _table_exists(con, "Gasket")
+        and _table_exists(con, "BoltSet")
+    ):
+        return {"combos": 0, "gaskets_added": 0, "boltsets_added": 0}
+
+    ei_cols = set(_columns(con, "EngineeringItems"))
+    ft_expr = "FlangeThickness" if "FlangeThickness" in ei_cols else "NULL"
+    marks = ",".join("?" for _ in _FLANGED_END_TYPES)
+
+    # 汇总主端口 S1 与副端口 S2..S4 的全部法兰端型组合（按 (ND, PressureClass, Facing) 归一）
+    combo_meta = {}
+    for nd, od, pc, facing, fl_thk in con.execute(
+        "SELECT NominalDiameter, MatchingPipeOd, PressureClass, Facing, %s "
+        "FROM EngineeringItems "
+        "WHERE EndType IN (%s) AND NominalDiameter IS NOT NULL AND NominalDiameter > 0"
+        % (ft_expr, marks),
+        _FLANGED_END_TYPES,
+    ).fetchall():
+        key = (round(float(nd), 4), pc, facing)
+        rec = combo_meta.setdefault(key, {"od": None, "fl_thk": None})
+        if od is not None and float(od) > 0.0:
+            if rec["od"] is None or float(od) > rec["od"]:
+                rec["od"] = float(od)
+        if fl_thk is not None and float(fl_thk) > 0.0:
+            if rec["fl_thk"] is None or float(fl_thk) > rec["fl_thk"]:
+                rec["fl_thk"] = float(fl_thk)
+
+    if _table_exists(con, "Port"):
+        port_cols = set(_columns(con, "Port"))
+        p_ft_expr = "FlangeThickness" if "FlangeThickness" in port_cols else "NULL"
+        for nd, od, pc, facing, fl_thk in con.execute(
+            "SELECT NominalDiameter, MatchingPipeOd, PressureClass, Facing, %s "
+            "FROM Port "
+            "WHERE EndType IN (%s) AND NominalDiameter IS NOT NULL AND NominalDiameter > 0"
+            % (p_ft_expr, marks),
+            _FLANGED_END_TYPES,
+        ).fetchall():
+            key = (round(float(nd), 4), pc, facing)
+            rec = combo_meta.setdefault(key, {"od": None, "fl_thk": None})
+            if od is not None and float(od) > 0.0:
+                if rec["od"] is None or float(od) > rec["od"]:
+                    rec["od"] = float(od)
+            if fl_thk is not None and float(fl_thk) > 0.0:
+                if rec["fl_thk"] is None or float(fl_thk) > rec["fl_thk"]:
+                    rec["fl_thk"] = float(fl_thk)
+
+    if not combo_meta:
+        return {"combos": 0, "gaskets_added": 0, "boltsets_added": 0}
+
+    alloc = _IdAllocator(con)
+    gaskets_added = 0
+    boltsets_added = 0
+    has_port_tables = _table_exists(con, "Port") and _table_exists(con, "PartPort")
+    now = _ticks()
+
+    for (nd, pc, facing) in sorted(combo_meta, key=lambda k: (k[0], str(k[1] or ""), str(k[2] or ""))):
+        meta = combo_meta[(nd, pc, facing)]
+        od = meta["od"] if meta["od"] and meta["od"] > 0.0 else nd
+        fl_thk = meta["fl_thk"]
+        pc_tag = str(pc) if pc is not None and str(pc).strip() else "NONE"
+        face_tag = str(facing) if facing is not None and str(facing).strip() else "NULL"
+        pc_label = str(pc).strip() if pc is not None and str(pc).strip() else ""
+        face_label = str(facing).strip() if facing is not None and str(facing).strip() else ""
+        tag = f"DN{nd:g}_{pc_tag}_{face_tag}"
+
+        # 1. 补齐 Gasket（PartCategory='Fasteners'，CPMGP 双口垫片，S1/S2 口径一致）
+        g_exists = con.execute(
+            "SELECT 1 FROM EngineeringItems e "
+            "JOIN PnPBase b ON b.PnPID = e.PnPID "
+            "WHERE b.PnPClassName='Gasket' AND e.PartCategory='Fasteners' "
+            "AND ABS(e.NominalDiameter - ?) < 1e-4 "
+            "AND e.PressureClass IS ? AND e.Facing IS ? LIMIT 1",
+            (nd, pc, facing),
+        ).fetchone()
+        if not g_exists:
+            part_id = alloc.next_base()
+            fam_uuid = stable_uuid(f"spec:{spec_name}:FASTENER:GASKET:{pc_tag}:{face_tag}")
+            size_uuid = stable_uuid(f"specsize:{spec_name}:FASTENER:GASKET:{tag}")
+            part_guid = stable_uuid(f"pnp:{spec_name}:FASTENER:GASKET:{tag}")
+            d2 = round(max(nd, 1.0), 2)
+            d1 = round(max(od, nd) + max(24.0, nd * 0.12), 2)
+            if d1 <= d2:
+                d1 = round(d2 + 24.0, 2)
+            desc_suffix = " ".join(x for x in (pc_label, face_label) if x)
+            _insert(con, "PnPBase", {
+                "PnPID": part_id,
+                "PnPClassName": "Gasket",
+                "PnPStatus": 0,
+                "PnPRevision": 0,
+                "PnPGuid": guid_blob(part_guid),
+                "PnPTimestamp": now,
+            })
+            _insert(con, "EngineeringItems", {
+                "PnPID": part_id,
+                "PartFamilyId": guid_blob(fam_uuid),
+                "PartFamilyLongDesc": (f"法兰密封垫片 {desc_suffix}" if desc_suffix else "法兰密封垫片")[:255],
+                "PartSizeLongDesc": (f"法兰密封垫片 DN{nd:g} {desc_suffix} L=2mm".replace("  ", " ").strip())[:255],
+                "ShortDescription": "法兰密封垫片",
+                "ItemCode": f"PYPAD_GSK_{tag}"[:255],
+                "ConnectionPortCount": 2,
+                "SizeRecordId": guid_blob(size_uuid),
+                "PortName": "S1",
+                "NominalDiameter": nd,
+                "NominalUnit": "mm",
+                "MatchingPipeOd": od,
+                "EndType": "Undefined_ET",
+                "EngagementLength": 0.0,
+                "LengthUnit": "mm",
+                "PartCategory": "Fasteners",
+                "ContentDomain": "P3D",
+                "ContentGeometryParamDefinition": f"D1={d1:.2f},D2={d2:.2f},L=2.00",
+                "ContentIsoSymbolDefinition": "TYPE=GASKET",
+                "ContentGeometryTemplate": "CPMGP",
+                "PartVersion": "4_0",
+                "PressureClass": pc,
+                "Facing": facing,
+                "WallThickness": 0.0,
+            })
+            _insert(con, "Fasteners", {"PnPID": part_id})
+            _insert(con, "Gasket", {"PnPID": part_id, "Shop_Field": "Field"})
+            if has_port_tables:
+                port_id = alloc.next_base()
+                rel_id = alloc.next_rel()
+                port_uuid = stable_uuid(f"port:{spec_name}:FASTENER:GASKET:{tag}:S2")
+                _insert(con, "PnPBase", {
+                    "PnPID": port_id,
+                    "PnPClassName": "Port",
+                    "PnPStatus": 0,
+                    "PnPRevision": 0,
+                    "PnPGuid": guid_blob(stable_uuid(f"pnpport:{spec_name}:FASTENER:GASKET:{tag}:S2")),
+                    "PnPTimestamp": now,
+                })
+                _insert(con, "Port", {
+                    "PnPID": port_id,
+                    "SizeRecordId": guid_blob(port_uuid),
+                    "PortName": "S2",
+                    "NominalDiameter": nd,
+                    "NominalUnit": "mm",
+                    "MatchingPipeOd": od,
+                    "EndType": "Undefined_ET",
+                    "EngagementLength": 0.0,
+                    "LengthUnit": "mm",
+                    "PressureClass": pc,
+                    "Facing": facing,
+                })
+                _insert(con, "PartPort", {
+                    "PnPID": rel_id,
+                    "PnPGuid": guid_blob(stable_uuid(f"rel:{spec_name}:FASTENER:GASKET:{tag}:S2")),
+                    "PnPTimestamp": now,
+                    "Part": part_id,
+                    "Port": port_id,
+                    "Name": "S2",
+                })
+                con.execute(
+                    'INSERT INTO PnPRowRelations ("ROWID", RELID, RelationshipTypeName) VALUES (?,?,?)',
+                    (part_id, rel_id, "PartPort"),
+                )
+                con.execute(
+                    'INSERT INTO PnPRowRelations ("ROWID", RELID, RelationshipTypeName) VALUES (?,?,?)',
+                    (port_id, rel_id, "PartPort"),
+                )
+            gaskets_added += 1
+
+        # 2. 补齐 BoltSet（IsLugSet=0 用于 Flanged，IsLugSet=1 用于 Lug）
+        bolt_size, bolt_count, base_len = _metric_bolt_spec(nd)
+        for is_lug in (0, 1):
+            b_exists = con.execute(
+                "SELECT 1 FROM EngineeringItems e "
+                "JOIN PnPBase b ON b.PnPID = e.PnPID "
+                "JOIN BoltSet bs ON bs.PnPID = e.PnPID "
+                "WHERE b.PnPClassName='BoltSet' "
+                "AND ABS(e.NominalDiameter - ?) < 1e-4 "
+                "AND e.PressureClass IS ? AND e.Facing IS ? "
+                "AND COALESCE(bs.IsLugSet, 0) = ? LIMIT 1",
+                (nd, pc, facing, is_lug),
+            ).fetchone()
+            if b_exists:
+                continue
+            part_id = alloc.next_base()
+            fam_uuid = stable_uuid(f"spec:{spec_name}:FASTENER:BOLTSET:{is_lug}:{pc_tag}:{face_tag}")
+            size_uuid = stable_uuid(f"specsize:{spec_name}:FASTENER:BOLTSET:{is_lug}:{tag}")
+            part_guid = stable_uuid(f"pnp:{spec_name}:FASTENER:BOLTSET:{is_lug}:{tag}")
+            bolt_len = round(max(base_len * 0.55, 35.0), 1) if is_lug else float(base_len)
+            kind_label = "支耳螺栓副" if is_lug else "法兰螺栓副"
+            desc_suffix = " ".join(x for x in (pc_label, face_label) if x)
+            _insert(con, "PnPBase", {
+                "PnPID": part_id,
+                "PnPClassName": "BoltSet",
+                "PnPStatus": 0,
+                "PnPRevision": 0,
+                "PnPGuid": guid_blob(part_guid),
+                "PnPTimestamp": now,
+            })
+            _insert(con, "EngineeringItems", {
+                "PnPID": part_id,
+                "PartFamilyId": guid_blob(fam_uuid),
+                "PartFamilyLongDesc": (f"{kind_label} {desc_suffix}" if desc_suffix else kind_label)[:255],
+                "PartSizeLongDesc": (f"Stud Bolt {bolt_size} x {bolt_len:g}mm ({bolt_count}x) DN{nd:g} {desc_suffix}".strip())[:255],
+                "ShortDescription": kind_label,
+                "ItemCode": f"PYPAD_BLT_{'LUG' if is_lug else 'FL'}_{tag}"[:255],
+                "SizeRecordId": guid_blob(size_uuid),
+                "PortName": "S1",
+                "NominalDiameter": nd,
+                "NominalUnit": "mm",
+                "LengthUnit": "mm",
+                "PartCategory": "Fasteners",
+                "ContentDomain": "P3D",
+                "ContentIsoSymbolDefinition": "TYPE=BOLT",
+                "PartVersion": "4_0",
+                "PressureClass": pc,
+                "Facing": facing,
+                "FlangeThickness": fl_thk,
+            })
+            _insert(con, "Fasteners", {"PnPID": part_id})
+            _insert(con, "BoltSet", {
+                "PnPID": part_id,
+                "Shop_Field": "Field",
+                "BoltSize": bolt_size,
+                "NumberInSet": f"{bolt_count:.2f}",
+                "IsLugSet": is_lug,
+                "Length": bolt_len,
+                "StudTypeDescription": "Stud Bolt",
+                "StudDescription": "Lg, ",
+                "BoltCompatibleStd": "DIN 976",
+            })
+            boltsets_added += 1
+
+    if gaskets_added or boltsets_added:
+        alloc.flush(con)
+        for cls_name in ("Fasteners", "Gasket", "BoltSet"):
+            _ensure_pnp_view(con, cls_name, force_recreate=False)
+
+    return {
+        "combos": len(combo_meta),
+        "gaskets_added": gaskets_added,
+        "boltsets_added": boltsets_added,
+    }
+
+
 def _elbow_geometry_fields(job, call):
     """推导 Elbow 物理表的 PathAngle（度）与 CurveRadius（mm），避免 Plant 3D 自动布管因空值插入短管。"""
     stem = str((job or {}).get("stem") or "").upper()
