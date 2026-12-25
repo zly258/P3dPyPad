@@ -133,7 +133,8 @@ Source: "{#ReleaseDir}\2025-2027\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}\Co
 Source: "{#ReleaseDir}\2025-2027\Resources\*"; DestDir: "{app}\Contents\2025-2027\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ReleaseDir}\2025-2027\Resources\*"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; 脚本库与扩展库母本先装入机级目录，安装收尾由 [Code] 同步至 %LOCALAPPDATA%\P3dPyPad\
-Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\Contents\pyscripts"; Excludes: "system_defaults,system_defaults\*,_benchmarks,_benchmarks\*,cad_renders,cad_renders\*,__pycache__,*\__pycache__\*,*.pyc"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: scripts
+; 注意：_libs 已单独暂存并打包到 Contents\catalog 与 Contents\specs，必须排除避免 101MB 双份重复打包
+Source: "{#PyScriptsSrcDir}\*"; DestDir: "{app}\Contents\pyscripts"; Excludes: "_libs,_libs\*,system_defaults,system_defaults\*,_benchmarks,_benchmarks\*,cad_renders,cad_renders\*,__pycache__,*\__pycache__\*,*.pyc"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: scripts
 Source: "output\catalog\*"; DestDir: "{app}\Contents\catalog"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: catalog
 Source: "output\specs\*"; DestDir: "{app}\Contents\specs"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Components: catalog
 #endif
