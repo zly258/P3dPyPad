@@ -51,24 +51,69 @@ def _list_catalog_files(content_dir):
     return found
 
 
-def _custom_script_paths(content_dir):
-    """CustomScripts 下的 .py 脚本，按 stem 去重。"""
-    paths = []
-    seen = set()
+def _custom_script_paths(content_dir, scripts_root=""):
+    """递归索引 CustomScripts（及 scripts_root 兜底）下的 .py 脚本，返回 {STEM_UPPER: path}。"""
+    index = {}
+    search_roots = []
     for base in (content_dir, os.path.join(content_dir, "CPak Common")):
-        cs_dir = os.path.join(base, "CustomScripts") if base else ""
-        if not cs_dir or not os.path.isdir(cs_dir):
-            continue
-        for fn in sorted(os.listdir(cs_dir)):
-            if not fn.lower().endswith(".py") or fn.startswith("__"):
-                continue
-            stem = os.path.splitext(fn)[0]
-            key = stem.upper()
-            if key in seen:
-                continue
-            seen.add(key)
-            paths.append(os.path.join(cs_dir, fn))
-    return paths
+        if base:
+            cs_dir = os.path.join(base, "CustomScripts")
+            if os.path.isdir(cs_dir):
+                search_roots.append(cs_dir)
+    if scripts_root and os.path.isdir(scripts_root):
+        search_roots.append(scripts_root)
+
+    for root in search_roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in sorted(dirnames) if not d.startswith((".", "__", "_"))]
+            for fn in sorted(filenames):
+                if not fn.lower().endswith(".py") or fn.startswith("__"):
+                    continue
+                stem = os.path.splitext(fn)[0]
+                key = stem.upper()
+                if key not in index:
+                    index[key] = os.path.join(dirpath, fn)
+    return index
+
+
+def _read_catalog_templates(db_path):
+    """读取元件库中每个构件族的元数据: {STEM_UPPER: {stem, count, title, group}}。"""
+    info = {}
+    if not db_path or not os.path.isfile(db_path) or os.path.getsize(db_path) == 0:
+        return info
+    uri = "file:%s?mode=ro" % db_path.replace("\\", "/")
+    try:
+        con = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
+            cols = {
+                r[1].lower(): r[1]
+                for r in con.execute("PRAGMA table_info(EngineeringItems)").fetchall()
+            }
+            desc_col = cols.get("partfamilylongdesc") or cols.get("shortdescription") or ""
+            cat_col = cols.get("partcategory") or ""
+            sel_desc = f'MAX("{desc_col}")' if desc_col else "''"
+            sel_cat = f'MAX("{cat_col}")' if cat_col else "''"
+            cur = con.execute(
+                "SELECT ContentGeometryTemplate, COUNT(*), %s, %s "
+                "FROM EngineeringItems WHERE ContentGeometryTemplate IS NOT NULL "
+                "AND ContentGeometryTemplate != '' GROUP BY UPPER(ContentGeometryTemplate)"
+                % (sel_desc, sel_cat)
+            )
+            for tpl, cnt, desc, cat in cur.fetchall():
+                if not tpl:
+                    continue
+                key = str(tpl).upper()
+                info[key] = {
+                    "stem": str(tpl),
+                    "count": int(cnt or 0),
+                    "title": str(desc or "").strip(),
+                    "group": str(cat or "").strip(),
+                }
+        finally:
+            con.close()
+    except Exception:
+        pass
+    return info
 
 
 def _read_template_counts(db_path):
@@ -463,33 +508,38 @@ class SpecManagerPage(QtWidgets.QWidget):
         self._scan_task.start()
 
     def _scan_worker(self, content, catalog_path, spec_path, gen, progress, token):
-        catalog_counts = _read_template_counts(catalog_path)
+        catalog_templates = _read_catalog_templates(catalog_path)
         token.check()
         spec_counts = _read_template_counts(spec_path)
         token.check()
+        script_index = _custom_script_paths(content, scripts_root=self._scripts_root)
+        token.check()
 
         rows = []
-        for index, path in enumerate(_custom_script_paths(content), 1):
+        total = len(catalog_templates)
+        for index, (key, meta) in enumerate(catalog_templates.items(), 1):
             token.check()
-            job = inspect_script(path, auto_generate_sizes=False)
-            if (job.get("domain") or "") == "equipment":
-                continue
-            stem = job.get("stem") or os.path.splitext(os.path.basename(path))[0]
-            key = stem.upper()
-            catalog_rows = catalog_counts.get(key, 0)
-            # 等级库管理只显示所选元件库中真实已发布的构件，而不是所有脚本
-            if catalog_rows <= 0:
-                continue
+            path = script_index.get(key, "")
+            stem = meta["stem"]
+            title = meta.get("title") or ""
+            group = meta.get("group") or ""
+            if path:
+                job = inspect_script(path, auto_generate_sizes=False)
+                if (job.get("domain") or "") == "equipment":
+                    continue
+                stem = job.get("stem") or stem
+                title = job.get("tooltip_short") or title
+                group = job.get("group") or group
             rows.append({
                 "stem": stem,
-                "title": job.get("tooltip_short") or "",
+                "title": title,
                 "path": path,
-                "group": job.get("group") or "",
-                "catalog_rows": catalog_rows,
+                "group": group,
+                "catalog_rows": meta["count"],
                 "spec_rows": spec_counts.get(key, 0),
             })
-            if index % 20 == 0:
-                progress("正在解析 CustomScripts... 已处理 %d 个" % index)
+            if index % 40 == 0:
+                progress("正在检索元件库构件... 已处理 %d / %d" % (index, total))
         rows.sort(key=lambda r: ((r["group"] or "ZZZ").upper(), r["stem"].upper()))
         return gen, rows
 

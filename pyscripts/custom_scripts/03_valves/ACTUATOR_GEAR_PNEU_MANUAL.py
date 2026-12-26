@@ -65,10 +65,14 @@ def ACTUATOR_GEAR_PNEU_MANUAL(
         o_rim = TORUS(s, R1=r_hw, R2=max(8.0, r_hw * 0.065)).rotateX(90.0).translate((0.0, y_hw, H_EXT))
         o_main.uniteWith(o_rim)
         o_rim.erase()
-        for ang in (0.0, 90.0):
-            o_sp = CYLINDER(s, R=6.0, H=r_hw * 2.0, O=0.0).rotateY(90.0).rotateY(ang).translate((-r_hw * (1.0 if ang == 0.0 else 0.0), y_hw, H_EXT - r_hw * (1.0 if ang == 90.0 else 0.0)))
-            o_main.uniteWith(o_sp)
-            o_sp.erase()
+        # 水平辐条沿 X 轴 (-r_hw -> +r_hw)
+        o_sp_x = CYLINDER(s, R=6.0, H=r_hw * 2.0, O=0.0).rotateY(90.0).translate((-r_hw, y_hw, H_EXT))
+        o_main.uniteWith(o_sp_x)
+        o_sp_x.erase()
+        # 竖直辐条沿 Z 轴 (H_EXT - r_hw -> H_EXT + r_hw)
+        o_sp_z = CYLINDER(s, R=6.0, H=r_hw * 2.0, O=0.0).translate((0.0, y_hw, H_EXT - r_hw))
+        o_main.uniteWith(o_sp_z)
+        o_sp_z.erase()
 
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_EXT', (0.0, 0.0, 0.0), (0.0, 0.0, H_EXT))

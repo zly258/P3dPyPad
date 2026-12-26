@@ -26,34 +26,37 @@ def YOULI_ELBOW_90_SW_GB(s, D=26.0, DN_OD=20.0, L=28.0, LS=16.0, **kw):
     r_sock = DN_OD / 2.0
     r_bore = max(r_sock - max((r_bell - r_sock) * 0.7, 1.5), 1.0)
     l_bell = min(LS * 0.85, max(L - r_body * 0.65, 3.0))
+    # ARC3D 标准坐标系：圆心在 (R, R, 0)，p0=(R, 0, 0) 朝 +X，p1=(0, R, 0) 朝 +Y
     r_bend = max(L - l_bell, r_body + 0.5)
-    # Curved bend body
-    o0 = ARC3D(s, D=r_body, R=r_bend, A=90.0).translate((-r_bend, -r_bend, 0.0))
-    # Socket bell 1 along -X at (-L -> -r_bend)
-    b1 = CYLINDER(s, R=r_bell, H=l_bell + 0.6, O=0.0).rotateY(90.0).translate((-L, 0.0, 0.0))
+    l_end = r_bend + l_bell
+    lip_h = max(min(l_bell * 0.22, 3.5), 1.5)
+
+    # 弯曲主体
+    o0 = ARC3D(s, D=r_body, R=r_bend, A=90.0)
+    # 端 1 承口外筒沿 +X 从 (r_bend - 0.6, 0, 0) 到 (l_end, 0, 0)
+    b1 = CYLINDER(s, R=r_bell, H=l_bell + 0.6, O=0.0).rotateY(90.0).translate((r_bend - 0.6, 0.0, 0.0))
     o0.uniteWith(b1)
     b1.erase()
-    # Socket bell 2 along -Y at (-L -> -r_bend)
-    b2 = CYLINDER(s, R=r_bell, H=l_bell + 0.6, O=0.0).rotateX(-90.0).translate((0.0, -L, 0.0))
+    # 端 2 承口外筒沿 +Y 从 (0, r_bend - 0.6, 0) 到 (0, l_end, 0)
+    b2 = CYLINDER(s, R=r_bell, H=l_bell + 0.6, O=0.0).rotateX(-90.0).translate((0.0, r_bend - 0.6, 0.0))
     o0.uniteWith(b2)
     b2.erase()
-    # End lip reinforcement collars
-    lip_h = max(min(l_bell * 0.22, 3.5), 1.5)
-    c1 = CYLINDER(s, R=r_bell * 1.03, H=lip_h, O=0.0).rotateY(90.0).translate((-L, 0.0, 0.0))
+    # 端部加强环
+    c1 = CYLINDER(s, R=r_bell * 1.03, H=lip_h, O=0.0).rotateY(90.0).translate((l_end - lip_h, 0.0, 0.0))
     o0.uniteWith(c1)
     c1.erase()
-    c2 = CYLINDER(s, R=r_bell * 1.03, H=lip_h, O=0.0).rotateX(-90.0).translate((0.0, -L, 0.0))
+    c2 = CYLINDER(s, R=r_bell * 1.03, H=lip_h, O=0.0).rotateX(-90.0).translate((0.0, l_end - lip_h, 0.0))
     o0.uniteWith(c2)
     c2.erase()
-    # Inner bore + sockets
-    ib = ARC3D(s, D=r_bore, R=r_bend, A=90.0).translate((-r_bend, -r_bend, 0.0))
-    s1 = CYLINDER(s, R=r_sock, H=LS + 0.5, O=0.0).rotateY(90.0).translate((-L - 0.5, 0.0, 0.0))
+    # 内流道 + 两侧承插孔
+    ib = ARC3D(s, D=r_bore, R=r_bend, A=90.0)
+    s1 = CYLINDER(s, R=r_sock, H=LS + 0.5, O=0.0).rotateY(90.0).translate((l_end - LS, 0.0, 0.0))
     ib.uniteWith(s1)
     s1.erase()
-    s2 = CYLINDER(s, R=r_sock, H=LS + 0.5, O=0.0).rotateX(-90.0).translate((0.0, -L - 0.5, 0.0))
+    s2 = CYLINDER(s, R=r_sock, H=LS + 0.5, O=0.0).rotateX(-90.0).translate((0.0, l_end - LS, 0.0))
     ib.uniteWith(s2)
     s2.erase()
     o0.subtractFrom(ib)
     ib.erase()
-    s.setPoint((-L, 0.0, 0.0), (-1.0, 0.0, 0.0))
-    s.setPoint((0.0, -L, 0.0), (0.0, -1.0, 0.0))
+    s.setPoint((l_end, 0.0, 0.0), (1.0, 0.0, 0.0))
+    s.setPoint((0.0, l_end, 0.0), (0.0, 1.0, 0.0))

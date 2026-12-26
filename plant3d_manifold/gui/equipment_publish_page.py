@@ -32,6 +32,14 @@ from .publish_process import PublishProcess
 from .thumbnails import find_script_thumbnail, make_thumbnail_item, show_image_preview_dialog
 
 
+def _equipment_source(path):
+    """按脚本路径区分设备来源：system_defaults 为原厂，其余为自定义。"""
+    norm = (path or "").replace("\\", "/").lower()
+    if "/system_defaults/" in norm:
+        return "vendor"
+    return "custom"
+
+
 class EquipmentPublishPage(QtWidgets.QWidget):
     """只处理 domain == equipment 的脚本。"""
 
@@ -102,6 +110,17 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         self.combo_type.currentIndexChanged.connect(self._fill_table)
         tools.addWidget(self.combo_type)
 
+        self.lbl_source = QtWidgets.QLabel(tr("pub_eq_source_label", "来源:"), self)
+        tools.addWidget(self.lbl_source)
+
+        self.combo_source = QtWidgets.QComboBox(self)
+        self.combo_source.setFixedHeight(26)
+        self.combo_source.addItem("全部", "")
+        self.combo_source.addItem("自定义", "custom")
+        self.combo_source.addItem("原厂", "vendor")
+        self.combo_source.currentIndexChanged.connect(self._fill_table)
+        tools.addWidget(self.combo_source)
+
         self.btn_check_all = QtWidgets.QPushButton(tr("pub_btn_check_all"), self)
         self.btn_check_all.setFixedHeight(26)
         self.btn_check_all.clicked.connect(self._check_ready)
@@ -158,11 +177,12 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         action_bar.addWidget(self.btn_remove)
         box.addLayout(action_bar)
 
-        # 4. 设备明细列表 (6 列：勾选、图标、设备名称、设备类别、目标设备模板、说明)
-        self.table = QtWidgets.QTableWidget(0, 6, self)
+        # 4. 设备明细列表 (7 列：勾选、图标、来源、设备名称、设备类别、目标设备模板、说明)
+        self.table = QtWidgets.QTableWidget(0, 7, self)
         self.table.setHorizontalHeaderLabels([
             tr("pub_th_check", "勾选"),
             tr("th_icon", "图标"),
+            tr("pub_eq_th_source", "来源"),
             tr("pub_th_name", "设备名称"),
             tr("pub_th_category", "设备类别 (大类·子类)"),
             tr("pub_eq_th_target", "目标设备模板"),
@@ -182,11 +202,13 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         self.table.setColumnWidth(0, 46)
         head.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
         self.table.setColumnWidth(1, 52)
-        head.setSectionResizeMode(2, QtWidgets.QHeaderView.Interactive)
-        self.table.setColumnWidth(2, 300)
-        for col in (3, 4):
+        head.setSectionResizeMode(2, QtWidgets.QHeaderView.Fixed)
+        self.table.setColumnWidth(2, 64)
+        head.setSectionResizeMode(3, QtWidgets.QHeaderView.Interactive)
+        self.table.setColumnWidth(3, 280)
+        for col in (4, 5):
             head.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
-        head.setSectionResizeMode(5, QtWidgets.QHeaderView.Stretch)
+        head.setSectionResizeMode(6, QtWidgets.QHeaderView.Stretch)
         box.addWidget(self.table, stretch=1)
 
         # 5. 发布输出日志
@@ -221,6 +243,7 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             self.table.setHorizontalHeaderLabels([
                 tr("pub_th_check", "勾选"),
                 tr("th_icon", "图标"),
+                tr("pub_eq_th_source", "来源"),
                 tr("pub_th_name", "设备名称"),
                 tr("pub_th_category", "设备类别 (大类·子类)"),
                 tr("pub_eq_th_target", "目标设备模板"),
@@ -313,9 +336,15 @@ class EquipmentPublishPage(QtWidgets.QWidget):
         published_files = self._published_equipment(content)
 
         sel_type = self.combo_type.currentData()
+        sel_source = self.combo_source.currentData() if hasattr(self, "combo_source") else ""
         search_kw = self.txt_search.text().strip().lower() if hasattr(self, "txt_search") else ""
+        color_custom = QtGui.QColor("#0F52BA")
+        color_vendor = QtGui.QColor("#6B7280")
         display_jobs = []
         for job in self._jobs:
+            src = _equipment_source(job.get("path", ""))
+            if sel_source and src != sel_source:
+                continue
             resolved = resolve_equipment_type(job)
             if sel_type and (sel_type[0] != resolved[0] or (sel_type[1] and sel_type[1] != resolved[1])):
                 continue
@@ -323,17 +352,18 @@ class EquipmentPublishPage(QtWidgets.QWidget):
                 haystack = " ".join([
                     job.get("stem") or "", job.get("group") or "",
                     job.get("tooltip_short") or "",
+                    "原厂" if src == "vendor" else "自定义",
                 ]).lower()
                 if search_kw not in haystack:
                     continue
-            display_jobs.append((job, resolved))
+            display_jobs.append((job, resolved, src))
 
         self.table.setUpdatesEnabled(False)
         self.table.blockSignals(True)
         self.table.setRowCount(0)
         self.table.setRowCount(len(display_jobs))
 
-        for i, (job, resolved) in enumerate(display_jobs):
+        for i, (job, resolved, src) in enumerate(display_jobs):
             stem_name = job.get("stem", "")
             target = os.path.join(content, "equipment", stem_name + ".peqx")
             is_pub = (stem_name + ".peqx").lower() in published_files
@@ -356,19 +386,25 @@ class EquipmentPublishPage(QtWidgets.QWidget):
             thumb = find_script_thumbnail(content, stem_name, explicit_path=local_preview)
             self.table.setItem(i, 1, make_thumbnail_item(thumb, stem_name))
 
+            # 第 2 列：来源标识（自定义 / 原厂）
+            src_item = QtWidgets.QTableWidgetItem("原厂" if src == "vendor" else "自定义")
+            src_item.setTextAlignment(QtCore.Qt.AlignCenter)
+            src_item.setForeground(color_vendor if src == "vendor" else color_custom)
+            self.table.setItem(i, 2, src_item)
+
             title = (job.get("tooltip_short") or "").strip()
             display_name = f"{title} ({stem_name})" if title and title != stem_name else stem_name
             name_item = QtWidgets.QTableWidgetItem(display_name)
             name_item.setToolTip(f"{title}\n{job.get('path', '')}" if title else job.get("path", ""))
             if is_pub:
                 name_item.setForeground(color_published)
-            self.table.setItem(i, 2, name_item)
+            self.table.setItem(i, 3, name_item)
 
-            # 第 3 列：清晰展示中文设备大类与细分类别 (如 '泵 · 离心泵')
+            # 第 4 列：清晰展示中文设备大类与细分类别 (如 '泵 · 离心泵')
             type_label = get_equipment_type_display_label(resolved[0], resolved[1])
-            self.table.setItem(i, 3, QtWidgets.QTableWidgetItem(type_label))
+            self.table.setItem(i, 4, QtWidgets.QTableWidgetItem(type_label))
 
-            self.table.setItem(i, 4, QtWidgets.QTableWidgetItem(target))
+            self.table.setItem(i, 5, QtWidgets.QTableWidgetItem(target))
 
             if is_pub:
                 status_prefix = "【已发布】"
@@ -381,7 +417,7 @@ class EquipmentPublishPage(QtWidgets.QWidget):
                 detail_item.setForeground(color_published)
             else:
                 detail_item.setForeground(color_unpublished)
-            self.table.setItem(i, 5, detail_item)
+            self.table.setItem(i, 6, detail_item)
         self.table.blockSignals(False)
         self.table.setUpdatesEnabled(True)
 
