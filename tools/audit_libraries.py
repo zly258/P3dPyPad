@@ -11,7 +11,7 @@ directory under ``<repo>/pyscripts/_libs`` (or ``--libs-dir``):
 5. Every ``.pspc`` ``CatalogId`` hits a same-package ``.pcat`` ``RepositoryDescriptor.Name``,
    and every ``CatalogPartFamilyId`` hits that catalog's ``EngineeringItems.PartFamilyId``
 6. Non-empty ``ContentGeometryTemplate`` existing in the repository script corpus, plus
-   expected per-library template coverage (Custom 222 [Pipes 148 + Valves 74], SHXI 14,
+   expected per-library template coverage (Custom 223 [Pipes 149 + Valves 74], SHXI 14,
    CableTray 23, PESF 7, PERK 13, FRP 14, YOULI 22, GF 23, Hershey)
 7. ``ContentGeometryParamDefinition`` parseable by ``plant3d_manifold.catalog.store.parse_param_definition``
 8. ``.pspx`` is a valid OPC ZIP containing ``_rels/.rels`` pointing to the companion ``.pspc``,
@@ -84,9 +84,9 @@ GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})
 
 # Expected template coverage for standard project libraries when present
 EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
-    "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 148, "exact_templates": 148, "exact_rows": 1700},
+    "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 149, "exact_templates": 149, "exact_rows": 1719},
     "P3dPyPad Valves Catalog.pcat": {"min_templates": 74, "exact_templates": 74, "exact_rows": 582},
-    "P3dPyPadCustom.pspc": {"min_templates": 222, "exact_templates": 222, "exact_rows": 2282},
+    "P3dPyPadCustom.pspc": {"min_templates": 223, "exact_templates": 223, "exact_rows": 2301},
     "P3dPyPadSHXI.pcat": {"min_templates": 14, "exact_templates": 14, "exact_rows": 358},
     "P3dPyPadSHXI.pspc": {"min_templates": 14, "exact_templates": 14, "exact_rows": 358},
     "P3dPyPadCableTray.pcat": {"min_templates": 23, "exact_templates": 23, "exact_rows": 332},
