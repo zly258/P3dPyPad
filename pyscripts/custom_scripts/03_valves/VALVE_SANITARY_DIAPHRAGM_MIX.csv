@@ -1,4 +1,4 @@
-﻿PartNumber,DN,D,D_TC,L_FACE,H_TOT,EndType,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,PressureClass,Facing,Schedule,FlangeThickness
-VALVE_BPE_DIAP_DN50,50,50.8,64.0,158.0,245.0,TC,ASME BPE / ISO 2037,VDTC,卫生级气动隔膜阀 (DN50 2in),核实标准表:ASME BPE(2in),,,,ASME BPE / ISO 2037,,,,卫生级气动隔膜阀 (DN50 2in),,,,,,
-VALVE_BPE_DIAP_DN25,25,25.4,50.5,114.0,185.0,TC,ASME BPE / ISO 2037,VDTC,卫生级气动隔膜阀 (DN25 1in),核实标准表:ASME BPE(1in),,,,ASME BPE / ISO 2037,,,,卫生级气动隔膜阀 (DN25 1in),,,,,,
-VALVE_BPE_MIXPROOF_DN80,80,76.2,91.0,210.0,380.0,TC,ASME BPE / ISO 2037,VMTC,卫生级双座防混阀 Mixproof (DN80),工程参考标准表:ISO 2037(DN80 Mixproof),,,,ASME BPE / ISO 2037,,,,卫生级双座防混阀 Mixproof (DN80),,,,,,
+PartNumber,DN,D,D_TC,L_FACE,H_TOT,EndType,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,PressureClass,Facing,Schedule,FlangeThickness,IsoSymbol
+VALVE_BPE_DIAP_DN50,50,50.8,64.0,158.0,245.0,TC,ASME BPE / ISO 2037,VDTC,卫生级气动隔膜阀 (DN50 2in),核实标准表:ASME BPE(2in),,,,ASME BPE / ISO 2037,,,,卫生级气动隔膜阀 (DN50 2in),,,,,,,"TYPE=VALVE,SKEY=VDBW"
+VALVE_BPE_DIAP_DN25,25,25.4,50.5,114.0,185.0,TC,ASME BPE / ISO 2037,VDTC,卫生级气动隔膜阀 (DN25 1in),核实标准表:ASME BPE(1in),,,,ASME BPE / ISO 2037,,,,卫生级气动隔膜阀 (DN25 1in),,,,,,,"TYPE=VALVE,SKEY=VDBW"
+VALVE_BPE_MIXPROOF_DN80,80,76.2,91.0,210.0,380.0,TC,ASME BPE / ISO 2037,VMTC,卫生级双座防混阀 Mixproof (DN80),工程参考标准表:ISO 2037(DN80 Mixproof),,,,ASME BPE / ISO 2037,,,,卫生级双座防混阀 Mixproof (DN80),,,,,,,"TYPE=VALVE,SKEY=VDBW"

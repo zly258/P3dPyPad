@@ -1,2 +1,2 @@
-PartNumber,DN,NPS,EndType,PressureClass,D,L,FLG_D,FLG_T,N_BRANCH,PITCH,BR_D,BR_H,DataSource
-SPEC-TRACING-DN50-6W,50,"2""",FL,PN16,60.3,820.0,165.0,20.0,6,100.0,21.3,145.0,主进法兰依据 HG/T 20592 PN16；分配站结构与支路间距为工程参考包络（依据伴热设计规定及 SH/T 3040 待核实）；工程参考（单规格）
+PartNumber,DN,NPS,EndType,PressureClass,D,L,FLG_D,FLG_T,N_BRANCH,PITCH,BR_D,BR_H,DataSource,IsoSymbol
+SPEC-TRACING-DN50-6W,50,"2""",FL,PN16,60.3,820.0,165.0,20.0,6,100.0,21.3,145.0,主进法兰依据 HG/T 20592 PN16；分配站结构与支路间距为工程参考包络（依据伴热设计规定及 SH/T 3040 待核实）；工程参考（单规格）,"TYPE=VALVE,SKEY=VVFL"

@@ -1,6 +1,6 @@
-﻿PartNumber,D_BASE,H_EXT,L_ACT,D_CYL,D_HW,Standard,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,PressureClass,Facing,Schedule,FlangeThickness
-ACT_GEAR_F14_HW350,175.0,180.0,480.0,160.0,350.0,ISO 5211 / GB/T 12222,蜗轮/伞齿轮箱执行机构 (F14),工程参考标准表:ISO 5211(F14齿轮箱),,,,ISO 5211 / GB/T 12222,,,,蜗轮/伞齿轮箱执行机构 (F14),,,,,,
-ACT_PNEU_RACK_F10,125.0,140.0,380.0,130.0,0.0,ISO 5211,齿轮齿条式气动执行器 (F10),工程参考标准表:ISO 5211(F10气动),,,,ISO 5211,,,,齿轮齿条式气动执行器 (F10),,,,,,
-ACT_PNEU_SCOTCH_F16,210.0,220.0,780.0,220.0,300.0,ISO 5211,拨叉式/气液联动重型执行器 (F16),工程参考标准表:ISO 5211(F16拨叉),,,,ISO 5211,,,,拨叉式/气液联动重型执行器 (F16),,,,,,
-ACT_CHAIN_OP_H180,150.0,180.0,220.0,120.0,400.0,HG/T 20570,高空阀门链轮操作器,工程参考标准表:高空链轮操作器,,,,HG/T 20570,,,,高空阀门链轮操作器,,,,,,
-ACT_EXT_STEM_H1200,175.0,1200.0,320.0,140.0,350.0,GB/T 12222,地井加长操作柱 (H=1200mm),工程参考标准表:地井加长操作柱,,,,GB/T 12222,,,,地井加长操作柱 (H=1200mm),,,,,,
+PartNumber,D_BASE,H_EXT,L_ACT,D_CYL,D_HW,Standard,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,PressureClass,Facing,Schedule,FlangeThickness,IsoSymbol
+ACT_GEAR_F14_HW350,175.0,180.0,480.0,160.0,350.0,ISO 5211 / GB/T 12222,蜗轮/伞齿轮箱执行机构 (F14),工程参考标准表:ISO 5211(F14齿轮箱),,,,ISO 5211 / GB/T 12222,,,,蜗轮/伞齿轮箱执行机构 (F14),,,,,,,"TYPE=VALVE,SKEY=VVFL"
+ACT_PNEU_RACK_F10,125.0,140.0,380.0,130.0,0.0,ISO 5211,齿轮齿条式气动执行器 (F10),工程参考标准表:ISO 5211(F10气动),,,,ISO 5211,,,,齿轮齿条式气动执行器 (F10),,,,,,,"TYPE=VALVE,SKEY=VVFL"
+ACT_PNEU_SCOTCH_F16,210.0,220.0,780.0,220.0,300.0,ISO 5211,拨叉式/气液联动重型执行器 (F16),工程参考标准表:ISO 5211(F16拨叉),,,,ISO 5211,,,,拨叉式/气液联动重型执行器 (F16),,,,,,,"TYPE=VALVE,SKEY=VVFL"
+ACT_CHAIN_OP_H180,150.0,180.0,220.0,120.0,400.0,HG/T 20570,高空阀门链轮操作器,工程参考标准表:高空链轮操作器,,,,HG/T 20570,,,,高空阀门链轮操作器,,,,,,,"TYPE=VALVE,SKEY=VVFL"
+ACT_EXT_STEM_H1200,175.0,1200.0,320.0,140.0,350.0,GB/T 12222,地井加长操作柱 (H=1200mm),工程参考标准表:地井加长操作柱,,,,GB/T 12222,,,,地井加长操作柱 (H=1200mm),,,,,,,"TYPE=VALVE,SKEY=VVFL"

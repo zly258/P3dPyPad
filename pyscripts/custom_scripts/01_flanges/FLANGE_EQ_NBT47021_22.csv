@@ -1,5 +1,5 @@
-PartNumber,DN,D,D_FL,C_FL,H_TOT,D_HUB,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,Facing,Schedule,FlangeThickness
-FL_EQ_B_DN800_PN10,800,800.0,960.0,38.0,75.0,840.0,FL,PN10,NB/T 47022,FLEQ,乙型平焊设备法兰 (DN800 PN10),核实标准表:NB/T 47022(DN800 PN10),,,,NB/T 47022,,,,乙型平焊设备法兰 (DN800 PN10),,,,,
-FL_EQ_A_DN500_PN10,500,500.0,640.0,28.0,45.0,518.0,FL,PN10,NB/T 47021,FLEQ,甲型平焊设备法兰 (DN500 PN10),核实标准表:NB/T 47021(DN500 PN10),,,,NB/T 47021,,,,甲型平焊设备法兰 (DN500 PN10),,,,,
-FL_EQ_B_DN600_PN16,600,600.0,760.0,36.0,68.0,636.0,FL,PN16,NB/T 47022,FLEQ,乙型平焊设备法兰 (DN600 PN16),核实标准表:NB/T 47022(DN600 PN16),,,,NB/T 47022,,,,乙型平焊设备法兰 (DN600 PN16),,,,,
-FL_EQ_B_DN1000_PN10,1000,1000.0,1170.0,44.0,85.0,1048.0,FL,PN10,NB/T 47022,FLEQ,乙型平焊设备法兰 (DN1000 PN10),核实标准表:NB/T 47022(DN1000 PN10),,,,NB/T 47022,,,,乙型平焊设备法兰 (DN1000 PN10),,,,,
+PartNumber,DN,D,D_FL,C_FL,H_TOT,D_HUB,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,Facing,Schedule,FlangeThickness,IsoSymbol
+FL_EQ_B_DN800_PN10,800,800.0,960.0,38.0,75.0,840.0,FL,PN10,NB/T 47022,FLEQ,乙型平焊设备法兰 (DN800 PN10),核实标准表:NB/T 47022(DN800 PN10),,,,NB/T 47022,,,,乙型平焊设备法兰 (DN800 PN10),,,,,,"TYPE=FLANGE,SKEY=FLWN"
+FL_EQ_A_DN500_PN10,500,500.0,640.0,28.0,45.0,518.0,FL,PN10,NB/T 47021,FLEQ,甲型平焊设备法兰 (DN500 PN10),核实标准表:NB/T 47021(DN500 PN10),,,,NB/T 47021,,,,甲型平焊设备法兰 (DN500 PN10),,,,,,"TYPE=FLANGE,SKEY=FLWN"
+FL_EQ_B_DN600_PN16,600,600.0,760.0,36.0,68.0,636.0,FL,PN16,NB/T 47022,FLEQ,乙型平焊设备法兰 (DN600 PN16),核实标准表:NB/T 47022(DN600 PN16),,,,NB/T 47022,,,,乙型平焊设备法兰 (DN600 PN16),,,,,,"TYPE=FLANGE,SKEY=FLWN"
+FL_EQ_B_DN1000_PN10,1000,1000.0,1170.0,44.0,85.0,1048.0,FL,PN10,NB/T 47022,FLEQ,乙型平焊设备法兰 (DN1000 PN10),核实标准表:NB/T 47022(DN1000 PN10),,,,NB/T 47022,,,,乙型平焊设备法兰 (DN1000 PN10),,,,,,"TYPE=FLANGE,SKEY=FLWN"

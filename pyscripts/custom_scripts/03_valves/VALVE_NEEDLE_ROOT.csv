@@ -1,5 +1,5 @@
-﻿PartNumber,DN,D,L_FACE,H_OPEN,L_BAR,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,Facing,Schedule,FlangeThickness
-VALVE_NEEDLE_DN15_CL3000,15,21.3,76.0,115.0,80.0,THD,CL3000,JB/T 7747 / ASME B16.34,VNTH,锻钢针型阀/仪表根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN15),,,,JB/T 7747 / ASME B16.34,,,,锻钢针型阀/仪表根部阀 (JB/T 7747),,,,,
-VALVE_NEEDLE_DN10_CL3000,10,17.2,65.0,105.0,70.0,THD,CL3000,JB/T 7747 / ASME B16.34,VNTH,锻钢针型阀/仪表根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN10),,,,JB/T 7747 / ASME B16.34,,,,锻钢针型阀/仪表根部阀 (JB/T 7747),,,,,
-VALVE_NEEDLE_DN20_CL3000,20,26.7,85.0,125.0,90.0,THD,CL3000,JB/T 7747 / ASME B16.34,VNTH,锻钢针型阀/仪表根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN20),,,,JB/T 7747 / ASME B16.34,,,,锻钢针型阀/仪表根部阀 (JB/T 7747),,,,,
-VALVE_NEEDLE_DN25_CL3000,25,33.4,102.0,145.0,105.0,SW,CL3000,JB/T 7747 / ASME B16.34,VNSW,锻钢承插焊针型根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN25),,,,JB/T 7747 / ASME B16.34,,,,锻钢承插焊针型根部阀 (JB/T 7747),,,,,
+PartNumber,DN,D,L_FACE,H_OPEN,L_BAR,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,Facing,Schedule,FlangeThickness,IsoSymbol
+VALVE_NEEDLE_DN15_CL3000,15,21.3,76.0,115.0,80.0,THD,CL3000,JB/T 7747 / ASME B16.34,VNTH,锻钢针型阀/仪表根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN15),,,,JB/T 7747 / ASME B16.34,,,,锻钢针型阀/仪表根部阀 (JB/T 7747),,,,,,"TYPE=VALVE,SKEY=VNBW"
+VALVE_NEEDLE_DN10_CL3000,10,17.2,65.0,105.0,70.0,THD,CL3000,JB/T 7747 / ASME B16.34,VNTH,锻钢针型阀/仪表根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN10),,,,JB/T 7747 / ASME B16.34,,,,锻钢针型阀/仪表根部阀 (JB/T 7747),,,,,,"TYPE=VALVE,SKEY=VNBW"
+VALVE_NEEDLE_DN20_CL3000,20,26.7,85.0,125.0,90.0,THD,CL3000,JB/T 7747 / ASME B16.34,VNTH,锻钢针型阀/仪表根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN20),,,,JB/T 7747 / ASME B16.34,,,,锻钢针型阀/仪表根部阀 (JB/T 7747),,,,,,"TYPE=VALVE,SKEY=VNBW"
+VALVE_NEEDLE_DN25_CL3000,25,33.4,102.0,145.0,105.0,SW,CL3000,JB/T 7747 / ASME B16.34,VNSW,锻钢承插焊针型根部阀 (JB/T 7747),核实标准表:JB/T 7747(DN25),,,,JB/T 7747 / ASME B16.34,,,,锻钢承插焊针型根部阀 (JB/T 7747),,,,,,"TYPE=VALVE,SKEY=VNSW"
