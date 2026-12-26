@@ -19,13 +19,12 @@ using Exception = System.Exception;
 namespace P3dPyPad
 {
     /// <summary>
-    /// 桥架直段转换 (PYTRAYCONV / PYTRAYGEOM) 与弯通原地翻转 (PYTRAYFLIP) 命令：
+    /// 桥架直段转换 (PYTRAYCONV) 与弯通原地翻转 (PYTRAYFLIP) 命令：
     /// - PYTRAYCONV：读取选中圆管的起止点、方向、长度、线组与两端邻接端口，从 P3dPyPadCableTray
     ///   构造 Sleeve(Custom) 桥架直段并写入实际长度 L，校验新旧端口后将原接头迁移到新件，
     ///   切换成功后再擦除旧件。
     /// - PYTRAYFLIP：选中对称桥架弯通，绕两端口外法向角平分轴旋转 180° 插入新弯通、校验端口重合后
     ///   按实际位置迁移原接头（等价 FLIPTRAYBEND）。
-    /// - PYTRAYGEOM：静态 Solid3d 槽体兜底命令（隐藏原管、不改 Plant 连接）。
     /// - 通过 Plant 3D SDK 读写实体、端口和接头，等级库查询保留跨版本适配。
     /// </summary>
     public sealed class CableTrayConvertCommand
@@ -33,8 +32,8 @@ namespace P3dPyPad
         private const double JointTolerance = ParametricLineConvertApi.JointTolerance;
         private const string SpecFileName = "P3dPyPadCableTray.pspx";
         private const string SpecFallbackFileName = "P3dPyPadCableTray.pspc";
-        private bool _selectAllInModel;
-        private bool _solidMode;
+        private readonly bool _selectAllInModel = false;
+        private readonly bool _solidMode = false;
         private static readonly List<string> _logBuf = new List<string>();
         private static bool _bufferingLogs;
 
@@ -71,22 +70,6 @@ namespace P3dPyPad
             public bool IsVertical;
             public int LineGroupId;
             public List<ParametricLineConvertApi.NeighborLink> Neighbors;
-        }
-
-        [CommandMethod("PYTRAYGEOM", CommandFlags.UsePickSet)]
-        public void ConvertGeometry()
-        {
-            _solidMode = true;
-            try { ConvertPipesToCableTrayNipple(); }
-            finally { _solidMode = false; }
-        }
-
-        [CommandMethod("PYTRAYCONVTEST")]
-        public void ConvertAllPipesToCableTrayTest()
-        {
-            _selectAllInModel = true;
-            try { ConvertPipesToCableTrayNipple(); }
-            finally { _selectAllInModel = false; }
         }
 
         [CommandMethod("PYTRAYCONV", CommandFlags.UsePickSet)]
