@@ -76,11 +76,51 @@ def _custom_script_paths(content_dir, scripts_root=""):
     return index
 
 
+def _index_catalog_thumbs(db_path):
+    """索引元件库同名子目录 (<catalog_stem>/{640,200,64,32}) 中的图标: {family_id_lower: path}。"""
+    thumb_map = {}
+    if not db_path or not os.path.isfile(db_path):
+        return thumb_map
+    cat_dir = os.path.splitext(db_path)[0]
+    if not os.path.isdir(cat_dir):
+        return thumb_map
+    for sz in ("640", "200", "64", "32"):
+        sub = os.path.join(cat_dir, sz)
+        if not os.path.isdir(sub):
+            continue
+        try:
+            for fn in os.listdir(sub):
+                if not fn.lower().endswith(".png"):
+                    continue
+                # Plant 3D 元件库缩略图命名: <PnPClassName>_<PartFamilyId>_<size>.png
+                parts = fn[:-4].split("_")
+                if len(parts) >= 2:
+                    fam_id = parts[-2].strip().lower()
+                    if fam_id and fam_id not in thumb_map:
+                        full = os.path.join(sub, fn)
+                        if os.path.getsize(full) > 0:
+                            thumb_map[fam_id] = full
+        except OSError:
+            continue
+    return thumb_map
+
+
+def _normalize_family_id(raw_id):
+    """把 SQLite 中的 PartFamilyId（16 字节 bytes_le GUID 或字符串）统一转成小写 UUID 字符串。"""
+    if not raw_id:
+        return ""
+    if isinstance(raw_id, (bytes, bytearray)) and len(raw_id) == 16:
+        import uuid
+        return str(uuid.UUID(bytes_le=bytes(raw_id))).lower()
+    return str(raw_id).strip().strip("{}").lower()
+
+
 def _read_catalog_templates(db_path):
-    """读取元件库中每个构件族的元数据: {STEM_UPPER: {stem, count, title, group}}。"""
+    """读取元件库中每个构件族的元数据: {STEM_UPPER: {stem, count, title, group, thumb}}。"""
     info = {}
     if not db_path or not os.path.isfile(db_path) or os.path.getsize(db_path) == 0:
         return info
+    thumb_map = _index_catalog_thumbs(db_path)
     uri = "file:%s?mode=ro" % db_path.replace("\\", "/")
     try:
         con = sqlite3.connect(uri, uri=True, timeout=5)
@@ -91,23 +131,27 @@ def _read_catalog_templates(db_path):
             }
             desc_col = cols.get("partfamilylongdesc") or cols.get("shortdescription") or ""
             cat_col = cols.get("partcategory") or ""
+            fam_col = cols.get("partfamilyid") or ""
             sel_desc = f'MAX("{desc_col}")' if desc_col else "''"
             sel_cat = f'MAX("{cat_col}")' if cat_col else "''"
+            sel_fam = f'MAX("{fam_col}")' if fam_col else "''"
             cur = con.execute(
-                "SELECT ContentGeometryTemplate, COUNT(*), %s, %s "
+                "SELECT ContentGeometryTemplate, COUNT(*), %s, %s, %s "
                 "FROM EngineeringItems WHERE ContentGeometryTemplate IS NOT NULL "
                 "AND ContentGeometryTemplate != '' GROUP BY UPPER(ContentGeometryTemplate)"
-                % (sel_desc, sel_cat)
+                % (sel_desc, sel_cat, sel_fam)
             )
-            for tpl, cnt, desc, cat in cur.fetchall():
+            for tpl, cnt, desc, cat, fam_id in cur.fetchall():
                 if not tpl:
                     continue
                 key = str(tpl).upper()
+                fid_key = _normalize_family_id(fam_id)
                 info[key] = {
                     "stem": str(tpl),
                     "count": int(cnt or 0),
                     "title": str(desc or "").strip(),
                     "group": str(cat or "").strip(),
+                    "thumb": thumb_map.get(fid_key, ""),
                 }
         finally:
             con.close()
@@ -537,6 +581,7 @@ class SpecManagerPage(QtWidgets.QWidget):
                 "group": group,
                 "catalog_rows": meta["count"],
                 "spec_rows": spec_counts.get(key, 0),
+                "thumb": meta.get("thumb", ""),
             })
             if index % 40 == 0:
                 progress("正在检索元件库构件... 已处理 %d / %d" % (index, total))
@@ -587,7 +632,15 @@ class SpecManagerPage(QtWidgets.QWidget):
             cell.setCheckState(QtCore.Qt.Checked if checked else QtCore.Qt.Unchecked)
             self.table.setItem(row, 0, cell)
 
-            thumb = find_script_thumbnail(self._content_dir(), item["stem"])
+            explicit_thumb = item.get("thumb") or ""
+            if not explicit_thumb and item.get("path"):
+                base_no_ext = os.path.splitext(item["path"])[0]
+                for suffix in ("_640.png", "_200.png", "_64.png", "_32.png"):
+                    cand = base_no_ext + suffix
+                    if os.path.isfile(cand) and os.path.getsize(cand) > 0:
+                        explicit_thumb = cand
+                        break
+            thumb = find_script_thumbnail(self._content_dir(), item["stem"], explicit_path=explicit_thumb)
             self.table.setItem(
                 row, 1, make_thumbnail_item(thumb, item["stem"]))
 
