@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
 """Dual-zip smoke tests: verify pyscripts work with both Py2.7 and Py3.11 variants.zip.
 
-Each zip version gets a representative script from three directories:
+Each zip version gets a representative script from two directories:
   - custom_scripts
   - supports
-  - system_defaults
 
 Tests are skipped automatically when a zip is not present on the machine.
 """
@@ -36,20 +35,9 @@ def _first(pattern, recursive=True):
     return hits[0] if hits else None
 
 
-def _materialize_vendor_cache():
-    """原厂构件真源是 vendor_py311.zip；磁盘缓存按需物化。"""
-    try:
-        from plant3d_manifold.catalog.vendor_store import ensure_materialized
-        return ensure_materialized()
-    except Exception:
-        return None
-
-
 # One representative script per category
 _CUSTOM_SCRIPT = _first(os.path.join("custom_scripts", "**", "*.py"))
 _SUPPORT_SCRIPT = _first(os.path.join("supports", "**", "ZD_*.py"))
-_materialize_vendor_cache()
-_SYSDEF_SCRIPT = _first(os.path.join("system_defaults", "**", "*.py"))
 
 
 # ---------------------------------------------------------------------------
@@ -126,14 +114,6 @@ class TestDualZipSmoke(unittest.TestCase):
         _name, count = _run(_SUPPORT_SCRIPT)
         self.assertGreater(count, 0, f"Py2.7 zip: {_name} produced no shapes")
 
-    @_skip_if_absent(ZIP_27, "Py2.7")
-    def test_py27_system_default_script(self):
-        if _SYSDEF_SCRIPT is None:
-            self.skipTest("No system_defaults scripts found")
-        _reset_sandbox(ZIP_27)
-        _name, count = _run(_SYSDEF_SCRIPT)
-        self.assertGreater(count, 0, f"Py2.7 zip: {_name} produced no shapes")
-
     # ------------------------------------------------------------------
     # Python 3.11 zip (Plant 3D 2026)
     # ------------------------------------------------------------------
@@ -152,14 +132,6 @@ class TestDualZipSmoke(unittest.TestCase):
             self.skipTest("No supports scripts found")
         _reset_sandbox(ZIP_311)
         _name, count = _run(_SUPPORT_SCRIPT)
-        self.assertGreater(count, 0, f"Py3.11 zip: {_name} produced no shapes")
-
-    @_skip_if_absent(ZIP_311, "Py3.11")
-    def test_py311_system_default_script(self):
-        if _SYSDEF_SCRIPT is None:
-            self.skipTest("No system_defaults scripts found")
-        _reset_sandbox(ZIP_311)
-        _name, count = _run(_SYSDEF_SCRIPT)
         self.assertGreater(count, 0, f"Py3.11 zip: {_name} produced no shapes")
 
     # ------------------------------------------------------------------

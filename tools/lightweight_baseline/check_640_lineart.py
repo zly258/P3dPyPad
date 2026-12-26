@@ -15,7 +15,6 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PY = sys.executable
 DEFAULT = [
     "pyscripts/custom_scripts/01_flanges/BLIND_B1647_AB.py",
-    "pyscripts/system_defaults/04_阀门_Valves/cpvi009000_n_n_.py",
     "pyscripts/supports/hgt_21629/a_parts/HG_A11.py",
 ]
 

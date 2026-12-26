@@ -393,7 +393,7 @@ class FileTreeWidget(QtWidgets.QWidget):
     _DIR_LABELS = {
         "custom_scripts": "自定义构件库",
         "supports": "标准支吊架库",
-        "system_defaults": "原厂反编译脚本",
+        "system_defaults": "系统默认脚本（本地）",
         "01_flanges": "法兰",
         "02_pipe_fittings": "管件",
         "03_valves": "阀门",

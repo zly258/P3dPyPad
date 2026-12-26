@@ -20,28 +20,23 @@ if __package__ is None or __package__ == "":
     from plant3d_manifold.core import math3d
     from plant3d_manifold import primitives
     from plant3d_manifold.primitives import divsub
-    from plant3d_manifold.decompiler import decompile_pyc_bytes
 else:
     from ..core.session import ManifoldSession
     from ..core.body import ManifoldBody
     from ..core import math3d
     from .. import primitives
     from ..primitives import divsub
-    from ..decompiler import decompile_pyc_bytes
 
 
 def _py2_range(*args):
     return list(range(*(int(round(a)) for a in args)))
 
 
-# 原厂 vendor 源码是 Python 2.7 语义（`None <= 数字` 合法，None 最小）。
-# 在 Python 3 里这类比较会抛 TypeError，导致 cpr5v/cpr5y 等脚本崩溃，
-# 而真机 Plant 3D（Py2）能正常建模。pyc 反编译路径已用 use_p2_cmp=True 处理，
-# 这里给 .py 源码路径补上同样的语义：仅把「单操作数」的排序比较
+# 兼容 Python 2.7 比较语义（`None <= 数字` 合法，None 最小）。
+# 在 Python 3 里这类比较会抛 TypeError；这里仅把「单操作数」的排序比较
 # （< <= > >=，唯一会在 None 时抛错的类型）改写为 _p2_cmp(a, op, b)，
 # ==/!=/is/in 与链式比较一律保持原样。_p2_cmp 对非 None 操作数返回与原生
-# 完全相同的结果，因此任何当前能跑通的比较都不受影响，只修复原本必崩的
-# None 比较。解析失败则回退原始源码，绝不因补丁本身破坏加载。
+# 完全相同的结果，解析失败则回退原始源码。
 _ORDER_CMP_MAP = {"Lt": "<", "LtE": "<=", "Gt": ">", "GtE": ">="}
 
 
@@ -185,7 +180,7 @@ def _find_variants_zip():
 
     from plant3d_manifold.pyc_version import detect_zip_pyc_version, is_supported_pyc_version
 
-    # Pass 1: prefer a zip we can decompile (Py2.7 or Py3.11).
+    # Prefer a local variants.zip whose bytecode version is supported.
     fallback = None
     for c in _variants_zip_candidates():
         if not os.path.isfile(c):
@@ -218,39 +213,8 @@ def _variants_zip_candidates():
     return out
 
 
-def _find_variants_fallback_zip(primary_path):
-    """Return a second, decompilable variants.zip used to patch per-module stubs.
-
-    The 3.11 linear decompiler is best-effort and emits ``NotImplementedError`` stubs
-    for a handful of functions (``CSGR000``/``CPVA001CORRV``/...). When the machine also
-    ships an older content pack (e.g. Plant 3D 2019's Py2.7 ``variants.zip``), whose
-    decompiler has full coverage, that pack can fill those gaps module by module.
-    """
-    if not primary_path:
-        return None
-    from plant3d_manifold.pyc_version import detect_zip_pyc_version, is_supported_pyc_version
-
-    best = None
-    primary_norm = os.path.normpath(primary_path)
-    for norm in _variants_zip_candidates():
-        if norm == primary_norm or not os.path.isfile(norm):
-            continue
-        version = detect_zip_pyc_version(norm)
-        if not is_supported_pyc_version(version):
-            continue
-        # Prefer the Py2.7 pack: its decompiler covers the full original bytecode.
-        if version.startswith("2"):
-            return norm
-        best = best or norm
-    return best
-
-
-# Marker emitted by decompiler_py311 when a function body could not be modelled.
-_PY311_STUB_MARKER = "py311 fallback stub"
-
-
 class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
-    """Auto-decompiles and caches `varmain.*` and `aqa.*` submodules on-demand from `variants.zip`."""
+    """Loads `varmain.*` and `aqa.*` submodules on demand from a user-installed local `variants.zip` when bytecode matches."""
 
     def __init__(self, zip_path, fallback_zip_path=None):
         self.zip_path = zip_path
@@ -289,13 +253,7 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         self._detect_native_header()
 
     def _detect_native_header(self):
-        """When the running interpreter's own magic matches the zip, exec bytecode natively.
-
-        The 3.11 linear decompiler is best-effort and silently emits ``NotImplementedError``
-        stubs for opcodes it cannot model (``MAP_ADD``, ``COPY``, exception tables, ...).
-        Running the original code object on a matching interpreter is exact, so prefer it
-        whenever possible and fall back to decompilation only for other versions.
-        """
+        """When the running interpreter's own magic matches the user's local zip, load natively."""
         import importlib.util as _ilu
 
         self._native_header = None
@@ -316,25 +274,6 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         import marshal
 
         return marshal.loads(self._zf.read(entry_name)[self._native_header:])
-
-    def _fallback_source(self, entry_name):
-        """Decompile the same module from the secondary pack, when the primary stubbed it."""
-        if not self.fallback_zip_path or not os.path.isfile(self.fallback_zip_path):
-            return None
-        try:
-            if self._fb_zf is None:
-                self._fb_zf = zipfile.ZipFile(self.fallback_zip_path, "r")
-                self._fb_index = {}
-                for name in self._fb_zf.namelist():
-                    if name.endswith(".pyc"):
-                        self._fb_index[name[:-4].lower()] = name
-            real_name = self._fb_index.get(entry_name)
-            if not real_name and entry_name.lower().endswith(".pyc"):
-                real_name = self._fb_index.get(entry_name[:-4].lower())
-            src = decompile_pyc_bytes(self._fb_zf.read(real_name), use_p2_cmp=True)
-            return src if _PY311_STUB_MARKER not in src else None
-        except Exception:
-            return None
 
     def find_spec(self, fullname, path=None, target=None):
         if not fullname.startswith(("varmain.", "aqa.")):
@@ -414,17 +353,9 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
                         self._code_cache[entry_name] = self._native_code(entry_name)
                     except Exception:
                         self._code_cache[entry_name] = None
-                if self._code_cache.get(entry_name) is None:
-                    raw_pyc = self._zf.read(entry_name)
-                    src = decompile_pyc_bytes(raw_pyc, use_p2_cmp=True)
-                    if _PY311_STUB_MARKER in src:
-                        patched = self._fallback_source(entry_name)
-                        if patched is not None:
-                            src = patched
-                    with warnings.catch_warnings():
-                        warnings.simplefilter("ignore", SyntaxWarning)
-                        self._code_cache[entry_name] = compile(src, f"<variants.zip/{entry_name}>", "exec")
-            exec(self._code_cache[entry_name], self._prepare_globals(module.__dict__))
+            code_obj = self._code_cache.get(entry_name)
+            if code_obj is not None:
+                exec(code_obj, self._prepare_globals(module.__dict__))
             for k, v in list(module.__dict__.items()):
                 if callable(v) and isinstance(v, types.FunctionType) and not k.startswith("_"):
                     co_obj = getattr(v, "__code__", None)
@@ -437,13 +368,7 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         self._module_cache[fullname] = module
 
     def _prepare_globals(self, g):
-        """Inject the implicit Plant 3D runtime names native bytecode expects.
-
-        Native 3.11 modules call ``activate(...)`` and ``linkFuncToDbman(...)`` as bare
-        globals, relying on the host (AutoCAD's Python host) to provide them. The
-        decompiled 2.7 source instead writes ``from varmain.custom import *``, which
-        supplies them. Seed both spellings so a single code path handles either.
-        """
+        """Inject the implicit Plant 3D runtime names expected by host scripts."""
         custom = sys.modules.get("varmain.custom")
         for name in ("activate", "linkFuncToDbman", "group", "param", "enum",
                      "LENGTH", "LENGTH0", "ANGLE", "INT", "BOOL", "ENUM", "STRING"):
@@ -458,13 +383,7 @@ class VariantsZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
 
 def _inject_runtime_names(g):
-    """把 Plant 3D 宿主的隐式运行时名字注入脚本/模块的全局命名空间。
-
-    原厂 3.11 字节码在模块级直接调用 ``activate(...)``、``group(...)``、
-    ``param(...)``，这些名字由宿主提供，不出现在 import 里。反编译出来的
-    源码要与原厂逐字一致，就不能再往源码里塞 ``from varmain.custom import *``，
-    只能由运行时在这里补上。
-    """
+    """把 Plant 3D 宿主的隐式运行时名字注入脚本/模块的全局命名空间。"""
     custom = sys.modules.get("varmain.custom")
     for name in ("activate", "linkFuncToDbman", "group", "param", "enum",
                  "LENGTH", "LENGTH0", "ANGLE", "INT", "BOOL", "ENUM", "STRING"):
@@ -478,106 +397,7 @@ def _inject_runtime_names(g):
     return g
 
 
-class VendorSourceZipImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
-    """按需加载打包好的原厂库源码 zip。
-
-    与 AutoCAD Plant 3D 的做法一致：原厂把 `varmain.*` / `aqa.*` 放在
-    ContentScripts 的 variants.zip 里，运行时按 import 需求取用。这里直接
-    提供**同一份反编译源码**（已通过语法校验），省掉每次运行现场反编译
-    pyc 的开销，同时保证脚本文本与原厂逐字一致。
-
-    找不到 zip 时静默跳过，沙箱会回落到 variants.zip 的 pyc 现场反编译。
-    """
-
-    def __init__(self, zip_path):
-        self.zip_path = zip_path
-        self._zf = None
-        self._names = set()
-        self._names_lower = {}
-        self._stub_names = set()
-        self._module_cache = {}
-
-    def _ensure_index(self):
-        if self._zf is not None:
-            return
-        if not self.zip_path or not os.path.isfile(self.zip_path):
-            return
-        try:
-            self._zf = zipfile.ZipFile(self.zip_path, "r")
-            for name in self._zf.namelist():
-                self._names.add(name)
-                self._names_lower.setdefault(name.lower(), name)
-                if name.endswith(".py"):
-                    try:
-                        text = self._zf.read(name).decode("utf-8", "replace")
-                    except Exception:
-                        continue
-                    if _PY311_STUB_MARKER in text:
-                        self._stub_names.add(name.lower())
-        except Exception:
-            self._zf = None
-
-    def find_spec(self, fullname, path=None, target=None):
-        if not fullname.startswith(("varmain.", "aqa.")):
-            return None
-        if fullname in sys.modules:
-            return None
-        self._ensure_index()
-        if not self._zf:
-            return None
-        rel = fullname.replace(".", "/")
-        rel = rel.lower()
-        if rel + "/__init__.py" in self._names_lower \
-                and rel + "/__init__.py" not in self._stub_names:
-            return importlib.machinery.ModuleSpec(fullname, self, is_package=True)
-        if rel + ".py" in self._names_lower and rel + ".py" not in self._stub_names:
-            return importlib.machinery.ModuleSpec(fullname, self, is_package=False)
-        return None
-
-    def create_module(self, spec):
-        if spec.name in self._module_cache:
-            return self._module_cache[spec.name]
-        mod = types.ModuleType(spec.name)
-        if spec.submodule_search_locations is not None:
-            mod.__path__ = [spec.name]
-        return mod
-
-    def exec_module(self, module):
-        fullname = module.__name__
-        if fullname in self._module_cache:
-            module.__dict__.update(self._module_cache[fullname].__dict__)
-            return
-        rel = fullname.replace(".", "/")
-        key = rel.lower()
-        if key + "/__init__.py" in self._names_lower:
-            entry = self._names_lower[key + "/__init__.py"]
-        else:
-            entry = self._names_lower[key + ".py"]
-        src = self._zf.read(entry).decode("utf-8", "replace")
-        # 原厂 vendor 源码带 Python 2 语义（None <= 数字 合法）；补上 pyc 路径同款的
-        # Py2 排序比较 shim，避免 cpr5v/cpr5y 等在 Python 3 下因 None 比较崩溃。
-        # 走 _py2_compile（AST 直编）保留原始行号，报错堆栈可对准 vendor .py。
-        module.__dict__["range"] = _py2_range
-        module.__dict__["xrange"] = _py2_range
-        module.__dict__["aqa"] = sys.modules.get("aqa")
-        module.__dict__["_p2_cmp"] = math3d._p2_cmp
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", SyntaxWarning)
-            code = _py2_compile(src, "<vendor_libs/%s>" % entry)
-        exec(code, VariantsZipImporter._prepare_globals(self, module.__dict__))
-        for k, v in list(module.__dict__.items()):
-            if callable(v) and isinstance(v, types.FunctionType) and not k.startswith("_"):
-                co_obj = getattr(v, "__code__", None)
-                if co_obj and co_obj.co_argcount >= 1 and co_obj.co_varnames[0] == "s":
-                    module.__dict__[k] = _wrap_activated_function(v)
-        parent_name, _, child_attr = fullname.rpartition(".")
-        if parent_name and parent_name in sys.modules:
-            setattr(sys.modules[parent_name], child_attr, module)
-        self._module_cache[fullname] = module
-
-
 _VARIANTS_IMPORTER = None
-_VENDOR_SOURCE_IMPORTER = None
 _MOCK_ENV_INITIALIZED = False
 
 
@@ -608,7 +428,6 @@ def _parse_aqa_activate_meta(aqa_text):
 
 def _ensure_variants_importer():
     global _VARIANTS_IMPORTER
-    _ensure_vendor_source_importer()
     if _VARIANTS_IMPORTER is not None:
         # Ensure cached submodules remain registered in sys.modules
         for mod_name, mod_obj in _VARIANTS_IMPORTER._module_cache.items():
@@ -617,35 +436,9 @@ def _ensure_variants_importer():
         return _VARIANTS_IMPORTER
     zpath = _find_variants_zip()
     if zpath:
-        _VARIANTS_IMPORTER = VariantsZipImporter(zpath, _find_variants_fallback_zip(zpath))
+        _VARIANTS_IMPORTER = VariantsZipImporter(zpath)
         sys.meta_path.append(_VARIANTS_IMPORTER)
     return _VARIANTS_IMPORTER
-
-
-def _find_vendor_source_zip():
-    """定位打包好的原厂库源码 zip（优先环境变量，其次仓库内置副本）。"""
-    env_path = os.environ.get("PLANT3D_MANIFOLD_VENDOR_LIB") or os.environ.get("PLANT3D_OCC_VENDOR_LIB")
-    if env_path and os.path.isfile(env_path):
-        return os.path.abspath(env_path)
-    pkg_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    bundled = os.path.join(pkg_dir, "vendor_libs", "vendor_py311.zip")
-    if os.path.isfile(bundled):
-        return os.path.abspath(bundled)
-    return None
-
-
-def _ensure_vendor_source_importer():
-    """注册原厂库源码 zip 加载器（优先级高于 pyc 现场反编译）。"""
-    global _VENDOR_SOURCE_IMPORTER
-    if _VENDOR_SOURCE_IMPORTER is not None:
-        return _VENDOR_SOURCE_IMPORTER
-    zpath = _find_vendor_source_zip()
-    if not zpath:
-        return None
-    _VENDOR_SOURCE_IMPORTER = VendorSourceZipImporter(zpath)
-    # meta_path 靠前者优先：源码 zip 先于 pyc 反编译命中。
-    sys.meta_path.insert(0, _VENDOR_SOURCE_IMPORTER)
-    return _VENDOR_SOURCE_IMPORTER
 
 
 def get_variants_zip_info():
@@ -932,8 +725,7 @@ def execute_script_source(code_text, filename_hint=None, origin="<script>"):
         "aqa": sys.modules.get("aqa"),
         "_p2_cmp": math3d._p2_cmp,
     }
-    # 原厂脚本在模块级直接调用 activate()/group()/param()，这些名字由宿主提供。
-    # 反编译源码不再注入 "from varmain.custom import *"，改由运行时补齐。
+    # 构件脚本在模块级直接调用 activate()/group()/param()，这些名字由宿主提供。
     _inject_runtime_names(module_globals)
     added_setencoding = not hasattr(sys, "setdefaultencoding")
     if added_setencoding:
@@ -973,11 +765,7 @@ def run_script_in_sandbox(script_path, kwargs=None):
 
 
 def run_script_source_in_sandbox(code_text, filename_hint=None, kwargs=None, origin="<script>"):
-    """Executes Plant 3D script *source* in the sandbox.
-
-    与 :func:`run_script_in_sandbox` 等价，但源码直接来自内存 —— 用于从原厂
-    构件 zip（``vendor_py311.zip``）按需取用，无需在磁盘上铺开 2930 个散文件。
-    """
+    """Executes Plant 3D script *source* in the sandbox."""
     module_globals, entry_name = execute_script_source(
         code_text, filename_hint=filename_hint, origin=origin
     )

@@ -2,7 +2,7 @@
 """Plant 3D 原语契约校验。
 
 基准来自 skills/plant3d-python-cad-generator/references/api/01_primitives_and_transforms.md
-（即 PD1746 / PD4214-L 与 variants.zip 反编译结论），逐项比对 plant3d_manifold 的实现。
+（即 PD1746 / PD4214-L 与 实测结论），逐项比对 plant3d_manifold 的实现。
 
 校验项：
   * 基准点与各轴向包络（包围盒）

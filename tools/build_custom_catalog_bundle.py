@@ -337,7 +337,7 @@ VALVES_CATALOG_NAME = "P3dPyPad Valves Catalog"
 
 
 def split_catalog_into_two(src_pcat: Path, src_thumbs: Path, out_cat: Path, out_specs: Path):
-    """按 Plant 3D 原厂 CPak ASME 规范将单库拆分为「管道管件元件库」与「阀门元件库」，并同步更新等级库 CatalogId。"""
+    """按 Plant 3D CPak ASME 规范将单库拆分为「管道管件元件库」与「阀门元件库」，并同步更新等级库 CatalogId。"""
     import sys
     import uuid
 
@@ -525,7 +525,7 @@ def build(year: str, src: Path, spec_dir: Path | None):
     cpak = out_dir / "CPak Common"
     cpak.mkdir()
 
-    # 优先打包按原厂结构拆分的两套元件库（管道管件库 + 阀门库），不存在时回退单库 P3dPyPadCustom.pcat
+    # 优先打包按标准结构拆分的两套元件库（管道管件库 + 阀门库），不存在时回退单库 P3dPyPadCustom.pcat
     split_cats = [PIPES_CATALOG_NAME, VALVES_CATALOG_NAME]
     libs_repo = REPO / "pyscripts" / "_libs"
     out_cat_repo = REPO / "installer" / "output" / "catalog"

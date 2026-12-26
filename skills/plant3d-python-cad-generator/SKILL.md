@@ -1,6 +1,6 @@
 ---
 name: plant3d-python-cad-generator
-description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、阀门、执行机构、非标设备组件）Python 脚本生成与逆向分析专家技能。当用户需要根据 DXF 图纸、标准图集截图、尺寸表、CSV 规格表或自然语言需求编写 AutoCAD Plant 3D 自定义脚本（基于 PnP3dACPAdapter.arx / varmain.primitiv / varmain.var_basic / aqa.math）、规范交付同名脚本/CSV/四档图片（以及在用户明确要求时一并交付规范命名的元件库 .pcat/.acat 与等级库 .pspc/.pspx）、调试 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT 报错、排查 DEV_PROXY 热重载注入导致的 SyntaxError、或查询原厂 variants.zip 组件库时使用。
+description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、阀门、执行机构、非标设备组件）Python 脚本生成与分析专家技能。当用户需要根据 DXF 图纸、标准图集截图、尺寸表、CSV 规格表或自然语言需求编写 AutoCAD Plant 3D 自定义脚本（基于 PnP3dACPAdapter.arx / varmain.primitiv / varmain.var_basic / aqa.math）、规范交付同名脚本/CSV/四档图片（以及在用户明确要求时一并交付规范命名的元件库 .pcat/.acat 与等级库 .pspc/.pspx）、调试 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT 报错、或排查 DEV_PROXY 热重载注入导致的 SyntaxError 时使用。
 ---
 
 # AutoCAD Plant 3D 参数化 Python 脚本开发与架构师指南
@@ -15,12 +15,8 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 > 5. **主几何可靠优先**：先做几何/尺寸/连接正确的简单可靠外形，再增加对外廓和辨识有价值的细节，禁止装饰性细节造成错误、重叠、残缺。
 > 6. **离线/真机状态严格分级**：全量有效规格离线验证与真机代表规格验证分开报告；未经真机几何+视觉验证的结果只能标为 `OFFLINE_PASS` / `NATIVE_GEOMETRY_UNVERIFIED`，不得写成原生验收通过。`CreatedIds.Count == 1` 不代表内部实体完整。
 
-本技能基于 **AutoCAD Plant 3D 官方技术白皮书（PD4214-L & PD1746）** 与 **原厂 `variants.zip` 全量 40,763 个反编译参数化脚本源码** 蒸馏构建，覆盖 `PnP3dACPAdapter.arx` 的 ACIS 建模绑定、原厂公共造型函数库、装饰器/端口/握点规范，以及 6 大工程类别的典范源码母版。
+本技能基于 **AutoCAD Plant 3D 官方技术白皮书（PD4214-L & PD1746）** 与 **Plant 3D 参数化脚本规范** 蒸馏构建，覆盖 `PnP3dACPAdapter.arx` 的 ACIS 建模绑定、公共造型函数库、装饰器/端口/握点规范，以及 6 大工程类别的典范源码母版。
 
-> **原厂脚本的唯一真源是 zip**：本仓库把原厂 `varmain.*` / `aqa.*` 的反编译源码
-> 打包进 `plant3d_manifold/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的 `variants.zip`），
-> 当前随包提供 3,101 个 Python 模块，包含精选构件及其依赖。引用前先查包内路径和清单，不能假定所有反编译脚本都可导入。取用方式与保真度判据见
-> `references/api/09_vendor_zip_store.md`。
 
 ## 新建或修改构件时的交付要求
 
@@ -87,7 +83,6 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `06_ports_and_interactive_grips.md` | `s.setPoint` 单/双/三端口与外法向、`Ask4Dist=True` + `s.setLinearDimension` 握点规范；**等级库没有 S0，S1 在 `EngineeringItems` 上，`PartPort` 从 S2 起，单口零件没有 `PartPort` 行** |
 | `07_manifold_offline_verification.md` | `plant3d_manifold` 离线沙箱（`run_script_in_sandbox`）、`validate.validate_script` 五条判定与"悬空/焊合"口径、预览与 HLR 渲染、CSV 与 `.acat/.peqx` 元数据、`.peqx` 设备包细则 |
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
-| `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 | `10_catalog_and_spec_generation.md` | **元件库 `.pcat` / 等级库 `.pspc/.pspx` 完整生成规范**：文件角色、SQLite 表与字段字典（`RepositoryDescriptor/PnPBase/EngineeringItems/Port/PartPort/PnPRowRelations`）、全员 `<Class>_PNP` 视图检查、CSV Schema（`PartNumber`+`DataSource`）、发布门禁与 2026-12-24 新增踩坑（`Nipple_PNP` 缺失、`setColor`、桥架 UP/DOWN 方向） |
 | `13_p3d_cad_ext_api.md` | **`p3d_cad_ext` 纯 Python 增强造型库（35 个导出符号）**：部署位置规范、三层接口字典（`csg_core` / `primitives_ext` / `advanced_shapes`）、明亮真实工程材质 ACI 色板、`P3D_EXT_SHOWCASE` 综合案例与双端（Plant 3D + pygui）兼容性说明 |
 

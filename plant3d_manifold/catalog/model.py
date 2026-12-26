@@ -319,7 +319,7 @@ _GROUPS = {
         "iso": "TYPE=FILTER,SKEY=FIBW",
         "category": "Fittings",
     },
-    # 原厂脚本直接用 Group="Strainer"（如 YOULI Y 型过滤器）：Plant 3D 的 Strainer 表
+    # 兼容 Group="Strainer"（如 YOULI Y 型过滤器）：Plant 3D 的 Strainer 表
     # 与 Filter 的 pnp_class 同为 Strainer，这里给一个等价 group 键，避免被判「不支持的 Group」。
     "Strainer": {
         "domain": "piping",

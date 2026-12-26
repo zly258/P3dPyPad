@@ -1,16 +1,12 @@
 ---
 name: plant3d-python-cad-generator
-description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、阀门、执行机构、非标设备组件）Python 脚本生成与逆向分析专家技能。当用户需要根据 DXF 图纸、标准图集截图、尺寸表、CSV 规格表或自然语言需求编写 AutoCAD Plant 3D 自定义脚本（基于 PnP3dACPAdapter.arx / varmain.primitiv / varmain.var_basic / aqa.math）、同时产出规格 CSV 与等轴测着色预览图、调试 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT 报错、排查 DEV_PROXY 热重载注入导致的 SyntaxError、或查询原厂 variants.zip 组件库时使用。
+description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、阀门、执行机构、非标设备组件）Python 脚本生成与分析专家技能。当用户需要根据 DXF 图纸、标准图集截图、尺寸表、CSV 规格表或自然语言需求编写 AutoCAD Plant 3D 自定义脚本（基于 PnP3dACPAdapter.arx / varmain.primitiv / varmain.var_basic / aqa.math）、同时产出规格 CSV 与等轴测着色预览图、调试 PLANTREGISTERCUSTOMSCRIPTS / TESTACPSCRIPT 报错、或排查 DEV_PROXY 热重载注入导致的 SyntaxError 时使用。
 ---
 
 # AutoCAD Plant 3D 参数化 Python 脚本开发与架构师指南
 
-本技能基于 **AutoCAD Plant 3D 官方技术白皮书（PD4214-L & PD1746）** 与 **原厂 `variants.zip` 全量 40,763 个反编译参数化脚本源码** 蒸馏构建，覆盖 `PnP3dACPAdapter.arx` 的 ACIS 建模绑定、原厂公共造型函数库、装饰器/端口/握点规范，以及 6 大工程类别的典范源码母版。
+本技能基于 **AutoCAD Plant 3D 官方技术白皮书（PD4214-L & PD1746）** 与 **Plant 3D 参数化脚本规范** 蒸馏构建，覆盖 `PnP3dACPAdapter.arx` 的 ACIS 建模绑定、公共造型函数库、装饰器/端口/握点规范，以及 6 大工程类别的典范源码母版。
 
-> **原厂脚本的唯一真源是 zip**：本仓库把原厂 `varmain.*` / `aqa.*` 的反编译源码
-> 打包进 `plant3d_occ/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的 `variants.zip`），
-> 运行时按需取用，不在磁盘上铺开 4 万个散文件。取用方式与保真度判据见
-> `references/api/09_vendor_zip_store.md`。
 
 ## 一、知识库按需加载路由表
 
@@ -28,7 +24,6 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `06_ports_and_interactive_grips.md` | `s.setPoint` 单/双/三端口与外法向、`Ask4Dist=True` + `s.setLinearDimension` 握点规范；**等级库没有 S0，S1 在 `EngineeringItems` 上，`PartPort` 从 S2 起，单口零件没有 `PartPort` 行** |
 | `07_occ_offline_verification.md` | `plant3d_occ` 离线沙箱（`run_script_in_sandbox`）、`validate.validate_script` 五条判定与"悬空/焊合"口径、预览与 HLR 渲染、CSV 与 `.acat/.peqx` 元数据、`.peqx` 设备包细则 |
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
-| `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 | `10_catalog_and_spec_generation.md` | 元件库（`.pcat`）与等级库（`.pspc/.pspx`）生成规范、SQLite 表与字段字典、`<Class>_PNP` 视图、CSV Schema 与真机发布踩坑 |
 | `11_modeling_rules.md` | 建模与元数据 31 条防错铁律汇总（含真机批测导入归属、大小写冲突参数、非正半径/极薄空心环、`tuple(mPoint)` 与 `setColor(ACI)` 着色规范）（`BOX`/`CYLINDER`/`ARC3D`、CSG 内存释放、`.peqx`、XML 非法字符与 `IsoSymbol/SKEY` 白名单） |
 | `12_deployment_checks.md` | 部署目录结构（`p3d_*` 纯 ASCII）、`variants.map`/`variants.xml` 注册表核对、四档缩略图完整性与离线/真机验收清单 |
@@ -328,29 +323,7 @@ PYTHONPATH=legacy python -m plant3d_occ.catalog.validate <目录> --json
 python legacy/skills/plant3d-python-cad-generator/scripts/verify_primitives.py
 python legacy/skills/plant3d-python-cad-generator/scripts/check_scripts.py pyscripts/custom_scripts --json
 python legacy/skills/plant3d-python-cad-generator/scripts/verify_shapes.py --root pyscripts/custom_scripts --json
-
-# ④ 直接取用原厂构件（从 vendor_py311.zip 读源码，无需磁盘散文件）
-PYTHONPATH=legacy python -m plant3d_occ --vendor-component cpbd --output-dir out/
 ```
-
-### 1.1 原厂构件按需取用（不落盘）
-
-原厂脚本的真源是 `plant3d_occ/vendor_libs/vendor_py311.zip`（仿 Plant 3D 的
-`variants.zip`）。要查原厂构件的源码、参数或中文名，走 `vendor_store`：
-
-```python
-from plant3d_occ.catalog.vendor_store import get_vendor_store
-
-store = get_vendor_store()
-store.count()                    # 2930 个 A 级可摆放构件
-store.categories()               # 5 大分类
-store.source_for("cpbd")         # 源码文本
-store.find("cpbd")               # 中文名 / 原厂分组 / 原厂模块路径
-session, entry, shapes = store.run("cpbd")   # 直接执行
-```
-
-`pyscripts/system_defaults/` 是**可再生缓存**（不入 git），GUI 需要物理路径时
-自动从 zip 物化；删掉会自动重建。详见 `09_vendor_zip_store.md`。
 
 ### 2. 出图硬约束
 - 必须**执行真实脚本**、由真实 B-Rep 生成等轴测着色带黑边图，**严禁**用手写近似网格或纯线框示意替代。
@@ -406,30 +379,3 @@ python tools/auto_validate/plant3d_suite.py --year 2019 --scripts-dir <dir> --ou
 
 - 产物 `batch_report.json` 记录真机 `Entity.Bounds`（含脚本原点 `(0,0,0)`）；与离线 OCP 对比时须取 **`bbox ∪ {(0,0,0)}`**（或比较三边排序尺寸，容差 **8%**）并核对端口，切勿把含原点的支吊架跨度差（如 `HG_P1`/`HG_Y1`）误判为几何错误。
 - 变径弯头 `ARC3D2(D != D2)` 若与 `OF=-1` 共面内腔差集组合（如 `ELBOW_REDUCING_GBT12459.py`），Plant 3D 2019 ACIS 可能出现包围盒膨胀；默认用 `OF=0`（实心）或外延切刀避开共面（细则见 `references/api/07_occ_offline_verification.md` §六.7）。
-
-## 六、判断"反编译源码是否真的对齐原厂"
-
-**不要靠肉眼判断**。本仓库用 Python 3.11 把反编译源码重新编译，再与原厂
-`variants.zip` 的 `.pyc` **逐指令对拍**：
-
-```powershell
-# --py311 要指向真正的 Python 3.11（3.12 的 dis 指令表不同，会误报差异）
-python tools\verify_vendor_bytecode.py --root "D:\植物3D原厂提取" `
-  --py311 "C:\Python311\python.exe" --tiers A,C
-```
-
-当前基线：7248 个模块中 **7186（99.1%）函数体与原厂逐指令一致**，61 个仅等价
-写法差异，1 个含 class 定义无法还原。
-
-若某个构件跑不通，**先确认是不是反编译问题**：
-
-```powershell
-# 只测 A 级：zip 按需取用 vs 磁盘散文件，逐个比对实体数/端口数/成败
-python tools\verify_vendor_zip_components.py --workers 8
-```
-
-- 两条路径结果**不一致** → 是反编译问题，回去改 `plant3d_occ/decompiler_py311.py`；
-- 两条路径结果**一致但都失败** → 是原厂脚本自身缺陷（例如默认参数为 `None`），
-  不要继续在反编译器上找原因。
-
-方法与命令详见 `references/api/09_vendor_zip_store.md`。

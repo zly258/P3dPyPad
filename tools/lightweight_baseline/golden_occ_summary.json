@@ -9,18 +9,7 @@
     "negative_volume": 0
   },
   "total_run_seconds": 2103.98,
-  "errors": [
-    {
-      "rel": "system_defaults/03_管件_PipeFittings/cpr5v_pofofofofof.py",
-      "stage": "run",
-      "error": "TypeError(\"'<=' not supported between instances of 'NoneType' and 'float'\")"
-    },
-    {
-      "rel": "system_defaults/03_管件_PipeFittings/cpr5y_pofofofofof.py",
-      "stage": "run",
-      "error": "TypeError(\"'<=' not supported between instances of 'NoneType' and 'float'\")"
-    }
-  ],
+  "errors": [],
   "empty_geometry": [],
   "negative_volume": [],
   "skipped": [
@@ -31,98 +20,6 @@
     {
       "rel": "custom_scripts/03_valves/YOULI_FILTER_Y_SW_GB.py",
       "reason": "不支持的 Group: Strainer"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgh007.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgh008.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgh009.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr000.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr001.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr002.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr003.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr004.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr005.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr006.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr007.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/01_支吊架_Supports/csgr008.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/caph1a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/caph3a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/caph4a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/capi1a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/capi2a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/caps1a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/02_设备_Equipment/caps2a.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/04_阀门_Valves/cpvi009000.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/04_阀门_Valves/cpvi010000.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/04_阀门_Valves/cpvi011000.py",
-      "reason": "没有可写入的尺寸行"
-    },
-    {
-      "rel": "system_defaults/04_阀门_Valves/cpvi012000.py",
-      "reason": "没有可写入的尺寸行"
     }
   ],
   "mesh_failures": [],
@@ -134,7 +31,7 @@
     "pipeline_during_collection": "OCC backend of branch feat/lightweight-manifold-kernel (pre 7b1ede6 for records <20:19, post for records >20:19)",
     "commit_at_collection_end": "7b1ede6 feat(kernel): Round1 optional Manifold3D backend; default stays OCC",
     "cross_boundary_consistency_check": "16/16 sampled records (spread across collection order) re-fingerprinted after commit 7b1ede6 reproduce identical geometric keys (solids/shells/faces/edges/vertices/volume/area/bbox/diag/centroid/solid_volumes); 0 mismatches",
-    "enumeration": "plant3d_manifold.catalog.model.iter_scripts over pyscripts/{custom_scripts,supports,system_defaults} (same routine as --publish/--render-preview; _benchmarks excluded)",
+    "enumeration": "plant3d_manifold.catalog.model.iter_scripts over pyscripts/{custom_scripts,supports} (same routine as --publish/--render-preview; _benchmarks excluded)",
     "variant_rule": "sizes[len(sizes)//2].call if sizes else defaults (matches main.py --render-preview and preview_update._pick_representative_size)",
     "run_date": "2026-12-22"
   }

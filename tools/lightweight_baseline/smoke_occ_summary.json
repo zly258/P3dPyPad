@@ -12,12 +12,7 @@
   "errors": [],
   "empty_geometry": [],
   "negative_volume": [],
-  "skipped": [
-    {
-      "rel": "system_defaults/02_设备_Equipment/capi1a.py",
-      "reason": "没有可写入的尺寸行"
-    }
-  ],
+  "skipped": [],
   "mesh_failures": [],
   "notes": "Records preserve CURRENT OCC behavior incl. quirks (skip/negative/mesh-fail).",
   "elapsed_wall_seconds": 5.0,

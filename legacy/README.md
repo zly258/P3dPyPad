@@ -57,7 +57,7 @@ pip install cadquery-ocp-novtk==8.0.1.1.0 numpy Pillow numba PySide6
   与 `plant3d_manifold` 互不引用。
 
 ## 体积参考（2026-12-24 实测）
-- 源码包：`legacy/plant3d_occ` 69 个文件约 **1.26MB**（zip 约 0.41MB）；加上 `vendor_libs/vendor_py311.zip`（3.50MB）后约 **4.8MB**（zip 约 3.9MB）。`legacy/skills` 约 0.42MB。
+- 源码包：`legacy/plant3d_occ` 源码约 **1.2MB**，`legacy/skills` 约 0.42MB。
 - 运行依赖（解压后）：`cadquery-ocp-novtk` = `OCP.pyd` 103.4MB + `cadquery_ocp_novtk.libs` 64.0MB ≈ **167MB**（无 VTK）。
 - 若误用完整 `cadquery-ocp`：OCP 167.7MB + VTK 已加载 DLL **128.8MB**（站点总占用 312.9MB），打包会多出约 **129MB+** 的 VTK 运行库。
 - 仓库现有 `installer/P3dPyPad.spec` 构建的是活跃内核 `plant3d_manifold`，不打包 `legacy/plant3d_occ`；如需单独冻结 legacy，请基于 `cadquery-ocp-novtk` 并排除 `vtk*`。

@@ -63,7 +63,7 @@ class TestSpecCatalogLinks(unittest.TestCase):
             self.assertIn("1 个零件族", problems[0])
 
     def test_extra_dirs_covers_stock_catalogs(self):
-        """等级库还引用原厂库（CustomParts Metric Catalog）时，传入原厂内容目录应通过。"""
+        """等级库还引用系统内置库（CustomParts Metric Catalog）时，传入内容目录应通过。"""
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
             stock = td / "stock"

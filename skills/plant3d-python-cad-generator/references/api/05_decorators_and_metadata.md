@@ -1,7 +1,7 @@
 # AutoCAD Plant 3D 装饰器、连接端口与动态握点规范 (`03_decorators_ports_and_grips.md`)
 
 > **数据源基准**：
-> 1. 原厂反编译字节码：`variants.zip` -> `varmain/custom.pyc`（`PLANTREGISTERCUSTOMSCRIPTS` 注册器与 XML 元数据生成引擎核心实现）、`aqa/varmap/varindex.pyc`（`variants.map` 哈希索引引擎）及 49 个含 `setLinearDimension` 的原厂支吊架脚本。
+> 1. Plant 3D 装饰器与注册机制说明：`variants.zip` -> `varmain/custom.pyc`（`PLANTREGISTERCUSTOMSCRIPTS` 注册器与 XML 元数据生成引擎核心实现）、`aqa/varmap/varindex.pyc`（`variants.map` 哈希索引引擎）及 49 个含 `setLinearDimension` 的支吊架脚本。
 > 2. 官方技术白皮书：`PD4214-L` (Pages 2, 32, 38–47) 与 `PD1746` (Pages 4–14)。
 
 ---
@@ -10,9 +10,9 @@
 
 AutoCAD Plant 3D 存在两套并行的组件激活与元数据注册机制：
 1. **现代装饰器机制（`from varmain.custom import *`）**：用于 `CPak Common\CustomScripts\` 下的用户自定义脚本，通过 `@activate`、`@group`、`@param`、`@enum` 声明元数据，由 `PLANTREGISTERCUSTOMSCRIPTS` 命令调用 `varmain.custom.dumpAll()` 自动生成 `<SCRIPT>.xml`、`variants.xml`、`ScriptGroup.xml` 和 `variants.map`。
-2. **传统底层数据库绑定机制（`varmain.primitiv.activate`）**：用于 `variants.zip` 内置的 40,763 个原厂脚本，在函数定义末尾调用 `activate(FUNC, """[Type AQA-V...] ...""", "@VarDataDefault0")`。
+2. **传统底层数据库绑定机制（`varmain.primitiv.activate`）**：用于 Plant 3D 内置参数化脚本，在函数定义末尾调用 `activate(FUNC, """[Type AQA-V...] ...""", "@VarDataDefault0")`。
 
-### 1.1 `varmain/custom.py` 完整反编译源码与底层机制
+### 1.1 `varmain/custom.py` 注册器接口与底层机制
 
 ```python
 import varmain.primitiv as varmain
@@ -45,7 +45,7 @@ _autotypes = {
 _typeStrings = [None, 'ANGLE', 'BOOL', 'ENUM', 'INT', 'LENGTH', 'LENGTH0', 'STRING']
 ```
 
-> **从 `custom.pyc` 反编译揭示的三大底层铁律**：
+> **从 `custom.pyc` 实测归纳的三大底层铁律**：
 > 1. **为什么 `@activate` 必须写在最顶层（第一行装饰器）？**
 >    在 Python 中，装饰器按**自下而上（Bottom-Up）**顺序执行：`@enum` 与 `@param` 先把参数追加到 `md.ParamGroups[0]` 列表中，最后顶层的 `@activate.__call__(func)` 执行，将 `md.ParamGroups.reverse()`、`grp.Parameters.reverse()`、`p.EnumValues.reverse()` 翻转回书写顺序，并调用 `varmain.primitiv.activate(func)` 完成 C++ 注册！若把 `@activate` 写在 `@param` 下面，所有 `@param` 将在 `@activate` 之后执行，导致生成的 XML 丢失参数默认值！
 > 2. **为什么 `s` 之后的所有参数都必须有默认值？**

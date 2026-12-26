@@ -14,7 +14,7 @@
   3. `o2a/o2b/o2c`：弹簧罐体（下部 `CONE` 锥形过渡段 `HL21` + 中部 `CYLINDER` 主筒体 + 顶部 `CYLINDER` 法兰压盖 `HL22`）。
   4. `o3` + `o4a~o4d`：上部吊杆 `o3` 与顶部生根 U 型耳座销轴组件。
 
-#### 原厂反编译源码与逐行几何注释
+#### 参考示例源码与逐行几何注释
 ```python
 def CSGH001(s, D=116.0, H=500.0, L=30.0, W=4.0, K=0.0, HL1=0.0, HL2=0.0,
             HL21=0.0, HL22=0.0, HD21=0.0, HD22=0.0, HD3=0.0, HT4=0.0,
@@ -84,7 +84,7 @@ def CSGH001(s, D=116.0, H=500.0, L=30.0, W=4.0, K=0.0, HL1=0.0, HL2=0.0,
   - 先用圆柱 `o0a` 与球体 `o0b = SPHERE(s, R=mR1)` 求交集 `o0a.intersectWith(o0b)` 生成半球底壳；
   - 并入上部筒体、锥体、吊杆、顶耳后，最后用管道圆柱 `o0d` 执行 `o0a.subtractFrom(o0d)` 贯穿切出管道抱箍孔。
 
-#### 原厂反编译源码与逐行几何注释
+#### 参考示例源码与逐行几何注释
 ```python
 def CSGH002(s, D=116.0, H=500.0, W=4.0, HL2=0.0, HL21=0.0, HL22=0.0,
             HD21=0.0, HD3=0.0, HT4=0.0, HL4=0.0, HW4=0.0, HH4=0.0, ID='CSGH002', **kw):
@@ -138,7 +138,7 @@ def CSGH002(s, D=116.0, H=500.0, W=4.0, HL2=0.0, HL21=0.0, HL22=0.0,
 - **原厂路径**：`varmain/supportssub/csgfsub/csgf001.pyc`
 - **工程亮点**：展示了假管支腿（Dummy Leg / Adjustable Stanchion）如何调用 `var_basic.CSGCutOut(s, o1, D, kw)`，根据宿主是直管还是弯头（通过 `kw` 中的 ` ElbowRadius` 等上下文参数）自动裁切支腿顶部的马鞍相贯面！
 
-#### 原厂反编译源码与逐行几何注释
+#### 参考示例源码与逐行几何注释
 ```python
 def CSGF001(s, D=114.3, L=500.0, AL=0.0, MD=0.0, MH=0.0, MW=0.0,
             SL=250.0, SW=200.0, ST=10.0, IL=0.0, ID='CSGF001', **kw):

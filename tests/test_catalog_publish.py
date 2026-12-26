@@ -369,7 +369,7 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
         donor_pcat = os.path.join(PLANT_CONTENT, "CustomParts Metric Catalog.pcat")
         donor_acat = os.path.join(PLANT_CONTENT, "SUPPORTS Catalog metric.acat")
         if not (os.path.isfile(donor_pcat) and os.path.isfile(donor_acat)):
-            self.skipTest("缺少本机 Plant 3D 原厂模板库，跳过多库发布测试")
+            self.skipTest("缺少本机 Plant 3D 模板库，跳过多库发布测试")
 
         script = script_fixtures.first_publishable_script(group="Support")
         if not script:
@@ -377,7 +377,7 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
         stem = os.path.splitext(os.path.basename(script))[0]
 
         with tempfile.TemporaryDirectory() as tmp:
-            # 拷贝原厂模板到临时目录，确保测试完全隔离
+            # 拷贝本地模板到临时目录，确保测试完全隔离
             shutil.copy2(donor_pcat, os.path.join(tmp, "CustomParts Metric Catalog.pcat"))
             shutil.copy2(donor_acat, os.path.join(tmp, "SUPPORTS Catalog metric.acat"))
 
@@ -460,7 +460,7 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
 
         donor_pcat = os.path.join(PLANT_CONTENT, "CustomParts Metric Catalog.pcat")
         if not os.path.isfile(donor_pcat):
-            self.skipTest("缺少本机 Plant 3D 原厂模板库")
+            self.skipTest("缺少本机 Plant 3D 模板库")
 
         s_pipe = script_fixtures.first_publishable_script(group="Elbow")
         s_inst = script_fixtures.first_publishable_script(group="Instrument")

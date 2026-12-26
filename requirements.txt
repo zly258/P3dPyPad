@@ -12,8 +12,3 @@ matplotlib>=3.7.0
 scipy>=1.10.0
 numba>=0.58.0
 pytest>=7.4.0
-
-# 反编译 Plant 3D 2024+ 自带的 CPython 3.11 字节码（decompiler_py311.py）
-# 必须锁定 <6.2：xdis 6.2+ 的 load_module_from_file_object 返回 8 元组，
-# 而本项目按 7 元组解包（version, ts, magic, co, is_pypy, src_size, sip）。
-xdis==6.1.8

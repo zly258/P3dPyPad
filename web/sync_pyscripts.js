@@ -246,8 +246,7 @@ function copyRecursive(src, dst) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
     const base = path.basename(src);
-    // 原厂构件缓存目录不入 Web 资产：它由 vendor_py311.zip 物化而来，
-    // 数量大（2930 个）且 manifest 本来就排除 system_defaults。
+    // 外部系统缓存目录不入 Web 资产（manifest 本来就排除 system_defaults）。
     if (base === 'system_defaults') return;
     // 下划线开头的目录是内部目录（_libs 集中存放元件库/等级库二进制、_benchmarks 测试夹具），
     // 既不进构件树也不进 Web 资产（元件库是本地 Plant 3D 部署产物，Web 端只用 .py 脚本）。

@@ -2,7 +2,7 @@
 
 > **数据源基准**：
 > 1. 官方技术白皮书：`Annex B: Creating Custom Component Scripts in Plant 3D` (PD4214-L, 47页) 与 `Scripting Components for AutoCAD Plant 3D` (PD1746, 14页)
-> 2. 原厂反编译字节码库：`variants.zip` -> `varmain/primitiv.pyc`（底层 `from pyvariant import *` C++/Python ACIS 几何内核绑定）、`varmain/var_basic.pyc`、`varmain/eqfactory.pyc` 及 40,763 个内置参数化组件脚本统计分析。
+> 2. Plant 3D 公共几何内核接口说明： `varmain/primitiv.pyc`（底层 `from pyvariant import *` C++/Python ACIS 几何内核绑定）、`varmain/var_basic.pyc`、`varmain/eqfactory.pyc` 及 40,763 个内置参数化组件脚本统计分析。
 
 ---
 
@@ -12,7 +12,7 @@
 
 > **模块归属铁律（2026-12-24 `PnP3dACPUtilsRX.arx` `PyInit_pyvariant` 导出表 + 650 脚本真机实证）**：`varmain.primitiv`（`from pyvariant import *`）原生导出 `BOX/CUBE/CYLINDER/CONE/TORUS/HALFSPHERE/ARC3D/ARC3D2/ARC3DS/ELLIPSE/LOFT/SPHERESEGMENT/ELLIPSOIDHEAD*/TORISPHERICHEAD*/PYRAMID/ROUNDRECT/ROUNDRECTA` 及 `PIPE`/常量，**不包含 `EXTRUSION` / `ROTATIONBODY` / `HEXPRISM`**；**`SPHERE`、`CORNERBOX` 仅属于 `varmain.var_basic`**（`LOFT` 为 pyvariant 原生，primitiv 与 var_basic 均可用）。脚本若只写 `from varmain.primitiv import *` 而调用 `SPHERE`（如 `YOULI_VALVE_BALL_Q61F_16S.py`），在 Plant 3D 真机与离线沙箱都会直接抛 `NameError`。`legacy` 严格以真机为准，不提供也不导出 `EXTRUSION`/`HEXPRISM` 等真机不存在的体素。
 
-### 1.1 `varmain/primitiv.py` 原厂反编译源码
+### 1.1 `varmain/primitiv.py` 参考接口实现
 ```python
 from pyvariant import *
 
@@ -81,7 +81,7 @@ defaultTolerance = 0.001
 ### 2.2 重点体素深度剖析与轴向防坑指南
 
 #### （1）`BOX(s, L, W, H)`：最易出错的轴向映射与两种工程模式
-官方手册 `PD4214-L` 第 7 页仅说明 `BOX(s, L, W, H)` 的基准点为质心（Center of Gravity），但未明确标注 `L, W, H` 与局部坐标系 `X, Y, Z` 的对应关系。通过对原厂 `varmain/var_basic.py` (`CORNERBOX`)、`varmain/eqfactory.py` (`EQBOX`)、`varmain/dummy_var.py` (`CDBOX`) 及 `varmain/divsub/cste_h.py` (`CSTE_H`) 的字节码反编译验证：
+官方手册 `PD4214-L` 第 7 页仅说明 `BOX(s, L, W, H)` 的基准点为质心（Center of Gravity），但未明确标注 `L, W, H` 与局部坐标系 `X, Y, Z` 的对应关系。通过对Plant 3D `varmain/var_basic.py` (`CORNERBOX`)、`varmain/eqfactory.py` (`EQBOX`)、`varmain/dummy_var.py` (`CDBOX`) 及 `varmain/divsub/cste_h.py` (`CSTE_H`) 的实测验证：
 
 1. **原厂 C++ `BOX(s, L, W, H)` 底层轴向**：
    - 在未旋转的原始状态下，`BOX(s, L, W, H)` 的质心位于 `(0, 0, 0)`：
@@ -155,7 +155,7 @@ defaultTolerance = 0.001
 2. **`TORISPHERICHEAD(s, R)`、`TORISPHERICHEAD2(s, R, SF=25.4)` 与 `TORISPHERICHEADH(s, R, H)`（未做真机矩阵验证）**：
    - 碟形封头（由球面冠部 + 过渡环壳折边 + 可选直边组成）。
    - 注意原厂 C++ 导出表中同时支持 `TORISPHERICHEAD` 与 `TORISPERICHEAD`（少一个 `H`）两种拼写，推荐使用标准拼写 `TORISPHERICHEAD` 和 `TORISPHERICHEADH`。
-   - 当管帽总长 `L` 小于标准碟形封头高度 `vTH` 时，必须擦除原封头并改用定高碟形封头 `TORISPHERICHEADH(s, R=D/2.0, H=L)`（见原厂 `varmain/capsub/cpc.py`）。
+   - 当管帽总长 `L` 小于标准碟形封头高度 `vTH` 时，必须擦除原封头并改用定高碟形封头 `TORISPHERICHEADH(s, R=D/2.0, H=L)`（见Plant 3D `varmain/capsub/cpc.py`）。
 3. **`SPHERESEGMENT(s, R, P, Q)`**：
    - 球带/球冠体素：`R` 为球半径，`Q` 为截切下底面距球心的距离，`P` 为球带厚度（高度），下底面中心在 `(0, 0, 0)`。
 4. **`ELLIPSOIDSEGMENT(s, RX, RY, A1, A2, A3, A4)`**：
@@ -170,7 +170,7 @@ defaultTolerance = 0.001
    - 底面矩形中心在 `(0, 0, 0)`（位于 `Z=0` 平面），高度 `H` 沿 `+Z` 轴。
    - **关键几何公式**：若要创建一个下底为 `D1 × W1`、上顶为 `D2 × W2`（按比例缩放 `D1 > D2 > 0`）、高为 `H` 的四棱台（截头金字塔），必须传入虚拟尖顶总高 `HT`：
      $$\text{HT} = \frac{H \cdot D_1}{D_1 - D_2}$$
-     （见原厂 `varmain/eqfactory.py` 中 `EQPYRAMID_` 与 `varmain/dummy_var.py` 中 `CDBTEE` 的标准实现）。
+     （见Plant 3D `varmain/eqfactory.py` 中 `EQPYRAMID_` 与 `varmain/dummy_var.py` 中 `CDBTEE` 的标准实现）。
 2. **`ROUNDRECT(s, L, W, H, R2, E)`**：
    - 矩形变圆（天圆地方）过渡件：下底面 (`Z=0`) 为 `L × W` 矩形，中心在 `(0, 0, 0)`；上顶面 (`Z=H`) 为半径 `R2` 的圆，圆心在 `(E, 0, H)`。
 

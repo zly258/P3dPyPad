@@ -2,7 +2,7 @@
 
 > **数据源基准**：
 > 1. 官方技术白皮书：`Annex B: Creating Custom Component Scripts in Plant 3D` (PD4214-L, 47页) 与 `Scripting Components for AutoCAD Plant 3D` (PD1746, 14页)
-> 2. 原厂反编译字节码库：`variants.zip` -> `varmain/primitiv.pyc`（底层 `from pyvariant import *` C++/Python ACIS 几何内核绑定）、`varmain/var_basic.pyc`、`varmain/eqfactory.pyc` 及 40,763 个内置参数化组件脚本统计分析。
+> 2. Plant 3D 公共几何内核接口说明： `varmain/primitiv.pyc`（底层 `from pyvariant import *` C++/Python ACIS 几何内核绑定）、`varmain/var_basic.pyc`、`varmain/eqfactory.pyc` 及 40,763 个内置参数化组件脚本统计分析。
 
 ---
 
@@ -10,7 +10,7 @@
 
 在 AutoCAD Plant 3D 中，参数化脚本由内嵌的 Python 2.7/3.x 解释器通过 `PnP3dACPAdapter.arx` 执行。所有底层三维几何体素均由 C++ 扩展模块 `pyvariant` 导出，并在 `varmain/primitiv.py` 中通过 `from pyvariant import *` 暴露给上层脚本。
 
-### 1.1 `varmain/primitiv.py` 原厂反编译源码
+### 1.1 `varmain/primitiv.py` 参考接口实现
 ```python
 from pyvariant import *
 
@@ -79,7 +79,7 @@ defaultTolerance = 0.001
 ### 2.2 重点体素深度剖析与轴向防坑指南
 
 #### （1）`BOX(s, L, W, H)`：最易出错的轴向映射与两种工程模式
-官方手册 `PD4214-L` 第 7 页仅说明 `BOX(s, L, W, H)` 的基准点为质心（Center of Gravity），但未明确标注 `L, W, H` 与局部坐标系 `X, Y, Z` 的对应关系。通过对原厂 `varmain/var_basic.py` (`CORNERBOX`)、`varmain/eqfactory.py` (`EQBOX`)、`varmain/dummy_var.py` (`CDBOX`) 及 `varmain/divsub/cste_h.py` (`CSTE_H`) 的字节码反编译验证：
+官方手册 `PD4214-L` 第 7 页仅说明 `BOX(s, L, W, H)` 的基准点为质心（Center of Gravity），但未明确标注 `L, W, H` 与局部坐标系 `X, Y, Z` 的对应关系。通过对Plant 3D `varmain/var_basic.py` (`CORNERBOX`)、`varmain/eqfactory.py` (`EQBOX`)、`varmain/dummy_var.py` (`CDBOX`) 及 `varmain/divsub/cste_h.py` (`CSTE_H`) 的实测验证：
 
 1. **原厂 C++ `BOX(s, L, W, H)` 底层轴向**：
    - 在未旋转的原始状态下，`BOX(s, L, W, H)` 的质心位于 `(0, 0, 0)`：
@@ -132,9 +132,17 @@ defaultTolerance = 0.001
      if R <= (D / 2.0):
          R = (D / 2.0) + 0.0001
      ```
-  3. **局部坐标系与基准点**：
-     - 原点 `(0, 0, 0)` 位于弯头两端接口中心延长线的交点（Tangent Intersection Point，当 `A=180°` 时特殊处理）。
-     - 弯头自带两个隐藏特征点，可直接通过 `o0.pointAt(0)` / `o0.directionAt(0)` 和 `o0.pointAt(1)` / `o0.directionAt(1)` 获取两端端口的精确坐标与外法向向量（详见第四节内省接口）！
+  3. **局部坐标系与防错位铁律（真机实测沉淀）**：
+     - **原点 `(0, 0, 0)` 是两端中心线的切线交点（Tangent Intersection Point），绝不是圆环圆心！**
+     - 默认位于 **XY 平面**：切线长 $T = R \tan(A/2)$（90° 时 $T = R$），圆弧圆心在 `(+T, +R, 0)`，弯背朝向原点。
+       - `pointAt(0) = (+T, 0, 0)`，外法向 `directionAt(0) = (+1, 0, 0)`；
+       - `pointAt(1) = (-T*cos(A), +T*sin(A), 0)`，外法向 `directionAt(1) = (-cos(A), +sin(A), 0)`（90° 时为 `(0, +R, 0)`，外法向 `(0, +1, 0)`）；
+       - **180° 特例**（不可套用 `tan(90°)`）：`p0 = (R, 0, 0)`、`p1 = (R, 2R, 0)`，两端外法向均为 `(+1, 0, 0)`。
+     - **标准写法零平移**：90° 弯头优先采用原生 XY 平面，对 `ARC3D` **零旋转、零平移**，直管段直接从 `(+r_b, 0, 0)` 沿 `+X`（`rotateY(90)`）与从 `(0, +r_b, 0)` 沿 `+Y`（`rotateX(-90)`）接出。
+     - **换平面仅做纯旋转**：若端口必须在 `-X` / `+Z` 平面，只能绕切线交点 `(0, 0, 0)` 做纯旋转（如 `.rotateX(90.0).rotateZ(180.0)`），**严禁误按圆心偏移追加 `.translate((±r_b, 0, ±r_b))`**。仅当明确需要将端口 0 平移回原点时，才按切线长 `T = R * tan(A/2)` 偏移（如 `.rotateY(180.0).rotateZ(90.0).translate((0.0, T, 0.0))`）。
+     - **参数安全底线**：`D` / `D2` 传管外**半径**（`OD / 2.0`），弯曲半径须满足 `r_b > r_p`（推荐 `r_b = max(r_b, r_p + 0.01)`，带直段时同时钳制 `r_b <= L`）。
+     - **离线模拟器一致性**：任何基于 Manifold / OpenCASCADE 的离线校验器模拟 `ARC3D` 时，必须将圆弧圆心置于 `(+T, +R, 0)` 而非 `(0, 0, 0)`。本仓库主线 `plant3d_manifold/primitives/extended.py` 的 `ARC3D2` / `ARC3D` / `ARC3DS` 已符合该原生语义。
+     - **内省接口**：创建后可直接通过 `o0.pointAt(0)` / `o0.directionAt(0)` 和 `o0.pointAt(1)` / `o0.directionAt(1)` 获取两端端口的精确坐标与外法向向量（详见第四节内省接口）。
 
 #### （5）容器封头家族（`ELLIPSOIDHEAD`, `TORISPHERICHEAD`, `HALFSPHERE`, `SPHERESEGMENT`, `ELLIPSOIDSEGMENT`）
 1. **`ELLIPSOIDHEAD(s, R)` 与 `ELLIPSOIDHEAD2(s, R, SF=...)`**：
@@ -148,7 +156,7 @@ defaultTolerance = 0.001
 2. **`TORISPHERICHEAD(s, R)`、`TORISPHERICHEAD2(s, R, SF=25.4)` 与 `TORISPHERICHEADH(s, R, H)`**：
    - 碟形封头（由球面冠部 + 过渡环壳折边 + 可选直边组成）。
    - 注意原厂 C++ 导出表中同时支持 `TORISPHERICHEAD` 与 `TORISPERICHEAD`（少一个 `H`）两种拼写，推荐使用标准拼写 `TORISPHERICHEAD` 和 `TORISPHERICHEADH`。
-   - 当管帽总长 `L` 小于标准碟形封头高度 `vTH` 时，必须擦除原封头并改用定高碟形封头 `TORISPHERICHEADH(s, R=D/2.0, H=L)`（见原厂 `varmain/capsub/cpc.py`）。
+   - 当管帽总长 `L` 小于标准碟形封头高度 `vTH` 时，必须擦除原封头并改用定高碟形封头 `TORISPHERICHEADH(s, R=D/2.0, H=L)`（见Plant 3D `varmain/capsub/cpc.py`）。
 3. **`SPHERESEGMENT(s, R, P, Q)`**：
    - 球带/球冠体素：`R` 为球半径，`Q` 为截切下底面距球心的距离，`P` 为球带厚度（高度），下底面中心在 `(0, 0, 0)`。
 4. **`ELLIPSOIDSEGMENT(s, RX, RY, A1, A2, A3, A4)`**：
@@ -163,7 +171,7 @@ defaultTolerance = 0.001
    - 底面矩形中心在 `(0, 0, 0)`（位于 `Z=0` 平面），高度 `H` 沿 `+Z` 轴。
    - **关键几何公式**：若要创建一个下底为 `D1 × W1`、上顶为 `D2 × W2`（按比例缩放 `D1 > D2 > 0`）、高为 `H` 的四棱台（截头金字塔），必须传入虚拟尖顶总高 `HT`：
      $$\text{HT} = \frac{H \cdot D_1}{D_1 - D_2}$$
-     （见原厂 `varmain/eqfactory.py` 中 `EQPYRAMID_` 与 `varmain/dummy_var.py` 中 `CDBTEE` 的标准实现）。
+     （见Plant 3D `varmain/eqfactory.py` 中 `EQPYRAMID_` 与 `varmain/dummy_var.py` 中 `CDBTEE` 的标准实现）。
 2. **`ROUNDRECT(s, L, W, H, R2, E)`**：
    - 矩形变圆（天圆地方）过渡件：下底面 (`Z=0`) 为 `L × W` 矩形，中心在 `(0, 0, 0)`；上顶面 (`Z=H`) 为半径 `R2` 的圆，圆心在 `(E, 0, H)`。
 

@@ -66,7 +66,7 @@ def collect_source_files() -> list[Path]:
     py_dir = ROOT / "plant3d_manifold"
     files += sorted(
         p for p in py_dir.rglob("*.py")
-        if "__pycache__" not in p.parts and "vendor_libs" not in p.parts
+        if "__pycache__" not in p.parts
     )
 
     js_dir = ROOT / "web" / "src"

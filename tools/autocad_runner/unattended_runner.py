@@ -61,7 +61,7 @@ def _plant3d_version_from_path(path: str) -> int:
 def find_autocad_plant3d_exe() -> Optional[str]:
     """探测本机安装的 AutoCAD Plant 3D 主程序路径 (acad.exe)。
 
-    真机验收优先使用**最高版本**的 Plant 3D（内核最新、对原厂脚本兼容性最好），
+    真机验收优先使用**最高版本**的 Plant 3D（内核最新、对脚本兼容性最好），
     故候选按年份**降序**排列；CAD_EXE_PATH 环境变量仍可强制指定。
     """
     env_acad = os.environ.get("CAD_EXE_PATH")

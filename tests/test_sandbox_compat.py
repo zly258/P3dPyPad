@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """沙箱兼容性测试：Python 2 脚本头、varmain.divsub 子库、入口函数识别。
 
-这三条都是为了让**未经修改的原厂存量脚本**能直接在离线 PyOCC 里跑起来。
+这三条都是为了让**未经修改的存量构件脚本**能直接在离线引擎里跑起来。
 以前这类脚本会在第一行或 import 处就失败。
 """
 
@@ -17,7 +17,7 @@ if pkg_root not in sys.path:
 
 from plant3d_manifold.runner.sandbox import execute_script_source, run_script_in_sandbox
 
-# 典型原厂脚本头：Python 2 才有的两行 + divsub 导入
+# 典型存量脚本头：Python 2 才有的两行 + divsub 导入
 PY2_HEADER = textwrap.dedent(
     """\
     #coding=utf-8

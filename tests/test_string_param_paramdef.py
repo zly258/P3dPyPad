@@ -3,8 +3,8 @@
 
 背景（v1.6.5 用户反馈）：7 个自建阀门脚本中 6 个带 @param(ID=STRING)，发布时
 _build_size 把它写成了未加引号的 `ID=BUTTERFLY_VALVE_HANDLE`。Plant 3D 的
-ContentGeometryParamDefinition 只接受数值/布尔/枚举（原厂 76,540 条全为数值，
-带 STRING 参数的 CPBD 脚本也不把 ID 写进去），Spec Editor 读到这种串就会
+ContentGeometryParamDefinition 只接受数值/布尔/枚举（带 STRING 参数的构件
+也不把字符串写进去），Spec Editor 读到这种串就会
 “零件特性/尺寸特性全空 + 点击该族崩溃”。只有没写 ID 参数的气动隔膜阀正常。
 """
 

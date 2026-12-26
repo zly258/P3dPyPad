@@ -1,1165 +1,589 @@
 {
- "cpv3032000_mjmjmj": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "D3": 0.0,
-   "L1": 175.0,
-   "L2": 0.0,
-   "L3": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "H3": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "W3": 0.0,
-   "D4": 180.0,
-   "H4": 200.0,
-   "A": 0.0,
-   "OF": -1.0,
-   "L4": 30.0,
-   "L5": 0.0,
-   "L6": 0.0,
-   "I1": 20.0,
-   "I2": 0.0,
-   "I3": 0.0,
-   "B1": 0.0,
-   "B2": 0.0,
-   "B3": 0.0,
-   "P": 0.0,
-   "ID": "CPV3032000_MJMJMJ"
+  "BLIND_B1647_AB": {
+    "params": {
+      "D": 762.0,
+      "D_FL": 887.0,
+      "C_FL": 44.5,
+      "D_RF": 819.2,
+      "H_RF": 1.6
+    },
+    "desktop_vol": 28325041.2,
+    "desktop_dims": [
+      887.0,
+      887.0,
+      46.1
+    ],
+    "rel": "custom_scripts/01_flanges/BLIND_B1647_AB.py"
   },
-  "desktop_vol": 4278249.8,
-  "desktop_dims": [
-   390.0,
-   285.0,
-   200.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpv3032000_mjmjmj.py"
- },
- "cpnl_w_f_": {
-  "params": {
-   "D": 114.3,
-   "L": 100.0,
-   "D2": 0.0,
-   "A": 0.0,
-   "L1": 44.0,
-   "B": 22.0,
-   "D11": 220.0,
-   "D12": 0.0,
-   "W2": 0.0,
-   "OF": -1.0,
-   "ID": "CPNL_W_F_-DN100"
+  "ELBOW_180_GBT12459": {
+    "params": {
+      "D": 141.3,
+      "R_BEND": 190.0,
+      "WT": 9.53
+    },
+    "desktop_vol": 2350162.1,
+    "desktop_dims": [
+      521.3,
+      260.7,
+      141.4
+    ],
+    "rel": "custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py"
   },
-  "desktop_vol": 2032724.4,
-  "desktop_dims": [
-   229.3,
-   220.0,
-   205.6
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/cpnl_w_f_.py"
- },
- "cpnl": {
-  "params": {
-   "D": 114.3,
-   "L": 100.0,
-   "D2": 0.0,
-   "A": 0.0,
-   "OF": -1.0,
-   "ID": "CPNL-DN100"
+  "HG_A11": {
+    "params": {
+      "D": 42.0,
+      "H": 138.0,
+      "B": 120.0,
+      "T": 30.0,
+      "d": 52.0,
+      "ID": "A11"
+    },
+    "desktop_vol": 627286.3,
+    "desktop_dims": [
+      198.2,
+      120.0,
+      45.0
+    ],
+    "rel": "supports/hgt_21629/a_parts/HG_A11.py"
   },
-  "desktop_vol": 1148164.2,
-  "desktop_dims": [
-   192.0,
-   168.3,
-   114.3
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/cpnl.py"
- },
- "cpvi004000": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "L": 350.0,
-   "LS": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "D3": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "OF": -1.0,
-   "B1": 22.0,
-   "B2": 0.0,
-   "ID": "CPVI004000"
+  "BLIND_FIGURE8_HGT21547": {
+    "params": {
+      "D_OUT": 194.0,
+      "B_ID": 141.0,
+      "T_DISC": 9.7,
+      "C_DIST": 215.0,
+      "W_WEB": 76.0,
+      "T_WEB": 9.7
+    },
+    "desktop_vol": 438876.3,
+    "desktop_dims": [
+      409.0,
+      194.0,
+      9.7
+    ],
+    "rel": "custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py"
   },
-  "desktop_vol": 9619510.2,
-  "desktop_dims": [
-   350.0,
-   220.0,
-   220.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpvi004000.py"
- },
- "cpve000000_n_n_n_": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "D3": 0.0,
-   "L1": 175.0,
-   "L2": 0.0,
-   "L3": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "H3": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "W3": 0.0,
-   "D4": 180.0,
-   "H4": 0.0,
-   "H5": 0.0,
-   "A1": 0.0,
-   "A2": 0.0,
-   "OF": -1.0,
-   "D31": -1.0,
-   "D32": 0.0,
-   "D33": 0.0,
-   "L31": -1.0,
-   "L32": 0.0,
-   "L33": 0.0,
-   "B1": 0.0,
-   "B2": 0.0,
-   "B3": 0.0,
-   "ID": "CPVE000000_N_N_N_"
+  "BLIND_PADDLE_B1648": {
+    "params": {
+      "D_OUT": 194.0,
+      "T_DISC": 9.7,
+      "L_HANDLE": 128.0,
+      "W_HANDLE": 38.0,
+      "D_HOLE": 16.0
+    },
+    "desktop_vol": 322451.4,
+    "desktop_dims": [
+      301.5,
+      194.0,
+      9.7
+    ],
+    "rel": "custom_scripts/01_flanges/BLIND_PADDLE_B1648.py"
   },
-  "desktop_vol": 10442493.0,
-  "desktop_dims": [
-   342.9,
-   265.0,
-   180.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpve000000_n_n_n_.py"
- },
- "cpt2_n_n_n_": {
-  "params": {
-   "D": 114.3,
-   "R": 105.0,
-   "L41": 0.0,
-   "D41": 0.0,
-   "O41": 0.0,
-   "L42": 0.0,
-   "D42": 0.0,
-   "O42": 0.0,
-   "L43": 0.0,
-   "D43": 0.0,
-   "O43": 0.0,
-   "OF": -1.0,
-   "ID": "CPT2_N_N_N_-DN100"
+  "BEND_3D_5D_SHT3408": {
+    "params": {
+      "D": 168.3,
+      "R_BEND": 457.0,
+      "L_TAN": 150.0,
+      "WT": 7.11
+    },
+    "desktop_vol": 3663284.8,
+    "desktop_dims": [
+      691.2,
+      691.2,
+      168.4
+    ],
+    "rel": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py"
   },
-  "desktop_vol": 2742506.3,
-  "desktop_dims": [
-   220.4,
-   167.3,
-   114.3
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/cpt2_n_n_n_.py"
- },
- "cpvi009000_n_n_": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "L": 350.0,
-   "LS": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "OF": -1.0,
-   "D31": -1.0,
-   "D32": 0.0,
-   "L31": -1.0,
-   "L32": 0.0,
-   "B1": 0.0,
-   "B2": 0.0,
-   "ID": "CPVI009000_N_N_"
+  "BOSS_WELD_HGT21581": {
+    "params": {
+      "D_RUN": 168.3,
+      "D_BOSS": 48.0,
+      "D_BORE": 26.7,
+      "H_LEN": 45.0,
+      "W_RIB": 0.0
+    },
+    "desktop_vol": 57422.2,
+    "desktop_dims": [
+      48.7,
+      48.0,
+      48.0
+    ],
+    "rel": "custom_scripts/02_pipe_fittings/BOSS_WELD_HGT21581.py"
   },
-  "desktop_vol": 4656773.2,
-  "desktop_dims": [
-   355.2,
-   220.0,
-   220.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpvi009000_n_n_.py"
- },
- "BLIND_B1647_AB": {
-  "params": {
-   "D": 762.0,
-   "D_FL": 887.0,
-   "C_FL": 44.5,
-   "D_RF": 819.2,
-   "H_RF": 1.6
+  "BUSHING_HEX_TH": {
+    "params": {
+      "D1": 60.3,
+      "D2": 33.4,
+      "D_IN": 26.6,
+      "W_HEX": 63.5,
+      "L_BODY": 22.0,
+      "H_HEX": 9.0
+    },
+    "desktop_vol": 70338.7,
+    "desktop_dims": [
+      73.4,
+      63.6,
+      31.0
+    ],
+    "rel": "custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.py"
   },
-  "desktop_vol": 28325041.2,
-  "desktop_dims": [
-   887.0,
-   887.0,
-   46.1
-  ],
-  "rel": "custom_scripts/01_flanges/BLIND_B1647_AB.py"
- },
- "ELBOW_180_GBT12459": {
-  "params": {
-   "D": 141.3,
-   "R_BEND": 190.0,
-   "WT": 9.53
+  "ACTUATOR_ELECTRIC_MULTI": {
+    "params": {
+      "D_BASE": 210.0,
+      "L_TOTAL": 600.0,
+      "H_BODY": 285.0,
+      "H_STEM_TUBE": 540.0,
+      "D_MOTOR": 180.0,
+      "D_HW": 320.0
+    },
+    "desktop_vol": 24629843.1,
+    "desktop_dims": [
+      670.0,
+      548.4,
+      284.4
+    ],
+    "rel": "custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py"
   },
-  "desktop_vol": 2350162.1,
-  "desktop_dims": [
-   521.3,
-   260.7,
-   141.4
-  ],
-  "rel": "custom_scripts/02_pipe_fittings/ELBOW_180_GBT12459.py"
- },
- "HG_A11": {
-  "params": {
-   "D": 42.0,
-   "H": 138.0,
-   "B": 120.0,
-   "T": 30.0,
-   "d": 52.0,
-   "ID": "A11"
+  "ACTUATOR_GEAR_PNEU_MANUAL": {
+    "params": {
+      "D_BASE": 210.0,
+      "H_EXT": 220.0,
+      "L_ACT": 780.0,
+      "D_CYL": 220.0,
+      "D_HW": 300.0
+    },
+    "desktop_vol": 31601478.9,
+    "desktop_dims": [
+      780.0,
+      609.8,
+      314.8
+    ],
+    "rel": "custom_scripts/03_valves/ACTUATOR_GEAR_PNEU_MANUAL.py"
   },
-  "desktop_vol": 627286.3,
-  "desktop_dims": [
-   198.2,
-   120.0,
-   45.0
-  ],
-  "rel": "supports/hgt_21629/a_parts/HG_A11.py"
- },
- "cpsy002": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "L": 450.0,
-   "DS": 0.0,
-   "H": 250.0,
-   "OF": -1.0,
-   "D4": 0.0,
-   "H4": 0.0,
-   "P": 1.0,
-   "sL": 0.0,
-   "N": 1.0,
-   "PD": 0.0,
-   "PL": 0.0,
-   "PI": 0.0,
-   "H1": 220.0,
-   "B1": 22.0,
-   "H2": 0.0,
-   "B2": 0.0,
-   "ID": "CPSY002"
+  "VALVE_ANGLE_GLOBE": {
+    "params": {
+      "D": 114.3,
+      "L_OUT": 165.0,
+      "H_IN": 165.0,
+      "D_FL": 220.0,
+      "C_FL": 20.0,
+      "H_TOP": 420.0,
+      "D_HW": 280.0
+    },
+    "desktop_vol": 7951982.9,
+    "desktop_dims": [
+      530.0,
+      305.0,
+      305.0
+    ],
+    "rel": "custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py"
   },
-  "desktop_vol": 9111131.6,
-  "desktop_dims": [
-   450.0,
-   407.8,
-   220.0
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/cpsy002.py"
- },
- "BLIND_FIGURE8_HGT21547": {
-  "params": {
-   "D_OUT": 194.0,
-   "B_ID": 141.0,
-   "T_DISC": 9.7,
-   "C_DIST": 215.0,
-   "W_WEB": 76.0,
-   "T_WEB": 9.7
+  "INST_ANALYZER_PH_COND": {
+    "params": {
+      "D_FL": 165.0,
+      "C_FL": 18.0,
+      "L_IMM": 800.0,
+      "D_PROBE": 34.0,
+      "H_EXT": 340.0,
+      "D_HEAD": 118.0
+    },
+    "desktop_vol": 3099161.5,
+    "desktop_dims": [
+      1146.0,
+      170.0,
+      169.4
+    ],
+    "rel": "custom_scripts/04_instruments/INST_ANALYZER_PH_COND.py"
   },
-  "desktop_vol": 438876.3,
-  "desktop_dims": [
-   409.0,
-   194.0,
-   9.7
-  ],
-  "rel": "custom_scripts/01_flanges/BLIND_FIGURE8_HGT21547.py"
- },
- "BLIND_PADDLE_B1648": {
-  "params": {
-   "D_OUT": 194.0,
-   "T_DISC": 9.7,
-   "L_HANDLE": 128.0,
-   "W_HANDLE": 38.0,
-   "D_HOLE": 16.0
+  "INST_CONTROL_3WAY": {
+    "params": {
+      "D": 114.3,
+      "L_FACE": 352.0,
+      "H_BOT": 185.0,
+      "D_FL": 220.0,
+      "C_FL": 20.0,
+      "H_TOTAL": 690.0,
+      "D_ACT": 360.0
+    },
+    "desktop_vol": 18488601.0,
+    "desktop_dims": [
+      875.0,
+      360.0,
+      360.0
+    ],
+    "rel": "custom_scripts/04_instruments/INST_CONTROL_3WAY.py"
   },
-  "desktop_vol": 322451.4,
-  "desktop_dims": [
-   301.5,
-   194.0,
-   9.7
-  ],
-  "rel": "custom_scripts/01_flanges/BLIND_PADDLE_B1648.py"
- },
- "BEND_3D_5D_SHT3408": {
-  "params": {
-   "D": 168.3,
-   "R_BEND": 457.0,
-   "L_TAN": 150.0,
-   "WT": 7.11
+  "INST_CONTROL_CAGE_HANDWHEEL": {
+    "params": {
+      "D": 219.1,
+      "L_FACE": 543.0,
+      "D_FL": 342.9,
+      "C_FL": 28.5,
+      "H_TOTAL": 1120.0,
+      "D_ACT": 520.0,
+      "D_HW": 450.0
+    },
+    "desktop_vol": 95551768.1,
+    "desktop_dims": [
+      1346.9,
+      563.8,
+      543.0
+    ],
+    "rel": "custom_scripts/04_instruments/INST_CONTROL_CAGE_HANDWHEEL.py"
   },
-  "desktop_vol": 3663284.8,
-  "desktop_dims": [
-   691.2,
-   691.2,
-   168.4
-  ],
-  "rel": "custom_scripts/02_pipe_fittings/BEND_3D_5D_SHT3408.py"
- },
- "BOSS_WELD_HGT21581": {
-  "params": {
-   "D_RUN": 168.3,
-   "D_BOSS": 48.0,
-   "D_BORE": 26.7,
-   "H_LEN": 45.0,
-   "W_RIB": 0.0
+  "HANGER_RIGID_ROD": {
+    "params": {
+      "D": 88.9,
+      "H_ROD": 350.0,
+      "ROD_D": 12.0,
+      "CLAMP_W": 35.0,
+      "CLAMP_T": 6.0,
+      "TOP_W": 100.0
+    },
+    "desktop_vol": 277704.5,
+    "desktop_dims": [
+      422.5,
+      101.0,
+      100.0
+    ],
+    "rel": "custom_scripts/05_supports/HANGER_RIGID_ROD.py"
   },
-  "desktop_vol": 57422.2,
-  "desktop_dims": [
-   48.7,
-   48.0,
-   48.0
-  ],
-  "rel": "custom_scripts/02_pipe_fittings/BOSS_WELD_HGT21581.py"
- },
- "BUSHING_HEX_TH": {
-  "params": {
-   "D1": 60.3,
-   "D2": 33.4,
-   "D_IN": 26.6,
-   "W_HEX": 63.5,
-   "L_BODY": 22.0,
-   "H_HEX": 9.0
+  "HANGER_VAR_SPRING": {
+    "params": {
+      "D": 114.3,
+      "H_TOT": 450.0,
+      "D_CASING": 115.0,
+      "H_CASING": 165.0,
+      "ROD_D": 16.0,
+      "CLAMP_W": 40.0
+    },
+    "desktop_vol": 2289144.3,
+    "desktop_dims": [
+      537.2,
+      141.3,
+      135.6
+    ],
+    "rel": "custom_scripts/05_supports/HANGER_VAR_SPRING.py"
   },
-  "desktop_vol": 70338.7,
-  "desktop_dims": [
-   73.4,
-   63.6,
-   31.0
-  ],
-  "rel": "custom_scripts/02_pipe_fittings/BUSHING_HEX_TH.py"
- },
- "ACTUATOR_ELECTRIC_MULTI": {
-  "params": {
-   "D_BASE": 210.0,
-   "L_TOTAL": 600.0,
-   "H_BODY": 285.0,
-   "H_STEM_TUBE": 540.0,
-   "D_MOTOR": 180.0,
-   "D_HW": 320.0
+  "SHOE_CLAMP_HGT21629": {
+    "params": {
+      "D": 114.3,
+      "H1": 100.0,
+      "L1": 250.0,
+      "B1": 120.0,
+      "T_PLT": 8.0,
+      "CLAMP_W": 35.0,
+      "CLAMP_T": 6.0
+    },
+    "desktop_vol": 948197.1,
+    "desktop_dims": [
+      250.0,
+      220.3,
+      181.8
+    ],
+    "rel": "custom_scripts/05_supports/SHOE_CLAMP_HGT21629.py"
   },
-  "desktop_vol": 24629843.1,
-  "desktop_dims": [
-   670.0,
-   548.4,
-   284.4
-  ],
-  "rel": "custom_scripts/03_valves/ACTUATOR_ELECTRIC_MULTI.py"
- },
- "ACTUATOR_GEAR_PNEU_MANUAL": {
-  "params": {
-   "D_BASE": 210.0,
-   "H_EXT": 220.0,
-   "L_ACT": 780.0,
-   "D_CYL": 220.0,
-   "D_HW": 300.0
+  "EQUIPMENT_VERTICAL_VESSEL": {
+    "params": {
+      "D_BODY": 800.0,
+      "H_SHELL": 1400.0,
+      "H_SKIRT": 600.0,
+      "D_NOZ": 88.9,
+      "FL_OD": 200.0,
+      "ID": "EQUIPMENT_VERTICAL_VESSEL"
+    },
+    "desktop_vol": 900586220.9,
+    "desktop_dims": [
+      2325.0,
+      1080.0,
+      1063.0
+    ],
+    "rel": "custom_scripts/06_equipment/EQUIPMENT_VERTICAL_VESSEL.py"
   },
-  "desktop_vol": 31601478.9,
-  "desktop_dims": [
-   780.0,
-   609.8,
-   314.8
-  ],
-  "rel": "custom_scripts/03_valves/ACTUATOR_GEAR_PNEU_MANUAL.py"
- },
- "VALVE_ANGLE_GLOBE": {
-  "params": {
-   "D": 114.3,
-   "L_OUT": 165.0,
-   "H_IN": 165.0,
-   "D_FL": 220.0,
-   "C_FL": 20.0,
-   "H_TOP": 420.0,
-   "D_HW": 280.0
+  "EQ_AGITATOR": {
+    "params": {
+      "D": 600.0,
+      "L_SHAFT": 1800.0,
+      "D_SHAFT": 65.0,
+      "N_BLADE": 2.0,
+      "BLADE_W": 80.0,
+      "P_TYPE": 0.0,
+      "ID": "EQ_AGITATOR"
+    },
+    "desktop_vol": 7829767.7,
+    "desktop_dims": [
+      1846.0,
+      574.0,
+      156.0
+    ],
+    "rel": "custom_scripts/06_equipment/EQ_AGITATOR.py"
   },
-  "desktop_vol": 7951982.9,
-  "desktop_dims": [
-   530.0,
-   305.0,
-   305.0
-  ],
-  "rel": "custom_scripts/03_valves/VALVE_ANGLE_GLOBE.py"
- },
- "INST_ANALYZER_PH_COND": {
-  "params": {
-   "D_FL": 165.0,
-   "C_FL": 18.0,
-   "L_IMM": 800.0,
-   "D_PROBE": 34.0,
-   "H_EXT": 340.0,
-   "D_HEAD": 118.0
+  "EQ_AIR_COOLER_FIN": {
+    "params": {
+      "L_BUNDLE": 6000.0,
+      "W_BUNDLE": 2400.0,
+      "H_BUNDLE": 420.0,
+      "H_PLENUM": 680.0,
+      "D_FAN": 1800.0,
+      "H_LEG": 2200.0,
+      "NOZ_IN": 200.0,
+      "NOZ_OUT": 200.0,
+      "NOZ_EXT": 260.0,
+      "ID": "EQ_AIR_COOLER_FIN"
+    },
+    "desktop_vol": 16507784864.0,
+    "desktop_dims": [
+      6000.0,
+      3580.0,
+      2519.6
+    ],
+    "rel": "custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py"
   },
-  "desktop_vol": 3099161.5,
-  "desktop_dims": [
-   1146.0,
-   170.0,
-   169.4
-  ],
-  "rel": "custom_scripts/04_instruments/INST_ANALYZER_PH_COND.py"
- },
- "INST_CONTROL_3WAY": {
-  "params": {
-   "D": 114.3,
-   "L_FACE": 352.0,
-   "H_BOT": 185.0,
-   "D_FL": 220.0,
-   "C_FL": 20.0,
-   "H_TOTAL": 690.0,
-   "D_ACT": 360.0
+  "FLAME_ARRESTER_TANK": {
+    "params": {
+      "DN": 100.0,
+      "D_FL": 220.0,
+      "H_BODY": 200.0,
+      "D_BODY": 160.0,
+      "N_ELEM": 4.0
+    },
+    "desktop_vol": 3849928.0,
+    "desktop_dims": [
+      232.0,
+      220.0,
+      220.0
+    ],
+    "rel": "custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py"
   },
-  "desktop_vol": 18488601.0,
-  "desktop_dims": [
-   875.0,
-   360.0,
-   360.0
-  ],
-  "rel": "custom_scripts/04_instruments/INST_CONTROL_3WAY.py"
- },
- "INST_CONTROL_CAGE_HANDWHEEL": {
-  "params": {
-   "D": 219.1,
-   "L_FACE": 543.0,
-   "D_FL": 342.9,
-   "C_FL": 28.5,
-   "H_TOTAL": 1120.0,
-   "D_ACT": 520.0,
-   "D_HW": 450.0
+  "SPEC_BREATHER_ARRESTER_API2000": {
+    "params": {
+      "D": 168.3,
+      "D_FL": 279.0,
+      "C_FL": 25.4,
+      "D_ARR": 415.0,
+      "H_TOTAL": 820.0,
+      "W_TOTAL": 690.0
+    },
+    "desktop_vol": 85153284.4,
+    "desktop_dims": [
+      820.0,
+      702.0,
+      415.0
+    ],
+    "rel": "custom_scripts/07_specialty/SPEC_BREATHER_ARRESTER_API2000.py"
   },
-  "desktop_vol": 95551768.1,
-  "desktop_dims": [
-   1346.9,
-   563.8,
-   543.0
-  ],
-  "rel": "custom_scripts/04_instruments/INST_CONTROL_CAGE_HANDWHEEL.py"
- },
- "HANGER_RIGID_ROD": {
-  "params": {
-   "D": 88.9,
-   "H_ROD": 350.0,
-   "ROD_D": 12.0,
-   "CLAMP_W": 35.0,
-   "CLAMP_T": 6.0,
-   "TOP_W": 100.0
+  "SPEC_BREATHER_MANHOLE": {
+    "params": {
+      "D": 610.0,
+      "D_FL": 780.0,
+      "C_FL": 26.0,
+      "H_TOTAL": 350.0,
+      "D_COVER": 720.0,
+      "H_COVER": 72.0
+    },
+    "desktop_vol": 111861123.5,
+    "desktop_dims": [
+      791.8,
+      780.0,
+      352.0
+    ],
+    "rel": "custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py"
   },
-  "desktop_vol": 277704.5,
-  "desktop_dims": [
-   422.5,
-   101.0,
-   100.0
-  ],
-  "rel": "custom_scripts/05_supports/HANGER_RIGID_ROD.py"
- },
- "HANGER_VAR_SPRING": {
-  "params": {
-   "D": 114.3,
-   "H_TOT": 450.0,
-   "D_CASING": 115.0,
-   "H_CASING": 165.0,
-   "ROD_D": 16.0,
-   "CLAMP_W": 40.0
+  "SHXI_BU": {
+    "params": {
+      "T": 18.0,
+      "A": 80.3,
+      "B": 37.3,
+      "D": 24.8,
+      "E": 15.1,
+      "F": 30.0,
+      "G": 30.0,
+      "H": 58.7,
+      "PANEL_HOLE": 26.0,
+      "MAX_PANEL": 16.8
+    },
+    "desktop_vol": 38010.6,
+    "desktop_dims": [
+      80.3,
+      34.6,
+      30.0
+    ],
+    "rel": "custom_scripts/08_shxi_lok/SHXI_BU.py"
   },
-  "desktop_vol": 2289144.3,
-  "desktop_dims": [
-   537.2,
-   141.3,
-   135.6
-  ],
-  "rel": "custom_scripts/05_supports/HANGER_VAR_SPRING.py"
- },
- "SHOE_CLAMP_HGT21629": {
-  "params": {
-   "D": 114.3,
-   "H1": 100.0,
-   "L1": 250.0,
-   "B1": 120.0,
-   "T_PLT": 8.0,
-   "CLAMP_W": 35.0,
-   "CLAMP_T": 6.0
+  "SHXI_BV": {
+    "params": {
+      "T": 8.0,
+      "A": 68.4,
+      "B": 31.0,
+      "D1": 5.0,
+      "C": 50.0,
+      "D": 47.0,
+      "E": 5.0,
+      "F": 14.0
+    },
+    "desktop_vol": 28007.2,
+    "desktop_dims": [
+      69.2,
+      57.2,
+      20.4
+    ],
+    "rel": "custom_scripts/08_shxi_lok/SHXI_BV.py"
   },
-  "desktop_vol": 948197.1,
-  "desktop_dims": [
-   250.0,
-   220.3,
-   181.8
-  ],
-  "rel": "custom_scripts/05_supports/SHOE_CLAMP_HGT21629.py"
- },
- "EQUIPMENT_VERTICAL_VESSEL": {
-  "params": {
-   "D_BODY": 800.0,
-   "H_SHELL": 1400.0,
-   "H_SKIRT": 600.0,
-   "D_NOZ": 88.9,
-   "FL_OD": 200.0,
-   "ID": "EQUIPMENT_VERTICAL_VESSEL"
+  "SHXI_C": {
+    "params": {
+      "T": 20.0,
+      "A": 34.4,
+      "D": 25.5,
+      "F": 30.0,
+      "G": 32.0,
+      "H": 23.9
+    },
+    "desktop_vol": 18775.7,
+    "desktop_dims": [
+      37.0,
+      34.4,
+      32.0
+    ],
+    "rel": "custom_scripts/08_shxi_lok/SHXI_C.py"
   },
-  "desktop_vol": 900586220.9,
-  "desktop_dims": [
-   2325.0,
-   1080.0,
-   1063.0
-  ],
-  "rel": "custom_scripts/06_equipment/EQUIPMENT_VERTICAL_VESSEL.py"
- },
- "EQ_AGITATOR": {
-  "params": {
-   "D": 600.0,
-   "L_SHAFT": 1800.0,
-   "D_SHAFT": 65.0,
-   "N_BLADE": 2.0,
-   "BLADE_W": 80.0,
-   "P_TYPE": 0.0,
-   "ID": "EQ_AGITATOR"
+  "CT_CROSS_H": {
+    "params": {
+      "L": 1000.0,
+      "B": 400.0,
+      "H": 200.0,
+      "LJ": 80.0,
+      "F": 2.0,
+      "T": 0.0
+    },
+    "desktop_vol": 2571241.4,
+    "desktop_dims": [
+      1000.0,
+      1000.0,
+      200.0
+    ],
+    "rel": "custom_scripts/09_cable_tray/CT_CROSS_H.py"
   },
-  "desktop_vol": 7829767.7,
-  "desktop_dims": [
-   1846.0,
-   574.0,
-   156.0
-  ],
-  "rel": "custom_scripts/06_equipment/EQ_AGITATOR.py"
- },
- "EQ_AIR_COOLER_FIN": {
-  "params": {
-   "L_BUNDLE": 6000.0,
-   "W_BUNDLE": 2400.0,
-   "H_BUNDLE": 420.0,
-   "H_PLENUM": 680.0,
-   "D_FAN": 1800.0,
-   "H_LEG": 2200.0,
-   "NOZ_IN": 200.0,
-   "NOZ_OUT": 200.0,
-   "NOZ_EXT": 260.0,
-   "ID": "EQ_AIR_COOLER_FIN"
+  "CT_CROSS_V_UP": {
+    "params": {
+      "L1": 1000.0,
+      "L2": 700.0,
+      "L3": 550.0,
+      "B": 400.0,
+      "H": 200.0,
+      "LJ": 80.0,
+      "F": 2.0,
+      "T": 0.0
+    },
+    "desktop_vol": 24151952.0,
+    "desktop_dims": [
+      1000.0,
+      700.0,
+      550.0
+    ],
+    "rel": "custom_scripts/09_cable_tray/CT_CROSS_V_UP.py"
   },
-  "desktop_vol": 16507784864.0,
-  "desktop_dims": [
-   6000.0,
-   3580.0,
-   2519.6
-  ],
-  "rel": "custom_scripts/06_equipment/EQ_AIR_COOLER_FIN.py"
- },
- "FLAME_ARRESTER_TANK": {
-  "params": {
-   "DN": 100.0,
-   "D_FL": 220.0,
-   "H_BODY": 200.0,
-   "D_BODY": 160.0,
-   "N_ELEM": 4.0
+  "CT_ELBOW_H90": {
+    "params": {
+      "L": 700.0,
+      "B": 400.0,
+      "H": 200.0,
+      "LJ": 80.0,
+      "F": 2.0,
+      "T": 0.0
+    },
+    "desktop_vol": 1589230.4,
+    "desktop_dims": [
+      700.0,
+      700.0,
+      200.0
+    ],
+    "rel": "custom_scripts/09_cable_tray/CT_ELBOW_H90.py"
   },
-  "desktop_vol": 3849928.0,
-  "desktop_dims": [
-   232.0,
-   220.0,
-   220.0
-  ],
-  "rel": "custom_scripts/07_specialty/FLAME_ARRESTER_TANK.py"
- },
- "SPEC_BREATHER_ARRESTER_API2000": {
-  "params": {
-   "D": 168.3,
-   "D_FL": 279.0,
-   "C_FL": 25.4,
-   "D_ARR": 415.0,
-   "H_TOTAL": 820.0,
-   "W_TOTAL": 690.0
+  "ZD_101": {
+    "params": {
+      "D": 356.0,
+      "H": 240.0,
+      "B": 90.0,
+      "T": 10.0,
+      "d": 30.0,
+      "ID": "ZD_101-029"
+    },
+    "desktop_vol": 1535888.4,
+    "desktop_dims": [
+      564.0,
+      376.0,
+      90.0
+    ],
+    "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py"
   },
-  "desktop_vol": 85153284.4,
-  "desktop_dims": [
-   820.0,
-   702.0,
-   415.0
-  ],
-  "rel": "custom_scripts/07_specialty/SPEC_BREATHER_ARRESTER_API2000.py"
- },
- "SPEC_BREATHER_MANHOLE": {
-  "params": {
-   "D": 610.0,
-   "D_FL": 780.0,
-   "C_FL": 26.0,
-   "H_TOTAL": 350.0,
-   "D_COVER": 720.0,
-   "H_COVER": 72.0
+  "ZD_102": {
+    "params": {
+      "D": 325.0,
+      "H1": 212.5,
+      "H2": 187.5,
+      "B": 157.0,
+      "T": 12.0,
+      "d1": 16.0,
+      "d2": 16.0,
+      "ID": "102-083-D325"
+    },
+    "desktop_vol": 2335086.3,
+    "desktop_dims": [
+      444.8,
+      349.0,
+      157.0
+    ],
+    "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_102.py"
   },
-  "desktop_vol": 111861123.5,
-  "desktop_dims": [
-   791.8,
-   780.0,
-   352.0
-  ],
-  "rel": "custom_scripts/07_specialty/SPEC_BREATHER_MANHOLE.py"
- },
- "SHXI_BU": {
-  "params": {
-   "T": 18.0,
-   "A": 80.3,
-   "B": 37.3,
-   "D": 24.8,
-   "E": 15.1,
-   "F": 30.0,
-   "G": 30.0,
-   "H": 58.7,
-   "PANEL_HOLE": 26.0,
-   "MAX_PANEL": 16.8
+  "ZD_103": {
+    "params": {
+      "D": 377.0,
+      "H": 318.5,
+      "B": 102.0,
+      "T": 15.0,
+      "d": 36.0,
+      "ID": 103150377.0
+    },
+    "desktop_vol": 2643832.9,
+    "desktop_dims": [
+      593.7,
+      538.0,
+      102.0
+    ],
+    "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_103.py"
   },
-  "desktop_vol": 38010.6,
-  "desktop_dims": [
-   80.3,
-   34.6,
-   30.0
-  ],
-  "rel": "custom_scripts/08_shxi_lok/SHXI_BU.py"
- },
- "SHXI_BV": {
-  "params": {
-   "T": 8.0,
-   "A": 68.4,
-   "B": 31.0,
-   "D1": 5.0,
-   "C": 50.0,
-   "D": 47.0,
-   "E": 5.0,
-   "F": 14.0
+  "HG_A12": {
+    "params": {
+      "D": 273.0,
+      "H": 291.5,
+      "B": 165.0,
+      "T": 20.0,
+      "d": 32.0,
+      "ID": "A12"
+    },
+    "desktop_vol": 394029.2,
+    "desktop_dims": [
+      219.2,
+      135.6,
+      20.0
+    ],
+    "rel": "supports/hgt_21629/a_parts/HG_A12.py"
   },
-  "desktop_vol": 28007.2,
-  "desktop_dims": [
-   69.2,
-   57.2,
-   20.4
-  ],
-  "rel": "custom_scripts/08_shxi_lok/SHXI_BV.py"
- },
- "SHXI_C": {
-  "params": {
-   "T": 20.0,
-   "A": 34.4,
-   "D": 25.5,
-   "F": 30.0,
-   "G": 32.0,
-   "H": 23.9
-  },
-  "desktop_vol": 18775.7,
-  "desktop_dims": [
-   37.0,
-   34.4,
-   32.0
-  ],
-  "rel": "custom_scripts/08_shxi_lok/SHXI_C.py"
- },
- "CT_CROSS_H": {
-  "params": {
-   "L": 1000.0,
-   "B": 400.0,
-   "H": 200.0,
-   "LJ": 80.0,
-   "F": 2.0,
-   "T": 0.0
-  },
-  "desktop_vol": 2571241.4,
-  "desktop_dims": [
-   1000.0,
-   1000.0,
-   200.0
-  ],
-  "rel": "custom_scripts/09_cable_tray/CT_CROSS_H.py"
- },
- "CT_CROSS_V_UP": {
-  "params": {
-   "L1": 1000.0,
-   "L2": 700.0,
-   "L3": 550.0,
-   "B": 400.0,
-   "H": 200.0,
-   "LJ": 80.0,
-   "F": 2.0,
-   "T": 0.0
-  },
-  "desktop_vol": 24151952.0,
-  "desktop_dims": [
-   1000.0,
-   700.0,
-   550.0
-  ],
-  "rel": "custom_scripts/09_cable_tray/CT_CROSS_V_UP.py"
- },
- "CT_ELBOW_H90": {
-  "params": {
-   "L": 700.0,
-   "B": 400.0,
-   "H": 200.0,
-   "LJ": 80.0,
-   "F": 2.0,
-   "T": 0.0
-  },
-  "desktop_vol": 1589230.4,
-  "desktop_dims": [
-   700.0,
-   700.0,
-   200.0
-  ],
-  "rel": "custom_scripts/09_cable_tray/CT_ELBOW_H90.py"
- },
- "ZD_101": {
-  "params": {
-   "D": 356.0,
-   "H": 240.0,
-   "B": 90.0,
-   "T": 10.0,
-   "d": 30.0,
-   "ID": "ZD_101-029"
-  },
-  "desktop_vol": 1535888.4,
-  "desktop_dims": [
-   564.0,
-   376.0,
-   90.0
-  ],
-  "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_101.py"
- },
- "ZD_102": {
-  "params": {
-   "D": 325.0,
-   "H1": 212.5,
-   "H2": 187.5,
-   "B": 157.0,
-   "T": 12.0,
-   "d1": 16.0,
-   "d2": 16.0,
-   "ID": "102-083-D325"
-  },
-  "desktop_vol": 2335086.3,
-  "desktop_dims": [
-   444.8,
-   349.0,
-   157.0
-  ],
-  "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_102.py"
- },
- "ZD_103": {
-  "params": {
-   "D": 377.0,
-   "H": 318.5,
-   "B": 102.0,
-   "T": 15.0,
-   "d": 36.0,
-   "ID": 103150377.0
-  },
-  "desktop_vol": 2643832.9,
-  "desktop_dims": [
-   593.7,
-   538.0,
-   102.0
-  ],
-  "rel": "supports/cd_zd2010/vol1_non_integral_pipes/ZD_103.py"
- },
- "HG_A12": {
-  "params": {
-   "D": 273.0,
-   "H": 291.5,
-   "B": 165.0,
-   "T": 20.0,
-   "d": 32.0,
-   "ID": "A12"
-  },
-  "desktop_vol": 394029.2,
-  "desktop_dims": [
-   219.2,
-   135.6,
-   20.0
-  ],
-  "rel": "supports/hgt_21629/a_parts/HG_A12.py"
- },
- "HG_A13": {
-  "params": {
-   "D": 273.0,
-   "H": 291.5,
-   "B": 165.0,
-   "T": 20.0,
-   "d": 32.0,
-   "ID": "A13"
-  },
-  "desktop_vol": 354115.1,
-  "desktop_dims": [
-   202.8,
-   131.8,
-   20.0
-  ],
-  "rel": "supports/hgt_21629/a_parts/HG_A13.py"
- },
- "csgb000": {
-  "params": {
-   "D": 114.3,
-   "SL": 180.0,
-   "SW": 82.3,
-   "ST": 8.0,
-   "SH": 50.0,
-   "HL": 50.0,
-   "HW": 160.0,
-   "HH": 0.0,
-   "ID": "CSGB000-DN100"
-  },
-  "desktop_vol": 271098.7,
-  "desktop_dims": [
-   180.0,
-   160.0,
-   50.4
-  ],
-  "rel": "system_defaults/01_支吊架_Supports/csgb000.py"
- },
- "csgb001": {
-  "params": {
-   "D": 114.3,
-   "L": 30.0,
-   "W": 4.0,
-   "K": 0.0,
-   "SL": 180.0,
-   "SW": 82.3,
-   "ST": 8.0,
-   "SH": 150.0,
-   "E": 0.0,
-   "HL": 0.0,
-   "HW": 0.0,
-   "HH": 0.0,
-   "ID": "CSGB001-DN100"
-  },
-  "desktop_vol": 351023.5,
-  "desktop_dims": [
-   211.2,
-   180.0,
-   174.4
-  ],
-  "rel": "system_defaults/01_支吊架_Supports/csgb001.py"
- },
- "csgb002": {
-  "params": {
-   "D": 114.3,
-   "L": 30.0,
-   "W": 4.0,
-   "K": 0.0,
-   "SL": 180.0,
-   "SW": 82.3,
-   "ST": 8.0,
-   "SD": 0.0,
-   "SH": 150.0,
-   "E": 0.0,
-   "HL": 0.0,
-   "HW": 0.0,
-   "HH": 0.0,
-   "ID": "CSGB002-DN100"
-  },
-  "desktop_vol": 497795.4,
-  "desktop_dims": [
-   211.2,
-   180.0,
-   174.4
-  ],
-  "rel": "system_defaults/01_支吊架_Supports/csgb002.py"
- },
- "capd1a": {
-  "params": {
-   "DC": 500.0,
-   "LC": 250.0,
-   "CC": 200.0,
-   "HC": 450.0,
-   "D1FC": 220.0,
-   "D2FC": 114.3,
-   "LFC": 50.0,
-   "BFC": 22.0,
-   "MD": 450.0,
-   "ML": 600.0,
-   "DISP": 0.0,
-   "ID": "CAPD1a"
-  },
-  "desktop_vol": 123319923.4,
-  "desktop_dims": [
-   942.8,
-   700.0,
-   500.0
-  ],
-  "rel": "system_defaults/02_设备_Equipment/capd1a.py"
- },
- "cclamp": {
-  "params": {
-   "D": 114.3,
-   "L": 0.0,
-   "W": 0.0,
-   "K": 0.0,
-   "ID": "CCLAMP-DN100"
-  },
-  "desktop_vol": 159924.9,
-  "desktop_dims": [
-   200.0,
-   142.8,
-   28.6
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/cclamp.py"
- },
- "cclampd": {
-  "params": {
-   "D": 114.3,
-   "L": 0.0,
-   "H": 0.0,
-   "W": 0.0,
-   "K": 0.0,
-   "ID": "CCLAMPD-DN100"
-  },
-  "desktop_vol": 355351.9,
-  "desktop_dims": [
-   200.0,
-   142.8,
-   57.2
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/cclampd.py"
- },
- "ccoupling": {
-  "params": {
-   "D": 114.3,
-   "L": 150.0,
-   "I1": 20.0,
-   "I2": 15.0,
-   "OF": -1.0,
-   "ID": "CCOUPLING-DN100"
-  },
-  "desktop_vol": 1824161.5,
-  "desktop_dims": [
-   150.0,
-   124.6,
-   124.6
-  ],
-  "rel": "system_defaults/03_管件_PipeFittings/ccoupling.py"
- },
- "cpv3000000": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "D3": 0.0,
-   "L1": 175.0,
-   "L2": 0.0,
-   "L3": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "H3": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "W3": 0.0,
-   "D4": 200.0,
-   "OF": -1.0,
-   "B1": 22.0,
-   "B2": 0.0,
-   "B3": 0.0,
-   "P": 0.0,
-   "ID": "CPV3000000"
-  },
-  "desktop_vol": 7942341.9,
-  "desktop_dims": [
-   350.0,
-   285.0,
-   220.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpv3000000.py"
- },
- "cpv3000000_mjmjmj": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "D3": 0.0,
-   "L1": 175.0,
-   "L2": 0.0,
-   "L3": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "H3": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "W3": 0.0,
-   "D4": 200.0,
-   "OF": -1.0,
-   "L4": 30.0,
-   "L5": 0.0,
-   "L6": 0.0,
-   "I1": 20.0,
-   "I2": 0.0,
-   "I3": 0.0,
-   "B1": 0.0,
-   "B2": 0.0,
-   "B3": 0.0,
-   "P": 0.0,
-   "ID": "CPV3000000_MJMJMJ"
-  },
-  "desktop_vol": 6960967.7,
-  "desktop_dims": [
-   390.0,
-   262.5,
-   200.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpv3000000_mjmjmj.py"
- },
- "cpv3000000_mjmjpl": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "D3": 0.0,
-   "L1": 175.0,
-   "L2": 0.0,
-   "L3": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "H3": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "W3": 0.0,
-   "D4": 200.0,
-   "OF": -1.0,
-   "L4": 30.0,
-   "L5": 0.0,
-   "L6": 0.0,
-   "I1": 20.0,
-   "I2": 0.0,
-   "B1": 0.0,
-   "B2": 0.0,
-   "B3": 0.0,
-   "P": 0.0,
-   "ID": "CPV3000000_MJMJPL"
-  },
-  "desktop_vol": 6677208.4,
-  "desktop_dims": [
-   390.0,
-   242.5,
-   200.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpv3000000_mjmjpl.py"
- },
- "cpi001": {
-  "params": {
-   "D1": 21.3,
-   "D2": 100.0,
-   "L": 150.0,
-   "L1": 50.0,
-   "EX": 0.0,
-   "EY": 0.0,
-   "OF": -1.0,
-   "ID": "CPI001"
-  },
-  "desktop_vol": 408554.6,
-  "desktop_dims": [
-   150.0,
-   100.0,
-   50.0
-  ],
-  "rel": "system_defaults/05_仪表_Instruments/cpi001.py"
- },
- "cpi001_f_": {
-  "params": {
-   "D1": 21.3,
-   "D2": 100.0,
-   "L": 150.0,
-   "L1": 50.0,
-   "L3": 30.0,
-   "B3": 12.0,
-   "D3": 80.0,
-   "D4": 30.0,
-   "W": 0.0,
-   "EX": 0.0,
-   "EY": 0.0,
-   "OF": -1.0,
-   "ID": "CPI001_F_"
-  },
-  "desktop_vol": 467195.2,
-  "desktop_dims": [
-   150.0,
-   100.0,
-   80.0
-  ],
-  "rel": "system_defaults/05_仪表_Instruments/cpi001_f_.py"
- },
- "cpi001_mj": {
-  "params": {
-   "D1": 21.3,
-   "D2": 100.0,
-   "L": 150.0,
-   "L1": 50.0,
-   "L2": 30.0,
-   "I": 20.0,
-   "EX": 0.0,
-   "EY": 0.0,
-   "OF": -1.0,
-   "ID": "CPI001_MJ"
-  },
-  "desktop_vol": 417790.3,
-  "desktop_dims": [
-   170.0,
-   100.0,
-   50.0
-  ],
-  "rel": "system_defaults/05_仪表_Instruments/cpi001_mj.py"
- },
- "cpvk000000_n_n_n_n_": {
-  "params": {
-   "D1": 114.3,
-   "D2": 0.0,
-   "D3": 0.0,
-   "D4": 0.0,
-   "L1": 175.0,
-   "L2": 0.0,
-   "L3": 0.0,
-   "L4": 0.0,
-   "H1": 220.0,
-   "H2": 0.0,
-   "H3": 0.0,
-   "H4": 0.0,
-   "W1": 0.0,
-   "W2": 0.0,
-   "W3": 0.0,
-   "W4": 0.0,
-   "H5": 0.0,
-   "H6": 0.0,
-   "H7": 0.0,
-   "D5": 200.0,
-   "A1": 0.0,
-   "A2": 0.0,
-   "A3": 0.0,
-   "OF": -1.0,
-   "B1": 0.0,
-   "B2": 0.0,
-   "B3": 0.0,
-   "B4": 0.0,
-   "D31": -1.0,
-   "D32": 0.0,
-   "D33": 0.0,
-   "D34": 0.0,
-   "L31": -1.0,
-   "L32": 0.0,
-   "L33": 0.0,
-   "L34": 0.0,
-   "ID": "CPVK000000_N_N_N_N_"
-  },
-  "desktop_vol": 16196636.0,
-  "desktop_dims": [
-   457.1,
-   275.0,
-   200.0
-  ],
-  "rel": "system_defaults/04_阀门_Valves/cpvk000000_n_n_n_n_.py"
- }
+  "HG_A13": {
+    "params": {
+      "D": 273.0,
+      "H": 291.5,
+      "B": 165.0,
+      "T": 20.0,
+      "d": 32.0,
+      "ID": "A13"
+    },
+    "desktop_vol": 354115.1,
+    "desktop_dims": [
+      202.8,
+      131.8,
+      20.0
+    ],
+    "rel": "supports/hgt_21629/a_parts/HG_A13.py"
+  }
 }

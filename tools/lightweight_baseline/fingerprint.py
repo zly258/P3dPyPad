@@ -49,7 +49,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 # Published component roots the app enumerates for catalog/preview.
 # (pyscripts/_benchmarks is intentionally omitted; iter_scripts skips '_*' dirs.)
-DEFAULT_ROOTS = ("custom_scripts", "supports", "system_defaults")
+DEFAULT_ROOTS = ("custom_scripts", "supports")
 
 # --- OCC imports (top-level: everything here must run on the OCC backend) --
 from OCC.Core.TopAbs import (            # noqa: E402

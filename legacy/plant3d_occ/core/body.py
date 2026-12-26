@@ -69,7 +69,7 @@ class OccBody(object):
         #                   保存在**体局部坐标系**，不随几何变换而动；
         #   _comp_points  —— 构件端口（构件里 s.setPoint 设的 ECS 端口），
         #                   随几何一起变换。
-        # 原厂脚本用 mTransform 摆放多段弧/管时，依赖「图元端口保持局部坐标」
+        # 构件脚本用 mTransform 摆放多段弧/管时，依赖「图元端口保持局部坐标」
         # 才能把首尾接上；混用会导致零件碎成几块。
         self._local_points = []
         self._comp_points = []
@@ -95,7 +95,7 @@ class OccBody(object):
 
         Plant 3D 原厂语义：连接点（point/direction）始终保存在**体局部坐标系**，
         `translate/rotate*` 只改几何；`pointAt(n)` 取局部坐标，`pointAt(n, 1)`
-        才取 ECS（世界）坐标。原厂脚本大量依赖这一点把多段弧/管首尾拼接；
+        才取 ECS（世界）坐标。构件脚本常依赖这一点把多段弧/管首尾拼接；
         若这里把连接点一起变换，拼接位置会算错（表现为零件碎成几块）。
         """
         if self.shape is not None:
@@ -446,7 +446,7 @@ class OccBody(object):
                 self._shape = base
                 return
             tool_shapes = [t for t, _ in tools]
-            # 原厂脚本常用一个 0.01 mm 的「占位圆柱」做并集载体（先建占位体，
+            # 构件脚本常用一个 0.01 mm 的「占位圆柱」做并集载体（先建占位体，
             # 再把真正的零件并进去）。占位体没有实际材料，把它当布尔基底只会
             # 让 OCCT 在「极小体 ∪ 大实体」上失败并吞掉实体；这里直接让位给
             # 第一个真实零件。

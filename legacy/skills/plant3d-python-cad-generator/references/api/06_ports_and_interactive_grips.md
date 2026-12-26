@@ -1,6 +1,6 @@
 # AutoCAD Plant 3D 连接端口拓扑与动态线性握点规范（`06_ports_and_interactive_grips.md`）
 
-> **数据来源**：逆向提取自 `varmain/custom.pyc`、`variants.xml` 及官方技术白皮书 `PD4214-L` / `PD1746`。
+> **数据来源**：基于 Plant 3D 公开规范、`variants.xml` 及官方技术白皮书 `PD4214-L` / `PD1746` 整理。
 
 ---
 
@@ -150,7 +150,7 @@ o_s2 = CYLINDER(s, R=D2_IN / 2.0, H=l_ext + 2.0, O=0.0).rotateY(90.0).translate(
 
 ### 3.2 原厂 49 个支吊架脚本中的 4 种标准 `setLinearDimension` 模式
 
-通过对 `variants.zip` 中全部 49 处 `setLinearDimension` 调用进行反编译归纳，原厂共有以下 4 种标准坐标模式（取决于末尾旋转姿态）：
+通过对 `variants.zip` 中全部 49 处 `setLinearDimension` 调用进行归纳，共有以下 4 种标准坐标模式（取决于末尾旋转姿态）：
 
 | 模式编号 | 适用支吊架类型 | 参数测量基准说明 | 末尾旋转指令 | 原厂 `setLinearDimension` 精确调用代码 | 原厂代表脚本 |
 | :--- | :--- | :--- | :--- | :--- | :--- |

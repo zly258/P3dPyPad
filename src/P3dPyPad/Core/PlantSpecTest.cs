@@ -154,7 +154,7 @@ namespace P3dPyPad
             if (!EnsureLoaded()) throw new InvalidOperationException(_loadError);
             // Plant 3D 2019–2027 的原生入口是 PnP3dSpecManager.dll 导出的 C++ 函数
             //   ?makePart3dPart@AcPp3dSpecManager@@SAPEAVAcPp3dSpecPart@@PEAX@Z
-            // ILSpy 反编译可见 _Module_.AcPp3dSpecManager.makePart3dPart 为 extern，不是托管方法。
+            // 该符号为原生 extern 导出，不是托管方法。
             var handle = GCHandle.Alloc(repositoryPart);
             try
             {

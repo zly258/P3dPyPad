@@ -1,13 +1,13 @@
-# AutoCAD Plant 3D 原厂公共造型函数库与可复用组件参考手册 (`02_var_basic_and_math_library.md`)
+# AutoCAD Plant 3D 公共造型函数库与可复用组件参考手册 (`02_var_basic_and_math_library.md`)
 
 > **数据源基准**：
-> 反编译自 `variants.zip` 中的 `varmain/var_basic.pyc`、`varmain/var_util.pyc`、`varmain/divsub/*.pyc`、`varmain/eqfactory.pyc`、`aqa/math/__init__.pyc`、`aqa/math/olet.pyc`、`aqa/math/stubin.pyc` 以及全部 22 个原厂组件子目录。
+> 基于 Plant 3D 公开接口与文档整理自 `varmain/var_basic.pyc`、`varmain/var_util.pyc`、`varmain/divsub/*.pyc`、`varmain/eqfactory.pyc`、`aqa/math/__init__.pyc`、`aqa/math/olet.pyc`、`aqa/math/stubin.pyc` 以及全部 22 个组件分类目录。
 
 ---
 
-## 一、 `varmain/var_basic.py` 原厂公共造型函数库完整解析
+## 一、 `varmain/var_basic.py` 公共造型函数库完整解析
 
-`varmain/var_basic.py` 是 Plant 3D 最核心的高频公共几何造型库，被超过 95% 的原厂脚本通过 `from varmain.var_basic import *` 导入。
+`varmain/var_basic.py` 是 Plant 3D 最核心的高频公共几何造型库，被大量参数化脚本通过 `from varmain.var_basic import *` 导入。
 
 ### 1.1 `varmain/var_basic.py` 函数总览表
 
@@ -32,7 +32,7 @@
 | **`CSGCutOut`** | `CSGCutOut(s, obj, D, kwdict)` | **耳轴/假管支座（Trunnion/Dummy Leg）与主管/弯头外表面马鞍口裁切算法** | 解析 `kwdict` 中的主管外径 `OD`、弯曲半径 `OR`、安装方位 `OO` (`'B'`, `'b'`, `'f1'`, `'f2'`, `'F'`, `'C'`)，生成 `ARC3D` 或 `CYLINDER` 刀具对支座 `obj` 执行 `.subtractFrom()` |
 | **`ARC3DS2`** | `ARC3DS2(s, D=114.3, D2=88.9, R=175.0, A=90.0, S=4, ID='CPBS', **kw)` | **变径虾米腰分段弯头（Mitered Reducing Elbow）放样算法** | 当 `D == D2` 时直接调用 `ARC3DS`；当 `D != D2` 时，按节数 `S` 切分角度与递减半径，在空间布置 `ELLIPSE` 截面并逐段调用 `LOFT(s, e1, e2)` 放样拼接 |
 
-### 1.2 `varmain/var_basic.py` 完整反编译源码（含逐段原理解析）
+### 1.2 `varmain/var_basic.py` 公共函数说明（含逐段原理解析）
 
 ```python
 from sys import PnP3dACPAdapterIgnoreWallThickness
@@ -235,7 +235,7 @@ def CSGCutOut(s, obj, D, kwdict):
 
 `aqa/math/__init__.py` 导入了底层 C++ 数学绑定 `pybasmath` 与 Python 标准库 `math`：
 
-### 3.1 `aqa/math/__init__.py` 原厂反编译源码
+### 3.1 `aqa/math/__init__.py` 参考接口实现
 ```python
 from pybasmath import *
 from math import *

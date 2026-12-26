@@ -652,7 +652,7 @@ def _make_cabletray_pipe_job(straight_job: dict) -> dict:
         size["ends"] = ["BV" for _ in range(pipe_job["ports"])]
         # Pipe 不可标记 Custom，否则 PLANTPIPEADD 下拉列表与自动布管会过滤隐藏
         size["component_designation"] = None
-        # 对齐原厂 DIN/ASME/CustomParts 变长直管：Pipe.Length=0, UseFixedLength=0，避免弯头处按 2000mm 截断残留短管
+        # 对齐 DIN/ASME/CustomParts 变长直管：Pipe.Length=0, UseFixedLength=0，避免弯头处按 2000mm 截断残留短管
         size["pipe_length"] = 0.0
         size["use_fixed_length"] = 0
         size["iso"] = "TYPE=PIPE"

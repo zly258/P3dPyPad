@@ -94,7 +94,7 @@ flowchart TB
 | 工程师使用手册 | 零基础安装、部署、故障排查 | [docs/工程师使用手册.md](./docs/工程师使用手册.md) |
 | 594 个脚本全量图文清单 | 分类合集大图、文件索引与 CSV 规格表 | [docs/SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
 | 完整命令参考 | AutoCAD 命令、CLI、Web 与测试命令 | [docs/COMMANDS.md](./docs/COMMANDS.md) |
-| 配置与脚本规范 | 环境变量、原厂构件按需加载、双端兼容规范 | [docs/SCRIPT-GUIDE.md](./docs/SCRIPT-GUIDE.md) |
+| 配置与脚本规范 | 环境变量、双端脚本兼容规范与部署说明 | [docs/SCRIPT-GUIDE.md](./docs/SCRIPT-GUIDE.md) |
 | 用户反馈与修复记录 | 一线工程真实反馈与对应修复（按版本倒序） | [docs/FEEDBACK.md](./docs/FEEDBACK.md) |
 | 版本更新日志 | 各版本发布说明 | [docs/release-notes/README.md](./docs/release-notes/README.md) |
 | 自动回归测试 | Manifold → Plant 3D 三级回归流水线 | [docs/自动回归测试.md](./docs/自动回归测试.md) |

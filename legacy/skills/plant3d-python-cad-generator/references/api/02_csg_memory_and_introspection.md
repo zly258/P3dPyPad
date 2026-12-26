@@ -1,6 +1,6 @@
 # AutoCAD Plant 3D 刚体变换、CSG 布尔运算、ACIS 内存管理与实体内省字典（`02_csg_memory_and_introspection.md`）
 
-> **数据来源**：逆向提取自 `PnP3dACPAdapter.arx`、`varmain/primitiv.pyc` 及官方技术白皮书 `PD4214-L` / `PD1746`。
+> **数据来源**：基于 `PnP3dACPAdapter.arx` 公开接口及官方技术白皮书 `PD4214-L` / `PD1746` 整理。
 
 ---
 
