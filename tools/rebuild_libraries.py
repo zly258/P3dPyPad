@@ -125,48 +125,56 @@ _DN_SINGLE_RE = re.compile(r"DN\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
 def _write_opc_pspx(dest: Path, pspx_donor: str, spec_file: str) -> None:
-    """Write a valid OPC/ZIP .pspx package referencing spec_file."""
+    """Write a valid OPC/ZIP .pspx package referencing spec_file, with populated branchtable.xml."""
     if pspx_donor and os.path.isfile(pspx_donor) and zipfile.is_zipfile(pspx_donor):
         store._write_pspx(str(dest), pspx_donor, spec_file)
-        return
+    else:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        files = {
+            "_rels/.rels": (
+                '<?xml version="1.0" encoding="utf-8"?>'
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                '<Relationship Type="Plant/Specification/BranchTable" Target="/content/branchtable.xml" Id="PlantBranchTable" />'
+                '<Relationship Type="Plant/Specification/PartPriorities" Target="/content/PartUsePriorities.xml" Id="PlantPartPriorities" />'
+                '<Relationship Type="Plant/Specification/SpecNotes" Target="/content/SpecNotes.xml" Id="PlantSpecNotes" />'
+                '<Relationship Type="Plant/Specification/SpecSheetSettings" Target="/content/SpecSheetSettings.xml" Id="PlantSpecSheetSettings" />'
+                f'<Relationship Type="Plant/Specification/Data" Target="{spec_file}" TargetMode="External" Id="PlantSpecContent" />'
+                "</Relationships>"
+            ),
+            "[Content_Types].xml": (
+                '<?xml version="1.0" encoding="utf-8"?>'
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                '<Default Extension="xml" ContentType="text/xml" />'
+                '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />'
+                "</Types>"
+            ),
+            "content/branchtable.xml": store._EMPTY_BRANCHTABLE_XML,
+            "content/PartUsePriorities.xml": store._EMPTY_PRIORITIES_XML,
+            "content/SpecNotes.xml": store._EMPTY_NOTES_XML,
+            "content/SpecSheetSettings.xml": (
+                '<?xml version="1.0" encoding="utf-8"?>\n'
+                '<SpecSheetSettings xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+                ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+                "  <RangeDelimiter>to</RangeDelimiter>\n"
+                "  <DisplayHeaders>false</DisplayHeaders>\n"
+                "  <SpecSheetGrouping>0</SpecSheetGrouping>\n"
+                "  <SpecSheetUnits>Undefined</SpecSheetUnits>\n"
+                "  <ClassOrder />\n  <AliasNames />\n  <HiddenNames />\n"
+                "</SpecSheetSettings>"
+            ),
+        }
+        with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for arcname, content in files.items():
+                zf.writestr(arcname, content.encode("utf-8"))
 
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    files = {
-        "_rels/.rels": (
-            '<?xml version="1.0" encoding="utf-8"?>'
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-            '<Relationship Type="Plant/Specification/BranchTable" Target="/content/branchtable.xml" Id="PlantBranchTable" />'
-            '<Relationship Type="Plant/Specification/PartPriorities" Target="/content/PartUsePriorities.xml" Id="PlantPartPriorities" />'
-            '<Relationship Type="Plant/Specification/SpecNotes" Target="/content/SpecNotes.xml" Id="PlantSpecNotes" />'
-            '<Relationship Type="Plant/Specification/SpecSheetSettings" Target="/content/SpecSheetSettings.xml" Id="PlantSpecSheetSettings" />'
-            f'<Relationship Type="Plant/Specification/Data" Target="{spec_file}" TargetMode="External" Id="PlantSpecContent" />'
-            "</Relationships>"
-        ),
-        "[Content_Types].xml": (
-            '<?xml version="1.0" encoding="utf-8"?>'
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-            '<Default Extension="xml" ContentType="text/xml" />'
-            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />'
-            "</Types>"
-        ),
-        "content/branchtable.xml": store._EMPTY_BRANCHTABLE_XML,
-        "content/PartUsePriorities.xml": store._EMPTY_PRIORITIES_XML,
-        "content/SpecNotes.xml": store._EMPTY_NOTES_XML,
-        "content/SpecSheetSettings.xml": (
-            '<?xml version="1.0" encoding="utf-8"?>\n'
-            '<SpecSheetSettings xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
-            ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
-            "  <RangeDelimiter>to</RangeDelimiter>\n"
-            "  <DisplayHeaders>false</DisplayHeaders>\n"
-            "  <SpecSheetGrouping>0</SpecSheetGrouping>\n"
-            "  <SpecSheetUnits>Undefined</SpecSheetUnits>\n"
-            "  <ClassOrder />\n  <AliasNames />\n  <HiddenNames />\n"
-            "</SpecSheetSettings>"
-        ),
-    }
-    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for arcname, content in files.items():
-            zf.writestr(arcname, content.encode("utf-8"))
+    # 若同目录下存在对应的 .pspc，自动根据实际三通/支管座/异径管生成真实支管表
+    pspc_path = dest.parent / spec_file
+    if pspc_path.is_file():
+        try:
+            from plant3d_manifold.catalog.branchtable import update_pspx_branchtable
+            update_pspx_branchtable(str(pspc_path), str(dest))
+        except Exception as exc:
+            print(f"[warn] branchtable generation failed for {dest.name}: {exc}")
 
 
 def normalize_job_sizes(job: dict, allow_zero_dn: frozenset = frozenset()) -> dict:

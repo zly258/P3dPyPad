@@ -1,6 +1,6 @@
 ﻿; AutoCAD Plant 3D 参数化构件设计与发布工具集 (P3dPyPad) 插件安装配置脚本
 ; 仅构建 plugin 一站式安装包 (/DPACKAGE_TYPE=plugin):
-;   P3dPyPad-Plugin-Setup-v1.8.1.exe（Plant 3D 2019-2027 双框架插件 + 内置 pyscripts + 元件库/等级库）
+;   P3dPyPad-Plugin-Setup-v1.8.2.exe（Plant 3D 2019-2027 双框架插件 + 内置 pyscripts + 元件库/等级库）
 ; 注：已停发 P3dPyPad-Setup-vX.Y.Z.exe 与 Portable-x64.zip，独立工作台仅产出 Portable-x64.7z。
 ;
 ; 可选代码签名宏（默认关闭）：
@@ -11,7 +11,7 @@
 #endif
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.8.1"
+  #define MyAppVersion "1.8.2"
 #endif
 
 #define MyAppPublisher "zly258 (zhangly1403)"

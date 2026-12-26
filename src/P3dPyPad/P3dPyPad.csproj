@@ -16,7 +16,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(Configuration)\$(TargetFramework)\</IntermediateOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.8.1</Version>
+    <Version>1.8.2</Version>
 
     <AssemblyTitle>$(ProductDisplayName)</AssemblyTitle>
     <Product>$(ProductDisplayName)</Product>
