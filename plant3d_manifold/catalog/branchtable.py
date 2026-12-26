@@ -11,9 +11,22 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+import uuid
 import xml.sax.saxutils as saxutils
 import zipfile
 from typing import Dict, List, Set, Tuple
+
+
+def _normalize_uuid(raw_id) -> str:
+    """把 SQLite 中的 PartFamilyId（16 字节 bytes_le GUID 或字符串）解码为标准小写 UUID。"""
+    if not raw_id:
+        return ""
+    if isinstance(raw_id, (bytes, bytearray)) and len(raw_id) == 16:
+        return str(uuid.UUID(bytes_le=bytes(raw_id))).lower()
+    text = str(raw_id).strip().strip("{}").lower()
+    if text.startswith("b'") or text.startswith('b"'):
+        return ""
+    return text
 
 
 def _fmt_num(val: float) -> str:
@@ -96,7 +109,7 @@ def _collect_spec_branch_parts(pspc_path: str) -> Dict[str, object]:
         if unit_raw and str(unit_raw).strip().lower() in ("mm", "in"):
             units = str(unit_raw).strip().lower()
 
-        fid = str(fam_id or "").strip()
+        fid = _normalize_uuid(fam_id)
         fname = str(fam_name or short_desc or "").strip()
         if not fid or not fname:
             continue
@@ -106,10 +119,18 @@ def _collect_spec_branch_parts(pspc_path: str) -> Dict[str, object]:
         br = p_nds[-1]
         key = (fid, fname)
 
-        is_tee = ("tee" in tag or "三通" in tag) and "street" not in tag
-        is_red_tee = is_tee and (("red" in tag or "异径" in tag) or (len(p_nds) >= 2 and hdr > br + 1e-3))
-        is_olet = "olet" in tag or "支管座" in tag or "支管台" in tag
-        is_red = ("reducer" in tag or "异径管" in tag or "大小头" in tag) and not is_tee
+        # 同时兼容英文、中文与德文（GF 商业库）命名
+        is_tee = (
+            ("tee" in tag or "三通" in tag or "t 90°" in tag or "t-90°" in tag or "abzweig" in tag or "t-stück" in tag)
+            and "street" not in tag
+            and "bolzen" not in tag
+        )
+        is_red_tee = is_tee and (
+            "red" in tag or "异径" in tag or "reduziert" in tag
+            or (len(p_nds) >= 2 and hdr > br + 1e-3)
+        )
+        is_olet = "olet" in tag or "支管座" in tag or "支管台" in tag or "anbohrschelle" in tag or "sattel" in tag
+        is_red = ("reducer" in tag or "异径管" in tag or "大小头" in tag or "reduktion" in tag) and not is_tee
 
         if is_red_tee:
             red_tees.setdefault(key, set()).add((hdr, br))
