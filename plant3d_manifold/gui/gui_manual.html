@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>P3dPyPad 独立 GUI 使用手册</title>
+<title>P3dPyPad 独立 GUI 使用手册 (v1.8.2)</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -24,7 +24,7 @@
     font-size: 14px;
     line-height: 1.75;
   }
-  .page { max-width: 920px; margin: 0 auto; padding: 28px 22px 64px; }
+  .page { max-width: 960px; margin: 0 auto; padding: 28px 22px 64px; }
   header { border-bottom: 2px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
   header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; color: #111827; }
   header p { margin: 0; color: var(--muted); font-size: 13.5px; }
@@ -47,6 +47,7 @@
     margin: 0 0 12px; font-size: 17px; font-weight: 700; color: #111827;
     padding-bottom: 6px; border-bottom: 1px solid var(--line);
   }
+  h3 { margin: 16px 0 6px; font-size: 14.5px; color: #111827; }
   p { margin: 6px 0; }
   ul, ol { margin: 6px 0 10px; padding-left: 22px; }
   li { margin: 4px 0; }
@@ -73,53 +74,85 @@
 <div class="page">
   <header>
     <h1>P3dPyPad 独立 GUI 使用手册</h1>
-    <p>AutoCAD Plant 3D 离线参数化三维工作台 · v1.7.2 · 无需联网、无需启动 AutoCAD</p>
+    <p>AutoCAD Plant 3D 离线参数化三维工作台 · v1.8.2 · 无需联网、无需启动 AutoCAD</p>
   </header>
 
   <nav>
     <a href="#flow">1. 使用流程</a>
-    <a href="#tabs">2. 四大页面功能</a>
-    <a href="#csv">3. CSV 14 个真实字段</a>
-    <a href="#faq">4. 常见问题</a>
-    <a href="#changelog">5. 关键修复记录</a>
+    <a href="#tabs">2. 五大页面</a>
+    <a href="#batch">3. 批量测试与生图</a>
+    <a href="#shortcuts">4. 快捷键</a>
+    <a href="#csv">5. CSV 字段</a>
+    <a href="#libs">6. 内置元件库</a>
+    <a href="#faq">7. 常见问题</a>
+    <a href="#changelog">8. 版本更新</a>
   </nav>
 
-  <input id="q" class="search" type="search" placeholder="搜索功能、字段或问题（例如：CSV、640、正交、桥架、PYCHECK、DEV_PROXY）..." oninput="doFilter()" />
+  <input id="q" class="search" type="search" placeholder="搜索功能、快捷键、字段、库名或版本（例如：四档图、跳过已有、CSV、640、支管表、ARC3D）..." oninput="doFilter()" />
 
   <section id="flow">
-    <h2>1. 五步使用流程</h2>
+    <h2>1. 五步快速上手</h2>
     <ol>
-      <li>在 <strong>「构件设计」</strong> 左侧点选脚本（打开时<strong>自动体检 CSV 列名并无损补齐 14 个真实 Plant 3D 字段</strong>）。</li>
-      <li>在中间改参数或切预设规格，按 <strong><code>F5</code></strong> 在右侧正交 3D 视口预览。</li>
-      <li>需要填材质、标准、制造商等属性时，点 <strong>【打开 CSV】</strong> 在 Excel 中直接填写并保存为 UTF-8 CSV。</li>
-      <li>切到 <strong>「发布与元件库」</strong>，选好目标库，勾选构件点 <strong>【发布并加入所选元件库】</strong>。</li>
-      <li>进入 Plant 3D 执行注册或 <code>PYCHECK</code>，然后<strong>完全退出并重开 Plant 3D / Spec Editor</strong>。</li>
+      <li><strong>单脚本调试</strong>：在 <strong>「单个测试」</strong> 页新建空白并粘贴 Python 代码（或打开本地 <code>.py</code>），点击 <strong>【解析参数】</strong> 或等待自动防抖解析，按 <strong><code>F5</code></strong> 在右侧正交 3D 视口实时预览。</li>
+      <li><strong>目录批量体检与出图</strong>：切到 <strong>「批量测试」</strong> 页选择脚本目录，一键执行 <strong>【一键测试全部】</strong> 检查语法/实体/端口，或点击 <strong>【生成四档图...】</strong> 按原相对子目录导出规范四档预览图。</li>
+      <li><strong>完善规格表 CSV</strong>：如需填写材质、标准、制造商等属性，使用 Excel 打开伴随 <code>.csv</code>（打开脚本时自动体检异常列名并无损补齐 14 个真实 Plant 3D 字段），保存为 <strong>CSV UTF-8</strong>。</li>
+      <li><strong>发布与管理</strong>：切到 <strong>「发布元件」</strong> 或 <strong>「发布设备」</strong> 发布入库；在 <strong>「等级库管理」</strong> 中查看元件库图标与规格行数，批量加入/移出项目等级库（<code>.pspc</code>）。</li>
+      <li><strong>真机生效</strong>：进入 AutoCAD Plant 3D 执行 <code>PYDEPLOY</code> / <code>PYCHECK</code>，然后<strong>完全退出并重新打开 Plant 3D 与 Spec Editor</strong>。</li>
     </ol>
-  </section>
-
-  <section id="tabs">
-    <h2>2. 四大页面功能说明</h2>
-    <table>
-      <thead><tr><th style="width:150px;">页面</th><th>主要功能</th></tr></thead>
-      <tbody>
-        <tr class="row"><td><strong>构件设计</strong></td><td>左侧目录树搜索选脚本；打开脚本自动体检 CSV 异常列名（空白/重复/旧别名/未知列）并无损补齐 14 个真实列；中间改参数/代码按 <code>F5</code>；右侧正交 3D 视口（亮冷灰底、深蓝灰 1.4px 边线、无等参线、HiDPI + 4x MSAA、左下坐标轴、无 ViewCube）。</td></tr>
-        <tr class="row"><td><strong>发布与元件库</strong></td><td>选择 <code>CPak Common</code> 与目标 <code>.pcat/.acat</code>；新建元件库；筛选/勾选未入库构件；【打开 CSV】（打开前自动补齐真实列）；【发布并加入所选元件库】；【只更新脚本预览图】（只刷新 <code>_32/_64/_200/_640.png</code>）；从所选/全部库移除（保留脚本）。</td></tr>
-        <tr class="row"><td><strong>发布设备</strong></td><td>将设备脚本打包为标准 OPC <code>.peqx</code> 模板并注册到 <code>CPak Common\equipment\</code>，自动校验接管端口与立/卧式属性。</td></tr>
-        <tr class="row"><td><strong>等级库管理</strong></td><td>创建/维护 <code>.pspc</code> 等级库，自动补齐 <code>Valve_PNP</code>/<code>Support_PNP</code> 视图与 <code>BoltSet</code>（<code>IsLugSet=0/1</code>）。</td></tr>
-      </tbody>
-    </table>
     <div class="note">
-      右键任意构件行支持：查看规格明细、在「构件设计」页打开、打开 <code>.py</code>、打开 <code>.csv</code>（自动补列）、在资源管理器定位。
+      <strong>提示：</strong>「单个测试」与「批量测试」共享同一套 3D 视口与编辑器，切换 Tab 时不会重复占用显存或丢失编辑内容。底部日志区支持<strong>上下拖拽分隔条</strong>自由调整高度。
     </div>
   </section>
 
+  <section id="tabs">
+    <h2>2. 顶层五大页面说明</h2>
+    <table>
+      <thead><tr><th style="width:140px;">Tab 页面</th><th>核心功能与操作要点</th></tr></thead>
+      <tbody>
+        <tr class="row"><td><strong>单个测试</strong></td><td>专注单脚本调试：支持 <strong>新建空白</strong>、<strong>打开脚本</strong>、<strong>保存源码</strong>、<strong>重载</strong>（仅打开本地文件时可用）、<strong>预设 CSV</strong>、<strong>解析参数</strong> 与 <strong>运行建模 (F5)</strong>。右侧提供 3D 视口、端口箭头开关与纵向显示/视图快捷栏。</td></tr>
+        <tr class="row"><td><strong>批量测试</strong></td><td>左侧显示脚本目录树（支持关键词搜索、状态图标 <code>✓/✗/⏳</code>）；顶部提供 <strong>一键测试全部</strong>、<strong>生成四档图...</strong>、<strong>仅看失败</strong>、<strong>跳过已有</strong>；完成后按需出现 <strong>打开输出</strong> 与 <strong>导出失败</strong>。点击任意脚本即可在右侧实时查看源码、参数与 3D 预览。</td></tr>
+        <tr class="row"><td><strong>发布元件</strong></td><td>选择 <code>CPak Common</code> 与目标 <code>.pcat/.acat</code>；新建元件库；筛选/勾选未发布构件；支持【打开 CSV】、【发布并加入所选元件库】、【只更新脚本预览图】（仅刷新 <code>_32/_64/_200/_640.png</code>）以及从所选/全部库移除（保留脚本）。</td></tr>
+        <tr class="row"><td><strong>发布设备</strong></td><td>将设备脚本打包为标准 OPC <code>.peqx</code> 设备模板并注册到 <code>CPak Common\equipment\</code>，自动校验接管端口与设备大类/子类（右键支持在「单个测试」中打开调试）。</td></tr>
+        <tr class="row"><td><strong>等级库管理</strong></td><td>选择任意元件库与项目等级库（<code>.pspc</code>），以元件库 <code>EngineeringItems</code> 为主索引列出全部构件（不依赖顶层 <code>CustomScripts/*.py</code>），并按 <strong>CustomScripts → 元件库 PartFamilyId 图标 → 脚本同目录 PNG</strong> 三级兜底显示高清图标，支持批量加入或移出等级库。</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>右键菜单：</strong>「批量测试」目录树右键支持对单个脚本或单个文件夹单独测试/生成四档图；「发布元件」「发布设备」表格右键支持查看规格明细、在「单个测试」打开、打开 <code>.py/.csv</code>、定位文件位置。
+    </div>
+  </section>
+
+  <section id="batch">
+    <h2>3. 批量测试与四档预览图导出</h2>
+    <ul>
+      <li><strong>命名规范</strong>：按 Plant 3D 官方规范导出 4 张 PNG：<code>&lt;STEM&gt;_640.png</code>、<code>&lt;STEM&gt;_200.png</code>、<code>&lt;STEM&gt;_64.png</code>、<code>&lt;STEM&gt;_32.png</code>。</li>
+      <li><strong>目录结构</strong>：选择输出根目录后，程序严格<strong>按原相对路径保留子目录</strong>（例如 <code>01_flanges\FLANGE_WN.py</code> → <code>&lt;输出目录&gt;\01_flanges\FLANGE_WN_640.png</code>）。</li>
+      <li><strong>代表规格</strong>：脚本有伴随 CSV 时取中间行规格；无 CSV 时使用入口函数默认参数。</li>
+      <li><strong>跳过已有</strong>：勾选后，若目标目录已存在该脚本全部 4 张非空 PNG，将自动跳过以加速增量补图。</li>
+      <li><strong>中止与报告</strong>：运行中按钮会切换为 <strong>停止测试</strong> / <strong>停止生成</strong>，并自动禁用目录切换防误操作；结束后如有失败项，点击 <strong>导出失败</strong> 即可保存失败脚本清单与错误详情为 CSV。</li>
+    </ul>
+  </section>
+
+  <section id="shortcuts">
+    <h2>4. 常用快捷键速查</h2>
+    <table>
+      <thead><tr><th style="width:150px;">快捷键</th><th>作用</th><th style="width:150px;">快捷键</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr class="row"><td><code>F5</code></td><td>运行建模并刷新 3D 视口</td><td><code>Ctrl+S</code></td><td>保存当前脚本源码</td></tr>
+        <tr class="row"><td><code>Ctrl+N</code></td><td>新建空白脚本</td><td><code>0</code></td><td>适应窗口（缩放至全部实体）</td></tr>
+        <tr class="row"><td><code>1</code> / <code>2</code> / <code>3</code></td><td>等轴测 / 前视 / 后视</td><td><code>4</code> / <code>5</code> / <code>6</code> / <code>7</code></td><td>左视 / 右视 / 俯视 / 仰视</td></tr>
+        <tr class="row"><td><code>S</code> / <code>E</code></td><td>着色 / 着色带边</td><td><code>H</code> / <code>W</code></td><td>隐藏线 / 线框</td></tr>
+      </tbody>
+    </table>
+    <p><em>注：光标位于源码编辑器或参数输入框内时，数字与字母键正常用于输入，不会误触发视图或样式切换。</em></p>
+  </section>
+
   <section id="csv">
-    <h2>3. CSV 中 14 个真实 Plant 3D 字段</h2>
-    <p>已逐列核对真实 <code>EngineeringItems</code> 表（40 列），留空即可按默认规则发布：</p>
+    <h2>5. CSV 中 14 个真实 Plant 3D 字段</h2>
+    <p>已逐列核对真实 <code>EngineeringItems</code> 表，留空即可按默认规则发布：</p>
     <table>
       <thead><tr><th style="width:185px;">真实列名</th><th style="width:110px;">中文含义</th><th>示例 / 说明</th></tr></thead>
       <tbody>
-        <tr class="row"><td><code>Manufacturer</code></td><td>制造商</td><td>纽威 / Emerson / 盛兴洛克</td></tr>
+        <tr class="row"><td><code>Manufacturer</code></td><td>制造商</td><td>纽威 / Emerson / SHXI-LOK</td></tr>
         <tr class="row"><td><code>Material</code></td><td>材质</td><td><code>CS / SS304 / SS316L / WCB</code>（兼容旧别名 <code>MATL</code>）</td></tr>
         <tr class="row"><td><code>MaterialCode</code></td><td>材质代码</td><td><code>ASTM A105 / 20#</code>（留空同 <code>Material</code>）</td></tr>
         <tr class="row"><td><code>CompatibleStandard</code></td><td>兼容的标准</td><td><code>HG/T 20592-2009 / ASME B16.5</code>（兼容旧别名 <code>Standard</code>）</td></tr>
@@ -137,11 +170,37 @@
     </table>
   </section>
 
+  <section id="libs">
+    <h2>6. 内置 8 大开源元件库与等级库（v1.8.2）</h2>
+    <p>全部 8 个等级库均已包含真实 <strong><code>Pipe</code> 直管数据</strong>与标准 36 位 UUID <strong><code>content/branchtable.xml</code> 支管表</strong>（审计 0 错误 / 0 警告）：</p>
+    <table>
+      <thead><tr><th style="width:220px;">等级库</th><th style="width:100px;">总规格数</th><th style="width:90px;">直管数据</th><th style="width:130px;">支管表</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr class="row"><td><code>P3dPyPadCustom</code></td><td>3035</td><td>19 条</td><td>22 符号 / 31 项</td><td>通用管道管件与阀门（含 <code>PIPE_GBT8163</code> 无缝钢管）</td></tr>
+        <tr class="row"><td><code>P3dPyPadFRP</code></td><td>545</td><td>36 条</td><td>3 符号 / 36 项</td><td>玻璃钢管件 HG/T 21633（含 <code>FRP_PIPE_HGT21633</code>）</td></tr>
+        <tr class="row"><td><code>P3dPyPadPERK</code></td><td>261</td><td>21 条</td><td>2 符号 / 21 项</td><td>PE 管骨架/电熔复合管（含 <code>PE_RK_PIPE</code>）</td></tr>
+        <tr class="row"><td><code>P3dPyPadPESF</code></td><td>119</td><td>9 条</td><td>2 符号 / 9 项</td><td>PE 承插热熔管件（含 <code>PE_SF_PIPE</code>）</td></tr>
+        <tr class="row"><td><code>P3dPyPadSHXI</code></td><td>381</td><td>23 条</td><td>2 符号 / 23 项</td><td>SHXI-LOK 仪表卡套（含 <code>SHXI_TUBE</code>，完全独立）</td></tr>
+        <tr class="row"><td><code>P3dPyPadCableTray</code></td><td>332</td><td>15 条</td><td>7 符号 / 11 项</td><td>槽式电缆桥架（完全独立）</td></tr>
+        <tr class="row"><td><code>P3dPyPadYLCPVC</code></td><td>341</td><td>14 条</td><td>2 符号 / 14 项</td><td>上海佑利 CPVC 工业管道（已修复 45°/90° 弯头）</td></tr>
+        <tr class="row"><td><code>P3dPyPadYLUPVC</code></td><td>341</td><td>14 条</td><td>2 符号 / 14 项</td><td>上海佑利 UPVC 工业管道（已修复 45°/90° 弯头）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
   <section id="faq">
-    <h2>4. 常见问题与修复</h2>
+    <h2>7. 常见问题与修复</h2>
     <details class="row" open>
+      <summary>等级库管理页面之前显示为空或没有图标</summary>
+      <p>v1.8.2 已修复：改为直接以所选元件库 <code>EngineeringItems</code> 为主索引，并按 <strong>CustomScripts → 元件库 PartFamilyId GUID 图标 → 脚本同目录 PNG</strong> 三级查找。请确保已选择正确的 <code>CPak Common</code> 目录。</p>
+    </details>
+    <details class="row">
+      <summary>编写弯头脚本时 ARC3D 弧与承口错位或断开</summary>
+      <p>Plant 3D 官方 <code>ARC3D(s, D, R, A)</code> 的圆心在 <code>(R·tan(A/2), R, 0)</code>，原点 <code>(0,0,0)</code> 是两端口切线的交点，<strong>不是圆心</strong>。直接从 <code>o_arc.pointAt(0/1)</code> 与 <code>directionAt(0/1)</code> 延伸直管即可（不要胡乱平移或旋转）。</p>
+    </details>
+    <details class="row">
       <summary>打开脚本时日志提示「检测到旧别名列」或「未知列」</summary>
-      <p>旧别名列（<code>Standard/ShortDesc/LongDesc/MATL/WT</code>）会自动保留原列并把值复制到标准列；未知列请检查是否拼写错误；保存 CSV 时请选择 <strong>CSV UTF-8</strong> 避免中文乱码。</p>
+      <p>旧别名列（<code>Standard/ShortDesc/LongDesc/MATL/WT</code>）会自动保留原列并把值复制到标准列；未知列请检查拼写；保存 CSV 时请选择 <strong>CSV UTF-8</strong> 避免中文乱码。</p>
     </details>
     <details class="row">
       <summary>3D 视口没出模型或报 BRepCheck 错误</summary>
@@ -149,33 +208,28 @@
     </details>
     <details class="row">
       <summary>发布后 Plant 3D 看不到自定义 / Spec Editor 640 图与尺寸参数空白</summary>
-      <p>在 Plant 3D 运行 <strong><code>PYCHECK</code></strong>（体检修复），再<strong>完全退出并重开 Plant 3D 与 Spec Editor</strong>。<code>v1.7.2</code> 已改为纯英文 <code>p3d_*</code> 目录，不再受 GBK 编码影响。</p>
-    </details>
-    <details class="row">
-      <summary>Plant 3D 中 PYPAD 报 DEV_PROXY 没有写日志 / (没有 dev_reload.log)</summary>
-      <p>完全退出并重开 Plant 3D；仍失败则在命令行执行 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后再完全重启。</p>
+      <p>在 Plant 3D 运行 <strong><code>PYCHECK</code></strong>（体检修复），再<strong>完全退出并重开 Plant 3D 与 Spec Editor</strong>。</p>
     </details>
   </section>
 
   <section id="changelog">
-    <h2>5. 近期关键修复记录（全面汇总）</h2>
+    <h2>8. 版本更新记录</h2>
     <table>
-      <thead><tr><th style="width:76px;">版本</th><th style="width:120px;">分类</th><th>修复与改进内容</th></tr></thead>
+      <thead><tr><th style="width:76px;">版本</th><th style="width:120px;">分类</th><th>更新与修复内容</th></tr></thead>
       <tbody>
-        <tr class="row"><td><strong>v1.7.2+</strong></td><td>GUI / 桥架</td><td>视口改用正交投影、亮底深蓝灰 1.4px 轮廓线、关等参线、HiDPI + 4x MSAA 与左下坐标轴（无 ViewCube）；移除右侧属性表单与多余补列按钮，打开脚本自动体检并补齐 14 个真实 CSV 列；新增本手册及插件端 <code>PYCLEANCACHE</code>；新增 23 套 <code>CT_*</code> 桥架脚本与 <code>P3dPyPadCableTray</code> 库（含朝上右弯通 <code>CT_ELBOW_H90_R</code>）。</td></tr>
-        <tr class="row"><td><strong>v1.7.2</strong></td><td>注册表 / 手册</td><td>部署子目录改纯英文 <code>p3d_*</code>（免疫 GBK 乱码）并自动无损迁移旧中文目录；插件新增 <code>PYMANUAL</code> 离线手册。</td></tr>
+        <tr class="row"><td><strong>v1.8.2</strong></td><td>GUI / 库 / 几何</td><td>拆分为顶层 5 Tab（<code>单个测试 | 批量测试 | 发布元件 | 发布设备 | 等级库管理</code>）；新增批量生成四档图（保留原相对子目录）、跳过已有、打开输出、导出失败 CSV、右键菜单与可拖拽日志分隔条；修复等级库管理数据与 <code>PartFamilyId</code> 图标解析；新增 <code>PIPE_GBT8163</code>、<code>FRP_PIPE_HGT21633</code>、<code>PE_RK_PIPE</code>、<code>PE_SF_PIPE</code>、<code>SHXI_TUBE</code> 五套直管数据；为全部 8 个开源与 13 个商业 <code>.pspx</code> 补齐标准 UUID 支管表；修复 <code>YOULI_ELBOW_45/90_SW_GB</code> 与两处阀门手轮辐条（通过 Plant 3D 2026 真机验证）。</td></tr>
+        <tr class="row"><td><strong>v1.8.1</strong></td><td>插件协同</td><td>插件端专项修复桥架转换闪退、断连水滴、连续链转换与智能防误翻，并新增 <code>PYPACKLOG</code> 一键诊断日志打包。</td></tr>
+        <tr class="row"><td><strong>v1.8.0</strong></td><td>内核 / 打包</td><td>全面切换至轻量化 <code>manifold3d</code> 渲染与几何内核，独立便携包大幅瘦身并提升交互流畅度；支持多屏高 DPI 居中与启动更新提示。</td></tr>
+        <tr class="row"><td><strong>v1.7.2</strong></td><td>注册表 / 手册</td><td>部署子目录改纯英文 <code>p3d_*</code>（免疫 GBK 乱码）并自动无损迁移旧中文目录；新增本离线手册与 <code>PYCLEANCACHE</code>；新增 23 套 <code>CT_*</code> 桥架脚本。</td></tr>
         <tr class="row"><td><strong>v1.7.1</strong></td><td>XML / 双拆库</td><td>清理 10 处裸 <code>&lt; &gt; &amp;</code>；<code>PYCHECK</code> 新增 XML 合法性与 UTF-8 校验修复；补齐拆库 640 缩略图并统一双拆库 <code>CatalogId</code>。</td></tr>
-        <tr class="row"><td><strong>v1.7.0</strong></td><td>构件 / 预览</td><td>新增 SHXI-LOK 14 个构件（358 规格）；统一四档预览图；新增 <code>PYCHECK</code> 与「只更新脚本预览图」；补齐阀门执行机构字段。</td></tr>
+        <tr class="row"><td><strong>v1.7.0</strong></td><td>构件 / 预览</td><td>新增 SHXI-LOK 14 个构件（358 规格）；统一四档预览图；新增 <code>PYCHECK</code> 与「只更新脚本预览图」。</td></tr>
         <tr class="row"><td><strong>v1.6.7</strong></td><td>几何 / 端口</td><td>修复 4 个管件穿模、15+2 个立管支架端口朝向、7 个设备接管端口及 <code>Valve_PNP</code> 视图。</td></tr>
         <tr class="row"><td><strong>v1.6.6</strong></td><td>库稳定性</td><td><code>STRING</code> 参数不再写入 <code>ContentGeometryParamDefinition</code>；新增 <code>validate_spec_catalog_links()</code> 门禁。</td></tr>
-        <tr class="row"><td><strong>v1.6.5</strong></td><td>拆库</td><td>拆分为管道管件库 + 阀门库，补全法兰厚度/标准字段与 290 张 640 图。</td></tr>
-        <tr class="row"><td><strong>v1.6.4</strong></td><td>连接 / 还原</td><td><code>WAF→WF</code> 归一化、对齐 17 列 <code>Valve</code> 表、补齐 <code>BoltSet</code>、CPU 软光栅防白屏、新增 <code>PYROLLBACK</code>。</td></tr>
-        <tr class="row"><td><strong>v1.6.2</strong></td><td>ISO</td><td>全库对齐 Plant 3D 2026 <code>IsoSkeyAcadBlockMap.xml</code>，修复 ISO 方块问题。</td></tr>
       </tbody>
     </table>
   </section>
 
-  <footer>P3dPyPad · GPL-3.0 · 项目主页：<a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">https://github.com/zly258/P3dPyPad</a></footer>
+  <footer>P3dPyPad v1.8.2 · GPL-3.0 · 项目主页：<a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">https://github.com/zly258/P3dPyPad</a></footer>
 </div>
 
 <script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>P3dPyPad 插件用户手册</title>
+<title>P3dPyPad 插件用户手册 (v1.8.2)</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -24,7 +24,7 @@
     font-size: 14px;
     line-height: 1.75;
   }
-  .page { max-width: 920px; margin: 0 auto; padding: 28px 22px 64px; }
+  .page { max-width: 960px; margin: 0 auto; padding: 28px 22px 64px; }
   header { border-bottom: 2px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
   header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; color: #111827; }
   header p { margin: 0; color: var(--muted); font-size: 13.5px; }
@@ -86,56 +86,89 @@
 <div class="page">
   <header>
     <h1>P3dPyPad 插件用户手册</h1>
-    <p>AutoCAD Plant 3D 2019–2027 参数化构件插件 · v1.7.2 · 离线阅读</p>
+    <p>AutoCAD Plant 3D 2019–2027 参数化构件插件（net472 / net8.0-windows） · v1.8.2 · 离线阅读</p>
   </header>
 
   <nav>
     <a href="#start">1. 快速上手</a>
-    <a href="#commands">2. 常用命令</a>
-    <a href="#faq">3. 常见问题</a>
-    <a href="#cabletray">4. 电缆桥架说明</a>
-    <a href="#changelog">5. 关键修复记录</a>
+    <a href="#commands">2. 命令速查</a>
+    <a href="#cabletray">3. 电缆桥架</a>
+    <a href="#libs">4. 内置库清单</a>
+    <a href="#faq">5. 常见问题</a>
+    <a href="#changelog">6. 版本更新</a>
   </nav>
 
-  <input id="q" class="search" type="search" placeholder="搜索命令、报错或版本（例如：PYCHECK、DEV_PROXY、640、GBK、桥架、缓存）..." oninput="doFilter()" />
+  <input id="q" class="search" type="search" placeholder="搜索命令、报错或版本（例如：PYDEPLOY、PYTRAYCONV、PYPACKLOG、支管表、DEV_PROXY、640、缓存）..." oninput="doFilter()" />
 
   <section id="start">
     <h2>1. 快速上手（3 步）</h2>
     <ol>
-      <li><strong>安装</strong>：关闭 AutoCAD Plant 3D 与 Spec Editor，双击运行 <code>P3dPyPad-Plugin-Setup-v1.7.2.exe</code>。</li>
-      <li><strong>部署</strong>：打开 Plant 3D 并打开项目，点击顶部 <strong>【参数化构件】→【一键部署】</strong>（<code>PYDEPLOY</code>）。</li>
-      <li><strong>重启</strong>：<strong>完全退出并重新打开 Plant 3D 与 Spec Editor</strong>，即可在「创建新元件」、工具选项板与设备库中使用全部构件。</li>
+      <li><strong>安装</strong>：完全退出 AutoCAD Plant 3D 与 Spec Editor，双击运行 <code>P3dPyPad-Plugin-Setup-v1.8.2.exe</code> 覆盖安装。</li>
+      <li><strong>部署</strong>：打开 Plant 3D 并打开任意项目图纸，点击顶部 <strong>【参数化构件】→【一键部署】</strong>（<code>PYDEPLOY</code>）。</li>
+      <li><strong>重启</strong>：<strong>完全退出并重新打开 Plant 3D 与 Spec Editor</strong>，即可在「创建新元件」、工具选项板、等级库支管表与设备库中使用全部构件。</li>
     </ol>
     <div class="note">
-      <strong>提醒</strong>：每次执行 <code>PYDEPLOY</code>、<code>PYCHECK</code>、<code>PYCLEANCACHE</code> 或 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后，必须<strong>完全退出并重新打开 Plant 3D</strong>（只关 Spec Editor 无效），因为 Plant 3D 只在启动时读取 <code>variants.map</code>。
+      <strong>提醒：</strong>每次执行 <code>PYDEPLOY</code>、<code>PYCHECK</code>、<code>PYCLEANCACHE</code> 或 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后，必须<strong>完全退出并重新打开 Plant 3D</strong>（只关 Spec Editor 无效），因为 Plant 3D 只在启动时读取 <code>variants.map</code>。升级至 v1.8.2 后若要获取最新<strong>直管数据与标准 UUID 支管表</strong>，请务必重新执行一次 <code>PYDEPLOY</code>。
     </div>
-    <p><strong>先分清 3 个文件：</strong><code>.py</code>（脚本菜谱）· <code>.pcat</code>（元件库总仓库）· <code>.pspc/.pspx</code>（项目等级库清单）。</p>
+    <p><strong>先分清 3 类文件：</strong><code>.py</code>（脚本菜谱） · <code>.pcat/.acat</code>（元件库总仓库） · <code>.pspc/.pspx</code>（项目等级库清单与支管表）。</p>
   </section>
 
   <section id="commands">
-    <h2>2. 常用命令速查</h2>
+    <h2>2. 常用命令与按钮速查</h2>
     <table>
-      <thead><tr><th style="width:130px;">命令</th><th style="width:105px;">按钮</th><th>用途</th></tr></thead>
+      <thead><tr><th style="width:140px;">命令</th><th style="width:105px;">功能区按钮</th><th>用途说明</th></tr></thead>
       <tbody>
-        <tr class="row"><td><code>PYDEPLOY</code></td><td>一键部署</td><td>拷贝脚本到纯英文 <code>p3d_*</code> 目录、注册脚本、注册设备 <code>.peqx</code>、拷贝双拆元件库与项目等级库（自动建快照）。</td></tr>
+        <tr class="row"><td><code>PYDEPLOY</code></td><td>一键部署</td><td>拷贝脚本到纯英文 <code>p3d_*</code> 目录、注册脚本、注册设备 <code>.peqx</code>、拷贝双拆元件库与 8 个完整等级库（自动建快照，支持选库部署）。</td></tr>
         <tr class="row"><td><code>PYCHECK</code></td><td>体检修复</td><td>检查并修复注册表（XML 合法性、<code>variants.map</code> UTF-8、重复/悬空条目、过期 <code>.pyc</code>），并无损迁移旧中文目录。</td></tr>
         <tr class="row"><td><code>PYCLEANCACHE</code></td><td>清理缓存</td><td>保守清理 <code>ExternalDataCache</code> 与陈旧 <code>.pyc</code>（先预览确认，移入备份目录，绝不碰等级库/元件库/图纸/脚本）。</td></tr>
+        <tr class="row"><td><code>PYPACKLOG</code></td><td>打包日志</td><td>一键将部署、桥架转换、注册表与 Spec Editor 诊断日志及库元数据打包为 ZIP（不含图纸与凭据），便于反馈排查。</td></tr>
         <tr class="row"><td><code>PYROLLBACK</code></td><td>还原部署</td><td>按部署快照无损撤回一键部署，恢复原文件。</td></tr>
+        <tr class="row"><td><code>PYTRAYCONV</code></td><td>桥架转换</td><td>框选连续管道/弯头链，按拓扑顺序批量转换为槽式电缆桥架并原地复用连接器（<code>ESC</code> 退出连续循环）。</td></tr>
+        <tr class="row"><td><code>PYTRAYFLIP</code></td><td>弯通翻转</td><td>调整桥架弯通朝向，内置相邻构件朝向预判防误翻，支持 <code>[强制翻转(F)]</code>（<code>ESC</code> 退出）。</td></tr>
         <tr class="row"><td><code>PYPAD</code></td><td>脚本测试</td><td>单件调试器：在线改参数、按 <code>F5</code> 热重载看 3D 模型。</td></tr>
         <tr class="row"><td><code>PYBATCH</code></td><td>批量测试</td><td>批量跑目录下脚本并输出报表与预览。</td></tr>
-        <tr class="row"><td><code>PYEQCREATE</code></td><td>创建设备</td><td>浏览并放置已注册的扩展设备。</td></tr>
+        <tr class="row"><td><code>PYEQCREATE</code></td><td>创建设备</td><td>浏览并放置已注册的扩展设备（支持 <code>.peqx</code> 参数化模板）。</td></tr>
         <tr class="row"><td><code>PYEQEDIT</code></td><td>编辑设备</td><td>拾取图面设备实时改尺寸与位号。</td></tr>
         <tr class="row"><td><code>PYMANUAL</code></td><td>用户手册</td><td>打开本离线手册。</td></tr>
-        <tr class="row"><td><code>PYLANG</code> / <code>PYABOUT</code></td><td>中 / EN / 关于</td><td>切换中英文界面 / 查看版本号。</td></tr>
+        <tr class="row"><td><code>PYLANG</code> / <code>PYABOUT</code></td><td>中 / EN / 关于</td><td>切换中英文界面 / 查看版本、检查更新与项目主页。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="cabletray">
+    <h2>3. 槽式电缆桥架库（P3dPyPadCableTray）与转换指南</h2>
+    <ul>
+      <li>已内置 <strong>23 套</strong>规范化 <code>CT_*</code> 脚本（332 条规格，含 15 条直段），完全独立不混入 Custom，部署在 <code>CustomScripts\p3d_cable_tray\</code>。</li>
+      <li><strong>一键转换（<code>PYTRAYCONV</code>）</strong>：框选整段连续圆管与弯通即可单轮按拓扑顺序完成替换，并自动原地复用原有 <code>Connector</code> 连接器（消除断开与水滴标记），命令结束后自动执行空闲期连接校验。选完一批后保持循环，按 <code>ESC</code> 随时退出。</li>
+      <li><strong>智能翻转（<code>PYTRAYFLIP</code>）</strong>：左转使用默认 <code>CT_ELBOW_H90</code>；右转点击弯通运行 <code>PYTRAYFLIP</code> 或使用镜像右弯通 <strong><code>CT_ELBOW_H90_R</code></strong>（槽口严格朝上 <code>+Z</code>）。如发现已正确连接，命令会提示防误翻保护，也可输入 <code>F</code> 强制翻转。</li>
+      <li><strong>直段说明</strong>：<code>Pipe</code> 表已指向 <code>CT_STRAIGHT</code>，但 Plant 3D 原生布管 <code>PLANTPIPEADD</code> 对直段硬编码生成 <code>AcDbTube</code> 圆管；可先按圆管布设完路径后再用 <code>PYTRAYCONV</code> 一键转为矩形桥架直段与弯通。</li>
+    </ul>
+  </section>
+
+  <section id="libs">
+    <h2>4. 内置 8 大开源元件库与等级库（v1.8.2）</h2>
+    <p>全部 8 个等级库均已配备真实 <strong><code>Pipe</code> 直管数据</strong>与标准 36 位 UUID <strong><code>content/branchtable.xml</code> 支管表</strong>（<code>audit_libraries.py</code> 门禁 0 错误 / 0 警告）：</p>
+    <table>
+      <thead><tr><th style="width:210px;">等级库</th><th style="width:85px;">总规格</th><th style="width:80px;">直管数</th><th style="width:125px;">支管表</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr class="row"><td><code>P3dPyPadCustom</code></td><td>3035</td><td>19 条</td><td>22 符号 / 31 项</td><td>通用管道管件与阀门（含 <code>PIPE_GBT8163</code> 无缝钢管）</td></tr>
+        <tr class="row"><td><code>P3dPyPadFRP</code></td><td>545</td><td>36 条</td><td>3 符号 / 36 项</td><td>玻璃钢管件 HG/T 21633（含 <code>FRP_PIPE_HGT21633</code>）</td></tr>
+        <tr class="row"><td><code>P3dPyPadPERK</code></td><td>261</td><td>21 条</td><td>2 符号 / 21 项</td><td>PE 管骨架/电熔复合管（含 <code>PE_RK_PIPE</code>）</td></tr>
+        <tr class="row"><td><code>P3dPyPadPESF</code></td><td>119</td><td>9 条</td><td>2 符号 / 9 项</td><td>PE 承插热熔管件（含 <code>PE_SF_PIPE</code>）</td></tr>
+        <tr class="row"><td><code>P3dPyPadSHXI</code></td><td>381</td><td>23 条</td><td>2 符号 / 23 项</td><td>SHXI-LOK 仪表卡套（含 <code>SHXI_TUBE</code>，完全独立）</td></tr>
+        <tr class="row"><td><code>P3dPyPadCableTray</code></td><td>332</td><td>15 条</td><td>7 符号 / 11 项</td><td>槽式电缆桥架（完全独立）</td></tr>
+        <tr class="row"><td><code>P3dPyPadYLCPVC</code></td><td>341</td><td>14 条</td><td>2 符号 / 14 项</td><td>上海佑利 CPVC 工业管道（已修复 45°/90° 弯头）</td></tr>
+        <tr class="row"><td><code>P3dPyPadYLUPVC</code></td><td>341</td><td>14 条</td><td>2 符号 / 14 项</td><td>上海佑利 UPVC 工业管道（已修复 45°/90° 弯头）</td></tr>
       </tbody>
     </table>
   </section>
 
   <section id="faq">
-    <h2>3. 常见问题与解决办法</h2>
+    <h2>5. 常见问题与解决办法</h2>
     <div class="cat-bar">
       <button class="cat-btn active" onclick="setCat('all',this)">全部</button>
       <button class="cat-btn" onclick="setCat('reg',this)">新建元件 / 符号</button>
+      <button class="cat-btn" onclick="setCat('tray',this)">桥架转换</button>
       <button class="cat-btn" onclick="setCat('pypad',this)">PYPAD 调试</button>
       <button class="cat-btn" onclick="setCat('thumb',this)">缩略图 / 640</button>
       <button class="cat-btn" onclick="setCat('spec',this)">等级库 / 缓存</button>
@@ -144,16 +177,20 @@
     <details class="row faq" data-cat="reg" open>
       <summary>「创建新元件」看不到自定义脚本 / 插入零件报「找不到表示指定的零件的符号」</summary>
       <p>原因：旧版中文子目录在 Plant 3D 2026（Python 3）运行 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 时会被写成 GBK 乱码，或旧脚本 <code>Tooltip</code> 含裸 <code>&lt; &gt; &amp;</code> 写坏 <code>variants.xml</code>。</p>
-      <p>解决：点一次 <strong>【体检修复】（<code>PYCHECK</code>）</strong> 或 <strong>【一键部署】（<code>PYDEPLOY</code>）</strong>，再<strong>完全退出重开 Plant 3D 与 Spec Editor</strong>。<code>v1.7.2</code> 已改用纯英文 <code>p3d_*</code> 目录，不再复发。</p>
+      <p>解决：点一次 <strong>【体检修复】（<code>PYCHECK</code>）</strong> 或 <strong>【一键部署】（<code>PYDEPLOY</code>）</strong>，再<strong>完全退出重开 Plant 3D 与 Spec Editor</strong>。</p>
+    </details>
+
+    <details class="row faq" data-cat="tray">
+      <summary>桥架转换后弯头短暂不显示或出现连接断开（水滴标记）</summary>
+      <p>请升级至 <strong>v1.8.1 / v1.8.2</strong>：已重构为强类型 Plant 3D SDK 调用 + <code>ReplacementBatch</code> 原地复用连接器，并采用同步图形刷新与双精度长度序列化，无需手动 <code>REGEN</code>。</p>
     </details>
 
     <details class="row faq" data-cat="pypad">
       <summary>PYPAD 按 F5 报错：DEV_PROXY 没有写日志：外壳未能执行 / (没有 dev_reload.log)</summary>
-      <p>这不是测试脚本本身出错，而是热更新外壳 <code>DEV_PROXY.py</code> 没被 Plant 3D 启动：</p>
       <ol>
-        <li>先<strong>完全退出并重新打开 Plant 3D</strong> 再试（刚部署或注册后未重启最常见）；</li>
-        <li>若仍报错，在命令行执行 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后再完全重启；</li>
-        <li>仍失败时在命令行依次运行下面两行，按原生报错排查：</li>
+        <li>先<strong>完全退出并重新打开 Plant 3D</strong> 再试；</li>
+        <li>若仍报错，执行 <code>PLANTREGISTERCUSTOMSCRIPTS</code> 后完全重启；</li>
+        <li>仍失败时在命令行运行下面两行排查，或运行 <strong><code>PYPACKLOG</code></strong> 打包日志反馈：</li>
       </ol>
       <pre>(arxload "PnP3dACPAdapter.arx")
 (testacpscript "DEV_PROXY")</pre>
@@ -161,55 +198,40 @@
 
     <details class="row faq" data-cat="thumb">
       <summary>Spec Editor 右侧 640 尺寸图空白、尺寸参数空白，或 SHXI 构件缺缩略图</summary>
-      <p>① 若<strong>尺寸参数也是空的</strong>：先运行 <code>PYCHECK</code> 后完全重启 Spec Editor；② 若只有新增 <code>SHXI_*</code> 缺缩略图：安装 <code>v1.7.2</code> 并执行 <code>PYDEPLOY</code> 统一切换到双拆库（<code>P3dPyPad Pipes and Fittings Catalog</code> + <code>P3dPyPad Valves Catalog</code>），四档缩略图全部齐全。</p>
+      <p>先运行 <code>PYDEPLOY</code>（切换到最新 v1.8.2 库文件）或 <code>PYCHECK</code>，再完全重启 Spec Editor；全部 8 个库的 <code>32/64/200/640</code> 四档缩略图均已完整齐备。</p>
     </details>
 
     <details class="row faq" data-cat="spec">
-      <summary>等级库下拉框出现大量重复名称（如 Grooved Class 300 出现 3 次）</summary>
-      <p>磁盘上的 <code>.pspc/.pspx</code> 通常没有重复，属于 Plant 3D 本地 <code>ExternalDataCache</code> 缓存重复加载。</p>
-      <p>解决：点顶部 <strong>【清理缓存】（<code>PYCLEANCACHE</code>）</strong> 确认移入备份目录，再完全退出重开 Plant 3D。</p>
+      <summary>升级后布管无法选到直管或支管自动插入失败</summary>
+      <p>v1.8.2 已为全部 8 个开源库补齐真实 <code>Pipe</code> 直管数据与标准 36 位 UUID <code>branchtable.xml</code> 支管表。请运行一次 <strong><code>PYDEPLOY</code></strong> 更新项目等级库后完全重启 Plant 3D。</p>
     </details>
 
     <details class="row faq" data-cat="spec">
-      <summary>点【一键部署】提示「未检测到打开的 Plant 3D 项目」</summary>
-      <p>先在左侧「项目管理器」打开一个项目（打开任意一张 DWG），再点一次【一键部署】即可自动导入等级库。</p>
+      <summary>等级库下拉框出现大量重复名称 / 提示未检测到打开的项目</summary>
+      <p>重复名称通常来自本地 <code>ExternalDataCache</code> 缓存重复加载，点 <strong>【清理缓存】（<code>PYCLEANCACHE</code>）</strong> 后重启即可；部署前请确保左侧「项目管理器」已打开目标项目。</p>
     </details>
-
-    <details class="row faq" data-cat="spec">
-      <summary>升级会不会破坏我原有的库或自建脚本（如 UPVC-FV）？</summary>
-      <p>不会。无损迁移仅针对本插件 8 个旧中文目录，用户自建目录与已有 <code>.pcat/.pspc</code> 绝不修改；每次部署自动拍快照，随时可用 <code>PYROLLBACK</code> 撤回。</p>
-    </details>
-  </section>
-
-  <section id="cabletray">
-    <h2>4. 槽式电缆桥架库（P3dPyPadCableTray）使用说明</h2>
-    <ul>
-      <li>已内置 <strong>23 套</strong>规范化 <code>CT_*</code> 脚本（317 条规格，无旧前缀），部署在 <code>CustomScripts\p3d_cable_tray\</code>。</li>
-      <li><strong>弯头朝向</strong>：左转使用默认 <code>CT_ELBOW_H90</code>；右转时 Plant 3D 会翻转单一 2 口弯头，请点击弯头替换夹点切换为镜像右弯通 <strong><code>CT_ELBOW_H90_R</code></strong>（槽口严格朝上 <code>+Z</code>）。</li>
-      <li><strong>直段说明</strong>：<code>Pipe</code> 表已指向 <code>CT_STRAIGHT</code>，但 Plant 3D 原生布管 <code>PLANTPIPEADD</code> 对直段硬编码生成 <code>AcDbTube</code> 圆管，不调用 Python 脚本；若需放置矩形直段，可从工具选项板或用 <code>(TESTACPSCRIPT "CT_STRAIGHT")</code> 插入。</li>
-    </ul>
   </section>
 
   <section id="changelog">
-    <h2>5. 近期关键修复记录（全面汇总）</h2>
+    <h2>6. 版本更新记录</h2>
     <table>
       <thead><tr><th style="width:76px;">版本</th><th style="width:120px;">分类</th><th>修复与改进内容</th></tr></thead>
       <tbody>
-        <tr class="row"><td><strong>v1.7.2+</strong></td><td>桥架 / 缓存</td><td>新增 23 套去品牌规范命名桥架脚本 <code>CT_*</code> 与独立库 <code>P3dPyPadCableTray</code>；新增开口朝上右弯通 <code>CT_ELBOW_H90_R</code>；新增保守缓存清理命令 <code>PYCLEANCACHE</code>；独立 GUI 优化正交渲染与 CSV 自动体检补列。</td></tr>
-        <tr class="row"><td><strong>v1.7.2</strong></td><td>注册表 / 手册</td><td>部署子目录改为纯英文 <code>p3d_*</code>（<code>variants.map</code> 纯 ASCII，彻底免疫 Plant 3D 2026 写 GBK 乱码）；<code>PYDEPLOY</code>/<code>PYCHECK</code> 自动无损迁移旧中文目录；插件新增【用户手册】（<code>PYMANUAL</code>）并收录 <code>DEV_PROXY</code> 排查步骤。</td></tr>
-        <tr class="row"><td><strong>v1.7.1</strong></td><td>XML / 双拆库</td><td>清理 <code>pyscripts/</code> 10 处裸 <code>&lt; &gt; &amp;</code> 文案；<code>PYCHECK</code> 新增 <code>VARIANTS_XML_INVALID</code> 与 <code>MAP_ENCODING</code> 校验修复；补齐拆库 <code>640</code> 尺寸缩略图（管件库各 115 张、阀门库各 42 张）；统一 <code>P3dPyPadCustom.pspc</code> 至双拆库；技能新增铁律 26。</td></tr>
-        <tr class="row"><td><strong>v1.7.0</strong></td><td>构件 / 预览</td><td>新增 SHXI-LOK 14 个卡套构件（358 规格）；统一四档预览图（<code>_32/_64/_200/_640.png</code>，删旧命名）；新增 <code>PYCHECK</code>；注册改为同步执行并回读校验；补齐阀门执行机构字段与缺失安全阀脚本；技能新增铁律 25。</td></tr>
-        <tr class="row"><td><strong>v1.6.7</strong></td><td>几何 / 端口</td><td>修复 4 个管件穿模（偏心异径短节 CONE 符号、螺纹弯头过渡球、偏心大小头内腔、弯头多余切刀）；修正 15+2 个立管支架端口朝向与 7 个设备接管端口；新建等级库加阀门自动补 <code>Valve_PNP</code> 视图。</td></tr>
-        <tr class="row"><td><strong>v1.6.6</strong></td><td>库稳定性</td><td><code>_build_size</code> 跳过 <code>STRING</code> 参数写入 <code>ContentGeometryParamDefinition</code>（解决阀门点击崩溃）；打包前新增 <code>validate_spec_catalog_links()</code> 引用校验门禁。</td></tr>
-        <tr class="row"><td><strong>v1.6.5</strong></td><td>拆库 / 备份</td><td>拆分为管道管件库 + 阀门库；移除导致重复等级库的挂载逻辑；补全 <code>FlangeThickness</code> / <code>FlangeStd</code> / <code>DesignStd</code> 与 290 张 640 图。</td></tr>
-        <tr class="row"><td><strong>v1.6.4</strong></td><td>连接 / 还原</td><td>对夹阀端型 <code>WAF</code> 归一化为 <code>WF</code>；对齐 17 列 <code>Valve</code> 表；补齐 <code>BoltSet</code>（<code>IsLugSet=0/1</code>）；离屏缩略图改走 CPU 软光栅防白屏；新增 <code>PYROLLBACK</code> 快照还原。</td></tr>
-        <tr class="row"><td><strong>v1.6.2</strong></td><td>ISO / 编码</td><td>全库对齐 Plant 3D 2026 <code>IsoSkeyAcadBlockMap.xml</code>，修复大量元件 ISO 出图为方块问题与设备发布 UTF-8 日志乱码。</td></tr>
-        <tr class="row"><td><strong>v1.6.1</strong></td><td>设备</td><td>按标准 OPC 规范打包 <code>.peqx</code>，补全 75 台设备 <code>*_640.png</code> 标注图。</td></tr>
+        <tr class="row"><td><strong>v1.8.2</strong></td><td>直管 / 支管表 / 几何</td><td>补齐 5 套标准直管脚本与 CSV（<code>PIPE_GBT8163</code> / <code>FRP_PIPE_HGT21633</code> / <code>PE_RK_PIPE</code> / <code>PE_SF_PIPE</code> / <code>SHXI_TUBE</code>），全部 8 个开源库具备完整 <code>Pipe</code> 数据；新增标准 UUID 支管表生成器（覆盖 8 个开源库与 13 个商业库，<code>bad_ids=0</code>）；修复 <code>YOULI_ELBOW_45/90_SW_GB</code> 与两处阀门手轮辐条（通过 Plant 3D 2026 真机验证）；同步升级独立 GUI 工作台为顶层 5 Tab 与批量四档图导出。</td></tr>
+        <tr class="row"><td><strong>v1.8.1</strong></td><td>桥架 / 诊断</td><td>彻底修复 AutoCAD Plant 3D 2026（.NET 8）<code>PYTRAYCONV</code> 闪退与转换后水滴断连（强类型 SDK + <code>ReplacementBatch</code> 原地复用连接器）；升级连续链批量转换、<code>PYTRAYFLIP</code> 智能防误翻与连续循环（<code>ESC</code> 退出）；新增 <code>PYPACKLOG</code> 一键诊断日志打包与高 DPI 多屏居中修复。</td></tr>
+        <tr class="row"><td><strong>v1.8.0</strong></td><td>内核 / 部署</td><td>全面切换轻量化 <code>manifold3d</code> 离线工作台内核，优化安装包体积与启动性能；完善多库选择部署与版本检查提示。</td></tr>
+        <tr class="row"><td><strong>v1.7.2</strong></td><td>注册表 / 手册</td><td>部署子目录改为纯英文 <code>p3d_*</code>（免疫 GBK 乱码）并自动无损迁移旧中文目录；新增 <code>PYMANUAL</code> 离线手册与 <code>PYCLEANCACHE</code>；新增 23 套 <code>CT_*</code> 桥架脚本。</td></tr>
+        <tr class="row"><td><strong>v1.7.1</strong></td><td>XML / 双拆库</td><td>清理 10 处裸 <code>&lt; &gt; &amp;</code>；<code>PYCHECK</code> 新增 XML 合法性与 UTF-8 校验修复；补齐拆库 640 缩略图并统一双拆库 <code>CatalogId</code>。</td></tr>
+        <tr class="row"><td><strong>v1.7.0</strong></td><td>构件 / 预览</td><td>新增 SHXI-LOK 14 个卡套构件（358 规格）；统一四档预览图；新增 <code>PYCHECK</code> 与「只更新脚本预览图」。</td></tr>
+        <tr class="row"><td><strong>v1.6.7</strong></td><td>几何 / 端口</td><td>修复 4 个管件穿模、15+2 个立管支架端口朝向、7 个设备接管端口及 <code>Valve_PNP</code> 视图。</td></tr>
+        <tr class="row"><td><strong>v1.6.6</strong></td><td>库稳定性</td><td><code>STRING</code> 参数跳过写入 <code>ContentGeometryParamDefinition</code>；新增 <code>validate_spec_catalog_links()</code> 引用校验门禁。</td></tr>
+        <tr class="row"><td><strong>v1.6.5</strong></td><td>拆库 / 备份</td><td>拆分为管道管件库 + 阀门库；补全法兰厚度/标准字段与 290 张 640 图。</td></tr>
+        <tr class="row"><td><strong>v1.6.4</strong></td><td>连接 / 还原</td><td><code>WAF→WF</code> 归一化、对齐 17 列 <code>Valve</code> 表、补齐 <code>BoltSet</code>、新增 <code>PYROLLBACK</code> 快照还原。</td></tr>
       </tbody>
     </table>
   </section>
 
-  <footer>P3dPyPad · GPL-3.0 · 项目主页：<a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">https://github.com/zly258/P3dPyPad</a></footer>
+  <footer>P3dPyPad v1.8.2 · GPL-3.0 · 项目主页：<a href="https://github.com/zly258/P3dPyPad" target="_blank" rel="noopener">https://github.com/zly258/P3dPyPad</a></footer>
 </div>
 
 <script>
