@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder, hex_prism, polar_array
+
 @activate(Group="Valve",
           TooltipShort=u"90度角式截止阀 / 放料阀",
           TooltipLong=u"90度法兰角式截止阀(放料阀)。两个口都在水平面内成直角，手轮朝上；请连接在管端(端点)或设备管嘴转弯接管，不可直接插入连续直管中间",
@@ -60,21 +62,21 @@ def VALVE_ANGLE_GLOBE(
     r_rf = max(r_pipe + 8.0, r_fl * 0.72)
     fl_t = max(10.0, C_FL - rf_t)
 
-    # 1. 水平入口，沿 -Y。和 +X 出口正好成 90 度，都在布管平面里。
-    #    圆柱默认沿 +Z，绕 X 转 -90 度后沿 +Y 生长，再挪到 y=-H_IN，外法向是 -Y。
+    # 1. 水平入口，沿 -Y。和 +X 出口正好成 90 度，都在布管平面里（带外缘倒角）。
+    ch_fl = min(2.5, fl_t * 0.16)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateX(-90.0).translate((0.0, -H_IN, 0.0))
-    o_fl_in = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateX(-90.0).translate((0.0, -H_IN + rf_t, 0.0))
+    o_fl_in = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateX(-90.0).translate((0.0, -H_IN + rf_t, 0.0))
     o_main.uniteWith(o_fl_in)
     o_fl_in.erase()
     o_in_neck = CYLINDER(s, R=r_pipe * 1.14, H=H_IN - C_FL + 6.0, O=0.0).rotateX(-90.0).translate((0.0, -H_IN + C_FL - 2.0, 0.0))
     o_main.uniteWith(o_in_neck)
     o_in_neck.erase()
 
-    # 2. 右侧出口突面法兰 (Port 2: L_OUT, 0, 0)
+    # 2. 右侧出口突面法兰 (Port 2: L_OUT, 0, 0，带外缘倒角)
     o_rf_out = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((L_OUT - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf_out)
     o_rf_out.erase()
-    o_fl_out = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((L_OUT - C_FL, 0.0, 0.0))
+    o_fl_out = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((L_OUT - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl_out)
     o_fl_out.erase()
     o_out_neck = CYLINDER(s, R=r_pipe * 1.14, H=L_OUT - C_FL + 6.0, O=0.0).rotateY(90.0).translate((-4.0, 0.0, 0.0))
@@ -117,24 +119,39 @@ def VALVE_ANGLE_GLOBE(
     o_ytop = CORNERBOX(s, L=span * 2.0 + leg_w, W=leg_w * 1.7, H=14.0).translate((-(span + leg_w / 2.0), -leg_w * 0.85, z_hw - 14.0))
     o_main.uniteWith(o_ytop)
     o_ytop.erase()
+    # 主阀体设为明亮工业天蓝 (152)
+    o_main.setColor(155)
+
+    # 圆形中法兰 6 颗六角螺栓 (独立实体，亮黄铜 42)
+    bolt_af = max(10.0, min(r_mf * 0.22, 16.0))
+    bolt_h = max(6.0, bolt_af * 0.55)
+    o_bolts = polar_array(
+        s,
+        lambda h: hex_prism(h, across_flats=bolt_af, h=bolt_h, anchor="bottom"),
+        count=6,
+        radius=r_mf * 0.86,
+        start_deg=30.0,
+        axis="Z",
+    )
+    if o_bolts is not None:
+        o_bolts.translate((0.0, 0.0, z_mf + mf_t))
+        o_bolts.setColor(43)
 
     r_stem = max(8.5, r_pipe * 0.17)
     o_stem = CYLINDER(s, R=r_stem, H=H_TOP - z_bon_top + 10.0, O=0.0).translate((0.0, 0.0, z_bon_top - 10.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
+    o_stem.setColor(254)
 
     r_hw = D_HW / 2.0
     r_rim = max(8.5, D_HW * 0.044)
-    o_rim = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
     o_hub = CYLINDER(s, R=max(18.0, r_stem * 2.1), H=22.0, O=0.0).translate((0.0, 0.0, z_hw - 11.0))
-    o_main.uniteWith(o_hub)
+    o_hw.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
-        o_main.uniteWith(o_sp)
+        o_hw.uniteWith(o_sp)
         o_sp.erase()
+    o_hw.setColor(12)
 
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, -H_IN, 0.0), (0.0, -1.0, 0.0))

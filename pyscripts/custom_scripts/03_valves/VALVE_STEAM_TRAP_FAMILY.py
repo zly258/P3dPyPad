@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"疏水阀全家族 (热动力圆盘/杠杆浮球/热静力式)",
           TooltipLong=u"GB/T 22654 / ISO 6552 蒸汽疏水阀扩展家族，覆盖热动力圆盘式(TD)、杠杆浮球式(F/T)与双金属片/波纹管热静力式疏水阀",
@@ -48,7 +50,7 @@ def VALVE_STEAM_TRAP_FAMILY(
     if D_FL > D + 15.0:
         r_fl = D_FL / 2.0
         for dx in (-half_l, half_l - 16.0):
-            o_fl = CYLINDER(s, R=r_fl, H=16.0, O=0.0).rotateY(90.0).translate((dx, 0.0, 0.0))
+            o_fl = chamfered_cylinder(s, r=r_fl, h=16.0, c_bot=min(2.5, (16.0) * 0.16), c_top=min(2.5, (16.0) * 0.16)).rotateY(90.0).translate((dx, 0.0, 0.0))
             o_main.uniteWith(o_fl)
             o_fl.erase()
 
@@ -56,9 +58,9 @@ def VALVE_STEAM_TRAP_FAMILY(
     z_bot = -H_TOT * 0.62
     z_top = H_TOT * 0.38
     o_chamber = CYLINDER(s, R=r_body, H=z_top - z_bot, O=0.0).translate((0.0, 0.0, z_bot))
-    o_main.uniteWith(o_chamber)
-    o_chamber.erase()
 
+    o_main.setColor(155)
+    o_chamber.setColor(9)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

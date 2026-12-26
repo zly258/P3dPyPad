@@ -98,11 +98,10 @@ def VALVE_BALL_WELDED_GBT30818(
 
     # 5. 放空短节 (顶部) 与排污短节 (底部)，全焊接球阀标准附件
     o_vent = CYLINDER(s, R=max(12.0, D_BODY * 0.04), H=90.0, O=0.0).translate((l_body * 0.28, 0.0, r_body * 0.88))
-    o_main.uniteWith(o_vent)
-    o_vent.erase()
+    o_vd_grp = o_vent
 
     o_drain = CYLINDER(s, R=max(12.0, D_BODY * 0.04), H=90.0, O=0.0).rotateX(180.0).translate((-l_body * 0.28, 0.0, -r_body * 0.88))
-    o_main.uniteWith(o_drain)
+    o_vd_grp.uniteWith(o_drain)
     o_drain.erase()
 
     # 6. 贯通流道
@@ -110,6 +109,8 @@ def VALVE_BALL_WELDED_GBT30818(
     o_main.subtractFrom(o_cut)
     o_cut.erase()
 
+    o_main.setColor(155)
+    o_vd_grp.setColor(43)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

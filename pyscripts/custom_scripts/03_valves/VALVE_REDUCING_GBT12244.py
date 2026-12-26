@@ -87,31 +87,27 @@ def VALVE_REDUCING_GBT12244(
     r_dome = D_DOME / 2.0
     z_dome = r_body * 0.55 + r_body * 1.6
     o_dome = CYLINDER(s, R=r_dome, H=H_DOME, O=0.0).translate((0.0, 0.0, z_dome - H_DOME * 0.55))
-    o_main.uniteWith(o_dome)
-    o_dome.erase()
+    o_dome_grp = o_dome
 
     # 膜片室上下盖板边缘凸环
     o_rim1 = CYLINDER(s, R=r_dome + 14.0, H=16.0, O=0.0).translate((0.0, 0.0, z_dome - H_DOME * 0.55))
-    o_main.uniteWith(o_rim1)
+    o_dome_grp.uniteWith(o_rim1)
     o_rim1.erase()
     o_rim2 = CYLINDER(s, R=r_dome + 14.0, H=16.0, O=0.0).translate((0.0, 0.0, z_dome + H_DOME * 0.45 - 16.0))
-    o_main.uniteWith(o_rim2)
+    o_dome_grp.uniteWith(o_rim2)
     o_rim2.erase()
 
     # 5. 调节螺杆与调节螺母
     z_top = z_dome + H_DOME * 0.45
     o_adj = CYLINDER(s, R=max(12.0, r_dome * 0.09), H=H_ADJ, O=0.0).translate((0.0, 0.0, z_top))
-    o_main.uniteWith(o_adj)
-    o_adj.erase()
+    o_adj_grp = o_adj
     o_nut = CYLINDER(s, R=max(24.0, r_dome * 0.17), H=26.0, O=0.0).translate((0.0, 0.0, z_top + H_ADJ * 0.62))
-    o_main.uniteWith(o_nut)
+    o_adj_grp.uniteWith(o_nut)
     o_nut.erase()
 
     # 6. 先导阀（侧挂小阀体）
     r_pilot = max(28.0, r_dome * 0.22)
     o_pilot = CYLINDER(s, R=r_pilot, H=r_dome * 0.9, O=0.0).translate((r_body + r_pilot * 0.6, 0.0, z_dome))
-    o_main.uniteWith(o_pilot)
-    o_pilot.erase()
     o_pipe = CYLINDER(s, R=r_pilot * 0.28, H=r_dome * 1.0, O=0.0).rotateY(90.0).translate((r_body * 0.4, 0.0, z_dome))
     o_main.uniteWith(o_pipe)
     o_pipe.erase()
@@ -121,6 +117,10 @@ def VALVE_REDUCING_GBT12244(
     o_main.subtractFrom(o_cut)
     o_cut.erase()
 
+    o_main.setColor(155)
+    o_dome_grp.setColor(43)
+    o_adj_grp.setColor(43)
+    o_pilot.setColor(254)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

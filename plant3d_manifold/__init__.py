@@ -7,7 +7,7 @@
   按需惰性初始化 Manifold 几何后端；若环境未安装 ``manifold3d``，抛出明确错误提示。
 """
 
-__version__ = "1.8.2"
+__version__ = "1.8.3"
 
 __all__ = [
     "ManifoldSession",

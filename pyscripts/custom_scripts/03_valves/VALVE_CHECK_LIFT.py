@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder, hex_prism, polar_array
+
 @activate(Group="Valve",
           TooltipShort=u"法兰升降式止回阀 (GB/T 12235)",
           TooltipLong=u"法兰钢制升降式止回阀，含突面端法兰、球形阀体、圆形螺栓中法兰与加高圆柱导向阀盖",
@@ -53,16 +55,17 @@ def VALVE_CHECK_LIFT(
     r_rf = max(r_pipe + 8.0, r_fl * 0.72)
     fl_t = max(10.0, C_FL - rf_t)
 
-    # 1. 左右突面端法兰
+    # 1. 左右突面端法兰 (带外缘倒角)
+    ch_fl = min(2.5, fl_t * 0.16)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -89,11 +92,27 @@ def VALVE_CHECK_LIFT(
     o_bon = CYLINDER(s, R=r_mf * 0.62, H=bon_h, O=0.0).translate((0.0, 0.0, z_bon_start))
     o_main.uniteWith(o_bon)
     o_bon.erase()
+    # 主阀体设为工业天蓝 (152)
+    o_main.setColor(155)
 
-    # 顶部封闭压帽 (六角/圆帽感)
-    o_cap = CYLINDER(s, R=r_mf * 0.45, H=20.0, O=0.0).translate((0.0, 0.0, z_bon_start + bon_h - 4.0))
-    o_main.uniteWith(o_cap)
-    o_cap.erase()
+    # 圆形中法兰 8 颗六角螺栓 (独立实体，亮黄铜 42)
+    bolt_af = max(10.0, min(r_mf * 0.22, 16.0))
+    bolt_h = max(6.0, bolt_af * 0.55)
+    o_bolts = polar_array(
+        s,
+        lambda h: hex_prism(h, across_flats=bolt_af, h=bolt_h, anchor="bottom"),
+        count=8,
+        radius=r_mf * 0.86,
+        start_deg=22.5,
+        axis="Z",
+    )
+    if o_bolts is not None:
+        o_bolts.translate((0.0, 0.0, z_mf + mf_t))
+        o_bolts.setColor(43)
+
+    # 顶部封闭六角压帽 (独立实体，亮黄铜 40)
+    o_cap = hex_prism(s, across_flats=r_mf * 0.78, h=20.0, anchor="bottom").translate((0.0, 0.0, z_bon_start + bon_h - 4.0))
+    o_cap.setColor(43)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -11,6 +11,13 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import (
+    chamfered_cylinder,
+    hex_prism,
+    polar_array,
+    rounded_box,
+)
+
 @activate(Group="Valve",
           TooltipShort=u"法兰钢制球阀 (GB/T 12237)",
           TooltipLong=u"两片式法兰钢制浮动球阀，含突面端法兰、球形阀腔与中分合箱法兰、ISO 5211 顶台及长扳手柄",
@@ -58,16 +65,17 @@ def VALVE_BALL_GBT12237(
     r_rf = max(r_pipe + 8.0, r_fl * 0.72)
     fl_t = max(10.0, C_FL - rf_t)
 
-    # 1. 左右突面端法兰
+    # 1. 左右突面端法兰 (RF 台阶 + 外缘倒角法兰盘)
+    ch_fl = min(2.5, fl_t * 0.16)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -86,41 +94,58 @@ def VALVE_BALL_GBT12237(
     o_main.uniteWith(o_split)
     o_split.erase()
 
-    # 3. ISO 5211 顶台 + 阀杆填料压盖
+    # 3. ISO 5211 圆角顶台 + 阀杆填料压盖
     z_pad = r_ball + 16.0
     o_neck = CYLINDER(s, R=max(22.0, r_pipe * 0.46), H=z_pad + 4.0, O=0.0)
     o_main.uniteWith(o_neck)
     o_neck.erase()
 
     pad_w = max(62.0, r_pipe * 1.2)
-    o_pad = CORNERBOX(s, L=pad_w, W=pad_w, H=12.0).translate((-pad_w / 2.0, -pad_w / 2.0, z_pad - 2.0))
+    o_pad = rounded_box(s, dx=pad_w, dy=pad_w, dz=12.0, r=min(10.0, pad_w * 0.16), anchor="bottom").translate((0.0, 0.0, z_pad - 2.0))
     o_main.uniteWith(o_pad)
     o_pad.erase()
+    # 主阀体与两端法兰设为明亮不锈钢银灰 (9)
+    o_main.setColor(9)
 
+    # 两片式合箱中法兰圆周螺栓头 (独立实体，亮黄铜 42)
+    bolt_af = max(10.0, min(r_ball * 0.22, 18.0))
+    bolt_h = max(6.0, bolt_af * 0.55)
+    bolt_pcd_r = r_ball * 0.92
+    split_x = r_ball * 0.25 + 16.0
+    o_bolts = polar_array(
+        s,
+        lambda h: hex_prism(h, across_flats=bolt_af, h=bolt_h, anchor="bottom").rotateY(90.0),
+        count=8,
+        radius=bolt_pcd_r,
+        start_deg=22.5,
+        axis="X",
+    )
+    if o_bolts is not None:
+        o_bolts.translate((split_x, 0.0, 0.0))
+        o_bolts.setColor(43)
+
+    # 阀杆 (独立实体，亮不锈钢银白 254)
     z_stem_top = H_LEVER - 14.0
     if z_stem_top < z_pad + 34.0:
         z_stem_top = z_pad + 34.0
     o_stem = CYLINDER(s, R=max(12.0, r_pipe * 0.22), H=z_stem_top - z_pad + 6.0, O=0.0).translate((0.0, 0.0, z_pad + 2.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
+    o_stem.setColor(254)
 
-    # 4. 长扳手柄 (轮毂 + 限位片 + 长柄杆 + 握把套)
+    # 4. 长扳手柄 (轮毂 + 长柄杆为亮镀锌灰 253，握把套为经典安全亮红 10)
     hub_r = max(18.0, r_pipe * 0.34)
-    o_hub = CYLINDER(s, R=hub_r, H=22.0, O=0.0).translate((0.0, 0.0, z_stem_top - 10.0))
-    o_main.uniteWith(o_hub)
-    o_hub.erase()
+    o_lever = CYLINDER(s, R=hub_r, H=22.0, O=0.0).translate((0.0, 0.0, z_stem_top - 10.0))
 
     bar_w = max(16.0, r_pipe * 0.28)
     bar_t = max(10.0, r_pipe * 0.16)
     o_arm = CORNERBOX(s, L=L_LEVER * 0.65, W=bar_w, H=bar_t).translate((-hub_r * 0.6, -bar_w / 2.0, H_LEVER - bar_t))
-    o_main.uniteWith(o_arm)
+    o_lever.uniteWith(o_arm)
     o_arm.erase()
+    o_lever.setColor(253)
 
     grip_l = L_LEVER * 0.42
     grip_r = max(11.0, bar_w * 0.65)
     o_grip = CYLINDER(s, R=grip_r, H=grip_l, O=0.0).rotateY(90.0).translate((L_LEVER - grip_l, 0.0, H_LEVER - bar_t / 2.0))
-    o_main.uniteWith(o_grip)
-    o_grip.erase()
+    o_grip.setColor(12)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

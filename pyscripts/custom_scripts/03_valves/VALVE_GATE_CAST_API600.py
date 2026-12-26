@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"铸钢明杆楔式闸阀 (API 600 / ASME B16.10)",
           TooltipLong=u"API 600 法兰螺栓阀盖明杆支架式(OS/Y)铸钢楔式闸阀，含突面端法兰、重型闸板中腔、螺栓中法兰、锥形阀盖、填料压盖、双柱支架、明杆与辐条手轮",
@@ -56,14 +58,14 @@ def VALVE_GATE_CAST_API600(
 
     # 1. 左右突面端法兰 (端面实心，确保端口点精确贴合端面)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -125,30 +127,29 @@ def VALVE_GATE_CAST_API600(
     o_ytop.erase()
 
     o_nut = CYLINDER(s, R=max(18.0, leg_w * 1.15), H=26.0, O=0.0).translate((0.0, 0.0, z_hw - 12.0))
-    o_main.uniteWith(o_nut)
-    o_nut.erase()
 
     # 6. 明杆 + 辐条手轮
     stem_r = max(9.0, r_pipe * 0.16)
     o_stem = CYLINDER(s, R=stem_r, H=H_OPEN - z_gland_top + 8.0, O=0.0).translate((0.0, 0.0, z_gland_top - 4.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     r_hw = D_HW / 2.0
     rim_r = max(8.0, min(16.0, r_hw * 0.085))
     o_rim = TORUS(s, R1=max(20.0, r_hw - rim_r), R2=rim_r).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
 
     spoke_r = max(5.0, rim_r * 0.65)
     spoke_len = max(20.0, (r_hw - rim_r) * 2.0)
     o_sp1 = CYLINDER(s, R=spoke_r, H=spoke_len, O=0.0).rotateY(90.0).translate((-spoke_len / 2.0, 0.0, z_hw))
-    o_main.uniteWith(o_sp1)
+    o_hw_grp.uniteWith(o_sp1)
     o_sp1.erase()
     o_sp2 = CYLINDER(s, R=spoke_r, H=spoke_len, O=0.0).rotateX(-90.0).translate((0.0, -spoke_len / 2.0, z_hw))
-    o_main.uniteWith(o_sp2)
+    o_hw_grp.uniteWith(o_sp2)
     o_sp2.erase()
 
+    o_main.setColor(155)
+    o_nut.setColor(43)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

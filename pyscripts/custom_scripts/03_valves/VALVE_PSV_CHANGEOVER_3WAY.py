@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"安全阀三通切换阀 (API 520 Part II)",
           TooltipLong=u"API 520 Part II /《实用阀门设计手册》一备一用安全阀联动三通切换阀，含底部进口单法兰、顶部左右双安全阀出口法兰、联动切换阀体、压差平衡管与操作手轮",
@@ -69,7 +71,7 @@ def VALVE_PSV_CHANGEOVER_3WAY(
         o_riser = CYLINDER(s, R=r_p * 1.15, H=H_TOT - z_split, O=0.0).translate((px, 0.0, z_split))
         o_main.uniteWith(o_riser)
         o_riser.erase()
-        o_fl_out = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).translate((px, 0.0, H_TOT - C_FL))
+        o_fl_out = chamfered_cylinder(s, r=r_fl, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).translate((px, 0.0, H_TOT - C_FL))
         o_main.uniteWith(o_fl_out)
         o_fl_out.erase()
 
@@ -86,20 +88,20 @@ def VALVE_PSV_CHANGEOVER_3WAY(
     # 5. 前向切换阀杆与手轮
     y_hw = -(r_p * 1.4 + 90.0)
     o_stem = CYLINDER(s, R=max(10.0, r_p * 0.20), H=abs(y_hw), O=0.0).rotateX(90.0).translate((0.0, 0.0, z_split))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
     o_rim = TORUS(s, R1=r_hw, R2=max(8.0, r_hw * 0.07)).rotateX(90.0).translate((0.0, y_hw, z_split))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     # 水平辐条沿 X 轴 (-r_hw -> +r_hw)
     o_sp_x = CYLINDER(s, R=max(6.0, r_hw * 0.045), H=r_hw * 2.0, O=0.0).rotateY(90.0).translate((-r_hw, y_hw, z_split))
-    o_main.uniteWith(o_sp_x)
+    o_hw_grp.uniteWith(o_sp_x)
     o_sp_x.erase()
     # 竖直辐条沿 Z 轴 (z_split - r_hw -> z_split + r_hw)
     o_sp_z = CYLINDER(s, R=max(6.0, r_hw * 0.045), H=r_hw * 2.0, O=0.0).translate((0.0, y_hw, z_split - r_hw))
     o_main.uniteWith(o_sp_z)
     o_sp_z.erase()
 
+    o_main.setColor(155)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((-half_w, 0.0, H_TOT), (0.0, 0.0, 1.0))
     s.setPoint((half_w, 0.0, H_TOT), (0.0, 0.0, 1.0))

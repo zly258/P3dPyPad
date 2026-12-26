@@ -196,10 +196,30 @@ def ROUNDRECT(s, L=100.0, W=100.0, H=100.0, R2=30.0, E=0.0, **kw):
     return body
 
 
-def ELLIPSE(s, R1=50.0, R2=30.0, H=1.0, **kw):
+def ELLIPSE(s, R1=50.0, R2=30.0, A1=0.0, A2=6.283185307179586, H=0.05, **kw):
+    """Plant 3D 兼容 ELLIPSE(s, R1, R2, A1, A2)：薄椭圆截面体，供 LOFT(s, e1, e2) 放样使用。"""
     from .native import CYLINDER
-    return CYLINDER(s, R1=R1, R2=R2, H=max(1.0, float(H or 1.0)), O=0.0)
+    h_val = max(0.05, float(H if H is not None else 0.05))
+    return CYLINDER(s, R1=R1, R2=R2, H=h_val, O=0.0)
 
 
-def LOFT(s, profiles=None, **kw):
+def LOFT(s, p1=None, p2=None, profiles=None, **kw):
+    """Plant 3D 兼容 LOFT(s, e1, e2)：基于两个凸截面形体的 batch_hull() 实现精确双截面放样。"""
+    e1 = p1
+    e2 = p2
+    if e1 is None and profiles and len(profiles) >= 2:
+        e1, e2 = profiles[0], profiles[1]
+    if e1 is not None and e2 is not None:
+        s1 = getattr(e1, "shape", None)
+        s2 = getattr(e2, "shape", None)
+        m1 = getattr(s1, "_manifold", s1)
+        m2 = getattr(s2, "_manifold", s2)
+        if m1 is not None and m2 is not None:
+            try:
+                import manifold3d as _m3d
+                from ..core.geometry_backend import ManifoldShape
+                lofted = _m3d.Manifold.batch_hull([m1, m2])
+                return ManifoldBody(s, ManifoldShape(lofted), params=dict(kw))
+            except Exception:
+                pass
     return PYRAMID(s, L=float(kw.get("L", 100.0)), W=float(kw.get("W", 100.0)), H=float(kw.get("H", 100.0)))

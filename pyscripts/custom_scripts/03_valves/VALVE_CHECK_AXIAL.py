@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"轴流式止回阀 (API 594 / API 6D)",
           TooltipLong=u"API 594 / API 6D 压缩机出口与防喘振用流线型短筒轴流式止回阀，含突面端法兰、鼓肚文丘里流线外廓与内部流道",
@@ -49,7 +51,7 @@ def VALVE_CHECK_AXIAL(
     l_mid = body_l - 2.0 * l_cone
 
     o_main = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl2 = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -64,6 +66,7 @@ def VALVE_CHECK_AXIAL(
     o_main.uniteWith(o_c2)
     o_c2.erase()
 
+    o_main.setColor(155)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -374,6 +374,8 @@ def VALVE_SAFETY_HG20592_PN16_B(s,
                 pass
         if o_coil:
             _safe_unite(o_main, o_coil, "spring_coil")
+    # 安全阀整体设为工业天蓝 (152)
+    o_main.setColor(155)
 
     # ---------- 9) 立柱与压盖 ----------
     col_h = (z_cap_bot + ov) - (z_mf_top - ov)

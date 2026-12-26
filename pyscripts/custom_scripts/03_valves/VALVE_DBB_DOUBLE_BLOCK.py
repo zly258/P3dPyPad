@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"双阻塞与泄放阀 (DBB)",
           TooltipLong=u"单阀体整体式双阻塞与泄放阀(Double Block and Bleed)，含突面端法兰、整体式锻钢阀体、顶部双球阀操纵杆及侧向针型泄放阀",
@@ -60,14 +62,14 @@ def VALVE_DBB_DOUBLE_BLOCK(
 
     # 1. 左右突面端法兰
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -108,21 +110,17 @@ def VALVE_DBB_DOUBLE_BLOCK(
         o_pad.erase()
 
         o_st = CYLINDER(s, R=max(10.0, r_pipe * 0.18), H=z_stem_top - z_gland_top + 6.0, O=0.0).translate((cx, 0.0, z_gland_top))
-        o_main.uniteWith(o_st)
-        o_st.erase()
+        o_st_grp = o_st
 
         o_hub = CYLINDER(s, R=hub_r, H=20.0, O=0.0).translate((cx, 0.0, z_stem_top - 8.0))
-        o_main.uniteWith(o_hub)
-        o_hub.erase()
+        o_arm_grp = o_hub
 
         # 操纵杆沿 +Y 方向平行伸出，避免双杆相互干涉
         o_arm = CORNERBOX(s, L=bar_w, W=L_LEVER * 0.65, H=bar_t).translate((cx - bar_w / 2.0, -hub_r * 0.5, H_LEVER - bar_t))
-        o_main.uniteWith(o_arm)
+        o_arm_grp.uniteWith(o_arm)
         o_arm.erase()
 
         o_grip = CYLINDER(s, R=grip_r, H=grip_l, O=0.0).rotateX(-90.0).translate((cx, L_LEVER - grip_l, H_LEVER - bar_t / 2.0))
-        o_main.uniteWith(o_grip)
-        o_grip.erase()
 
     # 4. 侧向针型泄放阀 (-Y 前侧中央位置)
     y_side = -box_w / 2.0
@@ -133,7 +131,7 @@ def VALVE_DBB_DOUBLE_BLOCK(
     o_b_boss.erase()
 
     o_b_stem = CYLINDER(s, R=r_bleed * 0.65, H=bleed_len, O=0.0).rotateX(90.0).translate((0.0, y_side - 12.0, 0.0))
-    o_main.uniteWith(o_b_stem)
+    o_st_grp.uniteWith(o_b_stem)
     o_b_stem.erase()
 
     y_tbar = y_side - 12.0 - bleed_len
@@ -142,6 +140,10 @@ def VALVE_DBB_DOUBLE_BLOCK(
     o_main.uniteWith(o_tbar)
     o_tbar.erase()
 
+    o_main.setColor(9)
+    o_st_grp.setColor(254)
+    o_arm_grp.setColor(253)
+    o_grip.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

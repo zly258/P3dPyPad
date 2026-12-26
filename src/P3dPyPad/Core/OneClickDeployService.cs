@@ -1683,6 +1683,7 @@ namespace P3dPyPad
                 if (rel.StartsWith("system_defaults", StringComparison.OrdinalIgnoreCase) ||
                     rel.StartsWith("_benchmarks", StringComparison.OrdinalIgnoreCase) ||
                     rel.StartsWith("cad_renders", StringComparison.OrdinalIgnoreCase) ||
+                    rel.StartsWith("test_scripts", StringComparison.OrdinalIgnoreCase) ||
                     rel.IndexOf("__pycache__", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     continue;
@@ -1753,6 +1754,8 @@ namespace P3dPyPad
             if (norm.StartsWith(@"custom_scripts\11_PE_pipe_rack\", StringComparison.OrdinalIgnoreCase)) return "p3d_pe_rk";
             if (norm.StartsWith(@"custom_scripts\13_GF_Hershey\", StringComparison.OrdinalIgnoreCase)) return "p3d_gf_hershey";
             if (norm.StartsWith(@"custom_scripts\12_FRP_HGT21633\", StringComparison.OrdinalIgnoreCase)) return "p3d_frp";
+            if (norm.StartsWith(@"custom_scripts\13_YOULI_UPVC_CPVC\", StringComparison.OrdinalIgnoreCase)) return "p3d_youli";
+            if (norm.StartsWith(@"custom_scripts\p3d_cad_ext\", StringComparison.OrdinalIgnoreCase)) return "p3d_cad_ext";
             if (norm.StartsWith(@"supports\", StringComparison.OrdinalIgnoreCase)) return "p3d_supports";
             if (norm.StartsWith(@"custom_scripts\", StringComparison.OrdinalIgnoreCase)) return "p3d_others";
             return null;

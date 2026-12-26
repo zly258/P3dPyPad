@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"先导式安全阀 (API 526)",
           TooltipLong=u"先导式安全阀，含90度异径底进侧出突面法兰主阀体、低矮厚重主阀穹顶盖、侧挂先导阀体组件及外部导压取压管；两口成90度，请连接在立管管端(端点)或设备管嘴，不可直接插入连续直管中间",
@@ -64,7 +66,7 @@ def VALVE_SAFETY_PILOT(
 
     # 1. 主阀 90度异径底进侧出突面法兰
     o_main = CYLINDER(s, R=r_fl_in * 0.72, H=rf_t + 2.0, O=0.0).translate((0.0, 0.0, -H_IN))
-    o_fl1 = CYLINDER(s, R=r_fl_in, H=c_in - rf_t, O=0.0).translate((0.0, 0.0, -H_IN + rf_t))
+    o_fl1 = chamfered_cylinder(s, r=r_fl_in, h=c_in - rf_t, c_bot=min(2.5, (c_in - rf_t) * 0.16), c_top=min(2.5, (c_in - rf_t) * 0.16)).translate((0.0, 0.0, -H_IN + rf_t))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
     o_in_neck = CYLINDER(s, R=r_in * 1.18, H=H_IN - c_in + 10.0, O=0.0).translate((0.0, 0.0, -H_IN + c_in - 2.0))
@@ -74,7 +76,7 @@ def VALVE_SAFETY_PILOT(
     o_rf2 = CYLINDER(s, R=r_fl_out * 0.72, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((L_OUT - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl_out, H=c_out - rf_t, O=0.0).rotateY(90.0).translate((L_OUT - c_out, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl_out, h=c_out - rf_t, c_bot=min(2.5, (c_out - rf_t) * 0.16), c_top=min(2.5, (c_out - rf_t) * 0.16)).rotateY(90.0).translate((L_OUT - c_out, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
     o_out_neck = CYLINDER(s, R=r_out * 1.15, H=L_OUT - c_out + 10.0, O=0.0).rotateY(90.0).translate((-6.0, 0.0, 0.0))
@@ -91,12 +93,11 @@ def VALVE_SAFETY_PILOT(
     dome_fl_t = max(28.0, c_out * 1.35)
     r_dome_fl = r_body * 1.24
     o_dfl = CYLINDER(s, R=r_dome_fl, H=dome_fl_t, O=0.0).translate((0.0, 0.0, z_dome_fl))
-    o_main.uniteWith(o_dfl)
-    o_dfl.erase()
+    o_dome_grp = o_dfl
 
     z_dome_top = z_dome_fl + dome_fl_t + max(42.0, r_body * 0.45)
     o_dome = CYLINDER(s, R=r_body * 0.92, H=z_dome_top - (z_dome_fl + dome_fl_t) + 6.0, O=0.0).translate((0.0, 0.0, z_dome_fl + dome_fl_t - 4.0))
-    o_main.uniteWith(o_dome)
+    o_dome_grp.uniteWith(o_dome)
     o_dome.erase()
 
     # 穹顶顶盖导压接头座
@@ -153,6 +154,8 @@ def VALVE_SAFETY_PILOT(
     o_main.uniteWith(o_elb2)
     o_elb2.erase()
 
+    o_main.setColor(155)
+    o_dome_grp.setColor(43)
     s.setPoint((0.0, 0.0, -H_IN), (0.0, 0.0, -1.0))
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_IN', (0.0, 0.0, -H_IN), (0.0, 0.0, 0.0))

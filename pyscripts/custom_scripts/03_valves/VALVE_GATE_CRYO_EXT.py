@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"低温长颈闸阀 (BS 6364)",
           TooltipLong=u"低温深冷长颈法兰明杆闸阀，含突面端法兰、中法兰、加长保冷长颈、环形保冷滴水盘、梯形支架、明杆与手轮",
@@ -63,14 +65,14 @@ def VALVE_GATE_CRYO_EXT(
 
     # 1. 左右突面端法兰
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -107,11 +109,10 @@ def VALVE_GATE_CRYO_EXT(
     z_drip = z_ext_start + (H_EXT - z_ext_start) * 0.62
     r_drip = max(r_ext * 2.35, r_fl * 0.78)
     o_drip = CYLINDER(s, R=r_drip, H=10.0, O=0.0).translate((0.0, 0.0, z_drip))
-    o_main.uniteWith(o_drip)
-    o_drip.erase()
+    o_drip_grp = o_drip
     # 滴水盘外缘翻边
     o_drip_lip = CYLINDER(s, R=r_drip, H=16.0, O=r_drip - 6.0).translate((0.0, 0.0, z_drip + 6.0))
-    o_main.uniteWith(o_drip_lip)
+    o_drip_grp.uniteWith(o_drip_lip)
     o_drip_lip.erase()
 
     # 4. 顶部填料函 + 梯形支架 + 明杆 + 手轮
@@ -141,22 +142,23 @@ def VALVE_GATE_CRYO_EXT(
 
     r_stem = max(9.0, r_pipe * 0.16)
     o_stem = CYLINDER(s, R=r_stem, H=H_OPEN - z_gland_top + 10.0, O=0.0).translate((0.0, 0.0, z_gland_top - 10.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     r_hw = D_HW / 2.0
     r_rim = max(9.0, D_HW * 0.042)
     o_rim = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     o_hub = CYLINDER(s, R=max(20.0, r_stem * 2.1), H=24.0, O=0.0).translate((0.0, 0.0, z_hw - 12.0))
-    o_main.uniteWith(o_hub)
+    o_hw_grp.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(145)
+    o_drip_grp.setColor(9)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -82,28 +82,28 @@ def VALVE_BUTTERFLY_WAFER(
     o_notch = CORNERBOX(s, L=r_pad * 1.35, W=r_pad * 1.25, H=8.0).translate((-r_pad * 0.2, -r_pad * 0.625, H_NECK + 2.0))
     o_main.uniteWith(o_notch)
     o_notch.erase()
+    # 主阀体设为工业天蓝 (152)
+    o_main.setColor(155)
 
-    # 3. 阀杆头 + 长扳手柄
+    # 3. 阀杆头 (独立实体，亮不锈钢银白 254)
     o_stem = CYLINDER(s, R=max(11.0, r_neck * 0.58), H=42.0, O=0.0).translate((0.0, 0.0, H_NECK - 2.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
+    o_stem.setColor(254)
 
+    # 长扳手柄 (镀锌亮灰 253) + 握把套 (经典安全亮红 10)
     z_lev = H_NECK + 36.0
     hub_r = max(16.0, r_neck * 0.85)
-    o_hub = CYLINDER(s, R=hub_r, H=20.0, O=0.0).translate((0.0, 0.0, z_lev - 12.0))
-    o_main.uniteWith(o_hub)
-    o_hub.erase()
+    o_lever = CYLINDER(s, R=hub_r, H=20.0, O=0.0).translate((0.0, 0.0, z_lev - 12.0))
 
     bar_w = max(16.0, r_neck * 0.82)
     bar_t = max(9.0, r_neck * 0.45)
     o_arm = CORNERBOX(s, L=L_LEVER * 0.7, W=bar_w, H=bar_t).translate((-hub_r * 0.5, -bar_w / 2.0, z_lev - bar_t / 2.0))
-    o_main.uniteWith(o_arm)
+    o_lever.uniteWith(o_arm)
     o_arm.erase()
+    o_lever.setColor(253)
 
     grip_l = L_LEVER * 0.36
     o_grip = CYLINDER(s, R=max(10.0, bar_w * 0.62), H=grip_l, O=0.0).rotateY(90.0).translate((L_LEVER - grip_l, 0.0, z_lev))
-    o_main.uniteWith(o_grip)
-    o_grip.erase()
+    o_grip.setColor(12)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

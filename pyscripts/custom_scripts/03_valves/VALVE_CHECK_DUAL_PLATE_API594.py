@@ -58,12 +58,18 @@ def VALVE_CHECK_DUAL_PLATE_API594(
     o_main.uniteWith(o_rib)
     o_rib.erase()
 
-    # 2. 双瓣止回阀标志性上下双销轴（铰链轴+限位轴）外部螺塞凸台
+    # 2. 双瓣止回阀标志性上下双销轴（铰链轴+限位轴）外部螺塞凸台 (独立实体，亮黄铜 42)
     pin_r = max(9.0, min(22.0, r_body * 0.11))
+    o_pins = None
     for sx in (-1.0, 1.0):
         o_pin = CYLINDER(s, R=pin_r, H=r_body * 2.12, O=0.0).translate((sx * l_face * 0.18, 0.0, -r_body * 1.06))
-        o_main.uniteWith(o_pin)
-        o_pin.erase()
+        if o_pins is None:
+            o_pins = o_pin
+        else:
+            o_pins.uniteWith(o_pin)
+            o_pin.erase()
+    if o_pins is not None:
+        o_pins.setColor(43)
 
     # 3. 支耳式 (LUG) 圆周均布螺纹支耳（N_LUGS > 0 时生成）
     if n_lugs > 0:
@@ -85,18 +91,19 @@ def VALVE_CHECK_DUAL_PLATE_API594(
             )
             o_main.uniteWith(o_br)
             o_br.erase()
+    # 主圆环阀体设为明亮不锈钢银灰 (9)
+    o_main.setColor(9)
 
-    # 4. 顶部起吊吊耳
+    # 4. 顶部起吊吊耳 (独立实体，工业天蓝 152)
     z_top_base = (lug_d * 0.5 if n_lugs > 0 else r_body) - 6.0
     ear_h = max(28.0, r_body * 0.26)
     ear_w = max(22.0, r_body * 0.20)
     ear_t = max(12.0, min(32.0, l_face * 0.24))
     o_ear = BOX(s, L=ear_t, W=ear_w, H=ear_h).translate((0.0, 0.0, z_top_base + ear_h * 0.5))
-    o_main.uniteWith(o_ear)
-    o_ear.erase()
     o_eye = CYLINDER(s, R=ear_w * 0.52, H=ear_t, O=0.0).rotateY(90.0).translate((-ear_t * 0.5, 0.0, z_top_base + ear_h))
-    o_main.uniteWith(o_eye)
+    o_ear.uniteWith(o_eye)
     o_eye.erase()
+    o_ear.setColor(155)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

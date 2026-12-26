@@ -88,28 +88,27 @@ def VALVE_KNIFE_GATE(
 
     # 中部裸露刀闸板上缘 (略高于填料函，增强刀闸阀辨识度)
     o_blade = CORNERBOX(s, L=max(8.0, L_FACE * 0.16), W=r_pipe * 1.65, H=portal_h * 0.22).translate((-max(4.0, L_FACE * 0.08), -r_pipe * 0.825, z_chest_top + 12.0))
-    o_main.uniteWith(o_blade)
-    o_blade.erase()
 
     # 3. 明杆 + 辐条手轮
     r_stem = max(10.0, r_pipe * 0.14)
     o_stem = CYLINDER(s, R=r_stem, H=H_OPEN - z_chest_top + 10.0, O=0.0).translate((0.0, 0.0, z_chest_top - 10.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     r_hw = D_HW / 2.0
     r_rim = max(9.5, D_HW * 0.042)
     o_rim = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     o_hub = CYLINDER(s, R=max(22.0, r_stem * 2.1), H=26.0, O=0.0).translate((0.0, 0.0, z_hw - 13.0))
-    o_main.uniteWith(o_hub)
+    o_hw_grp.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(155)
+    o_blade.setColor(9)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

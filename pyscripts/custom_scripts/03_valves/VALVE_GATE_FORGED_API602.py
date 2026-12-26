@@ -110,22 +110,22 @@ def VALVE_GATE_FORGED_API602(
     # 4. 明杆 + 手轮
     r_stem = max(5.5, r_pipe * 0.32)
     o_stem = CYLINDER(s, R=r_stem, H=H_OPEN - z_bon_top + 10.0, O=0.0).translate((0.0, 0.0, z_bon_top - 10.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     r_hw = D_HW / 2.0
     r_rim = max(6.0, D_HW * 0.055)
     o_rim = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     o_hub = CYLINDER(s, R=max(13.0, r_stem * 2.2), H=16.0, O=0.0).translate((0.0, 0.0, z_hw - 8.0))
-    o_main.uniteWith(o_hub)
+    o_hw_grp.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=r_rim * 0.7, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(155)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

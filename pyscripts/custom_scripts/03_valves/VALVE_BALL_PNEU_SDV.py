@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"气动紧急切断球阀 XV/SDV",
           TooltipLong=u"气动紧急切断法兰球阀 (XV/SDV)，含突面端法兰球阀主体、ISO 5211 支架、水平双缸气缸执行器、顶部回讯器与侧挂电磁阀",
@@ -63,14 +65,14 @@ def VALVE_BALL_PNEU_SDV(
 
     # 1. 突面端法兰球阀主体
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -115,19 +117,17 @@ def VALVE_BALL_PNEU_SDV(
     cap_t = max(20.0, L_ACT * 0.08)
     mid_l = L_ACT * 0.28
     o_mid = CORNERBOX(s, L=mid_l, W=D_ACT * 1.04, H=D_ACT * 1.04).translate((-mid_l / 2.0, -D_ACT * 0.52, z_act_ctr - D_ACT * 0.52))
-    o_main.uniteWith(o_mid)
-    o_mid.erase()
+    o_act_grp = o_mid
 
     o_cyl = CYLINDER(s, R=r_act * 0.94, H=L_ACT - 2.0 * cap_t + 4.0, O=0.0).rotateY(90.0).translate((-(L_ACT / 2.0 - cap_t + 2.0), 0.0, z_act_ctr))
-    o_main.uniteWith(o_cyl)
+    o_act_grp.uniteWith(o_cyl)
     o_cyl.erase()
 
     cap_w = D_ACT * 1.08
     for sx in (-1.0, 1.0):
         cx = -L_ACT / 2.0 if sx < 0.0 else (L_ACT / 2.0 - cap_t)
         o_cap = CORNERBOX(s, L=cap_t, W=cap_w, H=cap_w).translate((cx, -cap_w / 2.0, z_act_ctr - cap_w / 2.0))
-        o_main.uniteWith(o_cap)
-        o_cap.erase()
+        o_cap_grp = o_cap
 
     # 4. 顶部限位开关回讯器 + 圆顶视觉指示器
     z_act_top = z_act_ctr + r_act
@@ -135,15 +135,14 @@ def VALVE_BALL_PNEU_SDV(
     sw_w = max(76.0, D_ACT * 0.64)
     sw_h = max(46.0, H_TOTAL - z_act_top - 24.0)
     o_sw_neck = CYLINDER(s, R=max(16.0, r_act * 0.28), H=22.0, O=0.0).translate((0.0, 0.0, z_act_top - 4.0))
-    o_main.uniteWith(o_sw_neck)
-    o_sw_neck.erase()
+    o_sw_grp = o_sw_neck
 
     o_sw = CORNERBOX(s, L=sw_l, W=sw_w, H=sw_h).translate((-sw_l / 2.0, -sw_w / 2.0, z_act_top + 14.0))
-    o_main.uniteWith(o_sw)
+    o_sw_grp.uniteWith(o_sw)
     o_sw.erase()
 
     o_ind = CYLINDER(s, R=max(18.0, sw_w * 0.28), H=16.0, O=0.0).translate((0.0, 0.0, z_act_top + 14.0 + sw_h - 2.0))
-    o_main.uniteWith(o_ind)
+    o_sw_grp.uniteWith(o_ind)
     o_ind.erase()
 
     # 5. 侧挂 NAMUR 电磁阀箱 (-Y 侧)
@@ -151,9 +150,12 @@ def VALVE_BALL_PNEU_SDV(
     sol_w = max(42.0, D_ACT * 0.34)
     sol_h = max(55.0, D_ACT * 0.45)
     o_sol = CORNERBOX(s, L=sol_l, W=sol_w, H=sol_h).translate((-sol_l / 2.0, -(r_act + sol_w - 6.0), z_act_ctr - sol_h / 2.0))
-    o_main.uniteWith(o_sol)
-    o_sol.erase()
 
+    o_main.setColor(9)
+    o_act_grp.setColor(33)
+    o_cap_grp.setColor(253)
+    o_sw_grp.setColor(43)
+    o_sol.setColor(254)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -95,39 +95,39 @@ def VALVE_BUTTERFLY_LUG_API609(
     o_pad = CYLINDER(s, R=pad_r, H=16.0, O=0.0).translate((0.0, 0.0, z_gb_bot - 14.0))
     o_main.uniteWith(o_pad)
     o_pad.erase()
+    # 主阀体与支耳设为工业天蓝 (152)
+    o_main.setColor(155)
 
-    # 5. 蜗轮蜗杆减速箱体与侧向操作手轮
+    # 5. 蜗轮蜗杆减速箱体 (独立实体，镀锌亮灰 253)
     gb_w = max(85.0, min(260.0, d_hw * 0.48))
     gb_d = max(75.0, min(220.0, d_hw * 0.42))
     o_gb = BOX(s, L=gb_w, W=gb_d, H=gb_h).translate((0.0, 0.0, z_gb_bot + gb_h * 0.5))
-    o_main.uniteWith(o_gb)
-    o_gb.erase()
+    o_gb.setColor(253)
 
-    # 蜗杆输入轴与操作手轮（沿 +Y 方向伸出）
+    # 蜗杆输入轴 (独立实体，亮不锈钢银白 254)
     z_hw = z_gb_bot + gb_h * 0.5
     shaft_len = max(55.0, gb_d * 0.55)
     o_sh = CYLINDER(s, R=max(10.0, gb_h * 0.14), H=shaft_len + 12.0, O=0.0).rotateX(-90.0).translate((0.0, gb_d * 0.5 - 8.0, z_hw))
-    o_main.uniteWith(o_sh)
-    o_sh.erase()
+    o_sh.setColor(254)
 
+    # 侧向操作手轮 (独立实体，经典安全亮红 10)
     y_hw = gb_d * 0.5 + shaft_len
     r_hw = d_hw * 0.5
     rim_r = max(8.0, min(18.0, d_hw * 0.045))
     o_hw = TORUS(s, R1=r_hw - rim_r, R2=rim_r).rotateX(90.0).translate((0.0, y_hw, z_hw))
-    o_main.uniteWith(o_hw)
-    o_hw.erase()
 
     # 手轮轮毂与 4 根辐条（径向深入轮缘内部，避免相切布尔问题）
     o_hub = CYLINDER(s, R=max(16.0, r_hw * 0.16), H=rim_r * 2.2, O=0.0).rotateX(-90.0).translate((0.0, y_hw - rim_r * 1.1, z_hw))
-    o_main.uniteWith(o_hub)
+    o_hw.uniteWith(o_hub)
     o_hub.erase()
     for ang_deg in (0.0, 90.0):
         if ang_deg == 90.0:
             o_sp = CYLINDER(s, R=rim_r * 0.65, H=2.0 * (r_hw - rim_r), O=0.0).translate((0.0, y_hw, z_hw - (r_hw - rim_r)))
         else:
             o_sp = CYLINDER(s, R=rim_r * 0.65, H=2.0 * (r_hw - rim_r), O=0.0).rotateY(90.0).translate((-(r_hw - rim_r), y_hw, z_hw))
-        o_main.uniteWith(o_sp)
+        o_hw.uniteWith(o_sp)
         o_sp.erase()
+    o_hw.setColor(12)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

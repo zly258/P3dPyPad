@@ -1,5 +1,5 @@
-PartNumber,DN,D,L_FACE,D_FL,D_BODY,H_TOT,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource
-TRAP_FT_DN20_PN16,20,26.7,150.0,105.0,110.0,160.0,FL,PN16,GB/T 22654 / ISO 6552,STFL,杠杆浮球式疏水阀 F&T (DN20),核实标准表:GB/T 22654(DN20 F&T)
-TRAP_TD_DN20_PN40,20,26.7,150.0,105.0,68.0,95.0,FL,PN40,GB/T 22654 / ISO 6552,STFL,热动力圆盘式疏水阀 TD (DN20 PN40),核实标准表:GB/T 22654(DN20 TD)
-TRAP_THM_DN25_PN40,25,33.4,160.0,115.0,82.0,110.0,FL,PN40,GB/T 22654 / ISO 6552,STFL,双金属片热静力疏水阀 (DN25),核实标准表:GB/T 22654(DN25)
-TRAP_FT_DN40_PN16,40,48.3,230.0,150.0,165.0,240.0,FL,PN16,GB/T 22654 / ISO 6552,STFL,大排量杠杆浮球疏水阀 F&T (DN40),核实标准表:GB/T 22654(DN40 F&T)
+﻿PartNumber,DN,D,L_FACE,D_FL,D_BODY,H_TOT,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,Facing,Schedule,FlangeThickness
+TRAP_FT_DN20_PN16,20,26.7,150.0,105.0,110.0,160.0,FL,PN16,GB/T 22654 / ISO 6552,STFL,杠杆浮球式疏水阀 F&T (DN20),核实标准表:GB/T 22654(DN20 F&T),,,,GB/T 22654 / ISO 6552,,,,杠杆浮球式疏水阀 F&T (DN20),,,,,
+TRAP_TD_DN20_PN40,20,26.7,150.0,105.0,68.0,95.0,FL,PN40,GB/T 22654 / ISO 6552,STFL,热动力圆盘式疏水阀 TD (DN20 PN40),核实标准表:GB/T 22654(DN20 TD),,,,GB/T 22654 / ISO 6552,,,,热动力圆盘式疏水阀 TD (DN20 PN40),,,,,
+TRAP_THM_DN25_PN40,25,33.4,160.0,115.0,82.0,110.0,FL,PN40,GB/T 22654 / ISO 6552,STFL,双金属片热静力疏水阀 (DN25),核实标准表:GB/T 22654(DN25),,,,GB/T 22654 / ISO 6552,,,,双金属片热静力疏水阀 (DN25),,,,,
+TRAP_FT_DN40_PN16,40,48.3,230.0,150.0,165.0,240.0,FL,PN16,GB/T 22654 / ISO 6552,STFL,大排量杠杆浮球疏水阀 F&T (DN40),核实标准表:GB/T 22654(DN40 F&T),,,,GB/T 22654 / ISO 6552,,,,大排量杠杆浮球疏水阀 F&T (DN40),,,,,

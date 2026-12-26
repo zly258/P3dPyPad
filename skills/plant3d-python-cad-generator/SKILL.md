@@ -89,6 +89,7 @@ description: AutoCAD Plant 3D 参数化自定义构件（支吊架、管件、�
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 无人值守验收：注册表绕行（`SECURELOAD=0`/`TRUSTEDPATHS`）、模态看门狗、`PYBATCH_RUN`、异常堆栈回传 |
 | `09_vendor_zip_store.md` | 原厂构件 zip 仓库（唯一真源）：`vendor_store` 按需取源码/执行、磁盘缓存物化、三条取用路径等价性；**反编译保真度对拍原厂字节码**（99.1% 逐指令一致）与批量验收命令 |
 | `10_catalog_and_spec_generation.md` | **元件库 `.pcat` / 等级库 `.pspc/.pspx` 完整生成规范**：文件角色、SQLite 表与字段字典（`RepositoryDescriptor/PnPBase/EngineeringItems/Port/PartPort/PnPRowRelations`）、全员 `<Class>_PNP` 视图检查、CSV Schema（`PartNumber`+`DataSource`）、发布门禁与 2026-12-24 新增踩坑（`Nipple_PNP` 缺失、`setColor`、桥架 UP/DOWN 方向） |
+| `13_p3d_cad_ext_api.md` | **`p3d_cad_ext` 纯 Python 增强造型库（35 个导出符号）**：部署位置规范、三层接口字典（`csg_core` / `primitives_ext` / `advanced_shapes`）、明亮真实工程材质 ACI 色板、`P3D_EXT_SHOWCASE` 综合案例与双端（Plant 3D + pygui）兼容性说明 |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
 

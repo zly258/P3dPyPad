@@ -12,6 +12,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"顶装式球阀与轨道球阀 (Top-Entry / Orbit)",
           TooltipLong=u"API 6D / API 608 在线维修顶装式球阀(Top-Entry)与无摩擦升降杆轨道球阀(Orbit)，含一体式阀体、大顶盖检修法兰及操作手轮",
@@ -51,7 +53,7 @@ def VALVE_BALL_TOP_ENTRY_ORBIT(
 
     # 1. 左右端法兰 + 整体铸造流道
     o_main = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl2 = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
     o_pipe = CYLINDER(s, R=r_p * 1.18, H=L_FACE, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
@@ -75,13 +77,14 @@ def VALVE_BALL_TOP_ENTRY_ORBIT(
     o_yoke.erase()
 
     o_rim = TORUS(s, R1=r_hw, R2=max(8.0, r_hw * 0.07)).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=max(6.0, r_hw * 0.045), H=r_hw * 2.0, O=0.0).rotateY(90.0).rotateZ(ang).translate((-r_hw * math.cos(math.radians(ang)), -r_hw * math.sin(math.radians(ang)), z_hw))
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(9)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

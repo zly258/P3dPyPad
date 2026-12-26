@@ -12,6 +12,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(
     Group="Valve",
     TooltipShort=u"倒吊桶式蒸汽疏水阀 (GB/T 22654)",
@@ -55,14 +57,14 @@ def VALVE_STEAM_TRAP_BUCKET(
 
     # 1. 左右突面端法兰（精确贴合 -L_FACE/2 与 +L_FACE/2）及水平过流通道
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - c_fl, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - c_fl, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -81,8 +83,6 @@ def VALVE_STEAM_TRAP_BUCKET(
     z_cap_bot = z_top - cap_t - 10.0
     r_cap = r_bkt * 1.16
     o_cap = CYLINDER(s, R=r_cap, H=cap_t, O=0.0).translate((0.0, 0.0, z_cap_bot))
-    o_main.uniteWith(o_cap)
-    o_cap.erase()
 
     # 顶盖中心密封凸台与测试螺塞（顶面位于 Z = z_top）
     o_boss = CYLINDER(s, R=r_bkt * 0.42, H=14.0, O=0.0).translate((0.0, 0.0, z_top - 14.0))
@@ -116,6 +116,8 @@ def VALVE_STEAM_TRAP_BUCKET(
     o_plug.erase()
 
     # 端口：Port 1 入口(-X) / Port 2 出口(+X)
+    o_main.setColor(155)
+    o_cap.setColor(43)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L_FACE", (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

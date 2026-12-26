@@ -95,15 +95,11 @@ def VALVE_PLUG(
     # 5. 阀杆
     z_stem = D_BODY * 0.46 + 22.0
     o_stem = CYLINDER(s, R=max(10.0, D_BODY * 0.08), H=H_STEM - (z_stem - D_BODY * 0.46), O=0.0).translate((0.0, 0.0, z_stem))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     # 6. 扁长手柄（横向，指示塞体流道方向）
     z_handle = D_BODY * 0.46 + H_STEM
     o_hd = CORNERBOX(s, L=L_HANDLE, W=max(30.0, D_BODY * 0.2), H=max(14.0, D_BODY * 0.09)).translate(
         (-L_HANDLE / 2.0, -max(30.0, D_BODY * 0.2) / 2.0, z_handle - 4.0))
-    o_main.uniteWith(o_hd)
-    o_hd.erase()
 
     # 7. 贯通流道（沿 X）
     if OF < 0.0 or r_bore > 0.0:
@@ -111,6 +107,9 @@ def VALVE_PLUG(
         o_main.subtractFrom(o_cut)
         o_cut.erase()
 
+    o_main.setColor(155)
+    o_stem.setColor(254)
+    o_hd.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

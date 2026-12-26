@@ -401,6 +401,16 @@ class ManifoldBody(object):
             self._params.update(params)
         return self
 
+    def extents(self):
+        """Plant 3D 兼容：返回实体包围盒 (minPt, maxPt) 两个 mPoint。"""
+        box = self._current_bbox()
+        if box is None:
+            return (mPoint(0.0, 0.0, 0.0), mPoint(0.0, 0.0, 0.0))
+        return (
+            mPoint(float(box[0]), float(box[1]), float(box[2])),
+            mPoint(float(box[3]), float(box[4]), float(box[5])),
+        )
+
     def setPoint(self, pt, direction=(1.0, 0.0, 0.0)):
         return self.addPoint(pt, direction)
 

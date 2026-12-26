@@ -12,6 +12,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"罐底放料阀 (HG/T 3156 / JB/T 7746)",
           TooltipLong=u"HG/T 3156 / JB/T 7746 反应釜与储罐底部放料阀（支持上展/下展式结构、45°/60° 斜向出口法兰、罐底连接法兰与手轮）",
@@ -79,7 +81,7 @@ def VALVE_TANK_BOTTOM(
 
     fl_px = (L_OUT - C_FL) * ux
     fl_pz = z_cen + (L_OUT - C_FL) * uz
-    o_fl_out = CYLINDER(s, R=r_fl_out, H=C_FL, O=0.0).rotateY(rot_y).translate((fl_px, 0.0, fl_pz))
+    o_fl_out = chamfered_cylinder(s, r=r_fl_out, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).rotateY(rot_y).translate((fl_px, 0.0, fl_pz))
     o_main.uniteWith(o_fl_out)
     o_fl_out.erase()
 
@@ -100,22 +102,22 @@ def VALVE_TANK_BOTTOM(
     o_yoke_top.erase()
 
     o_stem = CYLINDER(s, R=max(8.0, r_in * 0.18), H=abs(z_hw - z_yoke) + 30.0, O=0.0).translate((0.0, 0.0, -H_DROP))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     o_rim = TORUS(s, R1=r_hw, R2=max(8.0, r_hw * 0.07)).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     o_hub = CYLINDER(s, R=max(16.0, r_hw * 0.16), H=16.0, O=0.0).translate((0.0, 0.0, z_hw - 8.0))
-    o_main.uniteWith(o_hub)
+    o_hw_grp.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=max(6.0, r_hw * 0.045), H=r_hw * 2.0, O=0.0).rotateY(90.0).rotateZ(ang).translate((-r_hw * math.cos(math.radians(ang)), -r_hw * math.sin(math.radians(ang)), z_hw))
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
     p2_x = L_OUT * ux
     p2_z = z_cen + L_OUT * uz
+    o_main.setColor(9)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setPoint((p2_x, 0.0, p2_z), (ux, 0.0, uz))
     s.setLinearDimension('H_DROP', (0.0, 0.0, 0.0), (0.0, 0.0, -H_DROP))

@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"夹套保温法兰球阀",
           TooltipLong=u"夹套保温法兰球阀，含缩径加宽突面端法兰、外包加粗圆柱保温夹套壳体、上下双伴热介质小法兰口、ISO顶台与长手柄",
@@ -62,14 +64,14 @@ def VALVE_BALL_JACKETED(
 
     # 1. 左右加宽突面端法兰 (夹套阀通常采用大一档法兰)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -117,26 +119,25 @@ def VALVE_BALL_JACKETED(
     if z_stem_top < z_pad + 34.0:
         z_stem_top = z_pad + 34.0
     o_stem = CYLINDER(s, R=max(12.0, r_pipe * 0.22), H=z_stem_top - z_pad + 6.0, O=0.0).translate((0.0, 0.0, z_pad + 2.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     hub_r = max(18.0, r_pipe * 0.34)
     o_hub = CYLINDER(s, R=hub_r, H=22.0, O=0.0).translate((0.0, 0.0, z_stem_top - 10.0))
-    o_main.uniteWith(o_hub)
-    o_hub.erase()
+    o_lever_grp = o_hub
 
     bar_w = max(16.0, r_pipe * 0.28)
     bar_t = max(10.0, r_pipe * 0.16)
     o_arm = CORNERBOX(s, L=L_LEVER * 0.65, W=bar_w, H=bar_t).translate((-hub_r * 0.6, -bar_w / 2.0, H_LEVER - bar_t))
-    o_main.uniteWith(o_arm)
+    o_lever_grp.uniteWith(o_arm)
     o_arm.erase()
 
     grip_l = L_LEVER * 0.42
     grip_r = max(11.0, bar_w * 0.65)
     o_grip = CYLINDER(s, R=grip_r, H=grip_l, O=0.0).rotateY(90.0).translate((L_LEVER - grip_l, 0.0, H_LEVER - bar_t / 2.0))
-    o_main.uniteWith(o_grip)
-    o_grip.erase()
 
+    o_main.setColor(9)
+    o_stem.setColor(254)
+    o_lever_grp.setColor(253)
+    o_grip.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

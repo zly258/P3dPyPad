@@ -677,6 +677,12 @@ def build_mock_environment():
         _py_string.atoi = int
     """Constructs and caches the AutoCAD Plant 3D runtime environment (`aqa.math`, `varmain.*`, `pyvariant`)."""
     global _MOCK_ENV_INITIALIZED
+    # 确保 pyscripts/custom_scripts 始终在 sys.path 中，以便 pygui 与离线验证器直接 import p3d_cad_ext 等公共库。
+    custom_scripts_dir = os.path.normpath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pyscripts", "custom_scripts")
+    )
+    if os.path.isdir(custom_scripts_dir) and custom_scripts_dir not in sys.path:
+        sys.path.insert(0, custom_scripts_dir)
     if _MOCK_ENV_INITIALIZED and "varmain.primitiv" in sys.modules and "aqa.math" in sys.modules:
         _ensure_variants_importer()
         return

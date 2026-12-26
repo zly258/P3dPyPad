@@ -12,6 +12,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"平板闸阀（带导流孔 API 6D）",
           TooltipLong=u"API 6D / GB/T 19672 长输管线与清管系统通径平板闸阀，含突面端法兰、深下垂底部排污腔、方形/矩形平板阀体、OS/Y 支架与操作手轮",
@@ -54,7 +56,7 @@ def VALVE_GATE_SLAB_API6D(
 
     # 1. 左右端法兰 + 通径管道
     o_main = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl2 = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
     o_pipe = CYLINDER(s, R=r_p * 1.15, H=L_FACE - C_FL, O=0.0).rotateY(90.0).translate((-half_l + C_FL * 0.5, 0.0, 0.0))
@@ -71,8 +73,6 @@ def VALVE_GATE_SLAB_API6D(
     o_cav.erase()
     # 底部排污接管嘴
     o_drn = CYLINDER(s, R=20.0, H=22.0, O=0.0).translate((0.0, 0.0, -H_BOT))
-    o_main.uniteWith(o_drn)
-    o_drn.erase()
 
     # 3. 螺栓中法兰 + 阀盖 + 支架 + 明杆手轮
     mf_x = cav_x + 36.0
@@ -99,17 +99,18 @@ def VALVE_GATE_SLAB_API6D(
     o_top.erase()
 
     o_stem = CYLINDER(s, R=max(10.0, r_p * 0.16), H=H_OPEN - z_bon, O=0.0).translate((0.0, 0.0, z_bon))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     o_rim = TORUS(s, R1=r_hw, R2=max(9.0, r_hw * 0.065)).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=max(7.0, r_hw * 0.04), H=r_hw * 2.0, O=0.0).rotateY(90.0).rotateZ(ang).translate((-r_hw * math.cos(math.radians(ang)), -r_hw * math.sin(math.radians(ang)), z_hw))
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(155)
+    o_drn.setColor(43)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

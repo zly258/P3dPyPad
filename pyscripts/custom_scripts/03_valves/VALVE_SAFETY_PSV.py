@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"弹簧全启式安全阀 (API 526)",
           TooltipLong=u"API 526 弹簧全启式安全阀 (PSV)，含90度底进侧出异径角式突面法兰、铸钢阀体、细高锥形弹簧罩与顶部封闭顶帽；两口成90度，请连接在管端(端点)或设备管嘴，不可直接插入连续直管中间",
@@ -63,7 +65,7 @@ def VALVE_SAFETY_PSV(
 
     # 1. 底部入口法兰与入口颈管（沿 -Z 方向，Port 1: (0, 0, -H_IN)，与 API 526 及 VALVE_SAFETY_PILOT 一致）
     o_main = CYLINDER(s, R=r_fl_in * 0.72, H=rf_t + 2.0, O=0.0).translate((0.0, 0.0, -H_IN))
-    o_fl1 = CYLINDER(s, R=r_fl_in, H=c_in - rf_t, O=0.0).translate((0.0, 0.0, -H_IN + rf_t))
+    o_fl1 = chamfered_cylinder(s, r=r_fl_in, h=c_in - rf_t, c_bot=min(2.5, (c_in - rf_t) * 0.16), c_top=min(2.5, (c_in - rf_t) * 0.16)).translate((0.0, 0.0, -H_IN + rf_t))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
     o_in_neck = CYLINDER(s, R=r_in * 1.18, H=max(10.0, H_IN - c_in + 10.0), O=0.0).translate((0.0, 0.0, -H_IN + c_in - 2.0))
@@ -74,7 +76,7 @@ def VALVE_SAFETY_PSV(
     o_rf2 = CYLINDER(s, R=r_fl_out * 0.72, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((L_OUT - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl_out, H=c_out - rf_t, O=0.0).rotateY(90.0).translate((L_OUT - c_out, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl_out, h=c_out - rf_t, c_bot=min(2.5, (c_out - rf_t) * 0.16), c_top=min(2.5, (c_out - rf_t) * 0.16)).rotateY(90.0).translate((L_OUT - c_out, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
     o_out_neck = CYLINDER(s, R=r_out * 1.15, H=L_OUT - c_out + 10.0, O=0.0).rotateY(90.0).translate((-6.0, 0.0, 0.0))
@@ -112,12 +114,13 @@ def VALVE_SAFETY_PSV(
 
     # 5. 顶部封闭顶帽 (Top Cap) + 侧向微启扳手耳
     o_cap = CYLINDER(s, R=r_bon_top * 1.08, H=cap_h - 10.0, O=0.0).translate((0.0, 0.0, z_cap_bot))
-    o_main.uniteWith(o_cap)
-    o_cap.erase()
+    o_cap_grp = o_cap
     o_cap_top = CONE(s, R1=r_bon_top * 1.08, R2=r_bon_top * 0.65, H=14.0, E=0.0).translate((0.0, 0.0, H_TOP - 14.0))
-    o_main.uniteWith(o_cap_top)
+    o_cap_grp.uniteWith(o_cap_top)
     o_cap_top.erase()
 
+    o_main.setColor(155)
+    o_cap_grp.setColor(43)
     s.setPoint((0.0, 0.0, -H_IN), (0.0, 0.0, -1.0))
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_OUT', (0.0, 0.0, 0.0), (L_OUT, 0.0, 0.0))

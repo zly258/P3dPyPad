@@ -98,8 +98,7 @@ def ACTUATOR_ELECTRIC_MULTI(
     ctrl_w = max(140.0, D_MOTOR * 0.96)
     ctrl_h = max(145.0, D_MOTOR * 1.02)
     o_ctrl = CORNERBOX(s, L=ctrl_l, W=ctrl_w, H=ctrl_h).translate((-(gb_l * 0.42 + ctrl_l), -ctrl_w / 2.0, z_ctr - ctrl_h / 2.0))
-    o_main.uniteWith(o_ctrl)
-    o_ctrl.erase()
+    o_ctrl_grp = o_ctrl
 
     # 接线端盖圆筒
     o_term = CYLINDER(s, R=ctrl_h * 0.38, H=48.0, O=0.0).rotateY(90.0).translate((-(gb_l * 0.42 + ctrl_l + 42.0), 0.0, z_ctr))
@@ -108,14 +107,12 @@ def ACTUATOR_ELECTRIC_MULTI(
 
     # 就地旋钮与显示屏凸台 (-Y 正面)
     o_disp = CORNERBOX(s, L=ctrl_l * 0.72, W=26.0, H=ctrl_h * 0.62).translate((-(gb_l * 0.42 + ctrl_l * 0.86), -(ctrl_w / 2.0 + 20.0), z_ctr - ctrl_h * 0.31))
-    o_main.uniteWith(o_disp)
+    o_ctrl_grp.uniteWith(o_disp)
     o_disp.erase()
 
     # 6. 侧面手动离合应急辐条手轮 (+Y 侧)
     y_hw = gb_w / 2.0 + 68.0
     o_hw_shaft = CYLINDER(s, R=max(14.0, r_base * 0.18), H=78.0, O=0.0).rotateX(-90.0).translate((0.0, gb_w / 2.0 - 8.0, z_ctr))
-    o_main.uniteWith(o_hw_shaft)
-    o_hw_shaft.erase()
 
     r_hw = D_HW / 2.0
     r_rim = max(9.0, D_HW * 0.042)
@@ -128,9 +125,12 @@ def ACTUATOR_ELECTRIC_MULTI(
         o_hw.uniteWith(o_sp)
         o_sp.erase()
     o_hw.rotateX(90.0).translate((0.0, y_hw, z_ctr))
-    o_main.uniteWith(o_hw)
-    o_hw.erase()
+    o_hw_grp = o_hw
 
+    o_main.setColor(145)
+    o_ctrl_grp.setColor(253)
+    o_hw_shaft.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('D_BASE', (-r_base, 0.0, 0.0), (r_base, 0.0, 0.0))
     s.setLinearDimension('H_STEM_TUBE', (0.0, 0.0, 0.0), (0.0, 0.0, H_STEM_TUBE))

@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"法兰蒸汽疏水阀 (倒吊桶/浮球式)",
           TooltipLong=u"法兰连接机械式蒸汽疏水阀，含左右突面端法兰、顶部连接阀头、下沉式圆柱疏水储水桶、螺栓封盖法兰与底部排污螺塞",
@@ -59,14 +61,14 @@ def VALVE_STEAM_TRAP(
 
     # 1. 左右突面端法兰 + 水平通道头
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -93,11 +95,10 @@ def VALVE_STEAM_TRAP(
     o_pot.erase()
 
     o_bot_cap = CONE(s, R1=r_pot * 0.65, R2=r_pot, H=16.0, E=0.0).translate((0.0, 0.0, pot_bot_z - 14.0))
-    o_main.uniteWith(o_bot_cap)
-    o_bot_cap.erase()
+    o_plug_grp = o_bot_cap
 
     o_plug = CYLINDER(s, R=max(11.0, r_pot * 0.2), H=18.0, O=0.0).translate((0.0, 0.0, -H_DROP))
-    o_main.uniteWith(o_plug)
+    o_plug_grp.uniteWith(o_plug)
     o_plug.erase()
 
     # 顶部排气螺塞
@@ -105,6 +106,8 @@ def VALVE_STEAM_TRAP(
     o_main.uniteWith(o_vent)
     o_vent.erase()
 
+    o_main.setColor(155)
+    o_plug_grp.setColor(43)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

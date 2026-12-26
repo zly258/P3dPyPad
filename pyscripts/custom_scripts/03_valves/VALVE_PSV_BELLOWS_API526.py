@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(
     Group="Valve",
     TooltipShort=u"API 526 平衡波纹管安全阀 (PSV)",
@@ -57,7 +59,7 @@ def VALVE_PSV_BELLOWS_API526(
 
     # 1. 底部入口法兰（精确贴合 Z = -H_IN，朝向 -Z）
     o_main = CYLINDER(s, R=r_fl_in * 0.72, H=rf_t + 2.0, O=0.0).translate((0.0, 0.0, -h_in))
-    o_fl1 = CYLINDER(s, R=r_fl_in, H=c_in - rf_t, O=0.0).translate((0.0, 0.0, -h_in + rf_t))
+    o_fl1 = chamfered_cylinder(s, r=r_fl_in, h=c_in - rf_t, c_bot=min(2.5, (c_in - rf_t) * 0.16), c_top=min(2.5, (c_in - rf_t) * 0.16)).translate((0.0, 0.0, -h_in + rf_t))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
     o_in_neck = CYLINDER(s, R=r_in * 1.20, H=max(10.0, h_in - c_in + 14.0), O=0.0).translate((0.0, 0.0, -h_in + c_in - 2.0))
@@ -68,7 +70,7 @@ def VALVE_PSV_BELLOWS_API526(
     o_rf2 = CYLINDER(s, R=r_fl_out * 0.72, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((l_out - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl_out, H=c_out - rf_t, O=0.0).rotateY(90.0).translate((l_out - c_out, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl_out, h=c_out - rf_t, c_bot=min(2.5, (c_out - rf_t) * 0.16), c_top=min(2.5, (c_out - rf_t) * 0.16)).rotateY(90.0).translate((l_out - c_out, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
     o_out_neck = CYLINDER(s, R=r_out * 1.16, H=max(12.0, l_out - c_out + 10.0), O=0.0).rotateY(90.0).translate((-6.0, 0.0, 0.0))
@@ -93,8 +95,6 @@ def VALVE_PSV_BELLOWS_API526(
     h_bel = max(48.0, (h_top - z_bel_bot) * 0.22)
     r_bel = r_mf * 0.78
     o_bel = CYLINDER(s, R=r_bel, H=h_bel + 6.0, O=0.0).translate((0.0, 0.0, z_bel_bot))
-    o_main.uniteWith(o_bel)
-    o_bel.erase()
 
     # 波纹管腔侧向 1/2" NPT 阀盖排气口凸台（平衡波纹管 PSV 特征结构）
     vent_r = max(10.0, r_bel * 0.20)
@@ -120,13 +120,15 @@ def VALVE_PSV_BELLOWS_API526(
     o_collar.erase()
 
     o_cap = CYLINDER(s, R=r_bon_top * 1.08, H=cap_h - 10.0, O=0.0).translate((0.0, 0.0, z_cap_bot))
-    o_main.uniteWith(o_cap)
-    o_cap.erase()
+    o_cap_grp = o_cap
     o_cap_top = CONE(s, R1=r_bon_top * 1.08, R2=r_bon_top * 0.62, H=14.0, E=0.0).translate((0.0, 0.0, h_top - 14.0))
-    o_main.uniteWith(o_cap_top)
+    o_cap_grp.uniteWith(o_cap_top)
     o_cap_top.erase()
 
     # 端口：Port 1 底部入口 FL(-Z)，Port 2 右侧出口 FL(+X)
+    o_main.setColor(155)
+    o_bel.setColor(9)
+    o_cap_grp.setColor(43)
     s.setPoint((0.0, 0.0, -h_in), (0.0, 0.0, -1.0))
     s.setPoint((l_out, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("H_IN", (0.0, 0.0, 0.0), (0.0, 0.0, -h_in))

@@ -99,49 +99,55 @@ def VALVE_BUTTERFLY_PNEU(
     o_tpl = CORNERBOX(s, L=pad_w * 1.1, W=pad_w * 1.1, H=12.0).translate((-pad_w * 0.55, -pad_w * 0.55, z_act_bot - 4.0))
     o_main.uniteWith(o_tpl)
     o_tpl.erase()
+    # 主阀体与支架设为工业天蓝 (152)
+    o_main.setColor(155)
 
-    # 3. 水平双缸气缸执行器 (沿 Y 轴或 X 轴，沿 X 轴对称布置)
+    # 3. 水平双缸气缸执行器 (独立实体，阳极亮橙 30)
     z_act_ctr = z_act_bot + r_act
     cap_t = max(20.0, L_ACT * 0.08)
-    o_cyl = CYLINDER(s, R=r_act * 0.94, H=L_ACT - 2.0 * cap_t + 4.0, O=0.0).rotateY(90.0).translate((-(L_ACT / 2.0 - cap_t + 2.0), 0.0, z_act_ctr))
-    o_main.uniteWith(o_cyl)
-    o_cyl.erase()
+    o_act = CYLINDER(s, R=r_act * 0.94, H=L_ACT - 2.0 * cap_t + 4.0, O=0.0).rotateY(90.0).translate((-(L_ACT / 2.0 - cap_t + 2.0), 0.0, z_act_ctr))
 
     mid_l = L_ACT * 0.28
     o_mid = CORNERBOX(s, L=mid_l, W=D_ACT * 1.04, H=D_ACT * 1.04).translate((-mid_l / 2.0, -D_ACT * 0.52, z_act_ctr - D_ACT * 0.52))
-    o_main.uniteWith(o_mid)
+    o_act.uniteWith(o_mid)
     o_mid.erase()
+    o_act.setColor(33)
 
+    # 气缸两侧端盖 (独立实体，亮不锈钢银灰 9)
     cap_w = D_ACT * 1.08
+    o_caps = None
     for sx in (-1.0, 1.0):
         cx = -L_ACT / 2.0 if sx < 0.0 else (L_ACT / 2.0 - cap_t)
         o_cap = CORNERBOX(s, L=cap_t, W=cap_w, H=cap_w).translate((cx, -cap_w / 2.0, z_act_ctr - cap_w / 2.0))
-        o_main.uniteWith(o_cap)
-        o_cap.erase()
+        if o_caps is None:
+            o_caps = o_cap
+        else:
+            o_caps.uniteWith(o_cap)
+            o_cap.erase()
+    if o_caps is not None:
+        o_caps.setColor(9)
 
-    # 4. 顶部回讯器 + 侧挂电磁阀
+    # 4. 顶部回讯器 (独立实体，工程亮黄 40) + 侧挂电磁阀 (亮银白 254)
     z_act_top = z_act_ctr + r_act
     sw_l = max(84.0, D_ACT * 0.72)
     sw_w = max(72.0, D_ACT * 0.62)
     sw_h = max(44.0, H_TOTAL - z_act_top - 22.0)
-    o_swn = CYLINDER(s, R=max(15.0, r_act * 0.28), H=20.0, O=0.0).translate((0.0, 0.0, z_act_top - 4.0))
-    o_main.uniteWith(o_swn)
-    o_swn.erase()
+    o_sw_all = CYLINDER(s, R=max(15.0, r_act * 0.28), H=20.0, O=0.0).translate((0.0, 0.0, z_act_top - 4.0))
 
     o_sw = CORNERBOX(s, L=sw_l, W=sw_w, H=sw_h).translate((-sw_l / 2.0, -sw_w / 2.0, z_act_top + 12.0))
-    o_main.uniteWith(o_sw)
+    o_sw_all.uniteWith(o_sw)
     o_sw.erase()
 
     o_ind = CYLINDER(s, R=max(17.0, sw_w * 0.28), H=14.0, O=0.0).translate((0.0, 0.0, z_act_top + 12.0 + sw_h - 2.0))
-    o_main.uniteWith(o_ind)
+    o_sw_all.uniteWith(o_ind)
     o_ind.erase()
+    o_sw_all.setColor(43)
 
     sol_l = max(68.0, L_ACT * 0.24)
     sol_w = max(40.0, D_ACT * 0.34)
     sol_h = max(52.0, D_ACT * 0.44)
     o_sol = CORNERBOX(s, L=sol_l, W=sol_w, H=sol_h).translate((-sol_l / 2.0, -(r_act + sol_w - 6.0), z_act_ctr - sol_h / 2.0))
-    o_main.uniteWith(o_sol)
-    o_sol.erase()
+    o_sol.setColor(254)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

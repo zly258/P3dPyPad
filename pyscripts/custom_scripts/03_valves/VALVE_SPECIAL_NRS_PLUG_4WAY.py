@@ -12,6 +12,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"暗杆闸阀/柱塞阀/四通换向球阀 (AWWA C509 / JB/T 7928)",
           TooltipLong=u"AWWA C509 消防/埋地暗杆闸阀(NRS)、JB/T 7928 柱塞阀及四通换向球阀通用包络模型",
@@ -50,7 +52,7 @@ def VALVE_SPECIAL_NRS_PLUG_4WAY(
     r_hw = D_HW / 2.0
 
     o_main = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl2 = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
     o_pipe = CYLINDER(s, R=r_p * 1.15, H=L_FACE, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
@@ -62,17 +64,17 @@ def VALVE_SPECIAL_NRS_PLUG_4WAY(
     o_main.uniteWith(o_cav)
     o_cav.erase()
     o_stem = CYLINDER(s, R=max(14.0, r_p * 0.25), H=H_TOT * 0.35, O=0.0).translate((0.0, 0.0, H_TOT * 0.65))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     o_rim = TORUS(s, R1=r_hw, R2=max(8.0, r_hw * 0.065)).translate((0.0, 0.0, H_TOT - 12.0))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=6.0, H=r_hw * 2.0, O=0.0).rotateY(90.0).rotateZ(ang).translate((-r_hw * math.cos(math.radians(ang)), -r_hw * math.sin(math.radians(ang)), H_TOT - 12.0))
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(155)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

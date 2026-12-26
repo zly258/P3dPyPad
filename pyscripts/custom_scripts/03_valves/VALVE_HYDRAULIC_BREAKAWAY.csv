@@ -1,5 +1,5 @@
-PartNumber,DN,D,L_FACE,D_FL,C_FL,H_TOT,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource
-VALVE_HYD_RELIEF_DN100,100,114.3,350.0,220.0,20.0,280.0,FL,PN16,CJ/T 219 / GB/T 21385,VHYD,持压/泄压水力控制阀 (DN100),核实标准表:CJ/T 219(DN100)
-VALVE_HYD_FLOAT_DN80,80,88.9,310.0,200.0,20.0,240.0,FL,PN16,CJ/T 219 / GB/T 21385,VHYD,遥控浮球水力控制阀 (DN80),核实标准表:CJ/T 219(DN80)
-VALVE_BREAKAWAY_DN80,80,88.9,280.0,200.0,20.0,150.0,FL,PN16,HG/T 20570,VBRK,装卸臂紧急拉断阀 (DN80),工程参考标准表:HG/T 20570(DN80)
-VALVE_HYD_RELIEF_DN150,150,168.3,480.0,285.0,24.0,360.0,FL,PN16,CJ/T 219 / GB/T 21385,VHYD,持压/泄压水力控制阀 (DN150),核实标准表:CJ/T 219(DN150)
+﻿PartNumber,DN,D,L_FACE,D_FL,C_FL,H_TOT,EndType,PressureClass,Standard,SKEY,ShortDesc,DataSource,Manufacturer,Material,MaterialCode,CompatibleStandard,DesignStd,DesignPressureFactor,WeightUnit,ShortDescription,FlangeStd,GasketStd,Facing,Schedule,FlangeThickness
+VALVE_HYD_RELIEF_DN100,100,114.3,350.0,220.0,20.0,280.0,FL,PN16,CJ/T 219 / GB/T 21385,VHYD,持压/泄压水力控制阀 (DN100),核实标准表:CJ/T 219(DN100),,,,CJ/T 219 / GB/T 21385,,,,持压/泄压水力控制阀 (DN100),,,,,
+VALVE_HYD_FLOAT_DN80,80,88.9,310.0,200.0,20.0,240.0,FL,PN16,CJ/T 219 / GB/T 21385,VHYD,遥控浮球水力控制阀 (DN80),核实标准表:CJ/T 219(DN80),,,,CJ/T 219 / GB/T 21385,,,,遥控浮球水力控制阀 (DN80),,,,,
+VALVE_BREAKAWAY_DN80,80,88.9,280.0,200.0,20.0,150.0,FL,PN16,HG/T 20570,VBRK,装卸臂紧急拉断阀 (DN80),工程参考标准表:HG/T 20570(DN80),,,,HG/T 20570,,,,装卸臂紧急拉断阀 (DN80),,,,,
+VALVE_HYD_RELIEF_DN150,150,168.3,480.0,285.0,24.0,360.0,FL,PN16,CJ/T 219 / GB/T 21385,VHYD,持压/泄压水力控制阀 (DN150),核实标准表:CJ/T 219(DN150),,,,CJ/T 219 / GB/T 21385,,,,持压/泄压水力控制阀 (DN150),,,,,

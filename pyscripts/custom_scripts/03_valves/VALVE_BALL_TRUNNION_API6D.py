@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"固定轴球阀 (API 6D / ASME B16.10)",
           TooltipLong=u"API 6D 三片式法兰固定轴球阀，含突面端法兰、双侧合箱法兰环、底部耳轴支承盖与排污凸台、顶部安装台及蜗轮蜗杆减速箱手轮",
@@ -59,14 +61,14 @@ def VALVE_BALL_TRUNNION_API6D(
 
     # 1. 左右突面端法兰 (端面实心，确保端口点精确贴合端面)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -119,13 +121,12 @@ def VALVE_BALL_TRUNNION_API6D(
     # 5. 蜗轮蜗杆减速箱 + 侧向手轮轴 + 辐条手轮
     gb_r = max(36.0, r_body * 0.62)
     o_gb = CYLINDER(s, R=gb_r, H=gb_h, O=0.0).translate((0.0, 0.0, z_gb_bot))
-    o_main.uniteWith(o_gb)
-    o_gb.erase()
+    o_gb_grp = o_gb
 
     gb_w = gb_r * 1.35
     gb_l = gb_r * 1.65
     o_gbox = CORNERBOX(s, L=gb_w, W=gb_l, H=gb_h * 0.82).translate((-gb_w / 2.0, -gb_r * 0.65, z_gb_bot + gb_h * 0.09))
-    o_main.uniteWith(o_gbox)
+    o_gb_grp.uniteWith(o_gbox)
     o_gbox.erase()
 
     z_hw_c = z_gb_bot + gb_h * 0.50
@@ -137,22 +138,24 @@ def VALVE_BALL_TRUNNION_API6D(
     o_shaft.erase()
 
     o_hub = CYLINDER(s, R=max(16.0, rim_r * 1.8), H=20.0, O=0.0).rotateX(-90.0).translate((0.0, y_hw - 10.0, z_hw_c))
-    o_main.uniteWith(o_hub)
-    o_hub.erase()
+    o_hw_grp = o_hub
 
     o_rim = TORUS(s, R1=max(20.0, r_hw - rim_r), R2=rim_r).rotateX(90.0).translate((0.0, y_hw, z_hw_c))
-    o_main.uniteWith(o_rim)
+    o_hw_grp.uniteWith(o_rim)
     o_rim.erase()
 
     spoke_r = max(5.0, rim_r * 0.65)
     spoke_len = max(20.0, (r_hw - rim_r) * 2.0)
     o_sp1 = CYLINDER(s, R=spoke_r, H=spoke_len, O=0.0).rotateY(90.0).translate((-spoke_len / 2.0, y_hw, z_hw_c))
-    o_main.uniteWith(o_sp1)
+    o_hw_grp.uniteWith(o_sp1)
     o_sp1.erase()
     o_sp2 = CYLINDER(s, R=spoke_r, H=spoke_len, O=0.0).translate((0.0, y_hw, z_hw_c - spoke_len / 2.0))
-    o_main.uniteWith(o_sp2)
+    o_hw_grp.uniteWith(o_sp2)
     o_sp2.erase()
 
+    o_main.setColor(155)
+    o_gb_grp.setColor(253)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

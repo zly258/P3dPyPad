@@ -44,8 +44,6 @@ def VALVE_SANITARY_DIAPHRAGM_MIX(
     o_main = CYLINDER(s, R=r_p, H=L_FACE, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
     for dx in (-half_l, half_l - 6.0):
         o_tc = CYLINDER(s, R=r_tc, H=6.0, O=0.0).rotateY(90.0).translate((dx, 0.0, 0.0))
-        o_main.uniteWith(o_tc)
-        o_tc.erase()
 
     # 洁净拱形阀腔 + 不锈钢气动执行头
     r_act = max(48.0, D * 1.15)
@@ -53,9 +51,10 @@ def VALVE_SANITARY_DIAPHRAGM_MIX(
     o_main.uniteWith(o_bon)
     o_bon.erase()
     o_act = CYLINDER(s, R=r_act, H=H_TOT - 35.0, O=0.0).translate((0.0, 0.0, 35.0))
-    o_main.uniteWith(o_act)
-    o_act.erase()
 
+    o_main.setColor(254)
+    o_tc.setColor(9)
+    o_act.setColor(145)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

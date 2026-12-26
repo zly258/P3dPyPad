@@ -11,6 +11,12 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import (
+    chamfered_cylinder,
+    hex_prism,
+    unite_all,
+)
+
 @activate(Group="Valve",
           TooltipShort=u"法兰明杆楔式闸阀 (GB/T 12221)",
           TooltipLong=u"法兰连接明杆楔式弹性闸阀，含突面端法兰、扁圆中腔、中法兰阀盖、梯形支架、明杆与辐条手轮",
@@ -56,16 +62,17 @@ def VALVE_GATE_GBT12221(
     r_rf = max(r_pipe + 8.0, r_fl * 0.72)
     fl_t = max(10.0, C_FL - rf_t)
 
-    # 1. 左右突面端法兰 (RF 台阶 + 法兰盘)
+    # 1. 左右突面端法兰 (RF 台阶 + 外缘倒角法兰盘，保留工业天蓝材质色 152)
+    ch_fl = min(2.5, fl_t * 0.16)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -139,30 +146,48 @@ def VALVE_GATE_GBT12221(
     o_yoke_top = CORNERBOX(s, L=leg_span_top * 2.0 + leg_w, W=leg_w * 1.8, H=16.0).translate((-(leg_span_top + leg_w / 2.0), -leg_w * 0.9, z_hw - 16.0))
     o_main.uniteWith(o_yoke_top)
     o_yoke_top.erase()
+    # 主阀体、阀盖与支架设为明亮工业天蓝 (152)
+    o_main.setColor(155)
 
+    # 中法兰六角紧固螺栓螺母 (独立实体，亮黄铜 42)
+    bolt_af = max(12.0, min(mf_rx * 0.42, 22.0))
+    bolt_h = max(7.0, bolt_af * 0.55)
+    bolt_parts = []
+    for sy in (-1.0, 1.0):
+        for sx in (-1.0, 1.0):
+            bx = sx * (mf_rx * 0.58)
+            by = sy * (mf_dy + mf_rx * 0.32)
+            b_top = hex_prism(s, across_flats=bolt_af, h=bolt_h, anchor="bottom")
+            b_top.translate((bx, by, z_mid_fl - 2.0 + mf_t))
+            bolt_parts.append(b_top)
+            b_bot = hex_prism(s, across_flats=bolt_af, h=bolt_h, anchor="bottom")
+            b_bot.translate((bx, by, z_mid_fl - 2.0 - bolt_h))
+            bolt_parts.append(b_bot)
+    o_bolts = unite_all(bolt_parts)
+    if o_bolts is not None:
+        o_bolts.setColor(43)
+
+    # 支架铜螺母 (独立实体，亮黄铜 40)
     o_nut = CYLINDER(s, R=max(18.0, r_pipe * 0.34), H=34.0, O=0.0).translate((0.0, 0.0, z_hw - 22.0))
-    o_main.uniteWith(o_nut)
-    o_nut.erase()
+    o_nut.setColor(43)
 
-    # 6. 明杆 (贯穿填料函至全开顶高)
+    # 6. 明杆 (贯穿填料函至全开顶高，独立实体，亮不锈钢银白 254)
     r_stem = max(9.0, r_pipe * 0.16)
     o_stem = CYLINDER(s, R=r_stem, H=H_OPEN - z_gland_top + 10.0, O=0.0).translate((0.0, 0.0, z_gland_top - 10.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
+    o_stem.setColor(254)
 
-    # 7. 辐条手轮 (圆环 + 4 根辐条 + 轮毂)
+    # 7. 辐条手轮 (圆环 + 4 根辐条 + 轮毂，独立实体，经典安全亮红 10)
     r_hw = D_HW / 2.0
     r_rim = max(9.0, D_HW * 0.042)
-    o_rim = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
     o_hub = CYLINDER(s, R=max(20.0, r_stem * 2.1), H=24.0, O=0.0).translate((0.0, 0.0, z_hw - 12.0))
-    o_main.uniteWith(o_hub)
+    o_hw.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
-        o_main.uniteWith(o_sp)
+        o_hw.uniteWith(o_sp)
         o_sp.erase()
+    o_hw.setColor(12)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

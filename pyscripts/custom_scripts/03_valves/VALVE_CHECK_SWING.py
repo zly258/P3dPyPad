@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder, hex_prism, polar_array
+
 @activate(Group="Valve",
           TooltipShort=u"法兰旋启式止回阀 (GB/T 12236)",
           TooltipLong=u"法兰钢制旋启式止回阀，含突面端法兰、大容腔旋启阀体、圆形螺栓顶盖法兰、穹顶封盖、侧摇杆销轴凸台与顶部吊耳",
@@ -53,16 +55,17 @@ def VALVE_CHECK_SWING(
     r_rf = max(r_pipe + 8.0, r_fl * 0.72)
     fl_t = max(10.0, C_FL - rf_t)
 
-    # 1. 左右突面端法兰
+    # 1. 左右突面端法兰 (带外缘倒角)
+    ch_fl = min(2.5, fl_t * 0.16)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -95,17 +98,32 @@ def VALVE_CHECK_SWING(
     o_dome = CONE(s, R1=r_cap_fl * 0.78, R2=r_cap_fl * 0.42, H=dome_h, E=0.0).translate((0.0, 0.0, z_dome))
     o_main.uniteWith(o_dome)
     o_dome.erase()
+    # 主阀体设为工业天蓝 (152)
+    o_main.setColor(155)
 
-    # 顶部吊环/吊耳
+    # 顶盖法兰 8 颗六角螺栓 (独立实体，亮黄铜 42)
+    bolt_af = max(11.0, min(r_cap_fl * 0.22, 18.0))
+    bolt_h = max(6.0, bolt_af * 0.55)
+    o_bolts = polar_array(
+        s,
+        lambda h: hex_prism(h, across_flats=bolt_af, h=bolt_h, anchor="bottom"),
+        count=8,
+        radius=r_cap_fl * 0.87,
+        start_deg=22.5,
+        axis="Z",
+    )
+    if o_bolts is not None:
+        o_bolts.translate((0.0, 0.0, z_cap_fl + cap_fl_t - 2.0))
+        o_bolts.setColor(43)
+
+    # 顶部吊环/吊耳 (独立实体，亮不锈钢银白 254)
     lug_h = max(18.0, H_TOP - (z_dome + dome_h))
     o_lug = CYLINDER(s, R=max(14.0, r_pipe * 0.26), H=lug_h + 6.0, O=0.0).translate((0.0, 0.0, z_dome + dome_h - 4.0))
-    o_main.uniteWith(o_lug)
-    o_lug.erase()
+    o_lug.setColor(254)
 
-    # 4. 侧面摇杆销轴螺塞凸台 (旋启止回阀典型特征)
+    # 4. 侧面摇杆销轴螺塞凸台 (独立实体，亮黄铜 40)
     o_pin = CYLINDER(s, R=max(15.0, r_pipe * 0.28), H=r_body * 2.24, O=0.0).rotateX(90.0).translate((-r_body * 0.18, r_body * 1.12, r_body * 0.42))
-    o_main.uniteWith(o_pin)
-    o_pin.erase()
+    o_pin.setColor(43)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

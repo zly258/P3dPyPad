@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"斜盘式/缓闭消声止回阀与底阀 (API 594 / CJ/T 154)",
           TooltipLong=u"API 594 / GB/T 12236 / CJ/T 154 斜盘式止回阀(Tilting Disc)、水泵出口缓闭消声止回阀及吸入口立式底阀(Foot Valve)",
@@ -46,7 +48,7 @@ def VALVE_CHECK_TILTING_SILENT_FOOT(
     r_bel = D_BELLY / 2.0
 
     o_main = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl2 = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=C_FL, c_bot=min(2.5, (C_FL) * 0.16), c_top=min(2.5, (C_FL) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -59,9 +61,9 @@ def VALVE_CHECK_TILTING_SILENT_FOOT(
     o_main.uniteWith(o_bel)
     o_bel.erase()
     o_dash = CYLINDER(s, R=24.0, H=r_bel + 95.0, O=0.0).rotateX(90.0).translate((0.0, 0.0, 0.0))
-    o_main.uniteWith(o_dash)
-    o_dash.erase()
 
+    o_main.setColor(155)
+    o_dash.setColor(43)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

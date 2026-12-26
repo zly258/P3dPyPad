@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder
+
 @activate(Group="Valve",
           TooltipShort=u"先导活塞式蒸汽减压阀 (Y43H)",
           TooltipLong=u"先导活塞式蒸汽减压阀，含双突面端法兰、球形主活塞阀体、上置大直径蝶形先导膜片室、顶部调压弹簧帽与侧导压管",
@@ -59,14 +61,14 @@ def VALVE_PRV_PILOT(
 
     # 1. 左右突面端法兰 + 球形主活塞阀体
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=min(2.5, (fl_t) * 0.16), c_top=min(2.5, (fl_t) * 0.16)).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -97,15 +99,14 @@ def VALVE_PRV_PILOT(
 
     # 3. 标志性上置大直径先导膜片盖 (飞碟状上下两半膜盒)
     o_d_bot = CONE(s, R1=r_body * 0.65, R2=r_diaph, H=24.0, E=0.0).translate((0.0, 0.0, z_diaph - 18.0))
-    o_main.uniteWith(o_d_bot)
-    o_d_bot.erase()
+    o_diap_grp = o_d_bot
 
     o_d_fl = CYLINDER(s, R=r_diaph, H=20.0, O=0.0).translate((0.0, 0.0, z_diaph + 4.0))
-    o_main.uniteWith(o_d_fl)
+    o_diap_grp.uniteWith(o_d_fl)
     o_d_fl.erase()
 
     o_d_top = CONE(s, R1=r_diaph, R2=r_diaph * 0.42, H=28.0, E=0.0).translate((0.0, 0.0, z_diaph + 22.0))
-    o_main.uniteWith(o_d_top)
+    o_diap_grp.uniteWith(o_d_top)
     o_d_top.erase()
 
     # 4. 顶部调压弹簧罩与调压螺杆
@@ -133,6 +134,8 @@ def VALVE_PRV_PILOT(
     o_main.uniteWith(o_t2)
     o_t2.erase()
 
+    o_main.setColor(155)
+    o_diap_grp.setColor(43)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

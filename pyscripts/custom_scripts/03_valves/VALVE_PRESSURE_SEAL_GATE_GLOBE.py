@@ -56,8 +56,6 @@ def VALVE_PRESSURE_SEAL_GATE_GLOBE(
 
     # 自紧锁紧环（无中法兰螺栓特征）
     o_ring = CYLINDER(s, R=r_body * 1.08, H=28.0, O=0.0).translate((0.0, 0.0, z_bon - 28.0))
-    o_main.uniteWith(o_ring)
-    o_ring.erase()
 
     # 2. 重型支架 + 阀杆 + 手轮
     z_hw = H_OPEN - max(80.0, D * 0.5)
@@ -71,17 +69,18 @@ def VALVE_PRESSURE_SEAL_GATE_GLOBE(
     o_main.uniteWith(o_top)
     o_top.erase()
     o_stem = CYLINDER(s, R=max(12.0, r_p * 0.18), H=H_OPEN - z_bon, O=0.0).translate((0.0, 0.0, z_bon))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     o_rim = TORUS(s, R1=r_hw, R2=max(10.0, r_hw * 0.065)).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw_grp = o_rim
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=max(7.0, r_hw * 0.045), H=r_hw * 2.0, O=0.0).rotateY(90.0).rotateZ(ang).translate((-r_hw * math.cos(math.radians(ang)), -r_hw * math.sin(math.radians(ang)), z_hw))
-        o_main.uniteWith(o_sp)
+        o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(155)
+    o_ring.setColor(43)
+    o_stem.setColor(254)
+    o_hw_grp.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

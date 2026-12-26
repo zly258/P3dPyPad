@@ -63,13 +63,12 @@ def VALVE_NEEDLE_ROOT(
 
     z_top = H_OPEN - 8.0
     o_stem = CYLINDER(s, R=max(5.0, D * 0.22), H=z_top - z_bon, O=0.0).translate((0.0, 0.0, z_bon))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
 
     o_bar = CYLINDER(s, R=6.0, H=L_BAR, O=0.0).rotateX(-90.0).translate((0.0, -L_BAR / 2.0, z_top))
-    o_main.uniteWith(o_bar)
-    o_bar.erase()
 
+    o_main.setColor(9)
+    o_stem.setColor(254)
+    o_bar.setColor(12)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

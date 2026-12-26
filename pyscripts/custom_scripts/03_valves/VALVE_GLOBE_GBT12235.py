@@ -11,6 +11,8 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
+from p3d_cad_ext import chamfered_cylinder, hex_prism, polar_array
+
 @activate(Group="Valve",
           TooltipShort=u"法兰直流式截止阀 (GB/T 12235)",
           TooltipLong=u"法兰钢制直流式截止阀，含突面端法兰、标志性球形流道阀体、圆形中法兰阀盖、上支架、阀杆与辐条手轮",
@@ -56,16 +58,17 @@ def VALVE_GLOBE_GBT12235(
     r_rf = max(r_pipe + 8.0, r_fl * 0.72)
     fl_t = max(10.0, C_FL - rf_t)
 
-    # 1. 左右突面端法兰
+    # 1. 左右突面端法兰 (带外缘倒角)
+    ch_fl = min(2.5, fl_t * 0.16)
     o_main = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((-half_l, 0.0, 0.0))
-    o_fl1 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
+    o_fl1 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((-half_l + rf_t, 0.0, 0.0))
     o_main.uniteWith(o_fl1)
     o_fl1.erase()
 
     o_rf2 = CYLINDER(s, R=r_rf, H=rf_t + 2.0, O=0.0).rotateY(90.0).translate((half_l - rf_t - 2.0, 0.0, 0.0))
     o_main.uniteWith(o_rf2)
     o_rf2.erase()
-    o_fl2 = CYLINDER(s, R=r_fl, H=fl_t, O=0.0).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
+    o_fl2 = chamfered_cylinder(s, r=r_fl, h=fl_t, c_bot=ch_fl, c_top=ch_fl).rotateY(90.0).translate((half_l - C_FL, 0.0, 0.0))
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
@@ -114,25 +117,41 @@ def VALVE_GLOBE_GBT12235(
     o_gland = CYLINDER(s, R=max(20.0, r_pipe * 0.36), H=max(28.0, yoke_h * 0.32), O=0.0).translate((0.0, 0.0, z_bon_top))
     o_main.uniteWith(o_gland)
     o_gland.erase()
+    # 主阀体、阀盖与支架设为明亮工业天蓝 (152)
+    o_main.setColor(155)
 
+    # 圆形中法兰 8 颗六角螺栓 (独立实体，亮黄铜 42)
+    bolt_af = max(11.0, min(r_mf * 0.22, 18.0))
+    bolt_h = max(6.0, bolt_af * 0.55)
+    o_bolts = polar_array(
+        s,
+        lambda h: hex_prism(h, across_flats=bolt_af, h=bolt_h, anchor="bottom"),
+        count=8,
+        radius=r_mf * 0.86,
+        start_deg=22.5,
+        axis="Z",
+    )
+    if o_bolts is not None:
+        o_bolts.translate((0.0, 0.0, z_mf + mf_t))
+        o_bolts.setColor(43)
+
+    # 阀杆 (独立实体，亮不锈钢银白 254)
     r_stem = max(9.0, r_pipe * 0.16)
     o_stem = CYLINDER(s, R=r_stem, H=H_OPEN - z_bon_top + 10.0, O=0.0).translate((0.0, 0.0, z_bon_top - 10.0))
-    o_main.uniteWith(o_stem)
-    o_stem.erase()
+    o_stem.setColor(254)
 
-    # 5. 辐条手轮
+    # 5. 辐条手轮 (独立实体，经典安全亮红 10)
     r_hw = D_HW / 2.0
     r_rim = max(9.0, D_HW * 0.042)
-    o_rim = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
-    o_main.uniteWith(o_rim)
-    o_rim.erase()
+    o_hw = TORUS(s, R1=r_hw - r_rim, R2=r_rim).translate((0.0, 0.0, z_hw))
     o_hub = CYLINDER(s, R=max(20.0, r_stem * 2.1), H=24.0, O=0.0).translate((0.0, 0.0, z_hw - 12.0))
-    o_main.uniteWith(o_hub)
+    o_hw.uniteWith(o_hub)
     o_hub.erase()
     for ang in (0.0, 90.0):
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
-        o_main.uniteWith(o_sp)
+        o_hw.uniteWith(o_sp)
         o_sp.erase()
+    o_hw.setColor(12)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
