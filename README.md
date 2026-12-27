@@ -1,6 +1,6 @@
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center"><b>AutoCAD Plant 3D 参数化构件开发与建库工具</b><br>Open-source Plant 3D component authoring toolkit</p>
+<p align="center"><b>AutoCAD Plant 3D 参数化构件开发与建库工具</b></p>
 
 <p align="center"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
 
@@ -11,7 +11,7 @@
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-60717f?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
-![P3dPyPad: actual script authoring UI, component previews and publishing interface](./docs/images/social-preview.png)
+![P3dPyPad 参数化工业构件实际离线渲染](./docs/images/social-preview-zh.png)
 
 Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手工维护尺寸表和缩略图。P3dPyPad 将 **脚本生成、F5 热更新、离线几何预览和元件库部署** 放在同一条工作流里。
 
@@ -26,15 +26,27 @@ Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手�
 
 **注意**：插件需要相应版本的 AutoCAD Plant 3D；独立工作台和浏览器是离线几何复刻，不等于 Plant 3D 原生 ACIS 实体验证。AI 生成的脚本仍须按目标版本做真实尺寸、端口、布尔结果及真机检查。
 
-## 真实界面与开源构件
+## 实际建模效果
 
-| Plant 3D 单脚本编辑器 | 独立 Python 三维工作台 |
-|---|---|
-| ![脚本编辑与F5运行](./docs/images/01_csharp_script_pad_en.png) | ![独立工作台](./docs/images/04_python_workbench_en.png) |
+以下 12 种模型全部使用仓库现有参数化脚本的默认参数，经 P3dPyPad Manifold 后端实际运行并重新高分辨率渲染，不是 AI 绘制的效果图。
 
-![仓库中的阀门、支架、压缩机、过滤机和泵的样本预览](./docs/images/project-models.png)
+[![工业设备：压滤机、冷水机组、换热器、压缩机、泵与储罐盘梯](./docs/images/showcase-equipment-zh.jpg)](./docs/images/showcase-equipment-zh.jpg)
 
-上图采用仓库原有真实界面截图及公开脚本预览，不是重新绘制的产品效果图。可浏览 [当前自定义脚本](./pyscripts/custom_scripts/) 与 [当前支吊架脚本](./pyscripts/supports/)；每个构件应结合对应规格表及真机结果使用。原有型录文档属于历史快照，不能直接作为最新品类数量或全部兼容性的证明。
+[![工业阀门、支吊架和特殊管件](./docs/images/showcase-components-zh.jpg)](./docs/images/showcase-components-zh.jpg)
+
+[查看全部参数化脚本及配套规格表](./pyscripts/custom_scripts/) · [支吊架脚本库](./pyscripts/supports/)
+
+## 真实操作界面
+
+**Plant 3D 插件：** 编辑脚本、设置参数、F5 免重启重建。
+
+[![Plant 3D 单脚本编辑器](./docs/images/01_csharp_script_pad.png)](./docs/images/01_csharp_script_pad.png)
+
+**独立工作台：** 设备模板批量发布与管理界面。
+
+[![独立工作台设备发布界面](./docs/images/07_publish_equipment.png)](./docs/images/07_publish_equipment.png)
+
+离线预览验证的是几何外形，不代表已完成 Plant 3D 原生 ACIS 实体兼容性及尺寸验收。
 
 ## 从需求到可用库：四步闭环
 
@@ -100,14 +112,6 @@ AutoCAD Plant 3D 原生布管 `PLANTPIPEADD` 对直段硬编码生成 `AcDbTube`
 - **独立桥架等级库 (`P3dPyPadCableTray`)**：依据 T/CECS 31-2017 / JB/T 10216 体系，内置矩形直段及水平/垂直弯通、三通、四通与变径。
 - **一键批量转换 (`PYTRAYCONV`)**：先用圆管布设路径，再框选整段连续管道与弯通，按拓扑顺序自动替换为 `Sleeve(Custom)` 矩形桥架直段并原地复用原有 `Connector` 连接器，消除断开与水滴标记（`ESC` 退出连续循环）。
 - **弯通智能翻转 (`PYTRAYFLIP`)**：绕端口法向角平分轴原地翻转 180°，内置相邻构件朝向预判防误翻。
-
-## 更多效果（离线预览）
-
-| AutoCAD Plant 3D 免重启热更新 (`PYPAD`) | 独立 Python 三维工作台 (`plant3d_manifold`) |
-|---|---|
-| ![PYPAD 界面](./docs/images/01_csharp_script_pad.png) | ![Manifold 工作台](./docs/images/04_python_workbench.png) |
-
-![Manifold 着色与边线轮廓轴测预览图](./docs/images/05_exact_hlr_preview.png)
 
 ## 完整安装、源码与下载渠道
 

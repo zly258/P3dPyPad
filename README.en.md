@@ -11,7 +11,7 @@
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-60717f?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
-![P3dPyPad: actual script authoring UI, component previews and publishing interface](./docs/images/social-preview.png)
+![P3dPyPad: actual script authoring UI, component previews and publishing interface](./docs/images/social-preview-en.png)
 
 Building custom parts in AutoCAD Plant 3D often involves repeated script registration and application restarts, alongside manual catalog and thumbnail maintenance. P3dPyPad connects **script authoring, F5 hot reload, offline geometry previews and catalog deployment** in one workflow.
 
@@ -26,15 +26,27 @@ Building custom parts in AutoCAD Plant 3D often involves repeated script registr
 
 **Compatibility:** the plugin requires a compatible AutoCAD Plant 3D installation. Standalone and browser previews reproduce geometry offline; they do not certify native ACIS geometry. AI-generated scripts still require dimension, port, Boolean and native-host checks.
 
-## Actual interface and component previews
+## Process equipment and component showcase
 
-| Plant 3D script editor | Standalone Python workbench |
-|---|---|
-| ![Script editor and F5 build](./docs/images/01_csharp_script_pad_en.png) | ![Standalone geometry workbench](./docs/images/04_python_workbench_en.png) |
+The model boards below were rendered from 12 actual repository scripts at their default parameters using P3dPyPad's Manifold backend, not generated illustrations.
 
-![Existing repository component previews: valves, support, compressor, filter press and pump](./docs/images/project-models.png)
+[![Process equipment: filter press, chiller, exchanger, compressor, pump and stairs](./docs/images/showcase-equipment-en.jpg)](./docs/images/showcase-equipment-en.jpg)
 
-The examples above are actual screenshots and previews already in the public repository, not newly invented renders. Browse the [current custom scripts](./pyscripts/custom_scripts/) and [support scripts](./pyscripts/supports/); check each component's specification data and native-host results. Historical catalog documents are snapshots, not proof of today's component count or universal native compatibility.
+[![Valve, support and specialty components](./docs/images/showcase-components-en.jpg)](./docs/images/showcase-components-en.jpg)
+
+[Browse the parametric scripts and specification tables](./pyscripts/custom_scripts/) · [Support library](./pyscripts/supports/)
+
+## Actual working interface
+
+**Plant 3D plugin:** script authoring, parameter editing and F5 rebuilding.
+
+[![Plant 3D script editor](./docs/images/01_csharp_script_pad_en.png)](./docs/images/01_csharp_script_pad_en.png)
+
+**Standalone workbench:** actual elbow preview with script and properties.
+
+[![Standalone Python workbench](./docs/images/04_python_workbench_en.png)](./docs/images/04_python_workbench_en.png)
+
+Offline model previews demonstrate geometry only; they do not establish native Plant 3D ACIS compatibility or dimensional certification.
 
 ## Four-Step Pipeline: From Idea to Library
 
@@ -100,14 +112,6 @@ Because Plant 3D's native `PLANTPIPEADD` hardcodes `AcDbTube` round pipes for st
 - **Dedicated tray spec (`P3dPyPadCableTray`)**: Based on T/CECS 31-2017 / JB/T 10216, including straight sections and horizontal/vertical bends, tees, crosses, and reducers.
 - **Batch conversion (`PYTRAYCONV`)**: Route paths as pipes, then window-select connected pipes and bends to convert them in topological order into `Sleeve(Custom)` rectangular trays while reusing existing `Connector` objects to prevent disconnects (`ESC` to exit the loop).
 - **Smart elbow flip (`PYTRAYFLIP`)**: Flips bends 180° in place with neighbor orientation checks to prevent accidental flips.
-
-## Additional offline preview examples
-
-| AutoCAD Plant 3D Hot Reload (`PYPAD`) | Standalone Python 3D Workbench (`plant3d_manifold`) |
-|---|---|
-| ![PYPAD window](./docs/images/01_csharp_script_pad.png) | ![Manifold workbench](./docs/images/04_python_workbench.png) |
-
-![Manifold shaded and edge-outlined isometric preview](./docs/images/05_exact_hlr_preview.png)
 
 ## Installation, source and other downloads
 
