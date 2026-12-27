@@ -11,7 +11,7 @@
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-60717f?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
-![P3dPyPad: actual script authoring UI, component previews and publishing interface](./docs/images/social-preview-en.png)
+<p align="center"><a href="./docs/images/social-preview-en.png"><img src="./docs/images/social-preview-en.png" width="820" alt="P3dPyPad: actual script authoring UI, component previews and publishing interface"></a></p>
 
 Building custom parts in AutoCAD Plant 3D often involves repeated script registration and application restarts, alongside manual catalog and thumbnail maintenance. P3dPyPad connects **script authoring, F5 hot reload, offline geometry previews and catalog deployment** in one workflow.
 
@@ -32,13 +32,13 @@ Four actual P3dPyPad Manifold renders, emphasizing useful engineering details ra
 
 | Rising-stem gate valve | Horizontal pump skid |
 |---|---|
-| [<img src="./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png" width="330" alt="Gate valve with drilled flanges, stem and handwheel">](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png) | [<img src="./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png" width="500" alt="Pump casing, motor fins, coupling guard and flanges">](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png) |
+| [<img src="./docs/images/readme-preview/SHOWCASE_GATE_VALVE.png" width="350" alt="Gate valve with drilled flanges, stem and handwheel">](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png) | [<img src="./docs/images/readme-preview/SHOWCASE_PUMP_SKID.png" width="350" alt="Pump casing, motor fins, coupling guard and flanges">](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png) |
 | Drilled flange holes and bore, stem, spoked handwheel and bonnet fasteners. | Motor cooling fins, terminal box, coupling guard, drilled flanges and steel base. |
 | [Example script](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.py) | [Example script](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.py) |
 
 | Split-clamp pipe shoe | Open-bonnet spring safety valve |
 |---|---|
-| [<img src="./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png" width="430" alt="Split pipe clamps with hex fasteners and drilled base">](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png) | [<img src="./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png" width="300" alt="Spring safety valve with flange holes">](./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png) |
+| [<img src="./docs/images/readme-preview/SHOWCASE_PIPE_SUPPORT.png" width="350" alt="Split pipe clamps with hex fasteners and drilled base">](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png) | [<img src="./docs/images/readme-preview/VALVE_SAFETY_HG20592_PN16_B.png" width="350" alt="Spring safety valve with flange holes">](./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png) |
 | Separate clamp halves, hex fasteners and drilled base; X-axis host clearance verified for three pipe ODs. | Existing repository script: flange bolt holes, exposed spring and cap. |
 | [Example script](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.py) | [Existing valve script](./pyscripts/custom_scripts/03_valves/VALVE_SAFETY_HG20592_PN16_B.py) |
 
@@ -50,11 +50,11 @@ Eight offline Manifold cases passed nonempty/valid geometry and port-count check
 
 **Plant 3D plugin:** script authoring, parameter editing and F5 rebuilding.
 
-[![Plant 3D script editor](./docs/images/01_csharp_script_pad_en.png)](./docs/images/01_csharp_script_pad_en.png)
+<p align="center"><a href="./docs/images/01_csharp_script_pad_en.png"><img src="./docs/images/01_csharp_script_pad_en.png" width="760" alt="Plant 3D script editor"></a></p>
 
 **Standalone workbench:** actual elbow preview with script and properties.
 
-[![Standalone Python workbench](./docs/images/04_python_workbench_en.png)](./docs/images/04_python_workbench_en.png)
+<p align="center"><a href="./docs/images/04_python_workbench_en.png"><img src="./docs/images/04_python_workbench_en.png" width="760" alt="Standalone Python workbench"></a></p>
 
 Offline model previews demonstrate geometry only; they do not establish native Plant 3D ACIS compatibility or dimensional certification.
 

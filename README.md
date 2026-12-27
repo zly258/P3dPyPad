@@ -11,7 +11,7 @@
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-60717f?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
-![P3dPyPad 参数化工业构件实际离线渲染](./docs/images/social-preview-zh.png)
+<p align="center"><a href="./docs/images/social-preview-zh.png"><img src="./docs/images/social-preview-zh.png" width="820" alt="P3dPyPad 参数化工业构件实际离线渲染"></a></p>
 
 Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手工维护尺寸表和缩略图。P3dPyPad 将 **脚本生成、F5 热更新、离线几何预览和元件库部署** 放在同一条工作流里。
 
@@ -32,13 +32,13 @@ Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手�
 
 | 明杆闸阀 | 卧式离心泵组 |
 |---|---|
-| [<img src="./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png" width="330" alt="带孔法兰、明杆及手轮的闸阀">](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png) | [<img src="./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png" width="500" alt="带散热筋、电机和法兰的泵组">](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png) |
+| [<img src="./docs/images/readme-preview/SHOWCASE_GATE_VALVE.png" width="350" alt="带孔法兰、明杆及手轮的闸阀">](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png) | [<img src="./docs/images/readme-preview/SHOWCASE_PUMP_SKID.png" width="350" alt="带散热筋、电机和法兰的泵组">](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png) |
 | 法兰真实开孔、流道、明杆、辐条手轮与阀盖紧固件。 | 电机散热筋、接线盒、联轴器护罩、接管法兰和钢结构底座。 |
 | [示例脚本](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.py) | [示例脚本](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.py) |
 
 | 双抱箍管托 | 开放式弹簧安全阀 |
 |---|---|
-| [<img src="./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png" width="430" alt="分体抱箍、六角紧固件和开孔底座">](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png) | [<img src="./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png" width="300" alt="带法兰孔与开放式弹簧的安全阀">](./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png) |
+| [<img src="./docs/images/readme-preview/SHOWCASE_PIPE_SUPPORT.png" width="350" alt="分体抱箍、六角紧固件和开孔底座">](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png) | [<img src="./docs/images/readme-preview/VALVE_SAFETY_HG20592_PN16_B.png" width="350" alt="带法兰孔与开放式弹簧的安全阀">](./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png) |
 | 分体抱箍、六角螺栓螺母及底板开孔；三种管径沿 X 轴的主管包络检测零干涉。 | 仓库已有模型，展示真实法兰孔、开放式弹簧和阀帽。 |
 | [示例脚本](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.py) | [已有安全阀脚本](./pyscripts/custom_scripts/03_valves/VALVE_SAFETY_HG20592_PN16_B.py) |
 
@@ -50,11 +50,11 @@ Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手�
 
 **Plant 3D 插件：** 编辑脚本、设置参数、F5 免重启重建。
 
-[![Plant 3D 单脚本编辑器](./docs/images/01_csharp_script_pad.png)](./docs/images/01_csharp_script_pad.png)
+<p align="center"><a href="./docs/images/01_csharp_script_pad.png"><img src="./docs/images/01_csharp_script_pad.png" width="760" alt="Plant 3D 单脚本编辑器"></a></p>
 
 **独立工作台：** 设备模板批量发布与管理界面。
 
-[![独立工作台设备发布界面](./docs/images/07_publish_equipment.png)](./docs/images/07_publish_equipment.png)
+<p align="center"><a href="./docs/images/07_publish_equipment.png"><img src="./docs/images/07_publish_equipment.png" width="760" alt="独立工作台设备发布界面"></a></p>
 
 离线预览验证的是几何外形，不代表已完成 Plant 3D 原生 ACIS 实体兼容性及尺寸验收。
 
