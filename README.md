@@ -62,28 +62,18 @@
 
 ```mermaid
 flowchart TB
-    subgraph AI["1. AI 技能驱动 (核心)"]
-        A["尺寸表 / 图纸 / 自然语言描述"]
-        B["plant3d-python-cad-generator Skills"]
-        A --> B
-    end
-    subgraph Assets["2. 共享资产库 (pyscripts/)"]
-        C["公开参数化脚本 + 配套规格表<br/>四档预览图 (_32/_64/_200/_640)"]
-    end
-    subgraph Tools["3. 三端调试与复刻"]
-        D["Plant 3D 插件 (C#/WPF)<br/>免重启热更新 · 批量测试"]
-        E["独立 Python 三维工作台<br/>PySide6 + manifold3d"]
-        F["WebAssembly 浏览器工作台<br/>Three.js + manifold-3d"]
-    end
-    subgraph Publish["4. 管理与发布"]
-        G["PYDEPLOY 一键部署 / 体检 / 回滚<br/>.acat · .pcat · .pspc · .peqx"]
-    end
-    B --> C
-    C --> D
-    C --> E
-    C --> F
-    D --> G
-    E --> G
+    Req["样本、图纸或描述"]
+    AI["Plant 3D AI Skills"]
+    Assets["脚本、CSV 与缩略图"]
+    Plugin["Plant 3D 插件 / F5"]
+    Preview["Python / WebAssembly 预览"]
+    Deploy["元件库 / 等级库部署"]
+    Req --> AI
+    AI --> Assets
+    Assets --> Plugin
+    Assets --> Preview
+    Plugin --> Deploy
+    Preview --> Deploy
 ```
 
 ## 核心亮点展开

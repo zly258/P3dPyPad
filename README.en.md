@@ -62,28 +62,18 @@ Offline model previews demonstrate geometry only; they do not establish native P
 
 ```mermaid
 flowchart TB
-    subgraph AI["1. AI Skill-Driven Authoring"]
-        A["Dimension Table / Drawing / Description"]
-        B["plant3d-python-cad-generator Skills"]
-        A --> B
-    end
-    subgraph Assets["2. Shared Asset Library (pyscripts/)"]
-        C["Public Parametric Scripts + Spec Tables<br/>4-Size Previews (_32/_64/_200/_640)"]
-    end
-    subgraph Tools["3. Debug & Reproduce"]
-        D["Plant 3D Plugin (C#/WPF)<br/>Hot Reload · Batch Test"]
-        E["Standalone Python 3D Workbench<br/>PySide6 + manifold3d"]
-        F["WebAssembly Workbench<br/>Three.js + manifold-3d"]
-    end
-    subgraph Publish["4. Manage & Publish"]
-        G["PYDEPLOY Deploy / Check / Rollback<br/>.acat · .pcat · .pspc · .peqx"]
-    end
-    B --> C
-    C --> D
-    C --> E
-    C --> F
-    D --> G
-    E --> G
+    Req["Datasheet, drawing or description"]
+    AI["Plant 3D AI Skills"]
+    Assets["Scripts, CSV and thumbnails"]
+    Plugin["Plant 3D plugin / F5"]
+    Preview["Python / WebAssembly preview"]
+    Deploy["Catalog / spec deployment"]
+    Req --> AI
+    AI --> Assets
+    Assets --> Plugin
+    Assets --> Preview
+    Plugin --> Deploy
+    Preview --> Deploy
 ```
 
 ## Deep Dive
