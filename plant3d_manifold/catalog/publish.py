@@ -6,6 +6,7 @@
 import os
 
 from . import custom_xml, equipment
+from .audit import auto_complete_job
 from .model import apply_metadata_overrides, inspect_script
 from .preview import (
     close_display,
@@ -129,6 +130,13 @@ def publish_scripts(
                     _tell(on_progress, "自动生成 %s.csv 失败：%s" % (job["stem"], exc))
             if metadata_overrides:
                 apply_metadata_overrides(job, metadata_overrides)
+            fill_info = auto_complete_job(job) if not job.get("skip_reason") else {}
+            if fill_info.get("filled"):
+                job.setdefault("warnings", [])
+                for filled_item in fill_info["filled"]:
+                    note = "已自动补全 %s" % filled_item.get("label", filled_item.get("key", ""))
+                    if note not in job["warnings"]:
+                        job["warnings"].append(note)
             if job["skip_reason"]:
                 results.append(PublishResult(path, "skipped", job["skip_reason"]))
                 _tell(on_progress, "跳过 %s：%s" % (job["stem"], job["skip_reason"]))

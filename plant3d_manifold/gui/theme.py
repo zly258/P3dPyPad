@@ -24,6 +24,11 @@ STYLE_MUTED = "color: palette(mid);"
 STYLE_HINT = "color: palette(mid); font-size: 12px;"
 STYLE_THUMB_BOX = "background: #FFFFFF; border: 1px solid #D9E2EC; border-radius: 4px;"
 STYLE_THUMB_PATH = "color: #627D98; font-size: 11px;"
+STYLE_CARD_TITLE = "font-weight: bold; color: #1F2933;"
+STYLE_OK_TEXT = "color: #0F6A4A; font-size: 11px;"
+STYLE_DETAIL_META = "color: #52606D; font-size: 11px;"
+STYLE_DETAIL_HEAD = "color: #52606D; font-size: 11px; padding-top: 2px;"
+STYLE_DETAIL_IMAGE = "background: #FFFFFF; border: 1px solid #D0D5DB; border-radius: 3px; color: #7A869A;"
 STYLE_VIEWPORT_SIDEBAR = "background: #F4F6F9; border-left: 1px solid #D0D5DB;"
 STYLE_SIDE_BTN = (
     "QPushButton { background: #FFFFFF; color: #1F2933; border: 1px solid #D0D5DB; "
@@ -466,7 +471,7 @@ QGroupBox::title {{
 }}
 
 /* 数据表格 (QTableWidget) 与 树形目录 (QTreeWidget) */
-QTableWidget, QTreeWidget {{
+QTableWidget, QTreeWidget, QTreeView, QTableView {{
     background-color: #FFFFFF;
     alternate-background-color: #F7F8FA;
     border: 1px solid #D0D5DB;
@@ -476,12 +481,12 @@ QTableWidget, QTreeWidget {{
     selection-color: #1F2933;
 }}
 
-QTableWidget::item, QTreeWidget::item {{
+QTableWidget::item, QTreeWidget::item, QTreeView::item, QTableView::item {{
     padding: 2px 4px;
     min-height: 22px;
 }}
 
-QTableWidget::item:selected, QTreeWidget::item:selected {{
+QTableWidget::item:selected, QTreeWidget::item:selected, QTreeView::item:selected, QTableView::item:selected {{
     background-color: #E4EEF5;
     color: #1F2933;
 }}

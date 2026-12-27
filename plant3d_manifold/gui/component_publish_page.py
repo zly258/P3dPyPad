@@ -12,12 +12,12 @@ from typing import Dict, List, Optional
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from ..catalog import inventory
+from ..catalog.audit import audit_publish_paths
 from ..catalog.manager import (
-    build_catalog_membership_index,
     clear_catalog_caches,
     create_user_catalog,
     load_catalog_config,
-    query_item_sizes_detail,
     remove_item_from_all_catalogs,
     remove_item_from_catalog,
     save_catalog_config,
@@ -25,17 +25,20 @@ from ..catalog.manager import (
 from ..catalog.model import inspect_script, iter_scripts
 from ..catalog.publish import REGISTER_HINT
 from .content_dir_box import ContentDirBox
-from .i18n import tr
+from .i18n import tr, group_label
+from .library_tree_view import (
+    LibraryDetailPanel,
+    LibraryFilterTree,
+    LibraryTreeModel,
+    LibraryTreeView,
+)
 from .page_layout import make_action_bar, make_action_button
 from .progress import ThreadTask
 from .preview_update_process import PreviewUpdateProcess
+from .publish_audit_dialog import PublishAuditDialog, has_audit_findings
 from .publish_process import PublishProcess
-from .thumbnails import (
-    clear_thumbnail_cache,
-    find_script_thumbnail,
-    make_thumbnail_item,
-    show_image_preview_dialog,
-)
+from .size_detail_dialog import SizeDetailDialog
+from .thumbnails import clear_thumbnail_cache, show_image_preview_dialog
 
 
 def get_standard_component_types():
@@ -135,6 +138,11 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self._publish_task = None
         self._preview_task = None
         self._remove_task = None
+        self._audit_task = None
+        self._pending_publish = None
+        self._inventory = {}
+        self._spec_index = {}
+        self._active_filter = ("all", None)
         self._search_timer = QtCore.QTimer(self)
         self._search_timer.setSingleShot(True)
         self._search_timer.setInterval(200)
@@ -329,46 +337,30 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
         box.addLayout(action_bar)
 
-        # 5. 构件与元件库归属明细表（6 列：勾选、图标、构件名称、类别、规格数、已加入元件库）
-        self.table = QtWidgets.QTableWidget(0, 6, self)
-        self.table.setHorizontalHeaderLabels([
-            tr("th_select", "勾选"),
-            tr("th_icon", "图标"),
-            tr("th_script_name", "构件名称"),
-            tr("th_category", "类别"),
-            tr("th_sizes", "规格数"),
-            "已加入元件库",
-        ])
-        self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(44)
-        self.table.setIconSize(QtCore.QSize(36, 36))
-        self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
-        self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        self.table.setAlternatingRowColors(True)
-        self.table.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
-        self.table.customContextMenuRequested.connect(self._on_table_context_menu)
-        self.table.cellClicked.connect(self._on_table_cell_clicked)
-        self.table.cellDoubleClicked.connect(self._on_table_double_clicked)
-        self.table.itemChanged.connect(self._on_table_item_changed)
+        # 5. 主区域：左侧筛选树 + 中间树表（真实数据） + 右侧详情面板
+        splitter = QtWidgets.QSplitter(QtCore.Qt.Horizontal, self)
+        self.filter_tree = LibraryFilterTree(splitter)
+        self.filter_tree.setMinimumWidth(180)
+        self.filter_tree.setMaximumWidth(280)
+        self.filter_tree.filter_changed.connect(self._on_filter_changed)
 
-        head = self.table.horizontalHeader()
-        head.setSectionResizeMode(0, QtWidgets.QHeaderView.Fixed)
-        self.table.setColumnWidth(0, 46)
+        self.model = LibraryTreeModel(checked_stems=self._checked_stems, parent=self)
+        self.model.set_row_loader(self._row_loader)
+        self.model.checked_changed.connect(self._update_checked_label)
+        self.tree_view = LibraryTreeView(self.model, splitter)
+        self.tree_view.doubleClicked.connect(self._on_tree_double_clicked)
+        self.tree_view.selectionModel().currentRowChanged.connect(self._on_current_changed)
+        self.tree_view.customContextMenuRequested.connect(self._on_tree_context_menu)
 
-        head.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
-        self.table.setColumnWidth(1, 52)
-
-        head.setSectionResizeMode(2, QtWidgets.QHeaderView.Interactive)
-        self.table.setColumnWidth(2, 270)
-
-        head.setSectionResizeMode(3, QtWidgets.QHeaderView.Interactive)
-        self.table.setColumnWidth(3, 105)
-
-        head.setSectionResizeMode(4, QtWidgets.QHeaderView.Fixed)
-        self.table.setColumnWidth(4, 72)
-
-        head.setSectionResizeMode(5, QtWidgets.QHeaderView.Stretch)
-        box.addWidget(self.table, stretch=1)
+        self.detail_panel = LibraryDetailPanel(splitter)
+        self.detail_panel.set_row_loader(self._row_loader)
+        self.detail_panel.setMinimumWidth(260)
+        splitter.addWidget(self.filter_tree)
+        splitter.addWidget(self.tree_view)
+        splitter.addWidget(self.detail_panel)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([200, 760, 300])
+        box.addWidget(splitter, stretch=1)
 
         # 6. 操作日志
         self.log = QtWidgets.QPlainTextEdit(self)
@@ -539,6 +531,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     def _force_reload(self):
         clear_catalog_caches()
+        inventory.clear_inventory_caches(clear_inspect=True)
         self._refresh_catalog_combos()
         self.reload_scripts()
 
@@ -553,126 +546,31 @@ class ComponentPublishPage(QtWidgets.QWidget):
         root = self._scripts_root
         extra_paths = list(self._extra_script_paths)
         content = self._content_dir()
+        project_spec_dir = ""
+        try:
+            cfg = load_catalog_config()
+            project_spec_dir = cfg.get("project_spec_dir", "") or ""
+        except Exception:
+            project_spec_dir = ""
         self._scan_task = ThreadTask(
-            lambda progress, token: self._scan_worker(root, extra_paths, content, gen, progress, token),
+            lambda progress, token: self._scan_worker(
+                root, extra_paths, content, project_spec_dir, gen, progress, token),
             parent=self, name="component-catalog-scan")
         self._scan_task.progress.connect(self._on_scan_progress)
         self._scan_task.finished.connect(self._on_scan_finished)
         self._scan_task.failed.connect(self._on_scan_failed)
         self._scan_task.start()
 
-    def _scan_worker(self, root, extra_paths, content, gen, progress, token):
-        # 1. 扫描工作区中的自定义构件脚本 + 用户手动添加的独立脚本（排除 system_defaults 与 equipment）
-        items_by_stem: Dict[str, dict] = {}
-        count = 0
-
-        def _collect_from_paths(scan_paths):
-            nonlocal count
-            for path in scan_paths:
+    def _scan_worker(self, root, extra_paths, content, project_spec_dir, gen, progress, token):
+        def _on_progress(msg):
+            if token is not None:
                 token.check()
-                if "system_defaults" in path.replace("\\", "/"):
-                    continue
-                job = inspect_script(path, auto_generate_sizes=True)
-                if (job.get("domain") or "") == "equipment":
-                    continue
-                if not (job.get("group") or "").strip():
-                    continue
-                stem = (job.get("stem") or os.path.splitext(os.path.basename(path))[0]).strip()
-                su = stem.upper()
-                items_by_stem[su] = {
-                    "stem": stem,
-                    "path": path,
-                    "display_name": job.get("display_name") or stem,
-                    "description": job.get("description") or job.get("display_name") or stem,
-                    "group": (job.get("group") or "").strip(),
-                    "domain": job.get("domain") or "piping",
-                    "script_sizes": len(job.get("sizes") or []),
-                    "error": job.get("error") or "",
-                    "source": "workspace",
-                }
-                count += 1
-                if count % 25 == 0:
-                    progress((f"正在扫描脚本... 已解析 {count} 个", 0, 0))
-
-        cand_paths = []
-        if root and os.path.isdir(root):
-            cand_paths.extend(iter_scripts(root))
-        for ep in extra_paths or []:
-            if ep and os.path.isfile(ep):
-                cand_paths.append(ep)
-        _collect_from_paths(cand_paths)
-
-        # 若当前目录（如误切到 06_equipment 或空目录）未扫到任何非设备构件，自动兜底内置 custom_scripts
-        if not items_by_stem:
-            fallback_roots = []
-            if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-                fallback_roots.append(os.path.join(sys._MEIPASS, "pyscripts", "custom_scripts"))
-            pkg_repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-            fallback_roots.append(os.path.join(pkg_repo, "pyscripts", "custom_scripts"))
-            for fb in fallback_roots:
-                if os.path.isdir(fb) and os.path.normcase(os.path.abspath(fb)) != os.path.normcase(os.path.abspath(root or ".")):
-                    _collect_from_paths(iter_scripts(fb))
-                    if items_by_stem:
-                        break
-
+            progress(str(msg))
+        inv = inventory.build_inventory(
+            content, scripts_root=root, extra_paths=extra_paths,
+            project_spec_dir=project_spec_dir, on_progress=_on_progress, token=token)
         token.check()
-
-        # 2. 扫描 CPak Common/CustomScripts/*.py，记录已部署脚本
-        custom_py_map: Dict[str, str] = {}
-        if content and os.path.isdir(content):
-            for base in (content, os.path.join(content, "CPak Common")):
-                cs_dir = os.path.join(base, "CustomScripts")
-                if not os.path.isdir(cs_dir):
-                    continue
-                try:
-                    for fn in os.listdir(cs_dir):
-                        if fn.lower().endswith(".py") and not fn.startswith("_"):
-                            st = os.path.splitext(fn)[0]
-                            custom_py_map.setdefault(st.upper(), os.path.join(cs_dir, fn))
-                except OSError:
-                    pass
-
-        token.check()
-
-        # 3. 真实扫描 CPak Common 下全部 .pcat/.acat，建立 {stem_upper: [catalog_entries]}
-        def _on_cat_prog(done, total, fn):
-            token.check()
-            progress((f"正在检索元件库 {done}/{total}: {fn}", done, total))
-
-        catalog_index = build_catalog_membership_index(content, on_progress=_on_cat_prog)
-        token.check()
-
-        # 4. 合并仅存在于 CustomScripts 且已入库的自定义构件（确保原“元件库管理”里的项一个不漏）
-        for su, cat_entries in catalog_index.items():
-            if su in items_by_stem:
-                continue
-            if su not in custom_py_map:
-                continue
-            py_path = custom_py_map[su]
-            first = cat_entries[0]
-            stem = first.get("script_name") or os.path.splitext(os.path.basename(py_path))[0]
-            dom_label = first.get("domain") or "Piping"
-            grp = "Support" if "support" in dom_label.lower() else (
-                "Instrument" if "instrument" in dom_label.lower() else "Piping"
-            )
-            items_by_stem[su] = {
-                "stem": stem,
-                "path": py_path,
-                "display_name": first.get("description") or stem,
-                "description": first.get("description") or stem,
-                "group": grp,
-                "domain": "support" if grp == "Support" else "piping",
-                "script_sizes": int(first.get("size_count") or 0),
-                "error": "",
-                "source": "custom_scripts",
-            }
-
-        merged = list(items_by_stem.values())
-        merged.sort(key=lambda it: (
-            (it.get("group") or "ZZZ").upper(),
-            (it.get("stem") or "").upper(),
-        ))
-        return gen, merged, catalog_index, set(custom_py_map.keys())
+        return gen, inv
 
     def _on_scan_progress(self, payload):
         text = payload[0] if isinstance(payload, tuple) else str(payload)
@@ -682,16 +580,20 @@ class ComponentPublishPage(QtWidgets.QWidget):
             win.lbl_status.setText(text)
 
     def _on_scan_finished(self, payload):
-        gen, items, catalog_index, custom_py_stems = payload
+        gen, inv = payload
         if gen != self._scan_gen:
             return
         self._scan_task = None
         self.btn_reload.setEnabled(True)
         self._loaded = True
-        self._items = items
-        self._catalog_index = catalog_index
-        self._custom_py_stems = custom_py_stems
+        self._inventory = inv or {}
+        self._items = list(self._inventory.get("items") or [])
+        self._catalog_index = self._inventory.get("catalog_index") or {}
+        self._custom_py_stems = set((self._inventory.get("custom_py_map") or {}).keys())
+        self._spec_index = self._inventory.get("spec_index") or {}
         self._populate_type_combo()
+        self._active_filter = ("all", None)
+        self._rebuild_filter_tree()
         self._fill_table()
         win = self.window()
         if hasattr(win, "lbl_status"):
@@ -703,7 +605,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.lbl_count.setText("检索失败")
         self.log.appendPlainText("检索失败:\n" + detail)
 
-    # ---- 过滤与表格渲染 ----
+    # ---- 过滤、分组与树表渲染 ----
 
     def _matches_type(self, item: dict, wanted: str) -> bool:
         if not wanted or wanted == "ALL":
@@ -716,18 +618,256 @@ class ComponentPublishPage(QtWidgets.QWidget):
             return True
         return False
 
+    def _row_loader(self, item):
+        source = item.get("_row_source") or ""
+        if source:
+            return inventory.rows_for_tree(source, item.get("stem") or "", limit=500)
+        return []
+
+    def _on_filter_changed(self, key, value):
+        self._active_filter = (key or "all", value)
+        self._fill_table()
+
+    def _rebuild_filter_tree(self):
+        content = self._content_dir()
+        items = self._items
+        cats_count = {}
+        for it in items:
+            g = (it.get("group") or "Other").strip() or "Other"
+            cats_count[g] = cats_count.get(g, 0) + 1
+        cat_items = [
+            {"key": "category", "value": g, "label": group_label(g), "count": cats_count[g]}
+            for g in sorted(cats_count, key=lambda x: x.upper())
+        ]
+        # 元件库归属计数
+        lib_count = {}
+        for it in items:
+            for c in self._catalog_index.get(it["stem"].upper()) or []:
+                p = c.get("catalog_path") or ""
+                if p:
+                    lib_count[p] = lib_count.get(p, 0) + 1
+        lib_items = []
+        seen = set()
+        for cat in inventory.list_catalog_files(content):
+            p = cat["path"]
+            seen.add(p)
+            lib_items.append({
+                "key": "catalog", "value": p,
+                "label": cat["file"], "count": lib_count.get(p, 0),
+            })
+        for p, cnt in sorted(lib_count.items(), key=lambda kv: os.path.basename(kv[0]).lower()):
+            if p not in seen:
+                lib_items.append({
+                    "key": "catalog", "value": p,
+                    "label": os.path.basename(p), "count": cnt,
+                })
+        # 状态计数
+        unpublished = sum(1 for it in items if not (self._catalog_index.get(it["stem"].upper()) or []))
+        multi_cat = sum(1 for it in items if len(self._catalog_index.get(it["stem"].upper()) or []) > 1)
+        no_spec = sum(1 for it in items if not (it.get("specs") or []))
+        in_spec = len(items) - no_spec
+        multi_spec = sum(1 for it in items if len(it.get("specs") or []) > 1)
+        error_cnt = sum(1 for it in items if it.get("error"))
+        status_items = [
+            {"key": "status", "value": "unpublished", "label": tr("lib_status_unpublished", "未加入任何元件库"), "count": unpublished},
+            {"key": "status", "value": "multi_catalog", "label": tr("lib_status_multi_catalog", "已加入多个元件库"), "count": multi_cat},
+            {"key": "status", "value": "in_spec", "label": tr("lib_status_in_spec", "已加入等级库"), "count": in_spec},
+            {"key": "status", "value": "not_in_spec", "label": tr("lib_status_not_in_spec", "未加入任何等级库"), "count": no_spec},
+            {"key": "status", "value": "multi_spec", "label": tr("lib_status_multi_spec", "已加入多个等级库"), "count": multi_spec},
+        ]
+        if error_cnt:
+            status_items.append({
+                "key": "status", "value": "error", "label": tr("lib_status_error", "脚本异常"), "count": error_cnt})
+        # 等级库归属
+        spec_count = {}
+        for it in items:
+            for sp in it.get("specs") or []:
+                p = sp.get("path") or ""
+                spec_count[p] = spec_count.get(p, 0) + 1
+        spec_items = []
+        for p, cnt in sorted(spec_count.items(), key=lambda kv: os.path.basename(kv[0]).lower()):
+            spec_items.append({
+                "key": "spec", "value": p,
+                "label": os.path.basename(p), "count": cnt,
+            })
+        sections = [
+            {"title": tr("lib_section_category", "类别"), "items": cat_items},
+            {"title": tr("lib_section_catalog", "元件库归属"), "items": lib_items},
+            {"title": tr("lib_section_status", "状态"), "items": status_items},
+            {"title": tr("lib_section_spec", "等级库归属"), "items": spec_items},
+        ]
+        self.filter_tree.set_filters(
+            "%s (%d)" % (tr("lib_filter_all", "全部构件"), len(items)), sections)
+
+    def _match_filter(self, item, cats, key, value):
+        if not key or key == "all":
+            return True
+        if key == "category":
+            return ((item.get("group") or "Other").strip() or "Other") == value
+        if key == "catalog":
+            norm = os.path.normcase(os.path.abspath(str(value or "")))
+            return any(
+                os.path.normcase(os.path.abspath(c.get("catalog_path") or "")) == norm
+                for c in cats
+            )
+        if key == "status":
+            if value == "unpublished":
+                return not cats
+            if value == "multi_catalog":
+                return len(cats) > 1
+            if value == "in_spec":
+                return bool(item.get("specs"))
+            if value == "not_in_spec":
+                return not (item.get("specs") or [])
+            if value == "multi_spec":
+                return len(item.get("specs") or []) > 1
+            if value == "error":
+                return bool(item.get("error"))
+            return True
+        if key == "spec":
+            norm = os.path.normcase(os.path.abspath(str(value or "")))
+            return any(
+                os.path.normcase(os.path.abspath(sp.get("path") or "")) == norm
+                for sp in (item.get("specs") or [])
+            )
+        return True
+
+    def _make_display_item(self, item, cats, scope, target_path):
+        stem = item["stem"]
+        su = stem.upper()
+        content_dir = self._content_dir()
+        cat_rows = [c for c in (item.get("catalogs") or [])] if item.get("catalogs") is not None else cats
+        # 统一从条目自身 / catalog_index 获取多库归属
+        cats = item.get("catalogs") if item.get("catalogs") is not None else cats
+        if cats is None:
+            cats = self._catalog_index.get(su) or []
+        specs = item.get("specs") or []
+        has_err = bool(item.get("error"))
+        in_cs = su in self._custom_py_stems
+
+        # 库内规格数：按检索范围显示对应库内数量，否则取库内最大值 / 脚本规格数
+        if scope and not scope.startswith("__"):
+            scope_norm = os.path.normcase(os.path.abspath(scope))
+            matched = [c for c in cats
+                       if os.path.normcase(os.path.abspath(c.get("catalog_path") or "")) == scope_norm]
+            sz_cnt = int(matched[0]["size_count"]) if matched else int(item.get("script_sizes", 0) or 0)
+        elif cats:
+            sz_cnt = max(int(c.get("size_count") or 0) for c in cats)
+        else:
+            sz_cnt = int(item.get("script_sizes", 0) or 0)
+
+        disp = (item.get("display_name") or item.get("description") or "").strip()
+        if disp and disp.upper() != su:
+            name_text = f"{disp} ({stem})"
+        else:
+            name_text = stem
+
+        if has_err and not cats:
+            libs_text = "[脚本异常] %s" % item.get("error")
+            status_text = "不可发布"
+            fg = "#B91C1C"
+        elif cats:
+            parts = [f"{c.get('catalog_file')}({c.get('size_count')})" for c in cats]
+            libs_text = " + ".join(parts[:2])
+            if len(parts) > 2:
+                libs_text = f"{cats[0].get('catalog_file')} 等 {len(parts)} 库"
+            if specs:
+                sparts = [f"{s.get('file')}({s.get('count')})" for s in specs]
+                status_text = "等级库: " + " + ".join(sparts[:2])
+                if len(sparts) > 2:
+                    status_text = f"等级库: {specs[0].get('file')} 等 {len(sparts)} 库"
+                fg = "#2A704E"
+            else:
+                status_text = "未加入等级库"
+                fg = "#B54708"
+        else:
+            libs_text = "未入库" + (" (已部署 CustomScripts)" if in_cs else "")
+            if specs:
+                sparts = [f"{s.get('file')}({s.get('count')})" for s in specs]
+                status_text = "等级库: " + " + ".join(sparts[:2])
+                fg = "#2A704E"
+            else:
+                status_text = "未加入任何库"
+                fg = "#6B7280"
+
+        # 树表展开真实规格行的数据源：优先目标库/当前范围指定的库，其次首个元件库，最后脚本 CSV
+        row_source = ""
+        if target_path:
+            target_norm = os.path.normcase(os.path.abspath(target_path))
+            for c in cats:
+                if os.path.normcase(os.path.abspath(c.get("catalog_path") or "")) == target_norm:
+                    row_source = c.get("catalog_path")
+                    break
+        if not row_source and scope and not scope.startswith("__"):
+            for c in cats:
+                if os.path.normcase(os.path.abspath(c.get("catalog_path") or "")) == scope:
+                    row_source = c.get("catalog_path")
+                    break
+        if not row_source and cats:
+            row_source = cats[0].get("catalog_path") or ""
+        if not row_source and specs:
+            row_source = specs[0].get("path") or ""
+        if not row_source:
+            row_source = item.get("path") or ""
+
+        tip_lines = [f"脚本名: {stem}"]
+        if item.get("path"):
+            tip_lines.append(f"路径: {item['path']}")
+        if item.get("description") and item.get("description") != stem:
+            tip_lines.append(f"说明: {item['description']}")
+        if cats:
+            tip_lines.append("所在元件库:")
+            for c in cats:
+                tip_lines.append("  • %s（%d 条规格）\n    %s" % (
+                    c.get("catalog_file"), int(c.get("size_count") or 0), c.get("catalog_path")))
+        else:
+            tip_lines.append("所在元件库: 未加入任何元件库")
+        if specs:
+            tip_lines.append("所在等级库:")
+            for sp in specs:
+                tip_lines.append("  • %s（%d 行）\n    %s" % (
+                    sp.get("file"), int(sp.get("count") or 0), sp.get("path")))
+        else:
+            tip_lines.append("所在等级库: 未加入任何等级库")
+        if has_err:
+            tip_lines.append("脚本问题: %s" % item.get("error"))
+
+        thumb = item.get("thumb") or inventory.find_script_thumbnail_cached(content_dir, stem)
+        out = dict(item)
+        out.update({
+            "catalogs": cats,
+            "specs": specs,
+            "_name": name_text,
+            "_category": group_label(item.get("group") or ""),
+            "_count": str(sz_cnt),
+            "_count_value": sz_cnt,
+            "_libs": libs_text,
+            "_status": status_text,
+            "_fg": fg,
+            "_thumb": thumb,
+            "_preview": thumb,
+            "_tip": "\n".join(tip_lines),
+            "_row_source": row_source,
+            "_checkable": not (has_err and not cats),
+        })
+        return out
+
     def _fill_table(self):
         wanted_type = self.filter_box.currentData() or "ALL"
         scope = self.combo_scope.currentData() or ""
         query = self.txt_search.text().strip().lower()
-        content_dir = self._content_dir()
+        target_path = self.combo_catalog.currentData() or ""
+        filter_key, filter_value = self._active_filter
 
-        visible: List[dict] = []
+        visible = []
+        in_catalog_cnt = 0
         for item in self._items:
             if not self._matches_type(item, wanted_type):
                 continue
             su = item["stem"].upper()
             cats = self._catalog_index.get(su) or []
+            if cats:
+                in_catalog_cnt += 1
 
             # 检索范围过滤
             if scope == "__NOT_IN_TARGET__":
@@ -747,7 +887,10 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 ):
                     continue
 
-            # 关键字实时检索（构件名 / 说明 / 类别 / 已加入的元件库名）
+            if not self._match_filter(item, cats, filter_key, filter_value):
+                continue
+
+            # 关键字实时检索（构件名 / 说明 / 类别 / 已加入的元件库与等级库名）
             if query:
                 hay = " ".join([
                     item.get("stem") or "",
@@ -755,260 +898,76 @@ class ComponentPublishPage(QtWidgets.QWidget):
                     item.get("description") or "",
                     item.get("group") or "",
                     " ".join(c.get("catalog_file", "") for c in cats),
+                    " ".join(sp.get("file", "") for sp in (item.get("specs") or [])),
                 ]).lower()
                 if query not in hay:
                     continue
 
-            visible.append(item)
+            visible.append(self._make_display_item(item, cats, scope, target_path))
 
         self._visible_items = visible
-        self._filling_table = True
-        self.table.setUpdatesEnabled(False)
-        self.table.blockSignals(True)
-        self.table.setRowCount(0)
-        self.table.setRowCount(len(visible))
-
-        in_catalog_cnt = 0
-        for row, item in enumerate(visible):
-            stem = item["stem"]
-            su = stem.upper()
-            cats = self._catalog_index.get(su) or []
-            if cats:
-                in_catalog_cnt += 1
-            in_cs = su in self._custom_py_stems
-            has_err = bool(item.get("error"))
-
-            # Col 0: 勾选
-            chk = QtWidgets.QTableWidgetItem()
-            chk.setData(QtCore.Qt.UserRole, stem)
-            if has_err and not cats:
-                chk.setFlags(QtCore.Qt.ItemIsEnabled)
-                chk.setCheckState(QtCore.Qt.Unchecked)
-            else:
-                chk.setFlags(QtCore.Qt.ItemIsUserCheckable | QtCore.Qt.ItemIsEnabled)
-                chk.setCheckState(
-                    QtCore.Qt.Checked if su in self._checked_stems else QtCore.Qt.Unchecked
-                )
-            self.table.setItem(row, 0, chk)
-
-            # Col 1: 缩略图（优先 CustomScripts 渲染图，兜底脚本同目录 _640.png / _200.png / _64.png / _32.png）
-            local_preview = ""
-            if item.get("path"):
-                base_no_ext = os.path.splitext(item["path"])[0]
-                for suffix in ("_640.png", "_200.png", "_64.png", "_32.png"):
-                    cand = base_no_ext + suffix
-                    if os.path.isfile(cand):
-                        local_preview = cand
-                        break
-            thumb = find_script_thumbnail(content_dir, stem, explicit_path=local_preview)
-            self.table.setItem(row, 1, make_thumbnail_item(thumb, stem))
-
-            # Col 2: 构件名称
-            disp = (item.get("display_name") or "").strip()
-            if disp and disp.upper() != su:
-                name_text = f"{disp} ({stem})"
-            else:
-                name_text = stem
-            name_cell = QtWidgets.QTableWidgetItem(name_text)
-            tip_lines = [f"脚本名: {stem}"]
-            if item.get("path"):
-                tip_lines.append(f"路径: {item['path']}")
-            if item.get("description") and item["description"] != stem:
-                tip_lines.append(f"说明: {item['description']}")
-            name_cell.setToolTip("\n".join(tip_lines))
-            font = name_cell.font()
-            font.setBold(True)
-            name_cell.setFont(font)
-            self.table.setItem(row, 2, name_cell)
-
-            # Col 3: 类别
-            self.table.setItem(row, 3, QtWidgets.QTableWidgetItem(item.get("group") or ""))
-
-            # Col 4: 规格数（若按指定元件库查看，显示该库内真实规格数；否则优先显示库内最大规格数或脚本规格数）
-            if scope and not scope.startswith("__"):
-                scope_norm = os.path.normcase(os.path.abspath(scope))
-                matched = [c for c in cats if os.path.normcase(os.path.abspath(c["catalog_path"])) == scope_norm]
-                sz_cnt = matched[0]["size_count"] if matched else item.get("script_sizes", 0)
-            elif cats:
-                sz_cnt = max(c["size_count"] for c in cats)
-            else:
-                sz_cnt = item.get("script_sizes", 0)
-            cnt_cell = QtWidgets.QTableWidgetItem(str(sz_cnt))
-            cnt_cell.setTextAlignment(QtCore.Qt.AlignCenter)
-            self.table.setItem(row, 4, cnt_cell)
-
-            # Col 5: 已加入元件库（真实反映全部多库归属）
-            if has_err and not cats:
-                cat_text = f"[脚本异常] {item['error']}"
-                cat_cell = QtWidgets.QTableWidgetItem(cat_text)
-                cat_cell.setForeground(QtGui.QColor("#B91C1C"))
-                cat_cell.setToolTip(cat_text)
-            elif cats:
-                parts = [f"{c['catalog_file']} ({c['size_count']})" for c in cats]
-                cat_text = "; ".join(parts)
-                cat_cell = QtWidgets.QTableWidgetItem(cat_text)
-                cat_cell.setForeground(QtGui.QColor("#0F6A4A"))
-                cat_cell.setToolTip("已加入以下元件库:\n" + "\n".join(
-                    f"• {c['catalog_file']}（{c['size_count']} 条规格）\n  {c['catalog_path']}"
-                    for c in cats
-                ))
-            else:
-                cat_text = "未入库 (已部署 CustomScripts)" if in_cs else "未加入元件库"
-                cat_cell = QtWidgets.QTableWidgetItem(cat_text)
-                cat_cell.setForeground(QtGui.QColor("#6B7280"))
-            self.table.setItem(row, 5, cat_cell)
-
-        self.table.blockSignals(False)
-        self.table.setUpdatesEnabled(True)
-        self._filling_table = False
+        groups = {}
+        order = []
+        for disp_item in visible:
+            g = (disp_item.get("group") or "Other").strip() or "Other"
+            if g not in groups:
+                groups[g] = []
+                order.append(g)
+            groups[g].append(disp_item)
+        order.sort(key=lambda x: x.upper())
+        grouped = []
+        for g in order:
+            g_items = groups[g]
+            in_lib = sum(1 for it in g_items if it.get("catalogs"))
+            in_spec = sum(1 for it in g_items if it.get("specs"))
+            grouped.append({
+                "key": g,
+                "label": group_label(g),
+                "subtitle": tr("lib_group_subtitle_count", "{n} 项").format(n=len(g_items))
+                            + " · " + (
+                                "已入库 %d · 已入等级库 %d" % (in_lib, in_spec)
+                                if tr("lib_th_check", "勾选") == "勾选"
+                                else "In catalogs %d · In specs %d" % (in_lib, in_spec)),
+                "items": g_items,
+            })
+        self.model.set_groups(grouped)
+        self.tree_view.expandToDepth(0)
+        if hasattr(self, "detail_panel"):
+            self.detail_panel.clear()
 
         self.lbl_count.setText(
             f"显示 {len(visible)} / 共 {len(self._items)} 项 · 已入库 {in_catalog_cnt}"
         )
         self._update_checked_label()
 
-    def _on_table_item_changed(self, item):
-        if self._filling_table or item.column() != 0:
-            return
-        stem = item.data(QtCore.Qt.UserRole)
-        if not stem:
-            return
-        su = str(stem).upper()
-        if item.checkState() == QtCore.Qt.Checked:
-            self._checked_stems.add(su)
+    def _on_current_changed(self, current, _previous):
+        item = self.model.item_for_index(current) if current.isValid() else None
+        if item:
+            self.detail_panel.set_item(item, content_dir=self._content_dir())
         else:
-            self._checked_stems.discard(su)
-        self._update_checked_label()
+            self.detail_panel.clear()
 
-    def _update_checked_label(self):
-        checked = self._checked_visible_items()
-        cnt = len(checked)
-        self.lbl_checked.setText(f"已勾选 {cnt} 项" if cnt else "")
+    # ---- 树表交互：图标预览 / 双击规格 / 右键菜单 ----
 
-    def _check_all_visible(self):
-        self._filling_table = True
-        self.table.blockSignals(True)
-        for row in range(self.table.rowCount()):
-            cell = self.table.item(row, 0)
-            if cell and (cell.flags() & QtCore.Qt.ItemIsUserCheckable):
-                cell.setCheckState(QtCore.Qt.Checked)
-                stem = cell.data(QtCore.Qt.UserRole)
-                if stem:
-                    self._checked_stems.add(str(stem).upper())
-        self.table.blockSignals(False)
-        self._filling_table = False
-        self._update_checked_label()
+    def _on_tree_double_clicked(self, index):
+        item = self.model.item_for_index(index)
+        if item:
+            SizeDetailDialog.show_for(self, item, content_dir=self._content_dir())
 
-    def _check_none(self):
-        self._filling_table = True
-        self.table.blockSignals(True)
-        for row in range(self.table.rowCount()):
-            cell = self.table.item(row, 0)
-            if cell and (cell.flags() & QtCore.Qt.ItemIsUserCheckable):
-                cell.setCheckState(QtCore.Qt.Unchecked)
-                stem = cell.data(QtCore.Qt.UserRole)
-                if stem:
-                    self._checked_stems.discard(str(stem).upper())
-        self.table.blockSignals(False)
-        self._filling_table = False
-        self._update_checked_label()
-
-    def _check_invert(self):
-        self._filling_table = True
-        self.table.blockSignals(True)
-        for row in range(self.table.rowCount()):
-            cell = self.table.item(row, 0)
-            if cell and (cell.flags() & QtCore.Qt.ItemIsUserCheckable):
-                new_state = (
-                    QtCore.Qt.Unchecked
-                    if cell.checkState() == QtCore.Qt.Checked
-                    else QtCore.Qt.Checked
-                )
-                cell.setCheckState(new_state)
-                stem = cell.data(QtCore.Qt.UserRole)
-                if stem:
-                    if new_state == QtCore.Qt.Checked:
-                        self._checked_stems.add(str(stem).upper())
-                    else:
-                        self._checked_stems.discard(str(stem).upper())
-        self.table.blockSignals(False)
-        self._filling_table = False
-        self._update_checked_label()
-
-    def _check_unpublished(self):
-        """勾选当前列表中尚未加入所选「目标元件库」的构件（若未选目标库则勾选未入任何库的构件）。"""
-        has_target = bool(self.combo_catalog.currentData())
-        self._filling_table = True
-        self.table.blockSignals(True)
-        for row, item in enumerate(self._visible_items):
-            cell = self.table.item(row, 0)
-            if not cell or not (cell.flags() & QtCore.Qt.ItemIsUserCheckable):
-                continue
-            su = item["stem"].upper()
-            already_in = self._is_in_target_catalog(su) if has_target else bool(self._catalog_index.get(su))
-            if not already_in and not item.get("error"):
-                cell.setCheckState(QtCore.Qt.Checked)
-                self._checked_stems.add(su)
-            else:
-                cell.setCheckState(QtCore.Qt.Unchecked)
-                self._checked_stems.discard(su)
-        self.table.blockSignals(False)
-        self._filling_table = False
-        self._update_checked_label()
-
-    def _checked_visible_items(self) -> List[dict]:
-        picked = []
-        for row, item in enumerate(self._visible_items):
-            cell = self.table.item(row, 0)
-            if cell and cell.checkState() == QtCore.Qt.Checked:
-                picked.append(item)
-        return picked
-
-    def _selected_visible_items(self) -> List[dict]:
-        sm = self.table.selectionModel()
-        if sm is None:
-            return []
-        rows = sorted({ix.row() for ix in sm.selectedRows()})
-        return [self._visible_items[r] for r in rows if 0 <= r < len(self._visible_items)]
-
-    def _target_items(self) -> List[dict]:
-        return self._checked_visible_items() or self._selected_visible_items()
-
-    # ---- 右键菜单：查看规格 / 打开文件编辑 / 定位目录 ----
-
-    def _on_table_cell_clicked(self, row: int, col: int):
-        """点击图标列时弹出高清大图预览，方便查看 640 标注图。"""
-        if col != 1 or row < 0:
-            return
-        icon_item = self.table.item(row, 1)
-        if icon_item is None:
-            return
-        img_path = icon_item.data(QtCore.Qt.UserRole)
-        name_item = self.table.item(row, 2)
-        title = name_item.text() if name_item is not None else ""
-        if img_path:
-            show_image_preview_dialog(self, img_path, title=title)
-
-    def _on_table_double_clicked(self, row: int, col: int):
-        if col == 1:
-            return
-        if 0 <= row < len(self._visible_items):
-            self._show_sizes_dialog(self._visible_items[row])
-
-    def _on_table_context_menu(self, pos: QtCore.QPoint):
-        index = self.table.indexAt(pos)
+    def _on_tree_context_menu(self, pos):
+        index = self.tree_view.indexAt(pos)
         if not index.isValid():
             return
-        row = index.row()
-        if not (0 <= row < len(self._visible_items)):
+        item = self.model.item_for_index(index)
+        if not item:
             return
-        self.table.selectRow(row)
-        item = self._visible_items[row]
+        self.tree_view.setCurrentIndex(index)
         py_path = item.get("path") or ""
         csv_path = os.path.splitext(py_path)[0] + ".csv" if py_path else ""
 
         menu = QtWidgets.QMenu(self)
-        act_sizes = menu.addAction("查看规格明细...")
+        act_sizes = menu.addAction("查看真实规格明细...")
+        act_expand = menu.addAction("展开查看真实规格行")
         menu.addSeparator()
         act_design = menu.addAction("在「构件设计」页打开编辑")
         act_open_py = menu.addAction("用系统默认程序打开脚本 (.py)")
@@ -1022,11 +981,13 @@ class ComponentPublishPage(QtWidgets.QWidget):
         act_open_csv.setEnabled(has_py or has_csv)
         act_reveal.setEnabled(has_py)
 
-        chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
+        chosen = menu.exec(self.tree_view.viewport().mapToGlobal(pos))
         if chosen is None:
             return
         if chosen == act_sizes:
-            self._show_sizes_dialog(item)
+            SizeDetailDialog.show_for(self, item, content_dir=self._content_dir())
+        elif chosen == act_expand:
+            self.tree_view.expand(index)
         elif chosen == act_design:
             self._open_in_design_tab(py_path)
         elif chosen == act_open_py:
@@ -1035,6 +996,65 @@ class ComponentPublishPage(QtWidgets.QWidget):
             self._open_csv_with_auto_columns(py_path)
         elif chosen == act_reveal:
             self._reveal_in_explorer(py_path)
+
+    # ---- 勾选操作 ----
+
+    def _check_all_visible(self):
+        self.model.set_all_checked(True)
+
+    def _check_none(self):
+        self.model.set_all_checked(False)
+
+    def _check_invert(self):
+        self.model.invert_checked()
+
+    def _check_unpublished(self):
+        has_target = bool(self.combo_catalog.currentData())
+        for item in self._visible_items:
+            if not item.get("_checkable", True):
+                continue
+            su = item["stem"].upper()
+            already_in = self._is_in_target_catalog(su) if has_target else bool(
+                self._catalog_index.get(su))
+            if not already_in and not item.get("error"):
+                self._checked_stems.add(su)
+            else:
+                self._checked_stems.discard(su)
+        self.model.refresh_checked_state()
+
+    def _update_checked_label(self):
+        checked = self._checked_visible_items()
+        cnt = len(checked)
+        self.lbl_checked.setText(f"已勾选 {cnt} 项" if cnt else "")
+
+    def _checked_visible_items(self) -> List[dict]:
+        picked = []
+        for item in self._visible_items:
+            if not item.get("_checkable", True):
+                continue
+            if (item.get("stem") or "").upper() in self._checked_stems:
+                picked.append(item)
+        return picked
+
+    def _selected_visible_items(self) -> List[dict]:
+        sm = self.tree_view.selectionModel()
+        if sm is None:
+            return []
+        picked = []
+        seen = set()
+        for ix in sm.selectedRows():
+            item = self.model.item_for_index(ix)
+            if item is None:
+                continue
+            key = (item.get("stem") or "").upper()
+            if key in seen:
+                continue
+            seen.add(key)
+            picked.append(item)
+        return picked
+
+    def _target_items(self) -> List[dict]:
+        return self._checked_visible_items() or self._selected_visible_items()
 
     def _open_in_design_tab(self, py_path: str):
         win = self.window()
@@ -1059,106 +1079,13 @@ class ComponentPublishPage(QtWidgets.QWidget):
                 QtCore.QUrl.fromLocalFile(os.path.dirname(os.path.abspath(file_path))))
 
     def _show_sizes_dialog(self, item: dict):
-        """展示构件规格明细：支持按已入库元件库查看真实 SQLite 规格行，也支持查看脚本/CSV 规格。"""
-        stem = item.get("stem") or ""
-        py_path = item.get("path") or ""
-        csv_path = os.path.splitext(py_path)[0] + ".csv" if py_path else ""
-        cats = self._catalog_index.get(stem.upper()) or []
-
-        dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle(f"规格明细 — {item.get('display_name') or stem} ({stem})")
-        dlg.resize(860, 520)
-
-        lay = QtWidgets.QVBoxLayout(dlg)
-        lay.setSpacing(6)
-
-        top = QtWidgets.QHBoxLayout()
-        top.addWidget(QtWidgets.QLabel("数据来源:", dlg))
-        combo_src = QtWidgets.QComboBox(dlg)
-        combo_src.setMinimumWidth(280)
-        for c in cats:
-            combo_src.addItem(f"元件库: {c['catalog_file']} ({c['size_count']} 条)", ("catalog", c["catalog_path"]))
-        if py_path and os.path.isfile(py_path):
-            src_label = f"脚本规格表: {os.path.basename(csv_path)}" if os.path.isfile(csv_path) else "脚本默认参数"
-            combo_src.addItem(src_label, ("script", py_path))
-        top.addWidget(combo_src, stretch=1)
-
-        if os.path.isfile(csv_path):
-            btn_edit_csv = QtWidgets.QPushButton("编辑规格表 (.csv)", dlg)
-            btn_edit_csv.clicked.connect(lambda: self._open_with_default_app(csv_path))
-            top.addWidget(btn_edit_csv)
-        if py_path and os.path.isfile(py_path):
-            btn_edit_py = QtWidgets.QPushButton("编辑脚本 (.py)", dlg)
-            btn_edit_py.clicked.connect(lambda: self._open_with_default_app(py_path))
-            top.addWidget(btn_edit_py)
-        lay.addLayout(top)
-
-        tbl = QtWidgets.QTableWidget(0, 6, dlg)
-        tbl.setHorizontalHeaderLabels(["序号/PnPID", "公称通径 DN", "匹配外径 OD", "物料码 ItemCode", "规格说明", "几何参数定义"])
-        tbl.verticalHeader().setVisible(False)
-        tbl.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        tbl.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
-        tbl.setAlternatingRowColors(True)
-        hdr = tbl.horizontalHeader()
-        for col in (0, 1, 2, 3):
-            hdr.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
-        hdr.setSectionResizeMode(4, QtWidgets.QHeaderView.Interactive)
-        tbl.setColumnWidth(4, 220)
-        hdr.setSectionResizeMode(5, QtWidgets.QHeaderView.Stretch)
-        lay.addWidget(tbl, stretch=1)
-
-        lbl_info = QtWidgets.QLabel("", dlg)
-        lay.addWidget(lbl_info)
-
-        def _populate_rows():
-            data = combo_src.currentData()
-            rows_out = []
-            if data and data[0] == "catalog":
-                rows_out = query_item_sizes_detail(data[1], stem)
-            elif data and data[0] == "script":
-                job = inspect_script(data[1], auto_generate_sizes=True)
-                for idx_s, sz in enumerate(job.get("sizes") or [], 1):
-                    noms = sz.get("nominals") or []
-                    ods = sz.get("ods") or []
-                    rows_out.append({
-                        "PnPID": idx_s,
-                        "NominalDiameter": noms[0] if noms else "",
-                        "MatchingPipeOd": ods[0] if ods else "",
-                        "ItemCode": sz.get("part_number") or sz.get("preset") or "",
-                        "PartSizeLongDesc": sz.get("long_desc") or sz.get("short_desc") or "",
-                        "ContentGeometryParamDefinition": sz.get("param_def") or "",
-                    })
-            tbl.setRowCount(0)
-            tbl.setRowCount(len(rows_out))
-            for r_i, r in enumerate(rows_out):
-                vals = [
-                    str(r.get("PnPID", "")),
-                    str(r.get("NominalDiameter", "")),
-                    str(r.get("MatchingPipeOd", "")),
-                    str(r.get("ItemCode", "")),
-                    str(r.get("PartSizeLongDesc", "")),
-                    str(r.get("ContentGeometryParamDefinition", "")),
-                ]
-                for c_i, val in enumerate(vals):
-                    cell = QtWidgets.QTableWidgetItem(val)
-                    if c_i in (0, 1, 2):
-                        cell.setTextAlignment(QtCore.Qt.AlignCenter)
-                    cell.setToolTip(val)
-                    tbl.setItem(r_i, c_i, cell)
-            lbl_info.setText(f"共 {len(rows_out)} 条规格记录")
-
-        combo_src.currentIndexChanged.connect(_populate_rows)
-        _populate_rows()
-
-        btns = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close, dlg)
-        btns.rejected.connect(dlg.reject)
-        lay.addWidget(btns)
-        dlg.exec()
+        """兼容入口：使用共享的真实规格明细弹窗。"""
+        SizeDetailDialog.show_for(self, item, content_dir=self._content_dir())
 
     def _active_item_for_csv(self) -> Optional[dict]:
-        row = self.table.currentRow()
-        if 0 <= row < len(self._visible_items):
-            item = self._visible_items[row]
+        idx = self.tree_view.currentIndex()
+        if idx.isValid():
+            item = self.model.item_for_index(idx)
             if item and (item.get("path") or item.get("py_path")):
                 return item
         for item in self._checked_visible_items():
@@ -1251,7 +1178,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
     # ---- 发布并加入所选元件库 ----
 
     def _publish(self):
-        if self._publish_task is not None and self._publish_task.is_running():
+        if (self._publish_task is not None and self._publish_task.is_running()) or (
+                self._audit_task is not None and self._audit_task.is_running()):
             return
         targets = self._target_items()
         if not targets:
@@ -1282,18 +1210,115 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
         self._set_actions_enabled(False)
         self.log.clear()
-        self.log.appendPlainText(f"开始发布 {len(paths)} 个构件到 CustomScripts 并加入元件库 {catalog_file}...")
+        self.log.appendPlainText(
+            f"正在检查 {len(paths)} 个构件的发布数据（ISO/SKEY、ItemCode、工程数据）...")
         win = self.window()
         if hasattr(win, "_begin_loading"):
-            win._begin_loading(f"正在发布 {len(paths)} 个构件到 {catalog_file}...")
+            win._begin_loading(f"正在检查发布数据（{len(paths)} 个构件）...")
 
-        # 发布 + 预览渲染放到独立子进程，不传等级库参数（纯 CustomScripts + 指定元件库）
+        self._pending_publish = {
+            "paths": paths,
+            "content": content,
+            "catalog_file": catalog_file,
+            "catalog_name": catalog_name,
+            "targets": len(targets),
+        }
+
+        def _work(progress, token):
+            def _on_prog(payload):
+                token.check()
+                progress(payload)
+            results, aggregate = audit_publish_paths(
+                paths, overrides=self._metadata_overrides,
+                on_progress=_on_prog, token=token)
+            token.check()
+            return results, aggregate
+
+        self._audit_task = ThreadTask(_work, parent=self, name="publish-audit")
+        self._audit_task.progress.connect(self._on_audit_progress)
+        self._audit_task.finished.connect(self._on_audit_finished)
+        self._audit_task.failed.connect(self._on_audit_failed)
+        self._audit_task.start()
+
+    def _on_audit_progress(self, payload):
+        if isinstance(payload, tuple) and len(payload) == 3:
+            i, total, fn = payload
+            msg = "正在检查发布数据 %d/%d: %s" % (i, total, fn)
+        else:
+            msg = str(payload)
+        self.lbl_count.setText(msg)
+        win = self.window()
+        if hasattr(win, "lbl_status"):
+            win.lbl_status.setText(msg)
+
+    def _on_audit_finished(self, payload):
+        self._audit_task = None
+        results, aggregate = payload
+        pending = self._pending_publish or {}
+        auto_filled = list((aggregate.get("auto_filled") or {}).values())
+        required = list((aggregate.get("required") or {}).values())
+        recommended = list((aggregate.get("recommended") or {}).values())
+        if auto_filled:
+            self.log.appendPlainText("可自动补全: " + "；".join(
+                "%s × %d 行" % (f.get("label", ""), int(f.get("count") or 0))
+                for f in auto_filled))
+        if required:
+            self.log.appendPlainText("缺少必要数据: " + "；".join(
+                "%s（%d 行）" % (m.get("label", ""), int(m.get("count") or 0))
+                for m in required))
+        if recommended:
+            self.log.appendPlainText("缺少建议工程数据: " + "；".join(
+                "%s（%d 行）" % (m.get("label", ""), int(m.get("count") or 0))
+                for m in recommended))
+
+        overrides = dict(self._metadata_overrides)
+        if has_audit_findings(aggregate):
+            dlg = PublishAuditDialog(self, aggregate, overrides=overrides)
+            if dlg.exec() != QtWidgets.QDialog.Accepted:
+                self._pending_publish = None
+                self._set_actions_enabled(True)
+                self.log.appendPlainText("已取消发布。")
+                win = self.window()
+                if hasattr(win, "_end_loading"):
+                    win._end_loading("已取消发布")
+                return
+            overrides = dlg.values()
+            self._metadata_overrides = dict(overrides)
+            if overrides:
+                self.log.appendPlainText("已应用工程数据: " + "；".join(
+                    "%s=%s" % (k, v) for k, v in overrides.items()))
+
+        if not pending:
+            self._set_actions_enabled(True)
+            return
+        self._start_publish_process(
+            pending["paths"], pending["content"], pending["catalog_file"],
+            pending["catalog_name"], overrides)
+
+    def _on_audit_failed(self, detail):
+        self._audit_task = None
+        self._pending_publish = None
+        self._set_actions_enabled(True)
+        tail = str(detail or "").strip().splitlines()
+        msg = tail[-1] if tail else "发布数据检查失败"
+        self.log.appendPlainText("发布数据检查失败: " + msg)
+        win = self.window()
+        if hasattr(win, "_end_loading"):
+            win._end_loading("发布数据检查失败")
+
+    def _start_publish_process(self, paths, content, catalog_file, catalog_name, overrides):
+        self._pending_publish = None
+        win = self.window()
+        self.log.appendPlainText(
+            f"开始发布 {len(paths)} 个构件到 CustomScripts 并加入元件库 {catalog_file}...")
+        if hasattr(win, "_begin_loading"):
+            win._begin_loading(f"正在发布 {len(paths)} 个构件到 {catalog_file}...")
         self._publish_task = PublishProcess(
             paths, content, include_equipment=False,
             auto_generate_sizes=True, write_preview=True, parent=self,
             catalog_file=catalog_file, catalog_name=catalog_name,
             project_spec="", project_spec_dir="",
-            metadata_overrides=self._metadata_overrides)
+            metadata_overrides=dict(overrides or {}))
         self._publish_task.progress.connect(self._on_publish_progress)
         self._publish_task.finished.connect(self._on_publish_finished)
         self._publish_task.failed.connect(self._on_publish_failed)
@@ -1326,6 +1351,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
             win._end_loading(f"发布完成 (成功 {ok}, 失败 {bad})")
         # 发布后真实重扫元件库归属，确保界面与 SQLite 磁盘状态完全一致
         clear_catalog_caches()
+        inventory.clear_inventory_caches()
         self.reload_scripts()
 
     def _on_publish_failed(self, detail):
@@ -1407,6 +1433,9 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if hasattr(win, "_end_loading"):
             win._end_loading(f"预览图更新完成 (成功 {ok} / 失败 {bad})")
         clear_thumbnail_cache()
+        if hasattr(self, "model"):
+            self.model.clear_icon_cache()
+        inventory.clear_inventory_caches()
         self.reload_scripts()
 
     def _on_preview_failed(self, detail):
@@ -1571,6 +1600,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if hasattr(win, "_end_loading"):
             win._end_loading(f"移除完成 ({deleted} 个构件)")
         clear_catalog_caches()
+        inventory.clear_inventory_caches()
         self.reload_scripts()
 
     def _on_remove_failed(self, detail):
@@ -1591,15 +1621,23 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.btn_check_invert.setText(tr("pub_btn_check_invert", "反选"))
         self.btn_reload.setText(tr("pub_btn_reload", "重新检索"))
         self._populate_type_combo()
+        if hasattr(self, "model"):
+            self.model.retranslate_headers()
+        if hasattr(self, "filter_tree") and self._items:
+            self._rebuild_filter_tree()
         self._fill_table()
+        if hasattr(self, "detail_panel"):
+            self.detail_panel.retranslate_ui()
 
     def shutdown(self):
         """窗口关闭前停止可取消的后台任务，避免 QThread/QProcess 析构时异常。"""
-        for attr in ("_scan_task", "_remove_task"):
+        for attr in ("_scan_task", "_remove_task", "_audit_task"):
             task = getattr(self, attr, None)
             if task is not None:
                 task.stop(5000)
                 setattr(self, attr, None)
+        if hasattr(self, "detail_panel"):
+            self.detail_panel.shutdown()
         if self._publish_task is not None:
             if not self._publish_task.wait(60000):
                 self._publish_task.stop(3000)

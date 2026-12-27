@@ -457,7 +457,97 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "pub_th_desc": {"zh": "说明 / 尺寸来源", "en": "Description / Source"},
     "pub_btn_run": {"zh": "开始发布勾选构件", "en": "Publish Selected Parts"},
     "pub_btn_close": {"zh": "关闭", "en": "Close"},
+
+    # 树表 / 筛选导航 / 详情面板 (LibraryTreeModel / LibraryDetailPanel)
+    "lib_th_check": {"zh": "勾选", "en": "Select"},
+    "lib_th_name": {"zh": "构件名称 / 规格说明", "en": "Component / Spec Description"},
+    "lib_th_cat": {"zh": "类别 / 规格", "en": "Category / Size"},
+    "lib_th_count": {"zh": "规格数 / 物料码", "en": "Count / ItemCode"},
+    "lib_th_libs": {"zh": "所在库 / 工程数据", "en": "Libraries / Engineering Data"},
+    "lib_th_status": {"zh": "状态 / ISO·参数", "en": "Status / ISO & Params"},
+    "lib_filter_all": {"zh": "全部构件", "en": "All Components"},
+    "lib_section_category": {"zh": "类别", "en": "Category"},
+    "lib_section_catalog": {"zh": "元件库归属", "en": "Catalog Membership"},
+    "lib_section_status": {"zh": "状态", "en": "Status"},
+    "lib_section_spec": {"zh": "等级库归属", "en": "Spec Membership"},
+    "lib_status_unpublished": {"zh": "未加入任何元件库", "en": "Not in any catalog"},
+    "lib_status_multi_catalog": {"zh": "已加入多个元件库", "en": "In multiple catalogs"},
+    "lib_status_in_spec": {"zh": "已加入等级库", "en": "In specs"},
+    "lib_status_not_in_spec": {"zh": "未加入任何等级库", "en": "Not in any spec"},
+    "lib_status_multi_spec": {"zh": "已加入多个等级库", "en": "In multiple specs"},
+    "lib_status_error": {"zh": "脚本异常", "en": "Script Error"},
+    "lib_status_in_current": {"zh": "已加入当前等级库", "en": "In current spec"},
+    "lib_status_not_in_current": {"zh": "未加入当前等级库", "en": "Not in current spec"},
+    "lib_group_subtitle_count": {"zh": "{n} 项", "en": "{n} items"},
+    "lib_detail_none": {"zh": "未选择构件", "en": "No Component Selected"},
+    "lib_detail_no_preview": {"zh": "暂无预览图", "en": "No Preview Image"},
+    "lib_detail_script": {"zh": "脚本", "en": "Script"},
+    "lib_detail_category": {"zh": "类别", "en": "Category"},
+    "lib_detail_path": {"zh": "路径", "en": "Path"},
+    "lib_detail_status": {"zh": "状态", "en": "Status"},
+    "lib_detail_catalogs": {"zh": "元件库", "en": "Catalogs"},
+    "lib_detail_specs": {"zh": "等级库", "en": "Specs"},
+    "lib_detail_no_catalog": {"zh": "未加入任何元件库", "en": "Not in any catalog"},
+    "lib_detail_no_spec": {"zh": "未加入任何等级库", "en": "Not in any spec"},
+    "lib_detail_hint": {
+        "zh": "展开中间树表中的构件可查看真实规格行；双击构件或右键可打开完整规格明细。",
+        "en": "Expand a component in the tree to view real spec rows; double-click or right-click for full details.",
+    },
 }
+
+
+# 构件类别 / 分组双语映射（左侧筛选树、树表分组、类别列共用）
+GROUP_LABELS = {
+    "Support": ("支吊架", "Support"),
+    "Elbow": ("弯头", "Elbow"),
+    "Tee": ("三通", "Tee"),
+    "Reducer": ("异径管", "Reducer"),
+    "Cross": ("四通", "Cross"),
+    "Cap": ("管帽 / 封头", "Cap"),
+    "Blind": ("盲板", "Blind"),
+    "Flange": ("法兰", "Flange"),
+    "Pipe": ("管道", "Pipe"),
+    "Coupling": ("接头 / 管箍", "Coupling"),
+    "Coupling, Sleeve": ("接头 / 套筒", "Coupling / Sleeve"),
+    "Sleeve": ("套筒", "Sleeve"),
+    "Instrument": ("仪表", "Instrument"),
+    "Filter": ("过滤器", "Filter"),
+    "Strainer": ("过滤器", "Strainer"),
+    "Gasket": ("垫片", "Gasket"),
+    "Valve": ("阀门", "Valve"),
+    "Actuator": ("执行机构", "Actuator"),
+    "Nozzle": ("管嘴 / 人孔", "Nozzle"),
+    "Equipment": ("设备", "Equipment"),
+    "Pump": ("泵", "Pump"),
+    "Tank": ("储罐", "Tank"),
+    "Vessel": ("容器", "Vessel"),
+    "HeatExchanger": ("换热器", "Heat Exchanger"),
+    "Structure": ("结构", "Structure"),
+    "Structural": ("结构", "Structural"),
+    "Piping": ("管道 / 管件 / 阀门", "Piping"),
+    "Piping (管道/管件/阀门)": ("管道 / 管件 / 阀门", "Piping"),
+    "Support (支吊架)": ("支吊架", "Support"),
+    "Instrument (仪表)": ("仪表", "Instrument"),
+    "Actuator (执行机构)": ("执行机构", "Actuator"),
+    "Nozzle (管嘴/人孔)": ("管嘴 / 人孔", "Nozzle"),
+    "Equipment (设备)": ("设备", "Equipment"),
+    "Other": ("其他", "Other"),
+}
+_GROUP_LABELS_LOWER = {k.lower(): v for k, v in GROUP_LABELS.items()}
+
+
+def group_label(raw_name: str) -> str:
+    """把构件/分组内部名按当前语言转成中文或英文显示名；未知名称原样返回。"""
+    key = (raw_name or "").strip()
+    if not key:
+        return "其他" if _CURRENT_LANG == LANG_ZH else "Other"
+    pair = _GROUP_LABELS_LOWER.get(key.lower())
+    if pair is None:
+        base = key.split(" (")[0].strip()
+        pair = _GROUP_LABELS_LOWER.get(base.lower())
+    if pair is None:
+        return key
+    return pair[0] if _CURRENT_LANG == LANG_ZH else pair[1]
 
 
 def tr(key: str, default: Optional[str] = None) -> str:
