@@ -1,6 +1,6 @@
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center"><b>Open-source parametric component authoring toolkit for AutoCAD Plant 3D</b></p>
+<p align="center"><b>Create Plant 3D parametric parts and catalogs with AI assistance, even without coding experience: turn drawings and dimension tables into scripts, size data and thumbnails; hot-reload, validate offline, build and deploy specs.</b></p>
 
 <p align="center"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
 
@@ -13,7 +13,7 @@
 
 <p align="center"><a href="./docs/images/social-preview-en.png"><img src="./docs/images/social-preview-en.png" width="820" alt="P3dPyPad: actual script authoring UI, component previews and publishing interface"></a></p>
 
-Building custom parts in AutoCAD Plant 3D often involves repeated script registration and application restarts, alongside manual catalog and thumbnail maintenance. P3dPyPad connects **script authoring, F5 hot reload, offline geometry previews and catalog deployment** in one workflow.
+**From a manufacturer's datasheet to a usable component catalog, without learning Python first.** Give a compatible AI agent a drawing, dimension table or plain-language requirement and the included Skills guide it to generate parametric Python scripts, size CSVs and four thumbnail sizes. Test in Plant 3D with F5 hot reload, check geometry and ports in the standalone Manifold workbench, and build and deploy `.pcat`/`.acat` catalogs and `.pspc` specs as needed. Focus on engineering dimensions and quality rather than manual coding, registration and asset maintenance. AI assists authoring; engineering data and native-host results still require review.
 
 ## Choose how to start
 

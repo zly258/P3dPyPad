@@ -1,6 +1,6 @@
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center"><b>AutoCAD Plant 3D 参数化构件开发与建库工具</b></p>
+<p align="center"><b>不会编程也能开始创建 Plant 3D 参数化构件：AI Skills 从图纸、样本和尺寸表生成脚本、规格表与预览图，支持 F5 热更新、离线验证、元件库及等级库构建和部署。</b></p>
 
 <p align="center"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
 
@@ -13,7 +13,7 @@
 
 <p align="center"><a href="./docs/images/social-preview-zh.png"><img src="./docs/images/social-preview-zh.png" width="820" alt="P3dPyPad 参数化工业构件实际离线渲染"></a></p>
 
-Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手工维护尺寸表和缩略图。P3dPyPad 将 **脚本生成、F5 热更新、离线几何预览和元件库部署** 放在同一条工作流里。
+**从厂家样本到可用元件库，不必先学会 Python。** 提供图纸、尺寸表或自然语言需求，配合支持 Skills 的 AI Agent 即可按规则生成参数化 Python 脚本、规格 CSV 和四档缩略图。再用 Plant 3D 插件 F5 免重启调试，或用独立 Manifold 工作台离线核对外形与端口，按需构建 `.pcat`/`.acat` 元件库及 `.pspc` 等级库并部署。它让工程师把精力放在尺寸、规格和工程质量上，而不是反复编程、注册和手工整理资产。AI 负责辅助生成，工程人员仍需核验数据和真机结果。
 
 ## 选择适合你的入口
 
