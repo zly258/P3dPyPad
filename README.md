@@ -26,15 +26,25 @@ Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手�
 
 **注意**：插件需要相应版本的 AutoCAD Plant 3D；独立工作台和浏览器是离线几何复刻，不等于 Plant 3D 原生 ACIS 实体验证。AI 生成的脚本仍须按目标版本做真实尺寸、端口、布尔结果及真机检查。
 
-## 实际建模效果
+## 精选精细建模效果
 
-以下 12 种模型全部使用仓库现有参数化脚本的默认参数，经 P3dPyPad Manifold 后端实际运行并重新高分辨率渲染，不是 AI 绘制的效果图。
+不再堆叠大量简化外形，以下精选四个模型，重点展示开孔、散热筋、法兰、紧固件、弹簧、分体夹具等真实几何细节。全部由 P3dPyPad Manifold 后端实际运行参数化脚本渲染，非 AI 效果图。
 
-[![工业设备：压滤机、冷水机组、换热器、压缩机、泵与储罐盘梯](./docs/images/showcase-equipment-zh.jpg)](./docs/images/showcase-equipment-zh.jpg)
+| 明杆闸阀 | 卧式离心泵组 |
+|---|---|
+| [<img src="./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png" width="330" alt="带孔法兰、明杆及手轮的闸阀">](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png) | [<img src="./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png" width="500" alt="带散热筋、电机和法兰的泵组">](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png) |
+| 法兰真实开孔、流道、明杆、辐条手轮与阀盖紧固件。 | 电机散热筋、接线盒、联轴器护罩、接管法兰和钢结构底座。 |
+| [示例脚本](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.py) | [示例脚本](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.py) |
 
-[![工业阀门、支吊架和特殊管件](./docs/images/showcase-components-zh.jpg)](./docs/images/showcase-components-zh.jpg)
+| 双抱箍管托 | 开放式弹簧安全阀 |
+|---|---|
+| [<img src="./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png" width="430" alt="分体抱箍、六角紧固件和开孔底座">](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png) | [<img src="./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png" width="300" alt="带法兰孔与开放式弹簧的安全阀">](./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png) |
+| 分体抱箍、六角螺栓螺母及底板开孔；三种管径沿 X 轴的主管包络检测零干涉。 | 仓库已有模型，展示真实法兰孔、开放式弹簧和阀帽。 |
+| [示例脚本](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.py) | [已有安全阀脚本](./pyscripts/custom_scripts/03_valves/VALVE_SAFETY_HG20592_PN16_B.py) |
 
-[查看全部参数化脚本及配套规格表](./pyscripts/custom_scripts/) · [支吊架脚本库](./pyscripts/supports/)
+[模型复现、源脚本及验证报告](./docs/showcase/detailed/README.md) · [完整参数化脚本](./pyscripts/custom_scripts/) · [支吊架脚本库](./pyscripts/supports/)。
+
+8 组 Manifold 离线测试通过实体有效性及端口数量检查。三个新增展示模型采用示意参数，不是厂家精确尺寸或可直接入库的生产元件，尚未做 Plant 3D 原生真机验收。
 
 ## 真实操作界面
 

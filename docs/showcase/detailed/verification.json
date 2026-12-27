@@ -1,0 +1,89 @@
+[
+  {
+    "script": "SHOWCASE_PUMP_SKID.py",
+    "parameters": {
+      "SIZE": 750.0
+    },
+    "root_count": 80,
+    "all_manifold_valid": true,
+    "shell_count": 80,
+    "port_count": 2,
+    "triangle_count": 12240
+  },
+  {
+    "script": "SHOWCASE_PUMP_SKID.py",
+    "parameters": {
+      "SIZE": 1000.0
+    },
+    "root_count": 80,
+    "all_manifold_valid": true,
+    "shell_count": 80,
+    "port_count": 2,
+    "triangle_count": 12512
+  },
+  {
+    "script": "SHOWCASE_PUMP_SKID.py",
+    "parameters": {
+      "SIZE": 1250.0
+    },
+    "root_count": 80,
+    "all_manifold_valid": true,
+    "shell_count": 80,
+    "port_count": 2,
+    "triangle_count": 12896
+  },
+  {
+    "script": "SHOWCASE_PIPE_SUPPORT.py",
+    "parameters": {
+      "PIPE_OD": 88.9
+    },
+    "root_count": 48,
+    "all_manifold_valid": true,
+    "shell_count": 48,
+    "port_count": 1,
+    "triangle_count": 18992,
+    "host_pipe_penetration_mm3": 0.0
+  },
+  {
+    "script": "SHOWCASE_PIPE_SUPPORT.py",
+    "parameters": {
+      "PIPE_OD": 114.3
+    },
+    "root_count": 48,
+    "all_manifold_valid": true,
+    "shell_count": 48,
+    "port_count": 1,
+    "triangle_count": 18992,
+    "host_pipe_penetration_mm3": 0.0
+  },
+  {
+    "script": "SHOWCASE_PIPE_SUPPORT.py",
+    "parameters": {
+      "PIPE_OD": 168.3
+    },
+    "root_count": 48,
+    "all_manifold_valid": true,
+    "shell_count": 48,
+    "port_count": 1,
+    "triangle_count": 18992,
+    "host_pipe_penetration_mm3": 0.0
+  },
+  {
+    "script": "SHOWCASE_GATE_VALVE.py",
+    "parameters": {},
+    "root_count": 5,
+    "all_manifold_valid": true,
+    "shell_count": 12,
+    "port_count": 2,
+    "triangle_count": 22928
+  },
+  {
+    "script": "VALVE_SAFETY_HG20592_PN16_B.py",
+    "parameters": {},
+    "root_count": 1,
+    "all_manifold_valid": true,
+    "shell_count": 4,
+    "port_count": 2,
+    "triangle_count": 32852
+  }
+]

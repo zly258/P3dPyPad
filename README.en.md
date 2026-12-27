@@ -26,15 +26,25 @@ Building custom parts in AutoCAD Plant 3D often involves repeated script registr
 
 **Compatibility:** the plugin requires a compatible AutoCAD Plant 3D installation. Standalone and browser previews reproduce geometry offline; they do not certify native ACIS geometry. AI-generated scripts still require dimension, port, Boolean and native-host checks.
 
-## Process equipment and component showcase
+## Selected detailed models
 
-The model boards below were rendered from 12 actual repository scripts at their default parameters using P3dPyPad's Manifold backend, not generated illustrations.
+Four actual P3dPyPad Manifold renders, emphasizing useful engineering details rather than a large grid of simplified shapes. Three standalone demonstration scripts and the existing spring safety valve are provided below.
 
-[![Process equipment: filter press, chiller, exchanger, compressor, pump and stairs](./docs/images/showcase-equipment-en.jpg)](./docs/images/showcase-equipment-en.jpg)
+| Rising-stem gate valve | Horizontal pump skid |
+|---|---|
+| [<img src="./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png" width="330" alt="Gate valve with drilled flanges, stem and handwheel">](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.png) | [<img src="./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png" width="500" alt="Pump casing, motor fins, coupling guard and flanges">](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.png) |
+| Drilled flange holes and bore, stem, spoked handwheel and bonnet fasteners. | Motor cooling fins, terminal box, coupling guard, drilled flanges and steel base. |
+| [Example script](./docs/showcase/detailed/SHOWCASE_GATE_VALVE.py) | [Example script](./docs/showcase/detailed/SHOWCASE_PUMP_SKID.py) |
 
-[![Valve, support and specialty components](./docs/images/showcase-components-en.jpg)](./docs/images/showcase-components-en.jpg)
+| Split-clamp pipe shoe | Open-bonnet spring safety valve |
+|---|---|
+| [<img src="./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png" width="430" alt="Split pipe clamps with hex fasteners and drilled base">](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.png) | [<img src="./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png" width="300" alt="Spring safety valve with flange holes">](./docs/showcase/detailed/VALVE_SAFETY_HG20592_PN16_B.png) |
+| Separate clamp halves, hex fasteners and drilled base; X-axis host clearance verified for three pipe ODs. | Existing repository script: flange bolt holes, exposed spring and cap. |
+| [Example script](./docs/showcase/detailed/SHOWCASE_PIPE_SUPPORT.py) | [Existing valve script](./pyscripts/custom_scripts/03_valves/VALVE_SAFETY_HG20592_PN16_B.py) |
 
-[Browse the parametric scripts and specification tables](./pyscripts/custom_scripts/) · [Support library](./pyscripts/supports/)
+[Reproduction, source and verification report](./docs/showcase/detailed/README.md) · [All parametric scripts](./pyscripts/custom_scripts/) · [Support library](./pyscripts/supports/).
+
+Eight offline Manifold cases passed nonempty/valid geometry and port-count checks. The three new showcase models use illustrative dimensions, not certified manufacturer data; they are not catalog-ready or native Plant 3D acceptance results.
 
 ## Actual working interface
 
