@@ -1662,7 +1662,7 @@ namespace P3dPyPad
 
         private static int CopyScriptsFolder(string srcRoot, string dstRoot, DeploySnapshotStore snapshot, Action<int, string> progress)
         {
-            // 清理可能残留的原厂缓存目录，避免 PLANTREGISTERCUSTOMSCRIPTS 扫描失败
+            // 清理可能残留的缓存目录，避免 PLANTREGISTERCUSTOMSCRIPTS 扫描失败
             foreach (var stale in new[] { "system_defaults", "_benchmarks", "cad_renders" })
             {
                 var staleDir = Path.Combine(dstRoot, stale);
@@ -1674,6 +1674,8 @@ namespace P3dPyPad
 
             var copied = 0;
             var seenStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var activeFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var activeByStem = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var files = Directory.GetFiles(srcRoot, "*", SearchOption.AllDirectories);
             int visited = 0;
             foreach (var file in files)
@@ -1705,6 +1707,8 @@ namespace P3dPyPad
                 {
                     continue;
                 }
+                var categoryDir = Path.Combine(dstRoot, category);
+                var dstFile = Path.Combine(categoryDir, name);
                 if (isPy)
                 {
                     var stem = Path.GetFileNameWithoutExtension(name);
@@ -1712,12 +1716,12 @@ namespace P3dPyPad
                     {
                         continue;
                     }
+                    activeByStem[stem] = Path.GetFullPath(dstFile);
                 }
 
-                var categoryDir = Path.Combine(dstRoot, category);
                 Directory.CreateDirectory(categoryDir);
                 snapshot?.EnsureOwnedDirectory(categoryDir);
-                var dstFile = Path.Combine(categoryDir, name);
+                activeFiles.Add(Path.GetFullPath(dstFile));
                 if (!Unchanged(file, dstFile))
                 {
                     snapshot?.PrepareOwnedFileWrite(dstFile);
@@ -1728,9 +1732,130 @@ namespace P3dPyPad
                 // 根目录上一次部署摊平的同名文件会和分类目录里的脚本重复注册，整棵树又会加载失败。
                 RemoveRootDuplicate(dstRoot, name, snapshot);
             }
+            // 安全清理 1：清单差集（仅删除先前由 PYDEPLOY 写入 FILE_CREATED、但当前版本已移除/迁走的脚本与缩略图）
+            CleanupRemovedOwnedScripts(dstRoot, activeFiles, snapshot);
+            // 安全清理 2：已知 P3dPyPad 分类目录内的同名错位副本去重（删除前仍备份进快照，支持 PYROLLBACK）
+            CleanupMisplacedOwnedDuplicates(dstRoot, activeByStem, snapshot);
             // 保守清理历史上已改名/下线的旧版 P3dPyPad 根目录平铺脚本（绝不触碰用户自建脚本）
             CleanupLegacyRootP3dPyPadScripts(dstRoot, seenStems, snapshot);
             return copied;
+        }
+
+        private static readonly string[] ManagedCategoryFolders = new[]
+        {
+            "p3d_flanges", "p3d_fittings", "p3d_valves", "p3d_instruments", "p3d_supports",
+            "p3d_equipment", "p3d_specials", "p3d_shxi_lok", "p3d_cable_tray", "p3d_pe_sf",
+            "p3d_pe_rk", "p3d_frp", "p3d_gf_hershey", "p3d_youli", "p3d_cad_ext", "p3d_others"
+        };
+
+        /// <summary>
+        /// 按 manifest.tsv 的 FILE_CREATED 清单差集清理旧版已删除/迁走的脚本与配套缩略图：
+        /// 绝不触碰用户自建或第三方插件文件；清理后仅删除空目录（non-recursive）。
+        /// </summary>
+        private static void CleanupRemovedOwnedScripts(string customScriptsRoot, HashSet<string> activeFiles, DeploySnapshotStore snapshot)
+        {
+            if (snapshot == null || string.IsNullOrEmpty(customScriptsRoot) || !Directory.Exists(customScriptsRoot)) return;
+            var rootFull = Path.GetFullPath(customScriptsRoot).TrimEnd('\\', '/');
+            var touchedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var oldPath in snapshot.GetCreatedFilesUnder(rootFull))
+            {
+                if (activeFiles.Contains(oldPath)) continue;
+
+                var fileName = Path.GetFileName(oldPath);
+                if (string.IsNullOrEmpty(fileName) ||
+                    fileName.StartsWith("_", StringComparison.Ordinal) ||
+                    string.Equals(fileName, "DEV_PROXY.py", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(fileName, "DEV_PROXY.pyc", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(fileName, "sitecustomize.py", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var isPy = fileName.EndsWith(".py", StringComparison.OrdinalIgnoreCase);
+                var isThumb = fileName.EndsWith("_32.png", StringComparison.OrdinalIgnoreCase)
+                    || fileName.EndsWith("_64.png", StringComparison.OrdinalIgnoreCase)
+                    || fileName.EndsWith("_200.png", StringComparison.OrdinalIgnoreCase)
+                    || fileName.EndsWith("_640.png", StringComparison.OrdinalIgnoreCase);
+                if (!isPy && !isThumb) continue;
+
+                if (File.Exists(oldPath))
+                {
+                    try
+                    {
+                        File.Delete(oldPath);
+                        var parent = Path.GetDirectoryName(oldPath);
+                        if (!string.IsNullOrEmpty(parent) && !string.Equals(parent.TrimEnd('\\', '/'), rootFull, StringComparison.OrdinalIgnoreCase))
+                        {
+                            touchedDirs.Add(parent);
+                        }
+                        if (isPy)
+                        {
+                            var stem = Path.GetFileNameWithoutExtension(fileName);
+                            foreach (var ext in new[] { ".xml", ".pyc" })
+                            {
+                                var sidecar = Path.Combine(parent ?? rootFull, stem + ext);
+                                if (File.Exists(sidecar))
+                                {
+                                    try { File.Delete(sidecar); } catch { }
+                                }
+                            }
+                        }
+                    }
+                    catch { continue; }
+                }
+                snapshot.ForgetCreatedFile(oldPath);
+            }
+
+            // 仅尝试非递归删除空目录，绝不影响包含用户文件的目录
+            foreach (var dir in touchedDirs.OrderByDescending(d => d.Length))
+            {
+                try
+                {
+                    if (Directory.Exists(dir) && Directory.GetFileSystemEntries(dir).Length == 0)
+                    {
+                        Directory.Delete(dir, false);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        /// <summary>
+        /// 仅在 P3dPyPad 已知 p3d_* 分类目录内做同名错位副本去重：
+        /// 若某脚本在新版中已归入目标分类，但其他 p3d_* 目录仍留有历史错位副本，
+        /// 则先备份进快照（可 PYROLLBACK 还原）再删除重复副本。绝不扫描用户自定义目录。
+        /// </summary>
+        private static void CleanupMisplacedOwnedDuplicates(string customScriptsRoot, Dictionary<string, string> activeByStem, DeploySnapshotStore snapshot)
+        {
+            if (activeByStem == null || activeByStem.Count == 0 || string.IsNullOrEmpty(customScriptsRoot) || !Directory.Exists(customScriptsRoot)) return;
+            foreach (var cat in ManagedCategoryFolders)
+            {
+                var catDir = Path.Combine(customScriptsRoot, cat);
+                if (!Directory.Exists(catDir)) continue;
+                try
+                {
+                    foreach (var py in Directory.EnumerateFiles(catDir, "*.py", SearchOption.TopDirectoryOnly).ToList())
+                    {
+                        var full = Path.GetFullPath(py);
+                        var stem = Path.GetFileNameWithoutExtension(py);
+                        string canonical;
+                        if (!activeByStem.TryGetValue(stem, out canonical)) continue;
+                        if (string.Equals(full, canonical, StringComparison.OrdinalIgnoreCase)) continue;
+
+                        TryDeleteDeployed(full, snapshot);
+                        foreach (var extra in new[] { stem + ".xml", stem + "_32.png", stem + "_64.png", stem + "_200.png", stem + "_640.png", stem + ".pyc" })
+                        {
+                            TryDeleteDeployed(Path.Combine(catDir, extra), snapshot);
+                        }
+                    }
+                    if (Directory.GetFileSystemEntries(catDir).Length == 0)
+                    {
+                        Directory.Delete(catDir, false);
+                    }
+                }
+                catch { }
+            }
         }
 
         /// <summary>

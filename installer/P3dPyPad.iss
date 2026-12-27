@@ -134,11 +134,11 @@ function GetLogicalDrives: DWORD;
 function GetDriveTypeW(lpRootPathName: string): UINT;
   external 'GetDriveTypeW@kernel32.dll stdcall';
 
-// 递归复制目录（用于在 ssPostInstall 将机级 pyscripts 母本释放到当前用户可写目录，避免 admin + per-user 编译警告）
-procedure CopyDirectoryRecursive(const SrcDir, DstDir: String);
+// 递归复制目录并记录相对文件路径（用于在 ssPostInstall 按清单差集同步到当前用户可写目录）
+procedure CopyDirectoryRecursiveWithManifest(const SrcDir, DstDir, RelPrefix: String; NewFiles: TStringList);
 var
   FindRec: TFindRec;
-  SrcPath, DstPath: String;
+  SrcPath, DstPath, RelPath: String;
 begin
   if not DirExists(SrcDir) then Exit;
   if not DirExists(DstDir) then
@@ -152,10 +152,17 @@ begin
         begin
           SrcPath := AddBackslash(SrcDir) + FindRec.Name;
           DstPath := AddBackslash(DstDir) + FindRec.Name;
-          if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
-            CopyDirectoryRecursive(SrcPath, DstPath)
+          if RelPrefix = '' then
+            RelPath := FindRec.Name
           else
-            FileCopy(SrcPath, DstPath, False);
+            RelPath := RelPrefix + '\' + FindRec.Name;
+          if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+            CopyDirectoryRecursiveWithManifest(SrcPath, DstPath, RelPath, NewFiles)
+          else
+          begin
+            if FileCopy(SrcPath, DstPath, False) then
+              NewFiles.Add(RelPath);
+          end;
         end;
       until not FindNext(FindRec);
     finally
@@ -164,31 +171,89 @@ begin
   end;
 end;
 
+// 向上逐级清理空目录（RemoveDir 仅删除空目录，绝不误删用户自建文件）
+procedure RemoveEmptyParentDirs(const FilePath, StopRoot: String);
+var
+  CurDir, NormStop: String;
+begin
+  NormStop := RemoveBackslashUnlessRoot(StopRoot);
+  CurDir := RemoveBackslashUnlessRoot(ExtractFileDir(FilePath));
+  while (CurDir <> '') and (CompareText(CurDir, NormStop) <> 0) and (Length(CurDir) > Length(NormStop)) do
+  begin
+    if not RemoveDir(CurDir) then Break;
+    CurDir := RemoveBackslashUnlessRoot(ExtractFileDir(CurDir));
+  end;
+end;
+
+// 按清单差集安全同步受管目录：只删除「旧版清单有、新版清单无」的官方文件，绝不触碰用户自建文件
+procedure SyncManagedDirectory(const SrcDir, DstDir, ManifestPath: String);
+var
+  NewFiles, OldFiles: TStringList;
+  I, Idx: Integer;
+  RelPath, OldFullPath: String;
+begin
+  if not DirExists(SrcDir) then Exit;
+  NewFiles := TStringList.Create;
+  OldFiles := TStringList.Create;
+  try
+    NewFiles.Sorted := True;
+    NewFiles.Duplicates := dupIgnore;
+    CopyDirectoryRecursiveWithManifest(SrcDir, DstDir, '', NewFiles);
+
+    if FileExists(ManifestPath) then
+    begin
+      OldFiles.LoadFromFile(ManifestPath);
+      for I := 0 to OldFiles.Count - 1 do
+      begin
+        RelPath := Trim(OldFiles[I]);
+        if RelPath = '' then Continue;
+        if not NewFiles.Find(RelPath, Idx) then
+        begin
+          OldFullPath := AddBackslash(DstDir) + RelPath;
+          if FileExists(OldFullPath) then
+          begin
+            DeleteFile(OldFullPath);
+            RemoveEmptyParentDirs(OldFullPath, DstDir);
+          end;
+        end;
+      end;
+    end;
+
+    ForceDirectories(ExtractFileDir(ManifestPath));
+    NewFiles.SaveToFile(ManifestPath);
+  finally
+    OldFiles.Free;
+    NewFiles.Free;
+  end;
+end;
+
 // 将内置化工脚本库同步释放到 %LOCALAPPDATA%\P3dPyPad\pyscripts，供 PYPAD 与设计师直接打开编辑
 procedure SyncPyScriptsToUserWritableDir;
 var
-  MasterDir, CatDir, SpecDir, LocalAppDataDir: String;
+  MasterDir, CatDir, SpecDir, LocalAppDataDir, UserRoot: String;
 begin
   LocalAppDataDir := Trim(GetEnv('LOCALAPPDATA'));
   if LocalAppDataDir = '' then
     LocalAppDataDir := ExpandConstant('{localappdata}');
   if LocalAppDataDir = '' then Exit;
 
+  UserRoot := AddBackslash(LocalAppDataDir) + 'P3dPyPad';
+
   if WizardIsComponentSelected('scripts') then
   begin
     MasterDir := ExpandConstant('{app}\Contents\pyscripts');
     if DirExists(MasterDir) then
-      CopyDirectoryRecursive(MasterDir, AddBackslash(LocalAppDataDir) + 'P3dPyPad\pyscripts');
+      SyncManagedDirectory(MasterDir, UserRoot + '\pyscripts', UserRoot + '\.manifest_pyscripts.txt');
   end;
 
   if WizardIsComponentSelected('catalog') then
   begin
     CatDir := ExpandConstant('{app}\Contents\catalog');
     if DirExists(CatDir) then
-      CopyDirectoryRecursive(CatDir, AddBackslash(LocalAppDataDir) + 'P3dPyPad\catalog');
+      SyncManagedDirectory(CatDir, UserRoot + '\catalog', UserRoot + '\.manifest_catalog.txt');
     SpecDir := ExpandConstant('{app}\Contents\specs');
     if DirExists(SpecDir) then
-      CopyDirectoryRecursive(SpecDir, AddBackslash(LocalAppDataDir) + 'P3dPyPad\specs');
+      SyncManagedDirectory(SpecDir, UserRoot + '\specs', UserRoot + '\.manifest_specs.txt');
   end;
 end;
 

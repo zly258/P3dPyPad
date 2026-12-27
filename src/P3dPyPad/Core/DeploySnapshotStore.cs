@@ -211,6 +211,33 @@ namespace P3dPyPad
             return _createdFiles.Contains(full);
         }
 
+        /// <summary>返回指定根目录下由先前 P3dPyPad 部署创建（记录在 FILE_CREATED 中）的文件快照列表。</summary>
+        public List<string> GetCreatedFilesUnder(string rootDir)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrWhiteSpace(rootDir)) return result;
+            var prefix = Path.GetFullPath(rootDir).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            foreach (var f in _createdFileOrder)
+            {
+                if (f.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(f);
+                }
+            }
+            return result;
+        }
+
+        /// <summary>从 FILE_CREATED 清单移除已清理掉的旧部署文件记录。</summary>
+        public void ForgetCreatedFile(string targetFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(targetFilePath)) return;
+            var full = Path.GetFullPath(targetFilePath);
+            if (_createdFiles.Remove(full))
+            {
+                _createdFileOrder.RemoveAll(x => string.Equals(x, full, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
         /// <summary>
         /// 删除明确属于旧版 P3dPyPad 部署残留的自有文件（如旧版 custom_scripts/supports 子树或旧快照已登记文件）前调用：
         /// 不再把旧部署垃圾备份进 originals，避免 PYROLLBACK 时把旧残留错误还原出来。
