@@ -1,36 +1,40 @@
-<p align="center">
-  <img src="./docs/images/app_icon.png" width="88" alt="P3dPyPad 应用图标">
-</p>
-
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">围绕 AutoCAD Plant 3D 参数化建库的全流程开源方案：以 AI 技能包（Skills）驱动脚本生成为核心，配套免重启热更新、独立 Python 三维外形复刻、WebAssembly 在线预览、一键部署发布与回滚管理，同时攻克槽式电缆桥架矩形直段转换难题，内置 594 个构件脚本即拿即用。</p>
+<p align="center"><b>AutoCAD Plant 3D 参数化构件开发与建库工具</b><br>Open-source Plant 3D component authoring toolkit</p>
+
+<p align="center"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
 
 <p align="center">
-  <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
+<a href="https://github.com/zly258/P3dPyPad/releases/latest"><img src="https://img.shields.io/badge/Download-Windows-176c82?style=for-the-badge" alt="Windows Downloads"></a>
+<a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Try-Web%20Workbench-3b8791?style=for-the-badge" alt="Online Workbench"></a>
+<a href="./skills/plant3d-python-cad-generator/SKILL.md"><img src="https://img.shields.io/badge/AI-Skills-546b85?style=for-the-badge" alt="AI Skills"></a>
+<a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-60717f?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/zly258/P3dPyPad/releases/latest"><img src="https://img.shields.io/github/v/release/zly258/P3dPyPad?style=flat-square&color=F59E0B&label=Release" alt="Latest Release"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2027-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2027">
-  <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 / 8.0">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+">
-  <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo"></a>
-</p>
+![P3dPyPad: actual script authoring UI, component previews and publishing interface](./docs/images/social-preview.png)
 
-**想给 AutoCAD Plant 3D 建库，却卡在写参数化脚本难、调试反复重启、打包发布繁琐？**
+Plant 3D 的参数化脚本调试需要反复注册、重启软件，还要手工维护尺寸表和缩略图。P3dPyPad 将 **脚本生成、F5 热更新、离线几何预览和元件库部署** 放在同一条工作流里。
 
-P3dPyPad 把整条建库链路打通：**核心是 AI 驱动的 `plant3d-python-cad-generator` 技能包（Skills）**——给尺寸表、图纸或一句话描述，AI 就能按真机规范直接写出可运行的参数化脚本与成套资产；再配上**免重启热更新**、**独立 Python 三维外形复刻**与**一键管理发布**，彻底解决「想建库但建库难」的问题。仓库同时自带 **594 个开源参数化构件脚本**，开箱即用。
+## 选择适合你的入口
 
-## 核心优势
+| 工具 | 适合谁 | 如何开始 |
+|---|---|---|
+| Plant 3D 插件 | 在真机中调试、替换和部署构件 | [下载安装程序](https://github.com/zly258/P3dPyPad/releases/latest)，关闭 Plant 3D 后安装；运行 `PYPAD`，F5 重建 |
+| 独立 Python 工作台 | 不启动 AutoCAD 也可检查外形、生成预览、管理目录 | [下载便携版](https://github.com/zly258/P3dPyPad/releases/latest)，解压运行 |
+| AI Skills | 依据尺寸表、图纸或描述生成参数化脚本及同名交付资产 | [Skills 文档](./skills/plant3d-python-cad-generator/SKILL.md)；任何能读取技能文件并运行所需工具的 Agent 均可按规范使用 |
+| 浏览器工作台 | 快速试用离线几何的在线版本 | [打开在线演示](https://zly258.github.io/P3dPyPad/) |
 
-- **AI Skills 驱动（最大特点）**：省时省力、效果好。无需从头啃完复杂的 Plant 3D Python API，AI 直接按规则、母版和防坑门禁生成规范脚本、尺寸表与四档预览图。
-- **免重启热更新**：在 Plant 3D 内按 `F5` 即可重绘并替换当前视口三维实体，改代码不用反复重启 AutoCAD。
-- **独立 Python 三维外形复刻**：脱离 AutoCAD 也能在本地工作台或浏览器实时建模、核验外形并输出标准预览图。
-- **一键管理与发布**：`PYDEPLOY` 自动同步脚本、生成 `.peqx` 设备模板、部署 `.acat/.pcat/.pspc/.pspx` 并重建注册表，支持体检修复、无损回滚与旧版残留安全清理。
-- **594 个开源构件即拿即用**：覆盖法兰、管件、阀门、仪表、支吊架、设备与槽式电缆桥架，附带配套规格表/尺寸表，直接复用或二次改造。
-- **攻克电缆桥架矩形直段难题**：针对 Plant 3D 原生 `PLANTPIPEADD` 直段只能生成圆管的限制，提供独立 `P3dPyPadCableTray` 等级库与 `PYTRAYCONV` / `PYTRAYFLIP` 工具，框选连续管道与弯通即可一键转为矩形桥架并原地复用连接器，消除断开与水滴标记。
+**注意**：插件需要相应版本的 AutoCAD Plant 3D；独立工作台和浏览器是离线几何复刻，不等于 Plant 3D 原生 ACIS 实体验证。AI 生成的脚本仍须按目标版本做真实尺寸、端口、布尔结果及真机检查。
+
+## 真实界面与开源构件
+
+| Plant 3D 单脚本编辑器 | 独立 Python 三维工作台 |
+|---|---|
+| ![脚本编辑与F5运行](./docs/images/01_csharp_script_pad_en.png) | ![独立工作台](./docs/images/04_python_workbench_en.png) |
+
+![仓库中的阀门、支架、压缩机、过滤机和泵的样本预览](./docs/images/project-models.png)
+
+上图采用仓库原有真实界面截图及公开脚本预览，不是重新绘制的产品效果图。可浏览 [当前自定义脚本](./pyscripts/custom_scripts/) 与 [当前支吊架脚本](./pyscripts/supports/)；每个构件应结合对应规格表及真机结果使用。原有型录文档属于历史快照，不能直接作为最新品类数量或全部兼容性的证明。
 
 ## 从需求到可用库：四步闭环
 
@@ -42,7 +46,7 @@ flowchart TB
         A --> B
     end
     subgraph Assets["2. 共享资产库 (pyscripts/)"]
-        C["594 个参数化脚本 + 434 份规格表<br/>四档预览图 (_32/_64/_200/_640)"]
+        C["公开参数化脚本 + 配套规格表<br/>四档预览图 (_32/_64/_200/_640)"]
     end
     subgraph Tools["3. 三端调试与复刻"]
         D["Plant 3D 插件 (C#/WPF)<br/>免重启热更新 · 批量测试"]
@@ -68,10 +72,10 @@ flowchart TB
 
 本仓库的 [Skills 技能包](./skills/plant3d-python-cad-generator/SKILL.md) 把这些实战经验固化为 AI 可直接执行的规则、参考手册与交付脚本：
 
-- **AI 驱动，省时省力**：输入尺寸表、图纸或自然语言需求，AI 按白名单原生 API 编写双端兼容脚本，把原本数小时到数天的开发压缩为几分钟。
+- **AI 驱动，省时省力**：输入尺寸表、图纸或自然语言需求，AI 按白名单原生 API 编写双端兼容脚本，减少重复编写与查阅 API 的时间。
 - **规范输出，效果好**：每个构件默认交付同名 `6 件套`——`NAME.py`、`NAME.csv`（规格表/尺寸表）以及 `_32/_64/_200/_640.png` 四档白底轴测与消隐标注图，命名与入口函数严格一致。
 - **按需自动建库**：需要成套元件库或等级库时，按规范直接生成并校验 `.pcat/.acat`、`.pspc/.pspx`、同名缩略图目录与 `manifest.json`。
-- **真机防坑门禁**：内置几何完整性硬规则（禁止把保留零件当布尔刀具、强制连接面与尺寸一致、严格区分离线通过与真机验证），大幅降低“离线能跑、真机残缺”的返工率。
+- **真机防坑门禁**：内置几何完整性硬规则（禁止把保留零件当布尔刀具、强制连接面与尺寸一致、严格区分离线通过与真机验证），有助于发现离线与真机的兼容差异。
 
 ### 2. 免重启热更新（`PYPAD` / `PYBATCH`）
 
@@ -97,7 +101,7 @@ AutoCAD Plant 3D 原生布管 `PLANTPIPEADD` 对直段硬编码生成 `AcDbTube`
 - **一键批量转换 (`PYTRAYCONV`)**：先用圆管布设路径，再框选整段连续管道与弯通，按拓扑顺序自动替换为 `Sleeve(Custom)` 矩形桥架直段并原地复用原有 `Connector` 连接器，消除断开与水滴标记（`ESC` 退出连续循环）。
 - **弯通智能翻转 (`PYTRAYFLIP`)**：绕端口法向角平分轴原地翻转 180°，内置相邻构件朝向预判防误翻。
 
-## 界面与效果
+## 更多效果（离线预览）
 
 | AutoCAD Plant 3D 免重启热更新 (`PYPAD`) | 独立 Python 三维工作台 (`plant3d_manifold`) |
 |---|---|
@@ -105,7 +109,7 @@ AutoCAD Plant 3D 原生布管 `PLANTPIPEADD` 对直段硬编码生成 `AcDbTube`
 
 ![Manifold 着色与边线轮廓轴测预览图](./docs/images/05_exact_hlr_preview.png)
 
-## 快速开始
+## 完整安装、源码与下载渠道
 
 | 入口 | 适用场景 | 安装与使用 |
 |---|---|---|
@@ -140,7 +144,7 @@ AutoCAD Plant 3D 原生布管 `PLANTPIPEADD` 对直段硬编码生成 `AcDbTube`
 |---|---|---|
 | AI 技能包 (Skills) | 规则、API 手册、6 类参考母版与交付脚本 | [skills/.../SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
 | 工程师使用手册 | 零基础安装、部署、故障排查 | [docs/工程师使用手册.md](./docs/工程师使用手册.md) |
-| 594 个脚本全量图文清单 | 分类合集大图、文件索引与规格表/尺寸表 | [docs/SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
+| 历史脚本型录与图文清单 | 分类合集大图、文件索引与规格表/尺寸表 | [docs/SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
 | 完整命令参考 | AutoCAD 命令、CLI、Web 与测试命令 | [docs/COMMANDS.md](./docs/COMMANDS.md) |
 | 配置与脚本规范 | 环境变量、双端脚本兼容规范与部署说明 | [docs/SCRIPT-GUIDE.md](./docs/SCRIPT-GUIDE.md) |
 | 用户反馈与修复记录 | 一线工程真实反馈与对应修复 | [docs/FEEDBACK.md](./docs/FEEDBACK.md) |

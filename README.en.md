@@ -1,36 +1,40 @@
-<p align="center">
-  <img src="./docs/images/app_icon.png" width="88" alt="P3dPyPad application icon">
-</p>
-
 <h1 align="center">P3dPyPad</h1>
 
-<p align="center">End-to-end open-source toolkit for AutoCAD Plant 3D parametric libraries: centered on AI skill-driven script authoring, paired with hot reload without restart, standalone Python 3D shape reproduction, WebAssembly browser preview, one-click deploy/rollback management, and a complete solution for rectangular cable tray conversion — shipping with 594 ready-to-use scripts.</p>
+<p align="center"><b>Open-source parametric component authoring toolkit for AutoCAD Plant 3D</b></p>
+
+<p align="center"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
 
 <p align="center">
-  <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
+<a href="https://github.com/zly258/P3dPyPad/releases/latest"><img src="https://img.shields.io/badge/Download-Windows-176c82?style=for-the-badge" alt="Windows Downloads"></a>
+<a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Try-Web%20Workbench-3b8791?style=for-the-badge" alt="Online Workbench"></a>
+<a href="./skills/plant3d-python-cad-generator/SKILL.md"><img src="https://img.shields.io/badge/AI-Skills-546b85?style=for-the-badge" alt="AI Skills"></a>
+<a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-60717f?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/zly258/P3dPyPad/releases/latest"><img src="https://img.shields.io/github/v/release/zly258/P3dPyPad?style=flat-square&color=F59E0B&label=Release" alt="Latest Release"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22C55E?style=flat-square" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/AutoCAD%20Plant%203D-2019--2027-4B5563?style=flat-square" alt="AutoCAD Plant 3D 2019-2027">
-  <img src="https://img.shields.io/badge/.NET-4.7.2%20%7C%208.0-3776AB?style=flat-square" alt=".NET 4.7.2 / 8.0">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+">
-  <a href="https://zly258.github.io/P3dPyPad/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0891B2?style=flat-square" alt="Live Demo"></a>
-</p>
+![P3dPyPad: actual script authoring UI, component previews and publishing interface](./docs/images/social-preview.png)
 
-**Want to build custom AutoCAD Plant 3D libraries, but stuck on hard parametric scripting, slow restarts, and tedious publishing?**
+Building custom parts in AutoCAD Plant 3D often involves repeated script registration and application restarts, alongside manual catalog and thumbnail maintenance. P3dPyPad connects **script authoring, F5 hot reload, offline geometry previews and catalog deployment** in one workflow.
 
-P3dPyPad connects the entire workflow: **its centerpiece is the AI-driven `plant3d-python-cad-generator` skill pack (Skills)** — feed it a dimension table, drawing, or short description, and AI generates production-ready parametric scripts and deliverables. Combined with **hot reload without restart**, **standalone Python 3D shape reproduction**, and **one-click library management & publishing**, it removes the pain of building Plant 3D libraries. Ships with **594 open-source parametric scripts** ready to use or adapt.
+## Choose how to start
 
-## Core Advantages
+| Tool | Best for | Get started |
+|---|---|---|
+| Plant 3D plugin | Test, rebuild and deploy scripts in the native host | [Download the installer](https://github.com/zly258/P3dPyPad/releases/latest); close Plant 3D, install, then run `PYPAD` and press F5 |
+| Standalone Python workbench | Inspect geometry, render previews and manage catalogs without launching AutoCAD | [Download the portable package](https://github.com/zly258/P3dPyPad/releases/latest), extract and run |
+| AI Skills | Generate parametric Python scripts and matching deliverables from dimensions, drawings or descriptions | [Read the Skill](./skills/plant3d-python-cad-generator/SKILL.md); usable by agents that can read the skill and run its required tools |
+| Browser workbench | Explore the WebAssembly preview without installing the desktop app | [Try the online workbench](https://zly258.github.io/P3dPyPad/) |
 
-- **AI Skills Driven (Flagship Feature)**: Saves time and effort with high-quality output. AI follows curated native API rules, templates, and geometry gates to generate scripts, dimension tables, and four-size preview images directly.
-- **Hot Reload Without Restart**: Press `F5` inside Plant 3D to rebuild and replace the 3D solid in the active viewport without restarting AutoCAD.
-- **Standalone Python 3D Shape Reproduction**: Model, inspect geometry, and render standard previews offline in Python or in the browser without AutoCAD.
-- **One-Click Management & Publishing**: `PYDEPLOY` syncs scripts, generates `.peqx` equipment templates, deploys `.acat/.pcat/.pspc/.pspx`, and rebuilds registries, with health checks, lossless rollback, and safe manifest-diff cleanup.
-- **594 Open-Source Parametric Scripts**: Covers flanges, pipe fittings, valves, instruments, supports, equipment, and cable trays with matching dimension/spec tables.
-- **Rectangular Cable Tray Solution**: Works around Plant 3D's native `PLANTPIPEADD` round-tube limit via the `P3dPyPadCableTray` spec plus `PYTRAYCONV` / `PYTRAYFLIP`, batch-converting connected runs to rectangular trays while reusing existing connectors to avoid disconnects.
+**Compatibility:** the plugin requires a compatible AutoCAD Plant 3D installation. Standalone and browser previews reproduce geometry offline; they do not certify native ACIS geometry. AI-generated scripts still require dimension, port, Boolean and native-host checks.
+
+## Actual interface and component previews
+
+| Plant 3D script editor | Standalone Python workbench |
+|---|---|
+| ![Script editor and F5 build](./docs/images/01_csharp_script_pad_en.png) | ![Standalone geometry workbench](./docs/images/04_python_workbench_en.png) |
+
+![Existing repository component previews: valves, support, compressor, filter press and pump](./docs/images/project-models.png)
+
+The examples above are actual screenshots and previews already in the public repository, not newly invented renders. Browse the [current custom scripts](./pyscripts/custom_scripts/) and [support scripts](./pyscripts/supports/); check each component's specification data and native-host results. Historical catalog documents are snapshots, not proof of today's component count or universal native compatibility.
 
 ## Four-Step Pipeline: From Idea to Library
 
@@ -42,7 +46,7 @@ flowchart TB
         A --> B
     end
     subgraph Assets["2. Shared Asset Library (pyscripts/)"]
-        C["594 Parametric Scripts + 434 Spec Tables<br/>4-Size Previews (_32/_64/_200/_640)"]
+        C["Public Parametric Scripts + Spec Tables<br/>4-Size Previews (_32/_64/_200/_640)"]
     end
     subgraph Tools["3. Debug & Reproduce"]
         D["Plant 3D Plugin (C#/WPF)<br/>Hot Reload · Batch Test"]
@@ -97,7 +101,7 @@ Because Plant 3D's native `PLANTPIPEADD` hardcodes `AcDbTube` round pipes for st
 - **Batch conversion (`PYTRAYCONV`)**: Route paths as pipes, then window-select connected pipes and bends to convert them in topological order into `Sleeve(Custom)` rectangular trays while reusing existing `Connector` objects to prevent disconnects (`ESC` to exit the loop).
 - **Smart elbow flip (`PYTRAYFLIP`)**: Flips bends 180° in place with neighbor orientation checks to prevent accidental flips.
 
-## Screenshots
+## Additional offline preview examples
 
 | AutoCAD Plant 3D Hot Reload (`PYPAD`) | Standalone Python 3D Workbench (`plant3d_manifold`) |
 |---|---|
@@ -105,7 +109,7 @@ Because Plant 3D's native `PLANTPIPEADD` hardcodes `AcDbTube` round pipes for st
 
 ![Manifold shaded and edge-outlined isometric preview](./docs/images/05_exact_hlr_preview.png)
 
-## Quick Start
+## Installation, source and other downloads
 
 | Entry | Best for | How to start |
 |---|---|---|
@@ -140,7 +144,7 @@ Full command reference, environment variables, and scripting rules are in [docs/
 |---|---|---|
 | AI Skills | Rules, API references, 6 template guides, and delivery scripts | [skills/.../SKILL.md](./skills/plant3d-python-cad-generator/SKILL.md) |
 | Engineer Manual | Installation, deployment, and troubleshooting | [docs/工程师使用手册.md](./docs/工程师使用手册.md) |
-| 594 Scripts Gallery | Category contact sheets, index, and dimension/spec tables | [docs/SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
+| Historical Script Gallery | Category contact sheets, index, and dimension/spec tables | [docs/SCRIPTS.zh-CN.md](./docs/SCRIPTS.zh-CN.md) |
 | Command Reference | AutoCAD commands, CLI, Web, and test commands | [docs/COMMANDS.md](./docs/COMMANDS.md) |
 | Configuration & Scripting | Environment variables, compatibility rules, and deployment notes | [docs/SCRIPT-GUIDE.md](./docs/SCRIPT-GUIDE.md) |
 | User Feedback & Fixes | Field feedback and corresponding fixes | [docs/FEEDBACK.md](./docs/FEEDBACK.md) |
