@@ -21,8 +21,8 @@
 |---|---|---|
 | Plant 3D plugin | Test, rebuild and deploy scripts in the native host | [Download the installer](https://github.com/zly258/P3dPyPad/releases/latest); close Plant 3D, install, then run `PYPAD` and press F5 |
 | Standalone Python workbench | Inspect geometry, render previews and manage catalogs without launching AutoCAD | [Download the portable package](https://github.com/zly258/P3dPyPad/releases/latest), extract and run |
-| AI Skills | Generate parametric Python scripts and matching deliverables from dimensions, drawings or descriptions | [Read the Skill](./skills/plant3d-python-cad-generator/SKILL.md); usable by agents that can read the skill and run its required tools |
-| Browser workbench | Explore the WebAssembly preview without installing the desktop app | [Try the online workbench](https://zly258.github.io/P3dPyPad/) |
+| AI Skills | Generate parametric Python scripts, or generate & validate Web block `.p3d.json` graphs | [Python script skill](./skills/plant3d-python-cad-generator/SKILL.md) \| [Block JSON skill](./skills/plant3d-block-json/SKILL.md) |
+| Browser workbench | Zero-install visual **node/block modeling**, 3D measurement, 639-component preview & `.py` export | [Open Plant 3D Simulation Workbench](https://zly258.github.io/P3dPyPad/) |
 
 **Compatibility:** the plugin requires a compatible AutoCAD Plant 3D installation. Standalone and browser previews reproduce geometry offline; they do not certify native ACIS geometry. AI-generated scripts still require dimension, port, Boolean and native-host checks.
 
@@ -113,14 +113,31 @@ Because Plant 3D's native `PLANTPIPEADD` hardcodes `AcDbTube` round pipes for st
 - **Batch conversion (`PYTRAYCONV`)**: Route paths as pipes, then window-select connected pipes and bends to convert them in topological order into `Sleeve(Custom)` rectangular trays while reusing existing `Connector` objects to prevent disconnects (`ESC` to exit the loop).
 - **Smart elbow flip (`PYTRAYFLIP`)**: Flips bends 180° in place with neighbor orientation checks to prevent accidental flips.
 
+### 6. Web Visual Block Workbench (Zero-Install Browser Studio)
+
+Open [Plant 3D Simulation Workbench](https://zly258.github.io/P3dPyPad/) to build parametric components directly in the browser (Manifold-3D WASM + Three.js, no AutoCAD or local Python required):
+
+- **Three modes**:
+  - **Block Builder (default)**: 11 groups / **43 node types** and **32 built-in `.p3d.json` templates** (flanges, elbows, tees, reducers, vessel heads, valves, supports, transitions). Connect nodes, press `F5` for live 3D preview, and export Plant 3D–compatible `.py` scripts.
+  - **Case Preview**: Browse **639 pure parametric component scripts** by category (`p3d_cad_ext` library and test scripts automatically excluded) with instant 3D rendering.
+  - **Code Lab**: Write and test Python component scripts live in the browser.
+- **Productivity & safety**:
+  - **Node quick finder (`Locate` / `Ctrl+F`)**: Fuzzy-search canvas nodes by ID, variable name, title, API name, or parameter value and flash-focus them.
+  - **Compact `@param` table & reference guards**: Single-row collapsed parameters with left-aligned expand toggles; renaming cascades cleanly across expressions and dimensions (single Undo step); deleting referenced parameters is blocked with clickable jump-to-reference pills.
+  - **3D measurement**: Snaps with `port > vertex > surface` priority.
+- **Companion AI skill (`plant3d-block-json`)**: Separated from `plant3d-python-cad-generator`, with a headless Node validator backed by the repo's real `validator.js`, `codegen.js`, and `kernel.js`:
+  ```bash
+  node skills/plant3d-block-json/scripts/validate_block_json.mjs --all-templates --sync-check
+  ```
+
 ## Installation, source and other downloads
 
 | Entry | Best for | How to start |
 |---|---|---|
 | **Plant 3D Plugin (Recommended)** | Hot reload, batch testing, and one-click deploy in Plant 3D 2019-2027 | Download `P3dPyPad-Plugin-Setup-v*.exe` and install with Plant 3D closed |
 | **Standalone Python 3D Workbench** | Offline shape reproduction, previews, and catalog publishing | Extract and run `P3dPyPad-v*-Portable-x64.7z` |
-| **WebAssembly Workbench** | Zero-install browser preview | Open [GitHub Pages Live Demo](https://zly258.github.io/P3dPyPad/) |
-| **AI Skills** | Generating new components with skill-capable AI assistants | Load [skills/plant3d-python-cad-generator](./skills/plant3d-python-cad-generator/SKILL.md) |
+| **Web Block Workbench (Online)** | Zero-install visual node modeling, 3D measurement, 639-script preview & `.py` export | Open [Plant 3D Simulation Workbench](https://zly258.github.io/P3dPyPad/) |
+| **AI Skills (Dual pack)** | Generate Python scripts or block `.p3d.json` graphs with AI assistants | [plant3d-python-cad-generator](./skills/plant3d-python-cad-generator/SKILL.md) \| [plant3d-block-json](./skills/plant3d-block-json/SKILL.md) |
 | **From source** | Development and debugging | `python -m plant3d_manifold.main` or `dotnet build src/P3dPyPad/P3dPyPad.csproj` |
 
 **Downloads**: [GitHub Releases](https://github.com/zly258/P3dPyPad/releases/latest) (primary) | [Baidu Netdisk (code `dnwm`)](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) | [Gitee Mirror](https://gitee.com/zhangly258/P3dPyPad)

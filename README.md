@@ -21,8 +21,8 @@
 |---|---|---|
 | Plant 3D 插件 | 在真机中调试、替换和部署构件 | [下载安装程序](https://github.com/zly258/P3dPyPad/releases/latest)，关闭 Plant 3D 后安装；运行 `PYPAD`，F5 重建 |
 | 独立 Python 工作台 | 不启动 AutoCAD 也可检查外形、生成预览、管理目录 | [下载便携版](https://github.com/zly258/P3dPyPad/releases/latest)，解压运行 |
-| AI Skills | 依据尺寸表、图纸或描述生成参数化脚本及同名交付资产 | [Skills 文档](./skills/plant3d-python-cad-generator/SKILL.md)；任何能读取技能文件并运行所需工具的 Agent 均可按规范使用 |
-| 浏览器工作台 | 快速试用离线几何的在线版本 | [打开在线演示](https://zly258.github.io/P3dPyPad/) |
+| AI Skills | 依据尺寸表、图纸或描述生成参数化脚本，或生成并校验 Web 积木 `.p3d.json` | [Python 脚本技能](./skills/plant3d-python-cad-generator/SKILL.md) ｜ [积木 JSON 技能](./skills/plant3d-block-json/SKILL.md) |
+| 浏览器工作台 | 免安装在线**节点搭积木建模**、3D 测量、639 个案例预览与一键导出 `.py` | [打开 Plant 3D 仿真工作台](https://zly258.github.io/P3dPyPad/) |
 
 **注意**：插件需要相应版本的 AutoCAD Plant 3D；独立工作台和浏览器是离线几何复刻，不等于 Plant 3D 原生 ACIS 实体验证。AI 生成的脚本仍须按目标版本做真实尺寸、端口、布尔结果及真机检查。
 
@@ -113,14 +113,31 @@ AutoCAD Plant 3D 原生布管 `PLANTPIPEADD` 对直段硬编码生成 `AcDbTube`
 - **一键批量转换 (`PYTRAYCONV`)**：先用圆管布设路径，再框选整段连续管道与弯通，按拓扑顺序自动替换为 `Sleeve(Custom)` 矩形桥架直段并原地复用原有 `Connector` 连接器，消除断开与水滴标记（`ESC` 退出连续循环）。
 - **弯通智能翻转 (`PYTRAYFLIP`)**：绕端口法向角平分轴原地翻转 180°，内置相邻构件朝向预判防误翻。
 
+### 6. Web 可视化积木建模工作台（免安装浏览器端）
+
+打开 [Plant 3D 仿真工作台](https://zly258.github.io/P3dPyPad/) 即可在浏览器中直接进行参数化建模（Manifold-3D WASM + Three.js，无需安装 AutoCAD 或本地 Python）：
+
+- **三种工作模式**：
+  - **积木搭建（默认）**：内置 11 大分组 / **43 类图元**与 **32 套 `.p3d.json` 模板**（法兰、弯头、三通、异径管、封头、阀门、支吊架、容器过渡件），拖拽连线后按 `F5` 实时渲染，支持一键导出兼容 Plant 3D 的 `.py` 脚本。
+  - **案例预览**：按中文分类浏览 **639 个纯参数化构件脚本**（自动排除 `p3d_cad_ext` 公共库与测试脚本），点击即看三维外形。
+  - **代码测试**：直接在线编写与调试 Python 构件代码。
+- **高效建模与防误操作**：
+  - **节点快速定位（`定位` / `Ctrl+F`）**：按 ID、变量名、中文名、API 或参数值模糊检索并居中高亮闪烁。
+  - **紧凑参数表与引用安全**：`@param` 默认单行展示且折叠键置于最左侧防误删；参数改名按独立标识符级联同步全部表达式与标注（支持单步撤销）；被引用参数阻止删除并列出可点击的定位胶囊。
+  - **三维测量**：支持按「端口 > 顶点 > 表面」优先级吸附测距。
+- **配套 AI 积木技能（`plant3d-block-json`）**：独立于 `plant3d-python-cad-generator`，支持通过 Node 无头脚本直接复用仓库 `validator.js` / `codegen.js` / `kernel.js` 做全链路校验：
+  ```bash
+  node skills/plant3d-block-json/scripts/validate_block_json.mjs --all-templates --sync-check
+  ```
+
 ## 完整安装、源码与下载渠道
 
 | 入口 | 适用场景 | 安装与使用 |
 |---|---|---|
 | **Plant 3D 插件（推荐）** | 在 AutoCAD Plant 3D 2019-2027 内热更新、批测、一键部署 | 下载 `P3dPyPad-Plugin-Setup-v*.exe`，关闭 Plant 3D 后安装 |
 | **独立 Python 三维工作台** | 脱离 AutoCAD 复刻外形、出预览图、发布管理库 | 下载 `P3dPyPad-v*-Portable-x64.7z` 解压运行 |
-| **WebAssembly 工作台** | 免安装浏览器在线预览 | 打开 [GitHub Pages 在线演示](https://zly258.github.io/P3dPyPad/) |
-| **AI 技能包（Skills）** | 配合支持 Skill 的 AI 助手快速生成新构件 | 引用 [skills/plant3d-python-cad-generator](./skills/plant3d-python-cad-generator/SKILL.md) |
+| **Web 积木工作台（在线）** | 免安装可视化节点搭积木、3D 测量、639 案例预览、导出 `.py` | 打开 [Plant 3D 仿真工作台](https://zly258.github.io/P3dPyPad/) |
+| **AI 技能包（双技能）** | 配合支持 Skill 的 AI 助手生成脚本或积木 `.p3d.json` | [plant3d-python-cad-generator](./skills/plant3d-python-cad-generator/SKILL.md) ｜ [plant3d-block-json](./skills/plant3d-block-json/SKILL.md) |
 | **源码运行** | 开发与调试 | `python -m plant3d_manifold.main` 或 `dotnet build src/P3dPyPad/P3dPyPad.csproj` |
 
 **下载渠道**：[GitHub Releases](https://github.com/zly258/P3dPyPad/releases/latest)（主）｜ [百度网盘（提取码 `dnwm`）](https://pan.baidu.com/s/1iJSH0z4QNAA484NPdoNZqA?pwd=dnwm) ｜ [Gitee 镜像](https://gitee.com/zhangly258/P3dPyPad)
