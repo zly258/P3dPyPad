@@ -85,7 +85,7 @@ test('3. CATEGORY_MAP 包含 custom_scripts/13_YOULI_UPVC_CPVC 与全套支吊�
 test('4. 仓库真实脚本校验：BLIND_B1647_AB / YOULI_BUSHING_SW_GB / supports 全量中文覆盖', () => {
   assert.ok(fs.existsSync(pyscriptsDir), `未找到 pyscripts 目录: ${pyscriptsDir}`);
   const manifest = scanAndBuildManifest(pyscriptsDir);
-  assert.ok(manifest.length >= 640, `应至少索引 640 个构件脚本，实得 ${manifest.length}`);
+  assert.ok(manifest.length >= 635, `应至少索引 635 个构件脚本，实得 ${manifest.length}`);
 
   const byName = new Map(manifest.map(item => [item.name, item]));
 
@@ -112,18 +112,21 @@ test('4. 仓库真实脚本校验：BLIND_B1647_AB / YOULI_BUSHING_SW_GB / suppo
   assert.equal(zd101.category, CATEGORY_MAP['supports/cd_zd2010']);
   assert.ok(ZH_RE.test(zd101.description), 'ZD_101 应有中文描述');
 
-  // 构件脚本（排除公共库 p3d_cad_ext 与测试脚本 test_scripts）必须有中文 short_title 且不落入 99 其他构件
-  const componentItems = manifest.filter(
-    item => !item.id.startsWith('custom_scripts/p3d_cad_ext/') && !item.id.startsWith('test_scripts/')
+  // 清单应自动排除公共库 p3d_cad_ext 与测试脚本 test_scripts
+  const leaked = manifest.filter(
+    item => item.id.startsWith('custom_scripts/p3d_cad_ext/') || item.id.startsWith('test_scripts/')
   );
-  const missingZh = componentItems.filter(item => !item.short_title || !ZH_RE.test(item.short_title));
+  assert.equal(leaked.length, 0, `不应索引公共库或测试脚本: ${leaked.map(i => i.id).join(', ')}`);
+
+  // 全量检查：全部入树脚本必须有中文 short_title 且不落入 99 其他构件
+  const missingZh = manifest.filter(item => !item.short_title || !ZH_RE.test(item.short_title));
   assert.equal(
     missingZh.length,
     0,
     `存在缺失中文 short_title 的脚本: ${missingZh.slice(0, 5).map(i => i.id).join(', ')}`
   );
 
-  const otherCatItems = componentItems.filter(item => item.category === OTHER_CATEGORY);
+  const otherCatItems = manifest.filter(item => item.category === OTHER_CATEGORY);
   assert.equal(
     otherCatItems.length,
     0,

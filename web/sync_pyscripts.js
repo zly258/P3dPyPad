@@ -242,16 +242,16 @@ export function extractScriptTitleAndDesc(content) {
   return { shortTitle, description };
 }
 
+// 不纳入 Web 案例预览树的非构件目录（公共依赖库、测试展示脚本、内部缓存）
+const EXCLUDED_DIRS = new Set(['system_defaults', 'p3d_cad_ext', 'test_scripts']);
+
 function copyRecursive(src, dst) {
   if (!fs.existsSync(src)) return;
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
     const base = path.basename(src);
-    // 外部系统缓存目录不入 Web 资产（manifest 本来就排除 system_defaults）。
-    if (base === 'system_defaults') return;
-    // 下划线开头的目录是内部目录（_libs 集中存放元件库/等级库二进制、_benchmarks 测试夹具），
-    // 既不进构件树也不进 Web 资产（元件库是本地 Plant 3D 部署产物，Web 端只用 .py 脚本）。
-    if (base.startsWith('_')) return;
+    // 排除系统缓存、公共依赖库、测试脚本与下划线内部目录（_libs/_benchmarks）
+    if (EXCLUDED_DIRS.has(base) || base.startsWith('_') || base.startsWith('.')) return;
     if (!fs.existsSync(dst)) fs.mkdirSync(dst, { recursive: true });
     for (const child of fs.readdirSync(src)) {
       copyRecursive(path.join(src, child), path.join(dst, child));
@@ -270,8 +270,8 @@ export function scanAndBuildManifest(dir, rel = '') {
 
   const entries = fs.readdirSync(dir).sort();
   for (const item of entries) {
-    // 排除系统脚本目录与隐藏/内部目录，不计入 manifest
-    if (item === 'system_defaults' || item.startsWith('_') || item.startsWith('.')) continue;
+    // 排除系统脚本、公共库、测试脚本与隐藏/内部目录，不计入 manifest
+    if (EXCLUDED_DIRS.has(item) || item.startsWith('_') || item.startsWith('.')) continue;
     const full = path.join(dir, item);
     const subRel = rel ? `${rel}/${item}` : item;
     const stat = fs.statSync(full);
@@ -303,7 +303,11 @@ export function scanAndBuildManifest(dir, rel = '') {
 }
 
 export function syncPyScripts() {
-  console.log('正在同步 pyscripts/ 资产到 web/public/pyscripts/...');
+  console.log('正在清空并重新同步 pyscripts/ 资产到 web/public/pyscripts/...');
+  // 清理历史残留脚本，避免已删除/已迁移的文件仍留在 manifest 中
+  if (fs.existsSync(dstDir)) {
+    fs.rmSync(dstDir, { recursive: true, force: true });
+  }
   copyRecursive(srcDir, dstDir);
   console.log('正在解析并生成 pyscripts_manifest.json 资产清单...');
   const allScripts = scanAndBuildManifest(dstDir);
