@@ -1292,7 +1292,8 @@ def _cell(row, key):
 
 def _explicit_dn(row, index):
     # NominalDiameter 为元件库标准元数据列，优先于脚本几何参数 DN（如蝶阀中 DN 可能是阀体外径）
-    keys = ("NominalDiameter", "DN", "公称直径") if index == 1 else ("DN" + str(index),)
+    # S2+ 端口同步支持 NominalDiameter2/3...（如桥架异径、佑利异径管），避免误用高度或外径作为端口公称径
+    keys = ("NominalDiameter", "DN", "公称直径") if index == 1 else ("NominalDiameter" + str(index), "DN" + str(index))
     for key in keys:
         if key in row and str(row[key]).strip():
             return float(_clean_num(row[key]))

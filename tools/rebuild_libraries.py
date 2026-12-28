@@ -335,7 +335,7 @@ def collect_script_groups(scripts_root: Path) -> dict:
     for py_path in sorted(scripts_root.glob("*/*.py")):
         folder = py_path.parent.name
         stem = py_path.stem
-        if stem.startswith("_") or stem.startswith("P3D_"):
+        if stem.startswith("_") or stem.startswith("P3D_") or folder == "p3d_cad_ext":
             continue
         job = inspect_script(str(py_path))
         if folder == "06_equipment":
