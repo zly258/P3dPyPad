@@ -799,8 +799,9 @@ class ComponentPublishPage(QtWidgets.QWidget):
                     row_source = c.get("catalog_path")
                     break
         if not row_source and scope and not scope.startswith("__"):
+            scope_norm = os.path.normcase(os.path.abspath(scope))
             for c in cats:
-                if os.path.normcase(os.path.abspath(c.get("catalog_path") or "")) == scope:
+                if os.path.normcase(os.path.abspath(c.get("catalog_path") or "")) == scope_norm:
                     row_source = c.get("catalog_path")
                     break
         if not row_source and cats:
@@ -1108,7 +1109,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         try:
             csv_path, added_cols = self._ensure_csv_real_columns(py_path)
             if added_cols:
-                self._append_log(
+                self.log.appendPlainText(
                     f"已自动补齐真实 Plant 3D 列：{os.path.basename(csv_path)}（新增：{', '.join(added_cols)}）"
                 )
         except Exception as exc:
@@ -1273,7 +1274,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
         overrides = dict(self._metadata_overrides)
         if has_audit_findings(aggregate):
-            dlg = PublishAuditDialog(self, aggregate, overrides=overrides)
+            dlg = PublishAuditDialog(aggregate, overrides=overrides, parent=self)
             if dlg.exec() != QtWidgets.QDialog.Accepted:
                 self._pending_publish = None
                 self._set_actions_enabled(True)
