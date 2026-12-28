@@ -80,7 +80,14 @@ class TestCatalogDomainPolicies(unittest.TestCase):
         ok, _, _ = policies.check_catalog_compatibility("actuator", "Actuator Catalog.acat", "Valve Actuators")
         self.assertTrue(ok)
 
-        ok, _, rec = policies.check_catalog_compatibility("support", "MyPipes.pcat")
+        ok, _, _ = policies.check_catalog_compatibility("support", "MyPipes.pcat")
+        self.assertTrue(ok)
+
+        ok, _, rec = policies.check_catalog_compatibility("support", "NOZZLE Catalog.acat")
+        self.assertFalse(ok)
+        self.assertEqual(rec, "SUPPORTS Catalog metric.acat")
+
+        ok, _, rec = policies.check_catalog_compatibility("support", "MySupports.zip")
         self.assertFalse(ok)
         self.assertEqual(rec, "SUPPORTS Catalog metric.acat")
 
@@ -103,10 +110,9 @@ class TestCatalogDomainPolicies(unittest.TestCase):
         ]
         plan = policies.bucket_jobs_by_target(jobs, requested_catalog_file="MyPipes.pcat")
         by_file = {b["catalog_file"]: [j["stem"] for j in b["jobs"]] for b in plan["buckets"]}
-        self.assertEqual(sorted(by_file["MyPipes.pcat"]), ["G1", "V1"])
+        self.assertEqual(sorted(by_file["MyPipes.pcat"]), ["G1", "S1", "V1"])
         self.assertEqual(by_file["NOZZLE Catalog.acat"], ["N1"])
         self.assertEqual(by_file["Actuator Catalog.acat"], ["A1"])
-        self.assertEqual(by_file["SUPPORTS Catalog metric.acat"], ["S1"])
         self.assertEqual(len(plan["blocked"]), 1)
         self.assertEqual(plan["blocked"][0]["job"]["stem"], "E1")
 

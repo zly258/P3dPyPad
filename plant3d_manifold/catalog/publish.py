@@ -218,7 +218,9 @@ def publish_scripts(
                     # 显式传入名字且未触发自动改道时保留原名
                     if target_file == os.path.basename(catalog_file) and catalog_name:
                         target_name = catalog_name
-                    session_key = (os.path.normcase(target_file), s_dom)
+                    # 已通过兼容性校验后，按目标文件复用同一 SQLite 写会话，
+                    # 防止 piping/instrumentation/support 共写同一自建 .pcat 时触发 database is locked。
+                    session_key = ("__file__", os.path.normcase(target_file))
                 else:
                     session_key = (s_dom, "")
 

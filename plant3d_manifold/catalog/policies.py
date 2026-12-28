@@ -224,9 +224,20 @@ def check_catalog_compatibility(domain, catalog_file, actual_content_type=""):
             recommended,
         )
 
-    # 3. 扩展名校验（.pcat vs .acat）
+    # 3. 扩展名校验：
+    #    - 专域库（locked_target=True）已在上面校验精确文件名；
+    #    - support 允许写入自建 .pcat 或 .acat（Plant 3D 支持自定义支吊架库，仅禁止写进其他专域 .acat）；
+    #    - piping / fasteners / instrumentation 必须是 .pcat。
     expected_ext = policy["file_ext"]
-    if expected_ext and ext != expected_ext:
+    if dom == "support":
+        if ext not in (".acat", ".pcat"):
+            return (
+                False,
+                "「%s」需要 .acat 或自建 .pcat 元件库，当前所选 %s 后缀不匹配，建议使用 %s"
+                % (policy["label"], base, recommended),
+                recommended,
+            )
+    elif expected_ext and ext != expected_ext:
         return (
             False,
             "「%s」需要 %s 元件库，当前所选 %s 后缀不匹配，建议使用 %s"
@@ -313,7 +324,7 @@ def bucket_jobs_by_target(jobs, requested_catalog_file="", content_dir=""):
             target_file = rec or policy["default_catalog_file"]
             auto_routed = bool(req)
 
-        key = (os.path.normcase(target_file), sdom)
+        key = os.path.normcase(target_file)
         slot = buckets.get(key)
         if slot is None:
             slot = {
@@ -321,10 +332,14 @@ def bucket_jobs_by_target(jobs, requested_catalog_file="", content_dir=""):
                 "catalog_name": os.path.splitext(target_file)[0],
                 "domain": sdom,
                 "label": policy["label"],
+                "labels": [policy["label"]],
                 "jobs": [],
                 "auto_routed": auto_routed,
             }
             buckets[key] = slot
+        elif policy["label"] not in slot["labels"]:
+            slot["labels"].append(policy["label"])
+            slot["label"] = " / ".join(slot["labels"])
         slot["jobs"].append(job)
         if auto_routed:
             slot["auto_routed"] = True
