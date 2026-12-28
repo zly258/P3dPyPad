@@ -712,7 +712,8 @@ namespace P3dPyPad
                         specSrc,
                         result.Warnings,
                         progress,
-                        allowedStems: specFilter);
+                        allowedStems: specFilter,
+                        dcfBackupDir: Path.Combine(overrideBackupRoot, "project_dcf"));
                 }
 
                 // 4.5 按模板幂等追加支吊架/管嘴至原厂库（SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog）
@@ -1275,7 +1276,8 @@ namespace P3dPyPad
             string source,
             List<string> warnings,
             Action<int, string> progress,
-            HashSet<string> allowedStems = null)
+            HashSet<string> allowedStems = null,
+            string dcfBackupDir = null)
         {
             var attached = 0;
             if (pipingPart == null || string.IsNullOrEmpty(projectSpecDir)) return 0;
@@ -1352,6 +1354,21 @@ namespace P3dPyPad
                         if (File.Exists(xmlPath))
                         {
                             snapshot?.PrepareFileWrite(xmlPath);
+                        }
+                    }
+                    // Piping.dcf 还会记录后续绘制的管道数据，绝不放入 PYROLLBACK 覆盖清单，
+                    // 仅按时间戳单独留一份全量备份供人工核对或恢复。
+                    var dcfToBackup = Path.Combine(projRoot, "Piping.dcf");
+                    if (!string.IsNullOrEmpty(dcfBackupDir) && File.Exists(dcfToBackup))
+                    {
+                        try
+                        {
+                            Directory.CreateDirectory(dcfBackupDir);
+                            File.Copy(dcfToBackup, Path.Combine(dcfBackupDir, "Piping.dcf"), true);
+                        }
+                        catch (Exception bkEx)
+                        {
+                            warnings?.Add("备份项目 Piping.dcf 失败（已继续挂载）：" + bkEx.Message);
                         }
                     }
                 }

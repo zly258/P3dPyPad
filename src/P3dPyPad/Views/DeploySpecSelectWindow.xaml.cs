@@ -333,6 +333,34 @@ namespace P3dPyPad
 
         private void Deploy_Click(object sender, RoutedEventArgs e)
         {
+            // 部署前明确提示用户手动备份关键数据，并说明程序自动备份的范围与位置（不堆积到主界面小字中）
+            var appendNoteZh = AppendToNativeLibraries
+                ? "本次将追加支吊架/管嘴至原厂库（按模板幂等替换，写入前自动全量备份目标 .acat / .pspc）。"
+                : "本次不会修改原厂 .acat / .pspc 库。";
+            var appendNoteEn = AppendToNativeLibraries
+                ? "Supports/nozzles will be appended to native catalogs (idempotent by template; full pre-write backup of target .acat/.pspc)."
+                : "Native .acat/.pspc catalogs will not be modified.";
+            var promptMsg = _zh
+                ? "开始部署前，建议您先手动备份重要数据（当前项目的 Piping.dcf、Spec Sheets 以及自定义过的 CPak Common 原厂库）。\n\n"
+                  + "程序也会自动执行保护备份（按文件/按库备份，非整目录全量）：\n"
+                  + "• 首次修改的共享配置/注册表 → deploy_backup\\originals\\\n"
+                  + "• 被覆盖的 P3dPyPad 库文件及挂载前的 Piping.dcf → deploy_backup\\lib_overrides\\<时间>\\\n"
+                  + "• 追加写入前的原厂库 → deploy_backup\\native_append\\<时间>\\\n"
+                  + "备份目录：%LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\\n\n"
+                  + appendNoteZh + "\n\n确认继续部署吗？"
+                : "Before deploying, please manually back up critical data (project Piping.dcf, Spec Sheets, and customized CPak Common native catalogs).\n\n"
+                  + "Automatic protection backups (per-file/per-DB, not full folder clone):\n"
+                  + "• First-time modified configs/registries -> deploy_backup\\originals\\\n"
+                  + "• Overwritten P3dPyPad DBs & pre-mount Piping.dcf -> deploy_backup\\lib_overrides\\<timestamp>\\\n"
+                  + "• Native catalogs before append -> deploy_backup\\native_append\\<timestamp>\\\n"
+                  + "Backup root: %LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\\n\n"
+                  + appendNoteEn + "\n\nContinue with deployment?";
+            var promptTitle = _zh ? "部署前备份提醒 - P3dPyPad" : "Pre-Deploy Backup Reminder - P3dPyPad";
+            if (MessageBox.Show(this, promptMsg, promptTitle, MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.OK) != MessageBoxResult.OK)
+            {
+                return;
+            }
+
             SelectedSpecStems = new HashSet<string>(
                 _allOptions.Where(o => o.IsSelected).Select(o => o.Stem),
                 StringComparer.OrdinalIgnoreCase);

@@ -101,8 +101,8 @@ EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
     "P3dPyPadYLPVC.pcat": {"min_templates": 22, "exact_templates": 22, "exact_rows": 519},
     "P3dPyPadYLCPVC.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
     "P3dPyPadYLUPVC.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
-    "P3dPyPadZD2010.pcat": {"min_templates": 83, "exact_templates": 83, "exact_rows": 8276},
-    "P3dPyPadZD2010.pspc": {"min_templates": 83, "exact_templates": 83, "exact_rows": 8276},
+    "P3dPyPadZD2010.pcat": {"min_templates": 83, "exact_templates": 83, "exact_rows": 9056},
+    "P3dPyPadZD2010.pspc": {"min_templates": 83, "exact_templates": 83, "exact_rows": 9056},
     "P3dPyPadHGT21629.pcat": {"min_templates": 159, "exact_templates": 159, "exact_rows": 3929},
     "P3dPyPadHGT21629.pspc": {"min_templates": 159, "exact_templates": 159, "exact_rows": 3929},
 }
