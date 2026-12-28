@@ -86,11 +86,40 @@ namespace P3dPyPad
             {
                 throw new InvalidOperationException("未找到宿主进程的 System.Data.SQLite.dll，无法读写 SQLite 库。");
             }
-            var cs = readOnly
-                ? "Data Source=" + dbPath + ";Read Only=True;Version=3;"
-                : "Data Source=" + dbPath + ";Version=3;";
-            var conn = (DbConnection)Activator.CreateInstance(connType, new object[] { cs });
-            conn.Open();
+
+            DbConnection conn;
+            if (readOnly)
+            {
+                var cs = "Data Source=" + dbPath + ";Read Only=True;Version=3;";
+                try
+                {
+                    conn = (DbConnection)Activator.CreateInstance(connType, new object[] { cs });
+                    conn.Open();
+                }
+                catch
+                {
+                    // 部分旧版 SQLite (如 1.0.65) 在特殊路径下对 Read Only 关键字敏感，回退标准只读打开
+                    var fallbackCs = "Data Source=" + dbPath + ";Version=3;";
+                    conn = (DbConnection)Activator.CreateInstance(connType, new object[] { fallbackCs });
+                    conn.Open();
+                }
+            }
+            else
+            {
+                var cs = "Data Source=" + dbPath + ";Version=3;";
+                conn = (DbConnection)Activator.CreateInstance(connType, new object[] { cs });
+                conn.Open();
+                // 尽力设置锁等待超时，降低与 Spec Editor/Plant 3D 短暂并发锁冲突概率
+                try
+                {
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.CommandText = "PRAGMA busy_timeout=5000";
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                catch { }
+            }
             return conn;
         }
 
@@ -137,6 +166,15 @@ namespace P3dPyPad
                 res.ErrorMessage = "目标原厂库不存在：" + targetDbPath;
                 return res;
             }
+            try
+            {
+                if ((File.GetAttributes(targetDbPath) & FileAttributes.ReadOnly) != 0)
+                {
+                    res.ErrorMessage = "目标原厂库为只读文件，请先取消只读属性或关闭占用程序：" + targetDbPath;
+                    return res;
+                }
+            }
+            catch { }
 
             try
             {
@@ -356,7 +394,7 @@ namespace P3dPyPad
                         }
                     }
 
-                    // 3h. 完整性校验
+                    // 3h. 完整性校验（异常时自动从备份尽力回滚，确保不损坏原厂库）
                     using (var icCmd = dst.CreateCommand())
                     {
                         icCmd.CommandText = "PRAGMA integrity_check";
@@ -364,25 +402,34 @@ namespace P3dPyPad
                         if (!string.Equals(ic, "ok", StringComparison.OrdinalIgnoreCase))
                         {
                             res.ErrorMessage = "目标库写入后 integrity_check 失败：" + ic + "（备份位于 " + res.BackupPath + "）";
+                            TryRestoreFromBackup(res.BackupPath, targetDbPath);
                             return res;
                         }
                     }
                 }
 
-                // 4. 合并四档缩略图目录（按文件名覆盖，不删原厂缩略图）
+                // 4. 合并四档缩略图目录（按文件名覆盖，不删原厂缩略图；单张被锁时跳过不中断）
                 if (!string.IsNullOrEmpty(sourceThumbDir) && Directory.Exists(sourceThumbDir) && !string.IsNullOrEmpty(targetThumbDir))
                 {
                     foreach (var sz in new[] { "32", "64", "200", "640" })
                     {
                         var sDir = Path.Combine(sourceThumbDir, sz);
                         if (!Directory.Exists(sDir)) continue;
-                        var dDir = Path.Combine(targetThumbDir, sz);
-                        Directory.CreateDirectory(dDir);
-                        foreach (var png in Directory.EnumerateFiles(sDir, "*.png", SearchOption.TopDirectoryOnly))
+                        try
                         {
-                            File.Copy(png, Path.Combine(dDir, Path.GetFileName(png)), true);
-                            res.ThumbFilesCopied++;
+                            var dDir = Path.Combine(targetThumbDir, sz);
+                            Directory.CreateDirectory(dDir);
+                            foreach (var png in Directory.EnumerateFiles(sDir, "*.png", SearchOption.TopDirectoryOnly))
+                            {
+                                try
+                                {
+                                    File.Copy(png, Path.Combine(dDir, Path.GetFileName(png)), true);
+                                    res.ThumbFilesCopied++;
+                                }
+                                catch { }
+                            }
                         }
+                        catch { }
                     }
                 }
 
@@ -391,9 +438,16 @@ namespace P3dPyPad
             }
             catch (Exception ex)
             {
-                res.ErrorMessage = ex.GetBaseException().Message;
+                res.ErrorMessage = ex.GetBaseException().Message
+                    + (string.IsNullOrEmpty(res.BackupPath) ? string.Empty : "（原厂备份：" + res.BackupPath + "）");
                 return res;
             }
+        }
+
+        private static void TryRestoreFromBackup(string backupPath, string targetDbPath)
+        {
+            if (string.IsNullOrEmpty(backupPath) || !File.Exists(backupPath)) return;
+            try { File.Copy(backupPath, targetDbPath, true); } catch { }
         }
 
         private static HashSet<string> GetTableNames(DbConnection conn)
@@ -610,11 +664,15 @@ namespace P3dPyPad
             }
             if (dstTables.Contains("PnPSys_PnPBase_PnPID"))
             {
-                using (var cmd = dst.CreateCommand())
+                var seqCol = ResolveSequenceColumn(dst, tx, "PnPSys_PnPBase_PnPID");
+                if (!string.IsNullOrEmpty(seqCol))
                 {
-                    cmd.Transaction = tx;
-                    cmd.CommandText = "SELECT COALESCE(MAX(cnt), 0) FROM PnPSys_PnPBase_PnPID";
-                    maxId = Math.Max(maxId, Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture));
+                    using (var cmd = dst.CreateCommand())
+                    {
+                        cmd.Transaction = tx;
+                        cmd.CommandText = "SELECT COALESCE(MAX(\"" + seqCol + "\"), 0) FROM PnPSys_PnPBase_PnPID";
+                        maxId = Math.Max(maxId, Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture));
+                    }
                 }
             }
             if (dstTables.Contains("sqlite_sequence"))
@@ -676,7 +734,8 @@ namespace P3dPyPad
                     cmd.Parameters.Add(p);
                     parms[i] = p;
                 }
-                cmd.Prepare();
+                // 兼容旧版 System.Data.SQLite (1.0.65.0) 对无参数值 Prepare() 的偶发异常
+                try { cmd.Prepare(); } catch { }
 
                 foreach (var row in rows)
                 {
@@ -711,11 +770,15 @@ namespace P3dPyPad
             long nextRelId = 1;
             if (dstTables.Contains("PnPSys_RelationshipSystem_PnPID"))
             {
-                using (var cmd = dst.CreateCommand())
+                var relSeqCol = ResolveSequenceColumn(dst, tx, "PnPSys_RelationshipSystem_PnPID");
+                if (!string.IsNullOrEmpty(relSeqCol))
                 {
-                    cmd.Transaction = tx;
-                    cmd.CommandText = "SELECT COALESCE(MAX(cnt), 0) FROM PnPSys_RelationshipSystem_PnPID";
-                    nextRelId = Math.Max(nextRelId, Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) + 1);
+                    using (var cmd = dst.CreateCommand())
+                    {
+                        cmd.Transaction = tx;
+                        cmd.CommandText = "SELECT COALESCE(MAX(\"" + relSeqCol + "\"), 0) FROM PnPSys_RelationshipSystem_PnPID";
+                        nextRelId = Math.Max(nextRelId, Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) + 1);
+                    }
                 }
             }
 
@@ -731,7 +794,8 @@ namespace P3dPyPad
                 if (pR != null) { pR.ParameterName = "@r"; cmd.Parameters.Add(pR); }
                 var pPart = cmd.CreateParameter(); pPart.ParameterName = "@part"; cmd.Parameters.Add(pPart);
                 var pPort = cmd.CreateParameter(); pPort.ParameterName = "@port"; cmd.Parameters.Add(pPort);
-                cmd.Prepare();
+                // 兼容旧版 System.Data.SQLite (1.0.65.0) 对无参数值 Prepare() 的偶发异常
+                try { cmd.Prepare(); } catch { }
 
                 foreach (var pair in srcPartPorts)
                 {
@@ -751,13 +815,37 @@ namespace P3dPyPad
             }
         }
 
+        private static string ResolveSequenceColumn(DbConnection dst, DbTransaction tx, string table)
+        {
+            // Plant 3D 2019–2026 均为 cnt；兼容探测 PnPID，避免未来版本更名导致写入报错
+            var cols = new List<string>();
+            using (var cmd = dst.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "PRAGMA table_info(\"" + table.Replace("\"", "\"\"") + "\")";
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    while (rdr.Read())
+                    {
+                        if (!rdr.IsDBNull(1)) cols.Add(rdr.GetString(1));
+                    }
+                }
+            }
+            if (cols.Any(c => string.Equals(c, "cnt", StringComparison.OrdinalIgnoreCase))) return "cnt";
+            if (cols.Any(c => string.Equals(c, "PnPID", StringComparison.OrdinalIgnoreCase))) return "PnPID";
+            return null;
+        }
+
         private static void SyncSequenceTables(DbConnection dst, DbTransaction tx, HashSet<string> dstTables, long nextId)
         {
             long lastId = nextId - 1;
             if (dstTables.Contains("PnPSys_PnPBase_PnPID"))
             {
-                // Plant 3D 原厂序列号表结构为 (cnt INTEGER PRIMARY KEY AUTOINCREMENT, d char(1))
-                ExecNonQuery(dst, tx, "INSERT INTO PnPSys_PnPBase_PnPID (cnt) VALUES (" + lastId + ")");
+                var seqCol = ResolveSequenceColumn(dst, tx, "PnPSys_PnPBase_PnPID");
+                if (!string.IsNullOrEmpty(seqCol))
+                {
+                    ExecNonQuery(dst, tx, "INSERT INTO PnPSys_PnPBase_PnPID (\"" + seqCol + "\") VALUES (" + lastId + ")");
+                }
             }
             if (dstTables.Contains("sqlite_sequence"))
             {

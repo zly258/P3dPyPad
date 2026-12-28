@@ -57,7 +57,8 @@
 ### 2.6 管道支吊架（Support）
 - 官方硬规则：`Group="Support"`、**`Ports="1"`**，单端口对应被支承管道安装基准与轴向。
 - 必须使用原生支吊架母本（`SUPPORTS Catalog metric.acat` / `PipeSupportsSpec.pspc/.pspx`），库 `ContentType` 为 **`Pipe Supports`**（元件库） / **`Supports`**（等级库）；**原生母本无 `Port` 表**（单端口）。
-- 区分管卡类（有真实 `DN`/`MatchingPipeOd`）与非管卡弹簧/连接件/钢结构类（原表无 `DN` 时不得伪造，须在真机实测筛选与插入）。
+- **支吊架等级库本身不含也不需要 `Pipe` 数据**（实测 Plant 3D 2019 与 2026 原厂 `PipeSupportsSpec.pspc` 均仅有 `RepositoryDescriptor` + `Support`，`has_Pipe=False`；**需要 `Pipe` 表的是用于 `PLANTPIPEADD` 起管的常规管道等级库 `ContentType='Standard'`**）。但在 Plant 3D **绘图中放置支吊架时**，必须先有一段已绘好的管道供支吊架吸附（且需公称直径匹配）。
+- 区分管卡类（有真实 `DN`/`MatchingPipeOd`，可按管径吸附）与非管卡弹簧/连接件/钢结构类（原厂 `SUPPORTS Catalog metric.acat` **0 行**为 `NominalDiameter=0`；若保留无管径 `NominalDiameter=0.0`，将无法按常规管道 `DN` 自动筛选吸附，需在真机重点实测）。
 - 保温/保冷/特殊外径管道不得假设脚本能自动读到宿主属性，须由规格行显式传入夹持直径/保温层厚度；禁止额外创建裸管占位。
 
 ### 2.7 仪表、过滤器、视镜、膨胀节、特殊元件
@@ -112,6 +113,7 @@
 | `L` vs `L1` | `@param` (Nozzle) | LENGTH | 视类 | — | `L` 可在设备 UI 覆写长度；`L1` 由元件库锁定 | `Nozzle.Length` | 脚本参数 | Autodesk 官方博文 | **待按版本实测** |
 | `ComponentDesignation` | `EngineeringItems` | TEXT | 否 | `NULL` | `Custom` 影响部分管嘴/管件编辑与 `PLANTPIPEADD` 过滤 | — | — | 旧版示例 / `Pipe` 禁 `Custom` | **版本相关/待验证** |
 | `IsLugSet` | `BoltSet` 表 | bit/int | 是(螺栓) | `0`/`1` | `FL=0`，`WF`/`LUG=1` | `EndType`/`Facing` | — | `P3dPyPadCustom.pspc` 实测 | **已确认** |
+| 支吊架库 `Pipe` 类别 | `PnPBase` | — | **否(支吊架)** | 无 `Pipe` | 支吊架库不含 `Pipe`（仅常规管道库需 `Pipe` 供 `PLANTPIPEADD`）；绘图放置时仍需先画管道吸附 | `NominalDiameter` | — | 2019 & 2026 原厂 `PipeSupportsSpec.pspc` 实测 | **已确认** |
 
 ---
 

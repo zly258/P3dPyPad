@@ -1176,9 +1176,8 @@ namespace P3dPyPad
             }
 
             var doc = AcadApp.DocumentManager.MdiActiveDocument;
-            string srcScripts, specSrc, catalogSrc, targetCpak, projectSpecDir, loadErr;
-            var specOptions = OneClickDeployService.GetAvailableDeploySpecs(
-                doc, out srcScripts, out specSrc, out catalogSrc, out targetCpak, out projectSpecDir, out loadErr);
+            string loadErr;
+            var scanCtx = OneClickDeployService.PrepareDeployScanContext(doc, out loadErr);
             if (!string.IsNullOrEmpty(loadErr))
             {
                 System.Windows.MessageBox.Show(
@@ -1189,8 +1188,8 @@ namespace P3dPyPad
                 return;
             }
 
-            // 部署前先弹出等级库选择窗：显式绑定 AutoCAD 宿主、置顶并显示任务栏按钮，防止 Win+D 后隐藏导致卡死
-            var selector = new DeploySpecSelectWindow(specOptions, specSrc, targetCpak, projectSpecDir);
+            // 先秒开界面并显示 Loading，后台异步扫描 23 个 SQLite 等级库，消除打开卡顿
+            var selector = new DeploySpecSelectWindow(scanCtx);
             if (UserSettings.ShowModalWindowOnAutoCad(selector, topmost: true) != true)
             {
                 try
@@ -1224,14 +1223,10 @@ namespace P3dPyPad
                     res = new OneClickDeployService.DeployResult { ErrorMessage = ex.GetBaseException().Message };
                 }
             }
-            if (!res.Success) res.ErrorMessage += Environment.NewLine + logPath;
             if (!res.Success)
             {
-                System.Windows.MessageBox.Show(
-                    res.ErrorMessage,
-                    LocalizationManager.IsChinese ? "P3dPyPad 一键部署" : "P3dPyPad One-Click Deploy",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Warning);
+                var failWin = new DeployResultWindow(res, logPath, res.ErrorMessage ?? string.Empty);
+                UserSettings.ShowModalWindowOnAutoCad(failWin, topmost: true);
                 return;
             }
 
@@ -1349,11 +1344,8 @@ namespace P3dPyPad
                 catch { }
             }
 
-            System.Windows.MessageBox.Show(
-                sb.ToString(),
-                LocalizationManager.IsChinese ? "P3dPyPad 一键部署完成" : "P3dPyPad One-Click Deploy",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Information);
+            var resultWin = new DeployResultWindow(res, logPath, sb.ToString());
+            UserSettings.ShowModalWindowOnAutoCad(resultWin, topmost: true);
         }
 
         [CommandMethod("PYROLLBACK", CommandFlags.Modal)]

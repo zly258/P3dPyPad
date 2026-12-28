@@ -23,12 +23,13 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 顶部说明条 -->
+        <!-- 顶部简洁标题条（完整路径收进 ToolTip） -->
         <Border Grid.Row="0" Style="{StaticResource Panel.ToolStrip}" Margin="0,0,0,8">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -38,23 +39,55 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock x:Name="TxtTitle"
                                Text="一键部署 · 选择等级库与关联元件库"
-                               FontSize="13"
+                               FontSize="14"
                                FontWeight="SemiBold" />
                     <TextBlock x:Name="TxtPaths"
-                               Margin="0,3,0,0"
+                               Margin="0,2,0,0"
                                Foreground="{x:Static SystemColors.GrayTextBrush}"
-                               TextWrapping="Wrap" />
+                               TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <TextBlock x:Name="TxtBadgeTotal"
                            Grid.Column="1"
                            VerticalAlignment="Center"
+                           FontSize="13"
                            FontWeight="SemiBold"
+                           Foreground="#1D4ED8"
                            Margin="12,0,0,0" />
             </Grid>
         </Border>
 
+        <!-- 醒目顶部部署选项条（复选框移至顶部，突出主选项） -->
+        <Border Grid.Row="1"
+                Margin="0,0,0,8"
+                Padding="12,8"
+                Background="#F0F7FF"
+                BorderBrush="#93C5FD"
+                BorderThickness="1"
+                CornerRadius="5">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkSyncScripts"
+                          IsChecked="True"
+                          FontWeight="SemiBold"
+                          Foreground="#1E3A8A"
+                          Margin="0,0,28,0"
+                          VerticalAlignment="Center"
+                          Content="同步脚本与设备模板 (.py / 缩略图 / .peqx)"
+                          Checked="Option_Changed"
+                          Unchecked="Option_Changed" />
+                <CheckBox x:Name="ChkAppendNative"
+                          IsChecked="True"
+                          FontWeight="SemiBold"
+                          Foreground="#1E3A8A"
+                          VerticalAlignment="Center"
+                          Content="追加支吊架/管嘴至原厂库（自动备份 · 零重复）"
+                          ToolTip="按模板幂等追加至 SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog，自动备份，绝不覆盖原厂其他零件。"
+                          Checked="Option_Changed"
+                          Unchecked="Option_Changed" />
+            </WrapPanel>
+        </Border>
+
         <!-- 筛选与快捷选择工具栏 -->
-        <Border Grid.Row="1" Style="{StaticResource Panel.ToolStrip}" Margin="0,0,0,8">
+        <Border Grid.Row="2" Style="{StaticResource Panel.ToolStrip}" Margin="0,0,0,8">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnSelectAll" Content="全选" Margin="0,0,6,0" Click="SelectAll_Click" />
@@ -76,11 +109,10 @@
             </DockPanel>
         </Border>
 
-        <!-- 等级库列表 -->
-        <DataGrid x:Name="SpecGrid"
-                  Grid.Row="2"
-                  Margin="0,0,0,8"
-                  AutoGenerateColumns="False"
+        <!-- 等级库列表 + 即时打开 Loading 遮罩 -->
+        <Grid Grid.Row="3" Margin="0,0,0,8">
+            <DataGrid x:Name="SpecGrid"
+                      AutoGenerateColumns="False"
                   CanUserAddRows="False"
                   CanUserDeleteRows="False"
                   CanUserReorderColumns="False"
@@ -197,10 +229,29 @@
                                     IsReadOnly="True"
                                     ElementStyle="{StaticResource DataGridText.Cell}" />
             </DataGrid.Columns>
-        </DataGrid>
+            </DataGrid>
+
+            <!-- Loading 遮罩（窗口先显示，扫描在后台进行） -->
+            <Border x:Name="LoadingOverlay"
+                    Visibility="Collapsed"
+                    Background="#E6FFFFFF"
+                    BorderBrush="#CBD5E1"
+                    BorderThickness="1">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="280">
+                    <TextBlock x:Name="TxtLoading"
+                               Text="正在扫描内置等级库与项目状态…"
+                               HorizontalAlignment="Center"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#1E3A8A"
+                               Margin="0,0,0,10" />
+                    <ProgressBar IsIndeterminate="True" Height="8" />
+                </StackPanel>
+            </Border>
+        </Grid>
 
         <!-- 当前选中等级库详情介绍 -->
-        <GroupBox x:Name="DetailGroupBox" Grid.Row="3" Header="等级库详情" Margin="0,0,0,8">
+        <GroupBox x:Name="DetailGroupBox" Grid.Row="4" Header="等级库详情" Margin="0,0,0,8">
             <StackPanel>
                 <DockPanel LastChildFill="True">
                     <TextBlock x:Name="TxtDetailMeta"
@@ -223,24 +274,12 @@
             </StackPanel>
         </GroupBox>
 
-        <!-- 底部选项与操作按钮 -->
-        <DockPanel Grid.Row="4" LastChildFill="False">
-            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                <CheckBox x:Name="ChkSyncScripts"
-                          IsChecked="True"
-                          Content="同时同步全部参数化脚本 (.py)、四档缩略图与设备模板 (.peqx)"
-                          Checked="Option_Changed"
-                          Unchecked="Option_Changed" />
-                <CheckBox x:Name="ChkAppendNative"
-                          IsChecked="True"
-                          Margin="0,3,0,0"
-                          Content="同时按模板幂等追加支吊架/管嘴至原厂库（自动备份、零重复、不覆盖原厂零件）"
-                          Checked="Option_Changed"
-                          Unchecked="Option_Changed" />
-                <TextBlock x:Name="TxtSummary"
-                           Margin="0,2,0,0"
-                           Foreground="{x:Static SystemColors.GrayTextBrush}" />
-            </StackPanel>
+        <!-- 底部简洁汇总与操作按钮 -->
+        <DockPanel Grid.Row="5" LastChildFill="False">
+            <TextBlock x:Name="TxtSummary"
+                       DockPanel.Dock="Left"
+                       VerticalAlignment="Center"
+                       Foreground="{x:Static SystemColors.GrayTextBrush}" />
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="BtnCancel"
                         Content="取消"
@@ -250,7 +289,8 @@
                         Click="Cancel_Click" />
                 <Button x:Name="BtnDeploy"
                         Content="开始部署"
-                        MinWidth="88"
+                        MinWidth="96"
+                        Height="30"
                         FontWeight="SemiBold"
                         IsDefault="True"
                         Click="Deploy_Click" />

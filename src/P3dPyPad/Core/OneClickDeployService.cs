@@ -157,51 +157,72 @@ namespace P3dPyPad
         /// <summary>
         /// 枚举待部署的内置等级库及其元数据（描述、族数/行数、端型、关联元件库与当前部署状态）。
         /// </summary>
-        public static List<DeploySpecOption> GetAvailableDeploySpecs(
-            Document doc,
-            out string srcScripts,
-            out string specSrc,
-            out string catalogSrc,
-            out string targetCpak,
-            out string projectSpecDir,
-            out string errorMessage)
+        internal sealed class DeployScanContext
+        {
+            public string SourceScriptsDir { get; set; }
+            public string CatalogSourceDir { get; set; }
+            public string SpecSourceDir { get; set; }
+            public string TargetCpakDir { get; set; }
+            public string ProjectSpecDir { get; set; }
+            public HashSet<string> ApiMountedNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// 在 AutoCAD 主线程快速收集目录与当前项目挂载清单（毫秒级，避免先阻塞界面打开）。
+        /// </summary>
+        public static DeployScanContext PrepareDeployScanContext(Document doc, out string errorMessage)
         {
             errorMessage = string.Empty;
-            var list = new List<DeploySpecOption>();
-            srcScripts = ResolveSourceScriptsDir();
-            targetCpak = ResolveTargetCpakDir();
-            catalogSrc = string.IsNullOrEmpty(srcScripts) ? string.Empty : ResolveCatalogSourceDir(srcScripts);
-            specSrc = string.IsNullOrEmpty(srcScripts) ? string.Empty : ResolveSpecSourceDir(srcScripts, catalogSrc);
+            var ctx = new DeployScanContext();
+            ctx.SourceScriptsDir = ResolveSourceScriptsDir();
+            ctx.TargetCpakDir = ResolveTargetCpakDir();
+            ctx.CatalogSourceDir = string.IsNullOrEmpty(ctx.SourceScriptsDir) ? string.Empty : ResolveCatalogSourceDir(ctx.SourceScriptsDir);
+            ctx.SpecSourceDir = string.IsNullOrEmpty(ctx.SourceScriptsDir) ? string.Empty : ResolveSpecSourceDir(ctx.SourceScriptsDir, ctx.CatalogSourceDir);
             object pipingPart;
-            projectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
+            ctx.ProjectSpecDir = ResolveCurrentProjectSpecDir(doc, out pipingPart);
 
-            if (string.IsNullOrEmpty(srcScripts) || !Directory.Exists(srcScripts))
+            if (string.IsNullOrEmpty(ctx.SourceScriptsDir) || !Directory.Exists(ctx.SourceScriptsDir))
             {
                 errorMessage = LocalizationManager.IsChinese
                     ? "未找到内置或本地 pyscripts 脚本库目录，请先运行 P3dPyPad 安装包或手动选择 pyscripts 目录。"
                     : "Could not locate pyscripts source folder. Please run the P3dPyPad installer first.";
-                return list;
+                return ctx;
             }
-            if (string.IsNullOrEmpty(targetCpak) || !Directory.Exists(targetCpak))
+            if (string.IsNullOrEmpty(ctx.TargetCpakDir) || !Directory.Exists(ctx.TargetCpakDir))
             {
                 errorMessage = LocalizationManager.IsChinese
                     ? "未能定位当前 AutoCAD Plant 3D 的 CPak Common 内容目录。"
                     : "Could not locate AutoCAD Plant 3D CPak Common content folder.";
-                return list;
+                return ctx;
             }
-            if (string.IsNullOrEmpty(specSrc) || !Directory.Exists(specSrc))
-            {
-                return list;
-            }
-
-            // 采集当前项目已挂载的等级库文件名（API + XML + Piping.dcf 三重读取）
-            var mountedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir))
+            if (!string.IsNullOrEmpty(ctx.ProjectSpecDir) && Directory.Exists(ctx.ProjectSpecDir))
             {
                 foreach (var n in CollectExistingSpecFileNames(pipingPart))
                 {
-                    mountedNames.Add(n);
+                    ctx.ApiMountedNames.Add(n);
                 }
+            }
+            return ctx;
+        }
+
+        /// <summary>
+        /// 纯文件/SQLite 扫描逻辑，可安全放在后台线程执行以避免阻塞弹窗显示。
+        /// </summary>
+        public static List<DeploySpecOption> ScanDeploySpecs(DeployScanContext ctx)
+        {
+            var list = new List<DeploySpecOption>();
+            if (ctx == null || string.IsNullOrEmpty(ctx.SpecSourceDir) || !Directory.Exists(ctx.SpecSourceDir))
+            {
+                return list;
+            }
+            var specSrc = ctx.SpecSourceDir;
+            var targetCpak = ctx.TargetCpakDir;
+            var projectSpecDir = ctx.ProjectSpecDir;
+
+            // 采集当前项目已挂载的等级库文件名（API + XML + Piping.dcf 三重读取）
+            var mountedNames = new HashSet<string>(ctx.ApiMountedNames, StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(projectSpecDir) && Directory.Exists(projectSpecDir))
+            {
                 var projRoot = Directory.GetParent(projectSpecDir.TrimEnd('\\', '/'))?.FullName;
                 if (!string.IsNullOrEmpty(projRoot) && Directory.Exists(projRoot))
                 {
@@ -704,15 +725,23 @@ namespace P3dPyPad
                         "deploy_backup",
                         "native_append",
                         DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
-                    AppendSelectedDomainLibrariesToNative(
-                        catalogSrc,
-                        specSrc,
-                        targetCpak,
-                        projectSpecDir,
-                        catalogFilter,
-                        specFilter,
-                        nativeBackupDir,
-                        result);
+                    try
+                    {
+                        AppendSelectedDomainLibrariesToNative(
+                            catalogSrc,
+                            specSrc,
+                            targetCpak,
+                            projectSpecDir,
+                            catalogFilter,
+                            specFilter,
+                            nativeBackupDir,
+                            result);
+                    }
+                    catch (Exception ex)
+                    {
+                        // 兜底保护：原厂库被占用或版本差异异常时绝不中断整体部署流程
+                        result.Warnings.Add("追加至原厂库时出现异常（已跳过，不影响独立库部署）：" + ex.GetBaseException().Message);
+                    }
                 }
             }
             finally

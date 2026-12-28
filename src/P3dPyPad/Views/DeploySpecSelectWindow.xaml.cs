@@ -17,10 +17,28 @@ namespace P3dPyPad
         private readonly List<OneClickDeployService.DeploySpecOption> _allOptions;
         private readonly ObservableCollection<OneClickDeployService.DeploySpecOption> _visibleOptions;
         private readonly bool _zh;
+        private bool _isLoading;
 
         public HashSet<string> SelectedSpecStems { get; private set; }
         public bool SyncScriptsAndEquipment { get { return ChkSyncScripts.IsChecked == true; } }
         public bool AppendToNativeLibraries { get { return ChkAppendNative.IsChecked == true; } }
+
+        internal DeploySpecSelectWindow(OneClickDeployService.DeployScanContext scanCtx)
+        {
+            InitializeComponent();
+            _zh = LocalizationManager.IsChinese;
+            _allOptions = new List<OneClickDeployService.DeploySpecOption>();
+            _visibleOptions = new ObservableCollection<OneClickDeployService.DeploySpecOption>();
+            SelectedSpecStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            ApplyLocalization(scanCtx?.SpecSourceDir, scanCtx?.TargetCpakDir, scanCtx?.ProjectSpecDir);
+            SpecGrid.ItemsSource = _visibleOptions;
+            SetLoadingState(true);
+            try { UserSettings.AlignWindowToAutoCadScreen(this); } catch { }
+
+            // 窗口先即时显示 Loading，SQLite 扫描放到后台线程执行，消除打开瞬间卡顿
+            Loaded += delegate { StartAsyncScan(scanCtx); };
+        }
 
         internal DeploySpecSelectWindow(
             List<OneClickDeployService.DeploySpecOption> options,
@@ -47,6 +65,59 @@ namespace P3dPyPad
             try { UserSettings.AlignWindowToAutoCadScreen(this); } catch { }
         }
 
+        private void SetLoadingState(bool loading)
+        {
+            _isLoading = loading;
+            LoadingOverlay.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
+            BtnDeploy.IsEnabled = !loading && (_allOptions.Any(o => o.IsSelected) || SyncScriptsAndEquipment);
+            BtnSelectAll.IsEnabled = !loading;
+            BtnSelectNone.IsEnabled = !loading;
+            BtnSelectMissing.IsEnabled = !loading;
+            BtnInvert.IsEnabled = !loading;
+            CategoryCombo.IsEnabled = !loading;
+            SearchBox.IsEnabled = !loading;
+            if (loading)
+            {
+                TxtBadgeTotal.Text = _zh ? "扫描中…" : "Scanning…";
+                TxtSummary.Text = _zh ? "正在读取内置等级库信息…" : "Loading built-in specs…";
+                TxtLoading.Text = _zh ? "正在扫描内置等级库与项目状态…" : "Scanning built-in specs & project…";
+            }
+        }
+
+        private void StartAsyncScan(OneClickDeployService.DeployScanContext scanCtx)
+        {
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    return OneClickDeployService.ScanDeploySpecs(scanCtx);
+                }
+                catch
+                {
+                    return new List<OneClickDeployService.DeploySpecOption>();
+                }
+            }).ContinueWith(t =>
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!IsLoaded) return;
+                    _allOptions.Clear();
+                    if (t.Result != null) _allOptions.AddRange(t.Result);
+                    TxtBadgeTotal.Text = _zh
+                        ? string.Format("共 {0} 套", _allOptions.Count)
+                        : string.Format("{0} specs", _allOptions.Count);
+                    InitCategoryFilter();
+                    ApplyFilter();
+                    if (_visibleOptions.Count > 0)
+                    {
+                        SpecGrid.SelectedIndex = 0;
+                    }
+                    SetLoadingState(false);
+                    UpdateSummary();
+                }));
+            });
+        }
+
         private void ApplyLocalization(string specSourceDir, string targetCpakDir, string projectSpecDir)
         {
             Title = _zh
@@ -56,17 +127,20 @@ namespace P3dPyPad
                 ? "一键部署 · 选择等级库与关联元件库"
                 : "One-Click Deploy · Select Specs & Catalogs";
             TxtBadgeTotal.Text = _zh
-                ? string.Format("共 {0} 套内置等级库", _allOptions.Count)
-                : string.Format("{0} built-in specs", _allOptions.Count);
+                ? string.Format("共 {0} 套", _allOptions.Count)
+                : string.Format("{0} specs", _allOptions.Count);
 
-            var projText = string.IsNullOrEmpty(projectSpecDir)
-                ? (_zh ? "未检测到打开的项目（仅部署至 CPak Common）" : "No open project (CPak Common only)")
-                : projectSpecDir;
+            var projName = string.IsNullOrEmpty(projectSpecDir)
+                ? (_zh ? "未打开项目（仅部署至 CPak Common）" : "No open project (CPak Common only)")
+                : System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(projectSpecDir.TrimEnd('\\', '/')) ?? projectSpecDir);
             TxtPaths.Text = _zh
-                ? string.Format("源目录：{0}    |    CPak：{1}\n当前项目等级库：{2}",
-                    specSourceDir ?? "-", targetCpakDir ?? "-", projText)
-                : string.Format("Source: {0}    |    CPak: {1}\nActive project specs: {2}",
-                    specSourceDir ?? "-", targetCpakDir ?? "-", projText);
+                ? string.Format("目标项目：{0}（悬停查看完整路径）", projName)
+                : string.Format("Project: {0} (hover for paths)", projName);
+            TxtPaths.ToolTip = _zh
+                ? string.Format("源目录：{0}\nCPak：{1}\n项目等级库：{2}",
+                    specSourceDir ?? "-", targetCpakDir ?? "-", string.IsNullOrEmpty(projectSpecDir) ? "-" : projectSpecDir)
+                : string.Format("Source: {0}\nCPak: {1}\nProject specs: {2}",
+                    specSourceDir ?? "-", targetCpakDir ?? "-", string.IsNullOrEmpty(projectSpecDir) ? "-" : projectSpecDir);
 
             LblCategory.Text = _zh ? "分类：" : "Category:";
             LblSearch.Text = _zh ? "搜索：" : "Search:";
@@ -75,11 +149,14 @@ namespace P3dPyPad
             BtnSelectMissing.Content = _zh ? "仅未部署" : "Not deployed";
             BtnInvert.Content = _zh ? "反选" : "Invert";
             ChkSyncScripts.Content = _zh
-                ? "同时同步全部参数化脚本 (.py)、四档缩略图与设备模板 (.peqx)"
-                : "Also sync all parametric scripts (.py), thumbnails & equipment (.peqx)";
+                ? "同步脚本与设备模板 (.py / 缩略图 / .peqx)"
+                : "Sync scripts & equipment (.py / thumbnails / .peqx)";
             ChkAppendNative.Content = _zh
-                ? "同时按模板幂等追加支吊架/管嘴至原厂库（自动备份、零重复、不覆盖原厂零件）"
-                : "Also idempotently append supports/nozzles to native catalogs (auto-backup, zero duplicates)";
+                ? "追加支吊架/管嘴至原厂库（自动备份 · 零重复）"
+                : "Append supports/nozzles to native catalogs (auto-backup, zero duplicates)";
+            ChkAppendNative.ToolTip = _zh
+                ? "按模板幂等追加至 SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog，自动备份，绝不覆盖原厂其他零件。"
+                : "Idempotently append by template to SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog with backup.";
             DetailGroupBox.Header = _zh ? "等级库详情" : "Spec Details";
             BtnCancel.Content = _zh ? "取消" : "Cancel";
             BtnDeploy.Content = _zh ? "开始部署" : "Deploy";
@@ -159,7 +236,7 @@ namespace P3dPyPad
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Count();
 
-            var canDeploy = selected.Count > 0 || SyncScriptsAndEquipment;
+            var canDeploy = !_isLoading && (selected.Count > 0 || SyncScriptsAndEquipment);
             BtnDeploy.IsEnabled = canDeploy;
 
             if (!canDeploy)
@@ -172,10 +249,13 @@ namespace P3dPyPad
 
             var totalRows = selected.Sum(o => o.RowCount);
             TxtSummary.Text = _zh
-                ? string.Format("已勾选 {0} / {1} 套等级库（共 {2} 条规格，关联 {3} 个元件库） · 未勾选的已部署库不会被删除",
+                ? string.Format("已选 {0} / {1} 套 · {2:N0} 行 · {3} 个元件库",
                     selected.Count, _allOptions.Count, totalRows, catalogCount)
-                : string.Format("Selected {0} / {1} specs ({2} rows, {3} catalogs) · Unchecked deployed specs are kept untouched",
+                : string.Format("{0} / {1} specs · {2:N0} rows · {3} catalogs",
                     selected.Count, _allOptions.Count, totalRows, catalogCount);
+            TxtSummary.ToolTip = _zh
+                ? "未勾选的已部署库不会被删除。"
+                : "Unchecked deployed specs are kept untouched.";
         }
 
         private void ShowDetail(OneClickDeployService.DeploySpecOption opt)

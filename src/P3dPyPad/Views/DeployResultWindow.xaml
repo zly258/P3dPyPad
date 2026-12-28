@@ -1,0 +1,154 @@
+<Window x:Class="P3dPyPad.DeployResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="P3dPyPad 一键部署结果"
+        Width="780"
+        Height="560"
+        MinWidth="640"
+        MinHeight="440"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        Topmost="True"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/P3dPyPad;component/Theme/DefaultMetrics.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部状态横幅 -->
+        <Border x:Name="StatusBanner"
+                Grid.Row="0"
+                Padding="14,10"
+                CornerRadius="6"
+                BorderThickness="1"
+                Margin="0,0,0,10"
+                Background="#F0FDF4"
+                BorderBrush="#86EFAC">
+            <DockPanel LastChildFill="True">
+                <Border x:Name="RestartBadge"
+                        DockPanel.Dock="Right"
+                        Padding="8,3"
+                        CornerRadius="4"
+                        Background="#FEF3C7"
+                        BorderBrush="#FCD34D"
+                        BorderThickness="1"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0">
+                    <TextBlock x:Name="TxtRestartHint"
+                               Text="需完全重启 Plant 3D 刷新列表"
+                               Foreground="#92400E"
+                               FontSize="11.5"
+                               FontWeight="SemiBold" />
+                </Border>
+                <StackPanel>
+                    <TextBlock x:Name="TxtStatusTitle"
+                               Text="一键部署完成"
+                               FontSize="15"
+                               FontWeight="Bold"
+                               Foreground="#166534" />
+                    <TextBlock x:Name="TxtStatusSub"
+                               Margin="0,2,0,0"
+                               Foreground="#374151"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 核心数字卡片行 -->
+        <UniformGrid x:Name="KpiGrid" Grid.Row="1" Columns="5" Margin="0,0,0,10">
+            <Border Margin="0,0,6,0" Padding="10,8" CornerRadius="5" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="LblKpiScripts" Text="脚本与缩略图" Foreground="#64748B" FontSize="11" />
+                    <TextBlock x:Name="ValKpiScripts" Text="-" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Margin="0,0,6,0" Padding="10,8" CornerRadius="5" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="LblKpiEquip" Text="设备模板" Foreground="#64748B" FontSize="11" />
+                    <TextBlock x:Name="ValKpiEquip" Text="-" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Margin="0,0,6,0" Padding="10,8" CornerRadius="5" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="LblKpiCats" Text="元件库 / 缩略图" Foreground="#64748B" FontSize="11" />
+                    <TextBlock x:Name="ValKpiCats" Text="-" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Margin="0,0,6,0" Padding="10,8" CornerRadius="5" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="LblKpiSpecs" Text="等级库 (CPak/项目)" Foreground="#64748B" FontSize="11" />
+                    <TextBlock x:Name="ValKpiSpecs" Text="-" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Padding="10,8" CornerRadius="5" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="LblKpiAppend" Text="原厂库追加" Foreground="#1E40AF" FontSize="11" />
+                    <TextBlock x:Name="ValKpiAppend" Text="-" FontSize="16" FontWeight="Bold" Foreground="#1D4ED8" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- 详情与完整日志双页签 -->
+        <TabControl x:Name="DetailTabs" Grid.Row="2" Margin="0,0,0,10" SelectionChanged="DetailTabs_SelectionChanged">
+            <TabItem x:Name="TabSummary" Header="部署明细">
+                <TextBox x:Name="TxtSummaryBody"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         BorderThickness="0"
+                         Padding="10"
+                         Background="White"
+                         FontFamily="Microsoft YaHei UI, Segoe UI"
+                         FontSize="12.5" />
+            </TabItem>
+            <TabItem x:Name="TabRawLog" Header="完整日志">
+                <TextBox x:Name="TxtRawLogBody"
+                         IsReadOnly="True"
+                         TextWrapping="NoWrap"
+                         HorizontalScrollBarVisibility="Auto"
+                         VerticalScrollBarVisibility="Auto"
+                         BorderThickness="0"
+                         Padding="10"
+                         Background="#0F172A"
+                         Foreground="#E2E8F0"
+                         FontFamily="Consolas, Microsoft YaHei UI"
+                         FontSize="11.5" />
+            </TabItem>
+        </TabControl>
+
+        <!-- 底部操作按钮 -->
+        <DockPanel Grid.Row="3" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button x:Name="BtnOpenLog" Content="打开日志文件" Margin="0,0,8,0" Click="OpenLog_Click" />
+                <Button x:Name="BtnCopy" Content="复制明细" Click="Copy_Click" />
+                <TextBlock x:Name="TxtCopiedHint"
+                           Margin="10,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="#166534"
+                           Visibility="Collapsed"
+                           Text="已复制" />
+            </StackPanel>
+            <Button x:Name="BtnOk"
+                    DockPanel.Dock="Right"
+                    Content="确定"
+                    MinWidth="92"
+                    Height="30"
+                    FontWeight="SemiBold"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Click="Ok_Click" />
+        </DockPanel>
+    </Grid>
+</Window>
