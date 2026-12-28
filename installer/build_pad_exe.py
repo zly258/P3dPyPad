@@ -191,7 +191,11 @@ def _data_keep(dest):
         return False
     if '/translations/' in norm or norm.startswith('pyside6/translations'):
         return False
-    # 独立工作台不需要元件库缩略图目录与拆分备份，避免把几十 MB 安装用素材打进便携包
+    # 独立工作台保留脚本与缩略图，但不打包元件库/等级库数据库、备份文件与旧库冗余目录
+    if ('/pyscripts/' in norm or norm.startswith('pyscripts/')):
+        _base = os.path.basename(norm)
+        if _base.endswith(('.pcat', '.pspc', '.pspx', '.bak')) or '.bak_' in _base:
+            return False
     _libs_prefix = '/pyscripts/_libs/' if '/pyscripts/_libs/' in norm else 'pyscripts/_libs/'
     if _libs_prefix + 'backup_split/' in norm or '.bak_shxi_split' in norm:
         return False
