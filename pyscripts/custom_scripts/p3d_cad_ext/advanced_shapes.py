@@ -48,18 +48,10 @@ except ImportError:
     except ImportError:
         pass
 
-try:
-    from varmain.var_basic import ROUNDRECTA as _VB_ROUNDRECTA
-    ROUNDRECTA = _VB_ROUNDRECTA
-except ImportError:
-    try:
-        from varmain.primitiv import ROUNDRECTA
-    except ImportError:
-        ROUNDRECTA = None
-
 from p3d_cad_ext.csg_core import (
     _pt_coords,
     _vec_add,
+    _vec_cross,
     _vec_dot,
     _vec_len,
     _vec_norm,
@@ -109,7 +101,6 @@ def _pipe_bend_arc3d(s, p_curr, u1, u2, bend_r, tube_r):
     arc3d = _get_prim("ARC3D")
     if arc3d is None:
         return None
-    from p3d_cad_ext.csg_core import _vec_cross
     cos_a = max(-1.0, min(1.0, _vec_dot(u1, u2)))
     ang = math.acos(cos_a)  # u1 与 u2 夹角（直管为 pi）
     deflect = math.pi - ang  # 偏转角（90° 弯头为 pi/2）
@@ -155,6 +146,34 @@ def _pipe_bend_arc3d(s, p_curr, u1, u2, bend_r, tube_r):
         elbow.rotateZ(a_deg)
     elbow.translate(p_curr)
     return elbow
+
+
+def _build_pipe_solid(s, seg_starts, seg_ends, arc_specs, poly_pts, radius, use_arc3d):
+    """构建单层管体（外管或内孔刀具共用），优先使用原生 ARC3D 真圆弧弯头。"""
+    parts = []
+    if use_arc3d and all((sp is None or sp[3] > radius + 0.5) for sp in arc_specs):
+        for a, b in zip(seg_starts, seg_ends):
+            seg = rod_between(s, a, b, r=radius, r_inner=0.0)
+            if seg is not None:
+                parts.append(seg)
+        for sp in arc_specs:
+            if sp is None:
+                continue
+            p_curr, u1, u2, cur_br, _t1, _t2 = sp
+            el = _pipe_bend_arc3d(s, p_curr, u1, u2, cur_br, radius)
+            if el is not None:
+                parts.append(el)
+    else:
+        for i in range(len(poly_pts) - 1):
+            seg = rod_between(s, poly_pts[i], poly_pts[i + 1], r=radius, r_inner=0.0)
+            if seg is not None:
+                parts.append(seg)
+        sphere = _get_prim("SPHERE", prefer_var_basic=True)
+        for i in range(1, len(poly_pts) - 1):
+            joint = sphere(s, R=radius)
+            joint.translate(poly_pts[i])
+            parts.append(joint)
+    return parts
 
 
 def pipe_sweep(s, points, od, bend_r=0.0, id=0.0, elbow_segments=0):
@@ -243,57 +262,10 @@ def pipe_sweep(s, points, od, bend_r=0.0, id=0.0, elbow_segments=0):
     seg_ends.append(pts[-1])
     poly_pts.append(pts[-1])
 
-    outer_parts = []
-    if use_arc3d and all((sp is None or sp[3] > r_out + 0.5) for sp in arc_specs):
-        # 1) 直管段
-        for a, b in zip(seg_starts, seg_ends):
-            seg = rod_between(s, a, b, r=r_out, r_inner=0.0)
-            if seg is not None:
-                outer_parts.append(seg)
-        # 2) 真圆弧 ARC3D 弯头段
-        for sp in arc_specs:
-            if sp is None:
-                continue
-            p_curr, u1, u2, cur_br, t1, t2 = sp
-            el = _pipe_bend_arc3d(s, p_curr, u1, u2, cur_br, r_out)
-            if el is not None:
-                outer_parts.append(el)
-    else:
-        for i in range(len(poly_pts) - 1):
-            seg = rod_between(s, poly_pts[i], poly_pts[i + 1], r=r_out, r_inner=0.0)
-            if seg is not None:
-                outer_parts.append(seg)
-        sphere = _get_prim("SPHERE", prefer_var_basic=True)
-        for i in range(1, len(poly_pts) - 1):
-            joint = sphere(s, R=r_out)
-            joint.translate(poly_pts[i])
-            outer_parts.append(joint)
-
+    outer_parts = _build_pipe_solid(s, seg_starts, seg_ends, arc_specs, poly_pts, r_out, use_arc3d)
     body = unite_all(outer_parts)
     if body is not None and r_in > 1e-4:
-        inner_parts = []
-        if use_arc3d and all((sp is None or sp[3] > r_in + 0.5) for sp in arc_specs):
-            for a, b in zip(seg_starts, seg_ends):
-                seg = rod_between(s, a, b, r=r_in, r_inner=0.0)
-                if seg is not None:
-                    inner_parts.append(seg)
-            for sp in arc_specs:
-                if sp is None:
-                    continue
-                p_curr, u1, u2, cur_br, t1, t2 = sp
-                el = _pipe_bend_arc3d(s, p_curr, u1, u2, cur_br, r_in)
-                if el is not None:
-                    inner_parts.append(el)
-        else:
-            for i in range(len(poly_pts) - 1):
-                seg = rod_between(s, poly_pts[i], poly_pts[i + 1], r=r_in, r_inner=0.0)
-                if seg is not None:
-                    inner_parts.append(seg)
-            sphere = _get_prim("SPHERE", prefer_var_basic=True)
-            for i in range(1, len(poly_pts) - 1):
-                joint = sphere(s, R=r_in)
-                joint.translate(poly_pts[i])
-                inner_parts.append(joint)
+        inner_parts = _build_pipe_solid(s, seg_starts, seg_ends, arc_specs, poly_pts, r_in, use_arc3d)
         cut_all(body, inner_parts)
     return body
 
@@ -391,13 +363,39 @@ def loft_chain(s, sections):
     return unite_all(solids)
 
 
+def _clean_poly_2d(pts_2d, eps=1e-6):
+    """去除连续重复点与共线中间点，降低耳切三角化退化与无效布尔求交。"""
+    raw = []
+    for p in pts_2d:
+        pt = (float(p[0]), float(p[1]))
+        if not raw or math.hypot(pt[0] - raw[-1][0], pt[1] - raw[-1][1]) > eps:
+            raw.append(pt)
+    if len(raw) >= 2 and math.hypot(raw[0][0] - raw[-1][0], raw[0][1] - raw[-1][1]) <= eps:
+        raw.pop()
+    if len(raw) < 3:
+        return raw
+
+    cleaned = []
+    n = len(raw)
+    for i in range(n):
+        a = raw[(i - 1) % n]
+        b = raw[i]
+        c = raw[(i + 1) % n]
+        cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+        if abs(cross) > eps * (
+            math.hypot(b[0] - a[0], b[1] - a[1]) + math.hypot(c[0] - b[0], c[1] - b[1]) + 1.0
+        ):
+            cleaned.append(b)
+    return cleaned if len(cleaned) >= 3 else raw
+
+
 def poly_extrude(s, pts_2d, height, anchor="bottom"):
-    """简单 2D 多边形拉伸（耳切三角剖分 + 斜切三角棱柱并集）。
+    """简单 2D 多边形拉伸（顶点预清理 + 耳切三角剖分 + 斜切三角棱柱并集）。
 
     适用于任意简单凸/凹多边形轮廓；对于矩形+倒角/切孔类零件，
     建议优先使用 chamfered_box / rounded_slot_plate 以获得更少体素数。
     """
-    pts = [(float(p[0]), float(p[1])) for p in pts_2d]
+    pts = _clean_poly_2d(pts_2d)
     h = max(1e-4, float(height))
     if len(pts) < 3:
         return None
@@ -562,14 +560,17 @@ def frustum_rect(s, L1, W1, H, L2, W2, wall_t=0.0):
     return body
 
 
-def helical_sweep_approx(s, major_r, pitch, turns, tube_d, segs_per_turn=28):
-    """螺旋管/弹簧近似扫掠（基于 pipe_sweep 采样）。"""
+def helical_sweep_approx(s, major_r, pitch, turns, tube_d, segs_per_turn=28,
+                         id=0.0, max_segs=240):
+    """螺旋管/弹簧近似扫掠（基于 pipe_sweep 采样，支持可选内径与分段上限保护）。"""
     r = max(1e-4, float(major_r))
     n_total = max(4, int(round(float(turns) * int(segs_per_turn))))
+    if int(max_segs) > 0:
+        n_total = min(n_total, max(4, int(max_segs)))
     total_ang = float(turns) * 2.0 * math.pi
     pts = []
     for i in range(n_total + 1):
         frac = float(i) / float(n_total)
         ang = total_ang * frac
         pts.append((r * math.cos(ang), r * math.sin(ang), float(pitch) * float(turns) * frac))
-    return pipe_sweep(s, pts, od=tube_d, bend_r=0.0, id=0.0)
+    return pipe_sweep(s, pts, od=tube_d, bend_r=0.0, id=id)

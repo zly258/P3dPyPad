@@ -247,27 +247,72 @@ def chamfered_cylinder(s, r, h, c_bot=0.0, c_top=0.0, r_inner=0.0):
 
 def flange_ring(s, od, id=0.0, t=20.0, pcd=0.0, bolt_d=0.0, bolt_n=0,
                 rf_od=0.0, rf_h=0.0, chamfer=0.0, start_deg=None,
-                ignore_wall=False):
+                ignore_wall=False, face_type="RF", face_od=0.0, face_h=0.0,
+                hub_od=0.0, hub_od_top=0.0, hub_h=0.0, skip_angles=None,
+                anchor="bottom"):
     """标准法兰盘参数化宏件（默认底面中心在原点，沿 +Z 厚度 t）。
 
-    支持外圆倒角、凸面(RF)台阶、均布螺栓孔群（先并后减一次性钻孔）。
+    支持外圆倒角、多种密封面(FF/RF/M/FM/T/G)、对焊颈部(WN)、均布螺栓孔群与避让角。
     法兰中心通孔属于可见外形，默认始终切出（ignore_wall=False）。
     """
     r_out = max(1e-4, float(od) * 0.5)
     thickness = max(1e-4, float(t))
+    ftype = str(face_type or "RF").upper()
     rf_height = max(0.0, float(rf_h)) if float(rf_od) > 0.0 else 0.0
-    total_h = thickness + rf_height
+    f_od = float(face_od) if float(face_od) > 0.0 else float(rf_od)
+    f_h = max(0.0, float(face_h)) if float(face_h) > 0.0 else rf_height
+    neck_h = max(0.0, float(hub_h)) if float(hub_od) > 0.0 else 0.0
 
+    # 对焊颈部位于底面下方或法兰本体之下，这里按 Z=0 起步将颈部置底、密封面置顶
     body = chamfered_cylinder(
         s, r=r_out, h=thickness, c_bot=float(chamfer), c_top=float(chamfer), r_inner=0.0
     )
-    cyl_fn = _get_prim("CYLINDER")
-    if rf_height > 1e-4 and float(rf_od) > 1e-4:
-        rf = cyl_fn(s, R=float(rf_od) * 0.5, H=rf_height, O=0.0)
-        rf.translate((0.0, 0.0, thickness))
-        body = unite_all([body, rf])
+    if neck_h > 1e-4:
+        body.translate((0.0, 0.0, neck_h))
 
+    cyl_fn = _get_prim("CYLINDER")
+    cone_fn = _get_prim("CONE")
+    extra_solids = [body]
+    if neck_h > 1e-4:
+        r_neck_base = min(r_out, max(1e-4, float(hub_od) * 0.5))
+        r_neck_top = max(1e-4, float(hub_od_top) * 0.5) if float(hub_od_top) > 0.0 else r_neck_base
+        if abs(r_neck_base - r_neck_top) < 1e-4:
+            neck = cyl_fn(s, R=r_neck_base, H=neck_h, O=0.0)
+        else:
+            neck = cone_fn(s, R1=r_neck_top, R2=r_neck_base, H=neck_h, E=0.0)
+        extra_solids.append(neck)
+
+    z_top = neck_h + thickness
+    total_h = z_top
     cutters = []
+
+    if ftype in ("RF", "M") and rf_height > 1e-4 and float(rf_od) > 1e-4:
+        rf = cyl_fn(s, R=float(rf_od) * 0.5, H=rf_height, O=0.0)
+        rf.translate((0.0, 0.0, z_top))
+        extra_solids.append(rf)
+        total_h = z_top + rf_height
+    elif ftype == "T" and f_h > 1e-4 and f_od > 1e-4:
+        # 榫面：外径 f_od、内径按约 0.72*f_od 的环形凸起
+        t_in = max(float(id) * 0.5 + 1.0, f_od * 0.5 * 0.72) if f_od * 0.5 > float(id) * 0.5 + 2.0 else 0.0
+        tongue = cyl_fn(s, R=f_od * 0.5, H=f_h, O=t_in)
+        tongue.translate((0.0, 0.0, z_top))
+        extra_solids.append(tongue)
+        total_h = z_top + f_h
+    elif ftype == "FM" and f_h > 1e-4 and f_od > 1e-4:
+        # 凹面：在顶面切出深度 f_h 的圆形凹槽
+        recess = cyl_fn(s, R=min(r_out - 0.5, f_od * 0.5), H=f_h + 1.0, O=0.0)
+        recess.translate((0.0, 0.0, z_top - f_h))
+        cutters.append(recess)
+    elif ftype == "G" and f_h > 1e-4 and f_od > 1e-4:
+        # 槽面：在顶面切出环形凹槽
+        g_out = min(r_out - 0.5, f_od * 0.5)
+        g_in = max(float(id) * 0.5 + 1.0, g_out * 0.72) if g_out > float(id) * 0.5 + 2.0 else 0.0
+        groove = cyl_fn(s, R=g_out, H=f_h + 1.0, O=g_in)
+        groove.translate((0.0, 0.0, z_top - f_h))
+        cutters.append(groove)
+
+    body = unite_all(extra_solids)
+
     skip_bore = should_ignore_wall_thickness() if ignore_wall is None else bool(ignore_wall)
     r_in = 0.0 if skip_bore else max(0.0, float(id) * 0.5)
     if 1e-4 < r_in < r_out - 1e-4:
@@ -280,28 +325,44 @@ def flange_ring(s, od, id=0.0, t=20.0, pcd=0.0, bolt_d=0.0, bolt_n=0,
         ang0 = (180.0 / float(nb)) if start_deg is None else float(start_deg)
         r_bolt = float(bolt_d) * 0.5
         r_pcd = float(pcd) * 0.5
-
-        def _make_bolt_hole(handle):
-            h_cyl = cyl_fn(handle, R=r_bolt, H=thickness + 2.0, O=0.0)
-            h_cyl.translate((0.0, 0.0, -1.0))
-            return h_cyl
-
-        holes = polar_array(
-            s, _make_bolt_hole, count=nb, radius=r_pcd,
-            start_deg=ang0, sweep_deg=360.0, axis="Z", unite=True
-        )
-        if holes is not None:
-            cutters.append(holes)
+        skips = [float(a) % 360.0 for a in (skip_angles or ())]
+        step = 360.0 / float(nb)
+        bolt_holes = []
+        for i in range(nb):
+            ang = (ang0 + step * i) % 360.0
+            if skips:
+                hit = False
+                for sa in skips:
+                    diff = abs(ang - sa)
+                    diff = min(diff, 360.0 - diff)
+                    if diff < 1.0:
+                        hit = True
+                        break
+                if hit:
+                    continue
+            h_cyl = cyl_fn(s, R=r_bolt, H=thickness + 2.0, O=0.0)
+            h_cyl.translate((r_pcd, 0.0, neck_h - 1.0))
+            if abs(ang) > 1e-7:
+                h_cyl.rotateZ(ang)
+            bolt_holes.append(h_cyl)
+        if bolt_holes:
+            cutters.append(unite_all(bolt_holes))
 
     if cutters:
         cut_all(body, cutters)
+
+    mode = str(anchor).lower()
+    if mode == "center":
+        body.translate((0.0, 0.0, -0.5 * total_h))
+    elif mode == "top":
+        body.translate((0.0, 0.0, -total_h))
     return body
 
 
-def rib_plate(s, length, height, thickness, cut_x=None, cut_z=None):
+def rib_plate(s, length, height, thickness, cut_x=None, cut_z=None, anchor="bottom"):
     """直角三角形或切角加强筋板（X 方向 length，Z 方向 height，Y 方向厚 thickness）。
 
-    底面落在 Z=0，X 从 0 到 length，Y 居中。
+    默认底面落在 Z=0，X 从 0 到 length，Y 居中；anchor='center' 时整体包围盒居中。
     cut_x / cut_z 控制斜切掉的顶角尺寸，默认做满对角线三角形切角。
     """
     L = max(1e-4, float(length))
@@ -327,6 +388,8 @@ def rib_plate(s, length, height, thickness, cut_x=None, cut_z=None):
         cutter.rotateY(ang_deg)
         cutter.translate((mx, 0.0, mz))
         cut_all(body, [cutter])
+    if str(anchor).lower() == "center":
+        body.translate((-0.5 * L, 0.0, -0.5 * H))
     return body
 
 
@@ -350,3 +413,115 @@ def hex_prism(s, across_flats, h, anchor="bottom"):
     if str(anchor).lower() == "center":
         b1.translate((0.0, 0.0, -0.5 * height))
     return b1
+
+
+def washer_ring(s, od, id, t, chamfer=0.0, anchor="bottom"):
+    """平垫圈（外径 od，内径 id，厚度 t，可选外圆顶部倒角）。"""
+    r_out = max(1e-4, float(od) * 0.5)
+    r_in = max(0.0, min(float(id) * 0.5, r_out - 0.2))
+    thickness = max(1e-4, float(t))
+    ch = min(max(0.0, float(chamfer)), r_out - r_in - 0.1, thickness * 0.45) if r_in > 0 else min(max(0.0, float(chamfer)), thickness * 0.45)
+    body = chamfered_cylinder(s, r=r_out, h=thickness, c_bot=0.0, c_top=ch, r_inner=0.0)
+    if r_in > 1e-4:
+        bore = _get_prim("CYLINDER")(s, R=r_in, H=thickness + 2.0, O=0.0)
+        bore.translate((0.0, 0.0, -1.0))
+        cut_all(body, [bore])
+    if str(anchor).lower() == "center":
+        body.translate((0.0, 0.0, -0.5 * thickness))
+    return body
+
+
+def hex_bolt(s, d, length, head_af=None, head_h=None, tip_chamfer=None, anchor="bottom"):
+    """外六角螺栓（螺杆位于 Z=[0, length]，六角头位于 Z=[length, length + head_h]）。
+
+    anchor='bottom' 时螺杆末端位于 Z=0；'under_head' 时支承面位于 Z=0；'center' 时整体居中。
+    """
+    dia = max(1e-4, float(d))
+    L = max(1e-4, float(length))
+    af = float(head_af) if head_af is not None else dia * 1.5
+    hh = float(head_h) if head_h is not None else dia * 0.65
+    tc = min(dia * 0.12, L * 0.25) if tip_chamfer is None else max(0.0, float(tip_chamfer))
+
+    head = hex_prism(s, across_flats=af, h=hh, anchor="bottom")
+    head.translate((0.0, 0.0, L))
+    shank = chamfered_cylinder(s, r=dia * 0.5, h=L, c_bot=tc, c_top=0.0, r_inner=0.0)
+    body = unite_all([shank, head])
+
+    mode = str(anchor).lower()
+    if mode == "under_head":
+        body.translate((0.0, 0.0, -L))
+    elif mode == "center":
+        body.translate((0.0, 0.0, -0.5 * (L + hh)))
+    return body
+
+
+def stud_bolt(s, d, length, nut_af=None, nut_h=None, nut_offset=None,
+              with_nuts=True, anchor="center"):
+    """双头螺柱（可选两端六角螺母），默认沿 Z 轴居中。"""
+    dia = max(1e-4, float(d))
+    L = max(1e-4, float(length))
+    tc = min(dia * 0.1, L * 0.1)
+    rod = chamfered_cylinder(s, r=dia * 0.5, h=L, c_bot=tc, c_top=tc, r_inner=0.0)
+    parts = [rod]
+    if with_nuts:
+        af = float(nut_af) if nut_af is not None else dia * 1.5
+        nh = float(nut_h) if nut_h is not None else dia * 0.85
+        off = max(0.0, min(float(nut_offset), 0.45 * L)) if nut_offset is not None else min(dia * 0.25, max(0.0, 0.15 * L))
+        if L > 2.0 * (nh + off) + 0.5:
+            n_bot = hex_prism(s, across_flats=af, h=nh, anchor="bottom")
+            n_bot.translate((0.0, 0.0, off))
+            n_top = hex_prism(s, across_flats=af, h=nh, anchor="bottom")
+            n_top.translate((0.0, 0.0, L - off - nh))
+            parts.extend([n_bot, n_top])
+    body = unite_all(parts)
+    mode = str(anchor).lower()
+    if mode == "center":
+        body.translate((0.0, 0.0, -0.5 * L))
+    elif mode == "top":
+        body.translate((0.0, 0.0, -L))
+    return body
+
+
+def u_bolt(s, pipe_od, rod_d, leg_extra=40.0, center_to_leg=None, anchor="center"):
+    """管卡 U 型螺栓（半圆弓在 XZ 平面开口朝 -Z，两腿平行于 Z）。"""
+    od = max(1.0, float(pipe_od))
+    rd = max(1.0, float(rod_d))
+    r_arc = 0.5 * (od + rd)
+    leg = max(r_arc + 1.0, float(center_to_leg) if center_to_leg is not None else (0.5 * od + float(leg_extra)))
+    cyl_fn = _get_prim("CYLINDER")
+
+    # 尝试使用 ARC3D 构建真圆弧半圆弓，否则退化为分段圆弧
+    arc_fn = _get_prim("ARC3D")
+    parts = []
+    # 左右两直腿：从 Z=-leg 到 Z=0
+    for sx in (-1.0, 1.0):
+        cyl = cyl_fn(s, R=0.5 * rd, H=leg, O=0.0)
+        cyl.translate((sx * r_arc, 0.0, -leg))
+        parts.append(cyl)
+
+    if arc_fn is not None and r_arc > 0.5 * rd + 0.5:
+        # 原生 ARC3D(A=90°) 的圆心位于局部 (+r_arc, +r_arc, 0)，端点在 (+r_arc, 0) 与 (0, +r_arc)。
+        # 先将圆心移至原点，再旋至 XY 第一/二象限并绕 X 轴翻入 XZ 平面 (Z >= 0)。
+        for ang_z in (180.0, 270.0):
+            q = arc_fn(s, D=0.5 * rd, R=r_arc, A=90.0)
+            q.translate((-r_arc, -r_arc, 0.0))
+            q.rotateZ(ang_z)
+            q.rotateX(90.0)
+            parts.append(q)
+    else:
+        n_seg = 12
+        prev = (-r_arc, 0.0, 0.0)
+        for i in range(1, n_seg + 1):
+            ang = math.pi * (1.0 - float(i) / float(n_seg))
+            cur = (r_arc * math.cos(ang), 0.0, r_arc * math.sin(ang))
+            seg = rod_between(s, prev, cur, r=0.5 * rd, r_inner=0.0)
+            if seg is not None:
+                parts.append(seg)
+            prev = cur
+
+    body = unite_all(parts)
+    if str(anchor).lower() == "center":
+        body.translate((0.0, 0.0, 0.5 * (leg - r_arc)))
+    elif str(anchor).lower() == "bottom":
+        body.translate((0.0, 0.0, leg))
+    return body

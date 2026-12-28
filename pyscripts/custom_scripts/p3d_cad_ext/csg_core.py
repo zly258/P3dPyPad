@@ -119,20 +119,43 @@ def make_seed(s, size=0.01):
     return _get_prim("CYLINDER")(s, R=eps, H=eps, O=0.0)
 
 
-def unite_all(bodies, erase_merged=True):
+def unite_all(bodies, erase_merged=True, pairwise=True):
     """将 bodies 中所有有效实体并入第一个实体并返回。
 
-    默认自动调用 erase() 销毁已并入的子体，避免幽灵重叠实体。
+    默认使用二分归并（pairwise=True）降低大规模阵列时 ACIS 顺序求并的耗时，
+    并自动调用 erase() 销毁已并入的子体，避免幽灵重叠实体。
     """
     valid = [b for b in bodies if b is not None]
     if not valid:
         return None
-    main = valid[0]
-    for sub in valid[1:]:
-        main.uniteWith(sub)
-        if erase_merged:
-            sub.erase()
-    return main
+    if len(valid) == 1:
+        return valid[0]
+    if not pairwise or len(valid) <= 2:
+        main = valid[0]
+        for sub in valid[1:]:
+            main.uniteWith(sub)
+            if erase_merged:
+                sub.erase()
+        return main
+
+    layer = list(valid)
+    while len(layer) > 1:
+        next_layer = []
+        i = 0
+        while i < len(layer):
+            if i + 1 < len(layer):
+                a = layer[i]
+                b = layer[i + 1]
+                a.uniteWith(b)
+                if erase_merged:
+                    b.erase()
+                next_layer.append(a)
+                i += 2
+            else:
+                next_layer.append(layer[i])
+                i += 1
+        layer = next_layer
+    return layer[0]
 
 
 def cut_all(target, cutters, erase_cutters=True):
@@ -237,11 +260,66 @@ def polar_array(s, builder, count, radius=0.0, start_deg=0.0, sweep_deg=360.0,
     return unite_all(items) if unite else items
 
 
-def mirror_sym(s, builder, axis="X", offset=0.0, unite=True):
-    """基于旋转 180° 的对称重建辅助器（Plant 3D 无原生 mirror/scale 接口）。
+def grid_array(s, builder, nx, ny, dx, dy, center=True, stagger_x=0.0, unite=True):
+    """二维矩形/交错阵列器（无 .clone() 依赖）：通过 builder(s) 重建并平移副本。
 
-    适用于关于 YZ (axis='X')、XZ (axis='Y') 或 XY (axis='Z') 平面对称的构件。
-    注意：非对称旋转体镜像时需由 builder 内部区分左右手特征。
+    参数:
+        s: Plant 3D 主对象句柄
+        builder: 可调用对象 builder(s) -> p3dprimitive
+        nx, ny: X / Y 方向数量 (>= 1)
+        dx, dy: X / Y 方向间距
+        center: 为 True 时将整体阵列中心放在原点
+        stagger_x: 奇数行（iy % 2 == 1）沿 X 方向的附加错位量
+        unite: 为 True 时二分并集为一个实体返回；为 False 时返回实体列表
+    """
+    cx = int(nx)
+    cy = int(ny)
+    if cx <= 0 or cy <= 0:
+        return None if unite else []
+    sx = float(dx)
+    sy = float(dy)
+    stag = float(stagger_x)
+    x0 = -0.5 * sx * float(cx - 1) if center else 0.0
+    y0 = -0.5 * sy * float(cy - 1) if center else 0.0
+    if center and cy > 1 and abs(stag) > 1e-9:
+        x0 -= 0.5 * stag
+
+    items = []
+    for iy in range(cy):
+        row_shift = stag if (iy % 2 == 1) else 0.0
+        py = y0 + sy * iy
+        for ix in range(cx):
+            body = builder(s)
+            if body is None:
+                continue
+            px = x0 + sx * ix + row_shift
+            if abs(px) > 1e-9 or abs(py) > 1e-9:
+                body.translate((px, py, 0.0))
+            items.append(body)
+    return unite_all(items) if unite else items
+
+
+def hex_grid_array(s, builder, nx, ny, pitch, center=True, unite=True):
+    """正三角形交错孔阵（行距 pitch*sqrt(3)/2，奇数行错位 pitch/2）。"""
+    p = float(pitch)
+    return grid_array(
+        s,
+        builder,
+        nx=nx,
+        ny=ny,
+        dx=p,
+        dy=p * math.sqrt(3.0) * 0.5,
+        center=center,
+        stagger_x=0.5 * p,
+        unite=unite,
+    )
+
+
+def mirror_sym(s, builder, axis="X", offset=0.0, unite=True):
+    """基于旋转 180° 的对称复制辅助器（Plant 3D 无原生 mirror/scale 接口）。
+
+    警示：本函数执行的是 180° 旋转而非几何镜像，仅适用于回转对称或中心对称特征；
+    若构建体为非对称左右手件，请在 builder 内部显式区分。
     """
     first = builder(s)
     second = builder(s)
@@ -259,6 +337,9 @@ def mirror_sym(s, builder, axis="X", offset=0.0, unite=True):
         if abs(offset) > 1e-9:
             second.translate((0.0, 0.0, 2.0 * float(offset)))
     return unite_all([first, second]) if unite else [first, second]
+
+
+copy_symmetry = mirror_sym
 
 
 def extents_box(body):
@@ -342,4 +423,46 @@ def orient_z_to_vector(body, direction):
         az_deg = math.degrees(math.atan2(dy, dx))
         if abs(az_deg) > 1e-7:
             body.rotateZ(az_deg)
+    return body
+
+
+def orient_frame(body, z_dir, x_hint=(1.0, 0.0, 0.0)):
+    """将实体局部 (+X, +Y, +Z) 完整旋转至对齐目标坐标系 (ex, ey, ez)。
+
+    通过 ZYZ 欧拉角分解仅调用原生 rotateZ/rotateY，同时消除绕 +Z 轴的翻滚不确定性，
+    适用于槽钢、角钢、矩形管、加强筋等非回转体构件。
+    注意：旋转围绕原点 (0, 0, 0) 执行，请先旋转后平移。
+    """
+    ez = _vec_norm(_pt_coords(z_dir))
+    if _vec_len(ez) < 1e-9:
+        return body
+    xh = _vec_norm(_pt_coords(x_hint))
+    if _vec_len(xh) < 1e-9 or abs(_vec_dot(ez, xh)) > 0.999:
+        # 参考轴与 z_dir 平行时，自动切换至正交备用轴
+        xh = (0.0, 1.0, 0.0) if abs(ez[1]) < 0.9 else (1.0, 0.0, 0.0)
+    proj = _vec_sub(xh, _vec_scale(ez, _vec_dot(xh, ez)))
+    ex = _vec_norm(proj)
+    ey = _vec_norm(_vec_cross(ez, ex))
+
+    r33 = max(-1.0, min(1.0, ez[2]))
+    beta = math.acos(r33)
+    if abs(math.sin(beta)) > 1e-6:
+        alpha = math.atan2(ez[1], ez[0])
+        gamma = math.atan2(ey[2], -ex[2])
+    else:
+        alpha = 0.0
+        if r33 > 0.0:
+            gamma = math.atan2(ex[1], ex[0])
+        else:
+            gamma = math.atan2(-ex[1], -ex[0])
+
+    g_deg = math.degrees(gamma)
+    b_deg = math.degrees(beta)
+    a_deg = math.degrees(alpha)
+    if abs(g_deg) > 1e-7:
+        body.rotateZ(g_deg)
+    if abs(b_deg) > 1e-7:
+        body.rotateY(b_deg)
+    if abs(a_deg) > 1e-7:
+        body.rotateZ(a_deg)
     return body
