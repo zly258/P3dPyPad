@@ -1,0 +1,15 @@
+PartNumber,NominalDiameter,PressureClass,EndType,Material,VentCount,VentBallValveDN,D,D1,L,H,HW,VL,VD,IsoType,IsoSkey,DataSource
+KSS-SingleVent-DN15,15,PN16,FL,SS304/316L,1,DN10,95.0,21.3,132.4,142.8,138.2,58.8,17.2,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN20,20,PN16,FL,SS304/316L,1,DN10,105.0,26.9,146.4,157.8,152.7,65.0,17.2,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN25,25,PN16,FL,SS304/316L,1,DN10,115.0,33.7,160.3,172.9,167.3,71.2,17.2,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN32,32,PN16,FL,SS304/316L,1,DN10,140.0,42.4,195.1,210.4,203.6,86.6,17.2,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN40,40,PN16,FL,SS304/316L,1,DN10,150.0,48.3,209.1,225.5,218.2,92.8,17.2,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN50,50,PN16,FL,SS304/316L,1,DN15,165.0,60.3,230.0,248.0,240.0,102.1,21.3,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN65,65,PN16,FL,SS304/316L,1,DN15,185.0,76.1,257.9,278.1,269.1,114.5,21.3,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN80,80,PN16,FL,SS304/316L,1,DN15,200.0,88.9,278.8,300.6,290.9,123.8,21.3,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN100,100,PN16,FL,SS304/316L,1,DN15,220.0,114.3,306.7,330.7,320.0,136.1,21.3,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN125,125,PN16,FL,SS304/316L,1,DN15,250.0,139.7,348.5,375.7,363.6,154.7,21.3,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN150,150,PN16,FL,SS304/316L,1,DN15,285.0,168.3,397.3,428.4,414.5,176.4,21.3,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN200,200,PN16,FL,SS304/316L,1,DN20,340.0,219.1,473.9,511.0,494.5,210.4,26.9,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN250,250,PN16,FL,SS304/316L,1,DN20,405.0,273.0,564.5,608.7,589.1,250.6,26.9,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt
+KSS-SingleVent-DN300,300,PN16,FL,SS304/316L,1,DN20,460.0,323.9,641.2,691.4,669.1,284.6,26.9,VALVE,VGFL,抗生素阀（块）.dxf + 关于抗生素阀的说明：.txt

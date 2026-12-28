@@ -85,8 +85,8 @@ GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})
 # Expected template coverage for standard project libraries when present
 EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
     "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 149, "exact_templates": 149, "exact_rows": 1719},
-    "P3dPyPad Valves Catalog.pcat": {"min_templates": 74, "exact_templates": 74, "exact_rows": 582},
-    "P3dPyPadCustom.pspc": {"min_templates": 223, "exact_templates": 223, "exact_rows": 2301},
+    "P3dPyPad Valves Catalog.pcat": {"min_templates": 76, "exact_templates": 76, "exact_rows": 610},
+    "P3dPyPadCustom.pspc": {"min_templates": 225, "exact_templates": 225, "exact_rows": 2329},
     "P3dPyPadSHXI.pcat": {"min_templates": 15, "exact_templates": 15, "exact_rows": 381},
     "P3dPyPadSHXI.pspc": {"min_templates": 15, "exact_templates": 15, "exact_rows": 381},
     "P3dPyPadCableTray.pcat": {"min_templates": 23, "exact_templates": 23, "exact_rows": 332},
