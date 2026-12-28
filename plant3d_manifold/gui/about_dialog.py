@@ -17,7 +17,7 @@ def _app_version() -> str:
 
         return __version__
     except Exception:  # noqa: BLE001
-        return "1.8.3"
+        return "1.9.0"
 
 
 def make_notice_config():
