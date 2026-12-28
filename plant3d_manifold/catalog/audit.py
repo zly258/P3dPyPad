@@ -17,6 +17,7 @@ from .model import (
     inspect_script,
     normalize_iso_symbol,
 )
+from .policies import effective_domain, get_domain_policy
 
 _META_LABEL_BY_KEY = {d[0]: d[3] for d in PLANT3D_META_FIELD_DEFS}
 _META_CHOICES_BY_KEY = {d[0]: d[5] for d in PLANT3D_META_FIELD_DEFS}
@@ -235,16 +236,23 @@ def audit_publish_job(job, overrides=None, auto_complete=True):
         })
         slot["count"] += count
 
+    eff_dom = effective_domain(job)
+    policy = get_domain_policy(eff_dom) or {}
+    requires_iso = bool(policy.get("requires_iso_skey", True))
+    requires_dn_od = bool(policy.get("requires_dn_od", True))
+    requires_eng = bool(policy.get("requires_engineering_meta", True))
+
     for size in sizes:
         noms = size.get("nominals") or []
         ods = size.get("ods") or []
         nd = noms[0] if noms else 0
         od = ods[0] if ods else 0
-        try:
-            if float(nd or 0) <= 0 or float(od or 0) <= 0:
+        if requires_dn_od:
+            try:
+                if float(nd or 0) <= 0 or float(od or 0) <= 0:
+                    _req("dn_od", "公称通径 / 外径 (DN/OD)", False)
+            except (TypeError, ValueError):
                 _req("dn_od", "公称通径 / 外径 (DN/OD)", False)
-        except (TypeError, ValueError):
-            _req("dn_od", "公称通径 / 外径 (DN/OD)", False)
         ends = size.get("ends") or []
         if not ends or not str(ends[0] or "").strip():
             _req("end_type", "端部形式 EndType", False)
@@ -254,9 +262,10 @@ def audit_publish_job(job, overrides=None, auto_complete=True):
             _req("short", _META_LABEL_BY_KEY.get("short", "简短描述"), True)
         if not (size.get("long") or "").strip():
             _req("long_desc", "规格长描述 PartSizeLongDesc", True)
-        iso = (size.get("iso") or "").strip()
-        if not iso or "SKEY=" not in iso.upper():
-            _req("iso", "ISO 符号 / SKEY", True)
+        if requires_iso:
+            iso = (size.get("iso") or "").strip()
+            if not iso or "SKEY=" not in iso.upper():
+                _req("iso", "ISO 符号 / SKEY", True)
         if job.get("params") and not (size.get("param_def") or "").strip():
             _req("param_def", "几何参数定义 ParamDefinition", False)
 
@@ -267,33 +276,36 @@ def audit_publish_job(job, overrides=None, auto_complete=True):
             slot["scope"] = "partial"
         missing.append(slot)
 
-    # 2. 工程数据（建议确认）
-    stats = _job_field_stats(job)
-    any_flanged = any(_size_has_flanged_end(s) for s in sizes)
-    applicable = list(_CORE_ENGINEERING_KEYS)
-    if any_flanged:
-        applicable.extend(_FLANGE_ENGINEERING_KEYS)
-    if stats.get("weight_unit", (0, 0))[0] > 0:
-        applicable.append("weight_unit")
-    for key in applicable:
-        filled, total = stats.get(key, (0, 0))
-        if total <= 0 or filled >= total:
-            continue
-        label = _META_LABEL_BY_KEY.get(key, key)
-        missing.append({
-            "key": key,
-            "label": label,
-            "severity": "recommended",
-            "fixable": key in ("short", "weight_unit"),
-            "count": total - filled,
-            "scope": "all" if filled == 0 else "partial",
-        })
+    # 2. 工程数据（建议确认；紧固件/垫片与执行机构按域策略豁免）
+    if requires_eng:
+        stats = _job_field_stats(job)
+        any_flanged = any(_size_has_flanged_end(s) for s in sizes)
+        applicable = list(_CORE_ENGINEERING_KEYS)
+        if any_flanged:
+            applicable.extend(_FLANGE_ENGINEERING_KEYS)
+        if stats.get("weight_unit", (0, 0))[0] > 0:
+            applicable.append("weight_unit")
+        for key in applicable:
+            filled, total = stats.get(key, (0, 0))
+            if total <= 0 or filled >= total:
+                continue
+            label = _META_LABEL_BY_KEY.get(key, key)
+            missing.append({
+                "key": key,
+                "label": label,
+                "severity": "recommended",
+                "fixable": key in ("short", "weight_unit"),
+                "count": total - filled,
+                "scope": "all" if filled == 0 else "partial",
+            })
 
     # 3. 把“来源 CSV 未显式提供、由发布链路按默认规则自动补全”的项也报告出来
     present = _source_presence(job)
     if present and sizes:
         already = {f["key"]: f for f in auto_info.get("filled") or []}
         for key, (label, _cols) in _SOURCE_COLUMN_LABELS.items():
+            if key == "iso" and not requires_iso:
+                continue
             if key == "iso":
                 count = present.get("iso", 0)
             elif key == "short":

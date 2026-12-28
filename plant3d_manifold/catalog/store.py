@@ -152,6 +152,36 @@ _DOMAINS = {
         "append": True,
         "catalog_only": True,
     },
+    "nozzle": {
+        # 设备管嘴/人孔/手孔强制写入原厂 NOZZLE Catalog.acat (ContentType=Equipment)，不写常规 .pspc
+        "catalog_name": "NOZZLE Catalog",
+        "catalog_file": "NOZZLE Catalog.acat",
+        "spec_file": "NOZZLE Catalog.pspc",
+        "pspx_file": "NOZZLE Catalog.pspx",
+        "catalog_donor": ("CPak Common", "NOZZLE Catalog.acat"),
+        "spec_donor": ("CPak Common", "NOZZLE Catalog.acat"),
+        "pspx_donor": ("CPak Common", "NOZZLE Catalog.acat"),
+        "schema_donor": ("CPak Common", "NOZZLE Catalog.acat"),
+        "catalog_content": "Equipment",
+        "spec_content": "Equipment",
+        "append": True,
+        "catalog_only": True,
+    },
+    "actuator": {
+        # 阀门执行机构强制写入原厂 Actuator Catalog.acat (ContentType=Valve Actuators)
+        "catalog_name": "Actuator Catalog",
+        "catalog_file": "Actuator Catalog.acat",
+        "spec_file": "Actuator Catalog.pspc",
+        "pspx_file": "Actuator Catalog.pspx",
+        "catalog_donor": ("CPak Common", "Actuator Catalog.acat"),
+        "spec_donor": ("CPak Common", "Actuator Catalog.acat"),
+        "pspx_donor": ("CPak Common", "Actuator Catalog.acat"),
+        "schema_donor": ("CPak Common", "Actuator Catalog.acat"),
+        "catalog_content": "Valve Actuators",
+        "spec_content": "Valve Actuators",
+        "append": True,
+        "catalog_only": True,
+    },
 }
 
 
@@ -182,6 +212,7 @@ _FALLBACK_TABLE_SQL = {
     "BlindFlange": 'CREATE TABLE "BlindFlange"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Support": 'CREATE TABLE "Support"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
     "Nozzle": 'CREATE TABLE "Nozzle"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, "Length" float, "CurveRadius" float, Primary key ("PnPID"))',
+    "ValveActuator": 'CREATE TABLE "ValveActuator"("PnPID" integer, "OperatorType" VarChar(255), "ActuatorType" VarChar(255), "ActuatorHeight" double, "ActuatorWidth" double, "ControlValve" bit, Primary key ("PnPID"))',
     "Instrument": 'CREATE TABLE "Instrument"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
     "Sleeve": 'CREATE TABLE "Sleeve"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
 }
@@ -304,9 +335,16 @@ class LibrarySession(object):
             info["spec_file"] = spec_file_override
             info["pspx_file"] = os.path.splitext(spec_file_override)[0] + ".pspx"
         if catalog_file_override:
+            from .policies import check_catalog_compatibility, read_catalog_content_type
+            dest = os.path.join(content_dir or "", catalog_file_override)
+            actual_ct = read_catalog_content_type(dest)
+            ok, reason, _rec = check_catalog_compatibility(
+                domain, catalog_file_override, actual_content_type=actual_ct
+            )
+            if not ok:
+                raise PublishError(reason)
             info["catalog_file"] = catalog_file_override
             info["catalog_name"] = catalog_name_override or os.path.splitext(catalog_file_override)[0]
-            dest = os.path.join(content_dir or "", info["catalog_file"])
             # 原厂库或外部库没有 P3dPyPad 印记，按追加模式写入；新建或本工具建的库直接续写。
             info["append"] = _factory_database(dest)
             info["catalog_only"] = True
@@ -458,6 +496,7 @@ class LibrarySession(object):
             "Instrumentation Metric.pcat",
             "SUPPORTS Catalog metric.acat",
             "NOZZLE Catalog.acat",
+            "Actuator Catalog.acat",
         ):
             cand = os.path.join(donor_dir, extra_name)
             if os.path.isfile(cand) and os.path.normcase(cand) != os.path.normcase(self.schema_donor):
@@ -1794,6 +1833,11 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
                 extra["PartSubType"] = subtype
             if "Length" in cols and isinstance(length, (int, float)):
                 extra["Length"] = float(length)
+        if table == "ValveActuator":
+            act_meta = derive_valve_actuator_fields(job["stem"], call, subtype=subtype)
+            for col_name in ("OperatorType", "ActuatorType", "ActuatorHeight", "ActuatorWidth", "ControlValve"):
+                if col_name in cols and act_meta.get(col_name) is not None:
+                    extra[col_name] = act_meta[col_name]
         if table == "Valve" and valve_meta:
             for col_name, col_val in valve_meta.items():
                 if col_name in cols and col_val is not None:

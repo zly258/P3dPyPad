@@ -8,6 +8,12 @@ import os
 from . import custom_xml, equipment
 from .audit import auto_complete_job
 from .model import apply_metadata_overrides, inspect_script
+from .policies import (
+    effective_domain,
+    get_domain_policy,
+    resolve_target_catalog,
+    storage_domain,
+)
 from .preview import (
     close_display,
     grab_family_pngs,
@@ -76,6 +82,7 @@ def publish_scripts(
     project_spec=None,
     project_spec_dir=None,
     metadata_overrides=None,
+    auto_route_locked=False,
 ):
     """把若干脚本写入元件库和等级库（设备则生成 .peqx），并自动生成轴测着色预览图与注册元数据。
 
@@ -191,26 +198,43 @@ def publish_scripts(
                 continue
 
             try:
+                eff_dom = effective_domain(job)
+                s_dom = storage_domain(eff_dom)
+                policy = get_domain_policy(eff_dom) or {}
                 use_custom = bool(catalog_file)
-                # 指定同一目标元件库时，跨领域（piping/instrumentation/support）必须复用同一写会话，
-                # 避免同一进程内对同一 .pcat/.acat 开启多个 BEGIN IMMEDIATE 连接导致 database is locked。
-                session_key = (
-                    ("__custom__", os.path.normcase(catalog_file))
-                    if use_custom
-                    else (job["domain"], "")
-                )
+                target_file = ""
+                target_name = ""
+                if use_custom:
+                    target_file, target_name, compat_err = resolve_target_catalog(
+                        eff_dom,
+                        requested_catalog_file=catalog_file,
+                        content_dir=content_dir,
+                        auto_route_locked=auto_route_locked,
+                    )
+                    if compat_err:
+                        results.append(PublishResult(path, "skipped", compat_err))
+                        _tell(on_progress, "跳过 %s：%s" % (job["stem"], compat_err))
+                        continue
+                    # 显式传入名字且未触发自动改道时保留原名
+                    if target_file == os.path.basename(catalog_file) and catalog_name:
+                        target_name = catalog_name
+                    session_key = (os.path.normcase(target_file), s_dom)
+                else:
+                    session_key = (s_dom, "")
+
                 session = sessions.get(session_key)
                 if session is None:
-                    # 显式指定目标元件库，或有项目等级可写时，只更新元件库，不改写 CPak Common 里的等级母本。
-                    support_catalog_only = (
+                    # 显式指定目标元件库，或域本身不写常规等级库，或有项目等级可写时，只更新元件库。
+                    catalog_only_flag = (
                         use_custom
-                        or (job["domain"] == "support" and bool(project_spec or project_spec_dir))
+                        or (not policy.get("supports_spec", True))
+                        or (s_dom == "support" and bool(project_spec or project_spec_dir))
                     )
                     session = LibrarySession(
-                        content_dir, plant_root, job["domain"],
-                        catalog_file_override=(catalog_file if use_custom else None),
-                        catalog_name_override=(catalog_name if use_custom else None),
-                        catalog_only=True if support_catalog_only else None,
+                        content_dir, plant_root, s_dom,
+                        catalog_file_override=(target_file if use_custom else None),
+                        catalog_name_override=(target_name if use_custom else None),
+                        catalog_only=True if catalog_only_flag else None,
                     )
                     session.open()
                     sessions[session_key] = session
@@ -233,6 +257,8 @@ def publish_scripts(
                 note = "已写入 %s，%d 个尺寸。脚本已复制到 %s" % (
                     session.info["catalog_name"], len(job["sizes"]), copied,
                 )
+                if use_custom and auto_route_locked and target_file.lower() != os.path.basename(catalog_file).lower():
+                    note += "（已按域规则自动分流至 %s）" % target_file
                 if extra:
                     note += "；同时写入 " + "、".join(extra)
                 if job["warnings"]:
@@ -247,7 +273,8 @@ def publish_scripts(
                     note += "。未生成预览图"
                 result = PublishResult(path, "published", note, session.info["catalog_name"])
                 results.append(result)
-                pending_sync.append((result, job, session.catalog_path))
+                if policy.get("supports_spec", True):
+                    pending_sync.append((result, job, session.catalog_path))
                 _tell(on_progress, "完成 %s" % job["stem"])
             except Exception as exc:
                 results.append(PublishResult(path, "failed", str(exc)))

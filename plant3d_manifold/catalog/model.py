@@ -359,6 +359,33 @@ _GROUPS = {
         "iso": "TYPE=VALVE,SKEY=VVFL",
         "category": "Valves",
     },
+    "BoltSet": {
+        "domain": "piping",
+        "pnp_class": "BoltSet",
+        "image": "BoltSet",
+        "chain": ["PipeRunComponent", "BoltSet"],
+        "end": "Undefined_ET",
+        "iso": "TYPE=BOLTSET,SKEY=BOLT",
+        "category": "Fasteners",
+    },
+    "Actuator": {
+        "domain": "actuator",
+        "pnp_class": "ValveActuator",
+        "image": "ValveActuator",
+        "chain": ["ValveActuator"],
+        "end": "Undefined_ET",
+        "iso": "",
+        "category": None,
+    },
+    "ValveActuator": {
+        "domain": "actuator",
+        "pnp_class": "ValveActuator",
+        "image": "ValveActuator",
+        "chain": ["ValveActuator"],
+        "end": "Undefined_ET",
+        "iso": "",
+        "category": None,
+    },
 }
 
 _EQUIPMENT_GROUPS = {"Equipment", "Vessel", "Tank", "Pump", "HeatExchanger"}

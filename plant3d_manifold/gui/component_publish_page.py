@@ -23,6 +23,7 @@ from ..catalog.manager import (
     save_catalog_config,
 )
 from ..catalog.model import inspect_script, iter_scripts
+from ..catalog.policies import bucket_jobs_by_target, get_domain_policy
 from ..catalog.publish import REGISTER_HINT
 from .content_dir_box import ContentDirBox
 from .i18n import tr, group_label
@@ -498,14 +499,21 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     def _update_action_hint(self):
         cat_name = self.combo_catalog.currentText().strip()
-        if cat_name:
-            self.lbl_action_hint.setText(
-                f"当前目标元件库：{cat_name}（发布将写入 CustomScripts 并加入该库，不改动等级库）"
-            )
-        else:
+        if not cat_name:
             self.lbl_action_hint.setText(
                 "未找到元件库文件，请先选择有效的 CPak Common 目录或点击「新建元件库」。"
             )
+            return
+        cat_lower = cat_name.lower()
+        if cat_lower == "nozzle catalog.acat":
+            extra = "（专域库：仅接收 Group=Nozzle 设备管嘴/人孔/手孔；其他域将按规则自动分流）"
+        elif cat_lower == "actuator catalog.acat":
+            extra = "（专域库：仅接收 Group=Actuator/ValveActuator 执行机构；其他域将按规则自动分流）"
+        elif cat_lower.endswith(".acat"):
+            extra = "（支吊架/专域 .acat 库；配管或管嘴将按域策略自动分流）"
+        else:
+            extra = "（发布将写入 CustomScripts 并加入该库；管嘴/执行机构/支吊架等专域将自动分流至对应库）"
+        self.lbl_action_hint.setText(f"当前目标元件库：{cat_name}{extra}")
 
     def _populate_type_combo(self):
         cur_data = self.filter_box.currentData() if self.filter_box.count() > 0 else "ALL"
@@ -1202,6 +1210,33 @@ class ComponentPublishPage(QtWidgets.QWidget):
         catalog_file = os.path.basename(catalog_path)
         catalog_name = os.path.splitext(catalog_file)[0]
 
+        # 按域策略做发布前分桶提示：防止 Nozzle 误写入 .pcat 或混批串库
+        plan = bucket_jobs_by_target(targets, requested_catalog_file=catalog_file, content_dir=content)
+        auto_routed_buckets = [b for b in plan["buckets"] if b.get("auto_routed")]
+        blocked_items = list(plan.get("blocked") or [])
+        auto_route_locked = False
+        if auto_routed_buckets or blocked_items:
+            lines = ["检测到不同类别的构件需要按 Plant 3D 规范分流到对应元件库："]
+            for b in plan["buckets"]:
+                tag = "（自动分流）" if b.get("auto_routed") else ""
+                lines.append(f"• {b['label']}（{len(b['jobs'])} 个）→ {b['catalog_file']}{tag}")
+            for blk in blocked_items:
+                stem = blk["job"].get("stem") or os.path.basename(blk["job"].get("path") or "")
+                lines.append(f"• 跳过 {stem}：{blk['reason']}")
+            lines.append("\n是否按上述分流规则继续发布？")
+            reply = QtWidgets.QMessageBox.question(
+                self, "按域分流确认", "\n".join(lines),
+                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+                QtWidgets.QMessageBox.Yes,
+            )
+            if reply != QtWidgets.QMessageBox.Yes:
+                self.log.appendPlainText("已取消发布。")
+                return
+            auto_route_locked = True
+            self.log.appendPlainText("已启用按域自动分流：" + "；".join(
+                f"{b['label']}({len(b['jobs'])})->{b['catalog_file']}" for b in plan["buckets"]
+            ))
+
         save_catalog_config({
             "content_dir": content,
             "auto_generate_sizes": True,
@@ -1223,6 +1258,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
             "catalog_file": catalog_file,
             "catalog_name": catalog_name,
             "targets": len(targets),
+            "auto_route_locked": auto_route_locked,
         }
 
         def _work(progress, token):
@@ -1294,7 +1330,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
             return
         self._start_publish_process(
             pending["paths"], pending["content"], pending["catalog_file"],
-            pending["catalog_name"], overrides)
+            pending["catalog_name"], overrides,
+            auto_route_locked=bool(pending.get("auto_route_locked", False)))
 
     def _on_audit_failed(self, detail):
         self._audit_task = None
@@ -1307,7 +1344,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if hasattr(win, "_end_loading"):
             win._end_loading("发布数据检查失败")
 
-    def _start_publish_process(self, paths, content, catalog_file, catalog_name, overrides):
+    def _start_publish_process(self, paths, content, catalog_file, catalog_name, overrides,
+                               auto_route_locked=False):
         self._pending_publish = None
         win = self.window()
         self.log.appendPlainText(
@@ -1319,7 +1357,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
             auto_generate_sizes=True, write_preview=True, parent=self,
             catalog_file=catalog_file, catalog_name=catalog_name,
             project_spec="", project_spec_dir="",
-            metadata_overrides=dict(overrides or {}))
+            metadata_overrides=dict(overrides or {}),
+            auto_route_locked=auto_route_locked)
         self._publish_task.progress.connect(self._on_publish_progress)
         self._publish_task.finished.connect(self._on_publish_finished)
         self._publish_task.failed.connect(self._on_publish_failed)
