@@ -228,7 +228,6 @@ namespace P3dPyPad
             var flagPath = Path.Combine(outDir, "unattended_done.flag");
             File.WriteAllText(flagPath, DateTime.Now.ToString("o") + "\n" + (reportPath ?? string.Empty));
 
-            MarkDocumentSaved(doc);
 
             ed.WriteMessage(string.Format("\n[P3dPyPad] 无人值守批量测试完成！总数: {0}, 耗时: {1:F1}s, 报告: {2}\n",
                 results.Count, sw.Elapsed.TotalSeconds, reportPath));
@@ -378,7 +377,6 @@ namespace P3dPyPad
                 Path.Combine(outDir, "equipment_report.txt"), results, success, sw.Elapsed);
             WriteEquipmentFlag(outDir, "done");
 
-            MarkDocumentSaved(doc);
             ed.WriteMessage(string.Format("\n[P3dPyPad] 设备创建测试完成！总数: {0}, 成功: {1}, 失败: {2}\n",
                 results.Count, success, results.Count - success));
         }
@@ -650,7 +648,6 @@ namespace P3dPyPad
                 Path.Combine(outDir, "pipetest_report.txt"),
                 specFile, results, ok, sw.Elapsed);
             WritePipeFlag(outDir, "done");
-            MarkDocumentSaved(doc);
 
             ed.WriteMessage(string.Format(
                 "\n[P3dPyPad] 等级库真机测试完成！总数: {0}, 成功: {1}, 失败: {2}\n",
@@ -896,24 +893,6 @@ namespace P3dPyPad
                 return false;
             }
             return true;
-        }
-
-        /// <summary>标记当前图形已保存，防止无人值守退出时被"是否保存图形"提示阻塞。</summary>
-        private static void MarkDocumentSaved(Document doc)
-        {
-            try
-            {
-                var prop = doc.GetType().GetProperty("AcadDocument");
-                if (prop == null) return;
-                var acadDoc = prop.GetValue(doc, null);
-                if (acadDoc == null) return;
-                var savedProp = acadDoc.GetType().GetProperty("Saved");
-                if (savedProp != null && savedProp.CanWrite)
-                {
-                    savedProp.SetValue(acadDoc, true, null);
-                }
-            }
-            catch { }
         }
 
         [CommandMethod("PYLANG", CommandFlags.Session)]

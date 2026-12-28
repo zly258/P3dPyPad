@@ -160,13 +160,11 @@ def main():
             if os.path.isdir(div_out):
                 shutil.rmtree(div_out, ignore_errors=True)
             os.makedirs(div_out, exist_ok=True)
-            run(["powershell", "-NoProfile", "-Command",
-                 "Get-Process acad -ErrorAction SilentlyContinue | Stop-Process -Force"])
-            env2 = {"P3D_DLL_PATH": os.path.join(
-                REPO, "build", "bin", "Release", "2025-2027", "P3dPyPad.dll")}
+            if "--reviewed-scripts" not in sys.argv:
+                raise RuntimeError("Review scripts and dependencies before native testing; use --reviewed-scripts")
             rcac, oac = run([PY, "-u", os.path.join(REPO, "tools", "autocad_runner",
                              "unattended_runner.py"), "-s", div_dir, "-o", div_out,
-                             "--force-new-instance", "--timeout", "1800"], env=env2, timeout=2000)
+                             "--reviewed-scripts", "--close-after", "--timeout", "1800"], timeout=2000)
             if rcac != 0:
                 step("real-machine batch", False, "runner rc=%d: %s" % (rcac, oac[-200:]))
             av_rep = os.path.join(div_out, "batch_report.json")

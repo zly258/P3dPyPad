@@ -475,7 +475,7 @@ def build_mock_environment():
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pyscripts", "custom_scripts")
     )
     if os.path.isdir(custom_scripts_dir) and custom_scripts_dir not in sys.path:
-        sys.path.insert(0, custom_scripts_dir)
+        sys.path.append(custom_scripts_dir)
     if _MOCK_ENV_INITIALIZED and "varmain.primitiv" in sys.modules and "aqa.math" in sys.modules:
         _ensure_variants_importer()
         return
