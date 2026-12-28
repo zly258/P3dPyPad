@@ -1,0 +1,14 @@
+# <type>(<scope>): <中文描述>
+#
+# 规则：英文 Conventional 前缀 + 中文描述（描述至少包含一个中文字符）
+# type 可选: feat / fix / docs / style / refactor / perf / test / build / ci / chore / revert / release / data
+# scope 可选: pygui / catalog / cabletray / installer / deploy / scripts / skill / readme ...
+#
+# 示例：
+#   fix(pygui): 修复发布审计弹窗参数与 CSV 日志调用
+#   docs(readme): 更新下载说明与架构图
+#   feat(catalog): 新增 Nozzle 目录发布支持
+#   chore(release): 升级版本号至 1.8.3
+#
+# 合并 / 回滚 / fixup / squash 提交自动放行；特殊情况可用 git commit --no-verify 跳过校验。
+# 第一行保持简洁（建议不超过 100 字符），详细说明写在空行之后。
