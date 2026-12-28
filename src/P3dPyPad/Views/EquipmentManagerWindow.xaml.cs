@@ -614,7 +614,17 @@ namespace P3dPyPad
                 Height = 760,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
+                ShowInTaskbar = true,
+                Topmost = true,
                 Background = Brushes.White
+            };
+            viewer.PreviewKeyDown += (s, ev) =>
+            {
+                if (ev.Key == System.Windows.Input.Key.Escape)
+                {
+                    ev.Handled = true;
+                    viewer.Close();
+                }
             };
 
             var scale = new ScaleTransform(1, 1);

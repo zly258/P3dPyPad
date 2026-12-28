@@ -4,7 +4,7 @@
         Title="关于 P3dPyPad"
         Width="560" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="Manual"
-        ShowInTaskbar="False" Background="White" UseLayoutRounding="True"
+        ShowInTaskbar="True" Topmost="True" Background="White" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         FontFamily="Microsoft YaHei UI, Segoe UI">
     <Window.Resources>

@@ -976,7 +976,7 @@ namespace P3dPyPad
             if (!EnsurePlant3D()) return;
 
             var win = new AboutWindow();
-            AcadApp.ShowModalWindow(win);
+            UserSettings.ShowModalWindowOnAutoCad(win, topmost: true);
         }
 
         public static void OpenSingleTest(string scriptPath)
@@ -991,7 +991,7 @@ namespace P3dPyPad
                 {
                     _window = new ScriptPadWindow();
                     _window.Closed += delegate { _window = null; };
-                    AcadApp.ShowModelessWindow(_window);
+                    UserSettings.ShowModelessWindowOnAutoCad(_window);
                 }
                 else
                 {
@@ -1069,7 +1069,7 @@ namespace P3dPyPad
             {
                 _batchWindow = new BatchTestWindow();
                 _batchWindow.Closed += delegate { _batchWindow = null; };
-                AcadApp.ShowModelessWindow(_batchWindow);
+                UserSettings.ShowModelessWindowOnAutoCad(_batchWindow);
             }
             else
             {
@@ -1096,7 +1096,7 @@ namespace P3dPyPad
                 {
                     _equipmentWindow = new EquipmentManagerWindow();
                     _equipmentWindow.Closed += delegate { _equipmentWindow = null; };
-                    AcadApp.ShowModelessWindow(_equipmentWindow);
+                    UserSettings.ShowModelessWindowOnAutoCad(_equipmentWindow);
                 }
                 else
                 {
@@ -1189,9 +1189,9 @@ namespace P3dPyPad
                 return;
             }
 
-            // 部署前先弹出等级库选择窗，展示全部内置等级库详情、规格数与项目状态，支持按需勾选
+            // 部署前先弹出等级库选择窗：显式绑定 AutoCAD 宿主、置顶并显示任务栏按钮，防止 Win+D 后隐藏导致卡死
             var selector = new DeploySpecSelectWindow(specOptions, specSrc, targetCpak, projectSpecDir);
-            if (selector.ShowDialog() != true)
+            if (UserSettings.ShowModalWindowOnAutoCad(selector, topmost: true) != true)
             {
                 try
                 {

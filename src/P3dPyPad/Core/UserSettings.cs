@@ -202,12 +202,53 @@ namespace P3dPyPad
         }
 
         /// <summary>
+        /// 在 AutoCAD 主窗口所在屏幕上以模态方式打开 WPF 对话框：
+        /// 显式绑定 AutoCAD 主窗口为 Owner、置顶并显示任务栏按钮，避免 Win+D 切换后窗口藏在宿主后面导致看似卡死。
+        /// </summary>
+        public static bool? ShowModalWindowOnAutoCad(Window window, bool topmost = true)
+        {
+            if (window == null) return false;
+            window.Topmost = topmost;
+            window.ShowInTaskbar = true;
+
+            IntPtr acadHwnd = GetAutoCadMainWindowHandle();
+            if (acadHwnd != IntPtr.Zero)
+            {
+                try
+                {
+                    new WindowInteropHelper(window).Owner = acadHwnd;
+                }
+                catch { }
+                return AcadApp.ShowModalWindow(acadHwnd, window, false);
+            }
+            return window.ShowDialog();
+        }
+
+        /// <summary>
         /// 在 AutoCAD 主窗口所在屏幕上以非模态方式打开 WPF 窗口（显式禁用 AutoCAD 自身的注册表位置覆写）。
         /// </summary>
-        public static void ShowModelessWindowOnAutoCad(Window window)
+        public static void ShowModelessWindowOnAutoCad(Window window, bool topmost = false)
         {
             if (window == null) return;
-            AcadApp.ShowModelessWindow(GetAutoCadMainWindowHandle(), window, false);
+            if (topmost)
+            {
+                window.Topmost = true;
+                window.ShowInTaskbar = true;
+            }
+            IntPtr acadHwnd = GetAutoCadMainWindowHandle();
+            if (acadHwnd != IntPtr.Zero)
+            {
+                try
+                {
+                    new WindowInteropHelper(window).Owner = acadHwnd;
+                }
+                catch { }
+                AcadApp.ShowModelessWindow(acadHwnd, window, false);
+            }
+            else
+            {
+                AcadApp.ShowModelessWindow(window);
+            }
         }
 
         /// <summary>

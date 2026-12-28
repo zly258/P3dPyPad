@@ -35,6 +35,16 @@ namespace P3dPyPad
 
             // 不设置任何默认初始目录：源目录与出图目录都由用户显式选择。
             UpdateProgressText(0, 0);
+
+            // 支持按 Esc 关闭批量测试窗口（未消费时生效，避免打断下拉框关闭）
+            KeyDown += (s, ev) =>
+            {
+                if (ev.Key == System.Windows.Input.Key.Escape && !ev.Handled)
+                {
+                    ev.Handled = true;
+                    Close();
+                }
+            };
         }
 
         private bool _suppressLangCombo;

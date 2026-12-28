@@ -777,9 +777,18 @@ namespace P3dPyPad
                 SizeToContent = SizeToContent.Height,
                 ResizeMode = ResizeMode.NoResize,
                 WindowStartupLocation = WindowStartupLocation.Manual,
-                ShowInTaskbar = false,
+                ShowInTaskbar = true,
+                Topmost = true,
                 Background = Brushes.White,
                 FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI"),
+            };
+            win.PreviewKeyDown += (s, ev) =>
+            {
+                if (ev.Key == System.Windows.Input.Key.Escape)
+                {
+                    ev.Handled = true;
+                    win.Close();
+                }
             };
 
             var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
