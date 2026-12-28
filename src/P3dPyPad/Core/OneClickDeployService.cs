@@ -58,6 +58,7 @@ namespace P3dPyPad
             public bool RegisterVerified { get; set; }
             public string RegistryMessage { get; set; }
             public int RegistryIssueCount { get; set; }
+            public List<string> NativeAppendLogs { get; } = new List<string>();
             public List<string> Warnings { get; } = new List<string>();
         }
 
@@ -492,7 +493,8 @@ namespace P3dPyPad
             Document doc,
             Action<int, string> progress = null,
             ICollection<string> selectedSpecStems = null,
-            bool syncScriptsAndEquipment = true)
+            bool syncScriptsAndEquipment = true,
+            bool appendToNativeLibraries = false)
         {
             progress?.Invoke(1, "检查脚本目录与 Plant 3D 内容目录");
             var result = new DeployResult();
@@ -690,6 +692,27 @@ namespace P3dPyPad
                         result.Warnings,
                         progress,
                         allowedStems: specFilter);
+                }
+
+                // 4.5 按模板幂等追加支吊架/管嘴至原厂库（SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog）
+                if (appendToNativeLibraries)
+                {
+                    progress?.Invoke(76, "按模板幂等追加支吊架/管嘴至原厂库");
+                    var nativeBackupDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "P3dPyPad",
+                        "deploy_backup",
+                        "native_append",
+                        DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+                    AppendSelectedDomainLibrariesToNative(
+                        catalogSrc,
+                        specSrc,
+                        targetCpak,
+                        projectSpecDir,
+                        catalogFilter,
+                        specFilter,
+                        nativeBackupDir,
+                        result);
                 }
             }
             finally
@@ -1387,6 +1410,85 @@ namespace P3dPyPad
             catch
             {
                 return string.Empty;
+            }
+        }
+
+        private static void AppendSelectedDomainLibrariesToNative(
+            string catalogSrc,
+            string specSrc,
+            string targetCpak,
+            string projectSpecDir,
+            HashSet<string> catalogFilter,
+            HashSet<string> specFilter,
+            string backupDir,
+            DeployResult result)
+        {
+            // A. 元件库追加：Pipe Supports -> SUPPORTS Catalog metric.acat；Equipment(管嘴) -> NOZZLE Catalog.acat
+            if (!string.IsNullOrEmpty(catalogSrc) && Directory.Exists(catalogSrc))
+            {
+                foreach (var pcat in Directory.EnumerateFiles(catalogSrc, "*.pcat", SearchOption.TopDirectoryOnly).OrderBy(f => f))
+                {
+                    var stem = Path.GetFileNameWithoutExtension(pcat);
+                    if (catalogFilter != null && !catalogFilter.Contains(stem)) continue;
+
+                    var ct = NativeCatalogAppender.ReadContentType(pcat);
+                    string nativeName = null;
+                    if (string.Equals(ct, "Pipe Supports", StringComparison.OrdinalIgnoreCase))
+                        nativeName = "SUPPORTS Catalog metric.acat";
+                    else if (string.Equals(ct, "Equipment", StringComparison.OrdinalIgnoreCase))
+                        nativeName = "NOZZLE Catalog.acat";
+                    else
+                        continue;
+
+                    var nativePath = Path.Combine(targetCpak, nativeName);
+                    if (!File.Exists(nativePath))
+                    {
+                        result.Warnings.Add($"未找到原厂库 {nativeName}，已跳过追加 {stem}");
+                        continue;
+                    }
+                    var nativeThumb = Path.Combine(targetCpak, Path.GetFileNameWithoutExtension(nativeName));
+                    var srcThumb = Path.Combine(catalogSrc, stem);
+                    var ar = NativeCatalogAppender.AppendByTemplate(pcat, nativePath, backupDir, null, srcThumb, nativeThumb);
+                    if (ar.Success)
+                        result.NativeAppendLogs.Add($"{stem}.pcat → {nativeName}（{ar.TemplateCount} 模板，清理旧行 {ar.RemovedRows}，写入 {ar.InsertedRows}，缩略图 {ar.ThumbFilesCopied}）");
+                    else
+                        result.Warnings.Add($"追加 {stem}.pcat 到 {nativeName} 失败：{ar.ErrorMessage}");
+                }
+            }
+
+            // B. 支吊架等级库追加：Supports -> 当前项目 PipeSupportsSpec.pspc（存在时）或 CPak Common\PipeSupportsSpec.pspc
+            if (!string.IsNullOrEmpty(specSrc) && Directory.Exists(specSrc))
+            {
+                string targetSupportSpec = null;
+                if (!string.IsNullOrEmpty(projectSpecDir))
+                {
+                    var projCand = Path.Combine(projectSpecDir, "PipeSupportsSpec.pspc");
+                    if (File.Exists(projCand)) targetSupportSpec = projCand;
+                }
+                if (targetSupportSpec == null)
+                {
+                    var cpakCand = Path.Combine(targetCpak, "PipeSupportsSpec.pspc");
+                    if (File.Exists(cpakCand)) targetSupportSpec = cpakCand;
+                }
+
+                if (!string.IsNullOrEmpty(targetSupportSpec))
+                {
+                    foreach (var pspc in Directory.EnumerateFiles(specSrc, "*.pspc", SearchOption.TopDirectoryOnly).OrderBy(f => f))
+                    {
+                        var stem = Path.GetFileNameWithoutExtension(pspc);
+                        if (specFilter != null && !specFilter.Contains(stem)) continue;
+
+                        var ct = NativeCatalogAppender.ReadContentType(pspc);
+                        if (!string.Equals(ct, "Supports", StringComparison.OrdinalIgnoreCase)) continue;
+
+                        var ar = NativeCatalogAppender.AppendByTemplate(
+                            pspc, targetSupportSpec, backupDir, "SUPPORTS Catalog metric", null, null);
+                        if (ar.Success)
+                            result.NativeAppendLogs.Add($"{stem}.pspc → {Path.GetFileName(targetSupportSpec)}（{ar.TemplateCount} 模板，清理旧行 {ar.RemovedRows}，写入 {ar.InsertedRows}）");
+                        else
+                            result.Warnings.Add($"追加 {stem}.pspc 到 {Path.GetFileName(targetSupportSpec)} 失败：{ar.ErrorMessage}");
+                    }
+                }
             }
         }
 

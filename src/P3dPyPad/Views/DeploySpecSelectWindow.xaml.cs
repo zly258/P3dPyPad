@@ -20,6 +20,7 @@ namespace P3dPyPad
 
         public HashSet<string> SelectedSpecStems { get; private set; }
         public bool SyncScriptsAndEquipment { get { return ChkSyncScripts.IsChecked == true; } }
+        public bool AppendToNativeLibraries { get { return ChkAppendNative.IsChecked == true; } }
 
         internal DeploySpecSelectWindow(
             List<OneClickDeployService.DeploySpecOption> options,
@@ -76,6 +77,9 @@ namespace P3dPyPad
             ChkSyncScripts.Content = _zh
                 ? "同时同步全部参数化脚本 (.py)、四档缩略图与设备模板 (.peqx)"
                 : "Also sync all parametric scripts (.py), thumbnails & equipment (.peqx)";
+            ChkAppendNative.Content = _zh
+                ? "同时按模板幂等追加支吊架/管嘴至原厂库（自动备份、零重复、不覆盖原厂零件）"
+                : "Also idempotently append supports/nozzles to native catalogs (auto-backup, zero duplicates)";
             DetailGroupBox.Header = _zh ? "等级库详情" : "Spec Details";
             BtnCancel.Content = _zh ? "取消" : "Cancel";
             BtnDeploy.Content = _zh ? "开始部署" : "Deploy";

@@ -1204,6 +1204,7 @@ namespace P3dPyPad
             }
             var selectedSpecStems = selector.SelectedSpecStems;
             var syncScriptsAndEquipment = selector.SyncScriptsAndEquipment;
+            var appendToNativeLibraries = selector.AppendToNativeLibraries;
 
             OneClickDeployService.DeployResult res;
             string logPath;
@@ -1212,7 +1213,7 @@ namespace P3dPyPad
                 logPath = ui.LogPath;
                 try
                 {
-                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment);
+                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment, appendToNativeLibraries);
                     ui.Report(100, res.Success
                         ? $"部署完成：元件库 {res.CatalogsCopied}，缩略图 {res.CatalogThumbDirsCopied} 目录/{res.CatalogThumbFilesCopied} 张，CPak 等级库 {res.CpakSpecsCopied}，项目等级库 {res.SpecsCopied}（新挂载 {res.SpecsAttached}）"
                         : res.ErrorMessage);
@@ -1256,6 +1257,14 @@ namespace P3dPyPad
                 {
                     sb.AppendLine("• 提示：当前未检测到打开的 Plant 3D 项目，请打开项目后再次点击或手动拷贝 .pspc/.pspx 到项目 Spec Sheets 目录。");
                 }
+                if (res.NativeAppendLogs.Count > 0)
+                {
+                    sb.AppendLine($"• 已按模板幂等追加至原厂库（{res.NativeAppendLogs.Count} 项，零重复）：");
+                    foreach (var line in res.NativeAppendLogs)
+                    {
+                        sb.AppendLine("  - " + line);
+                    }
+                }
                 if (res.Warnings.Count > 0)
                 {
                     sb.AppendLine($"• 注意（{res.Warnings.Count} 项告警）：");
@@ -1298,6 +1307,14 @@ namespace P3dPyPad
                 else
                 {
                     sb.AppendLine("• Note: No active Plant 3D project detected; open a project to auto-copy specs.");
+                }
+                if (res.NativeAppendLogs.Count > 0)
+                {
+                    sb.AppendLine($"• 已按模板幂等追加至原厂库（{res.NativeAppendLogs.Count} 项，零重复）：");
+                    foreach (var line in res.NativeAppendLogs)
+                    {
+                        sb.AppendLine("  - " + line);
+                    }
                 }
                 if (res.Warnings.Count > 0)
                 {

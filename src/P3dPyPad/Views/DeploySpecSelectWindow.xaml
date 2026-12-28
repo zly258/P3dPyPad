@@ -231,6 +231,12 @@
                           Content="同时同步全部参数化脚本 (.py)、四档缩略图与设备模板 (.peqx)"
                           Checked="Option_Changed"
                           Unchecked="Option_Changed" />
+                <CheckBox x:Name="ChkAppendNative"
+                          IsChecked="True"
+                          Margin="0,3,0,0"
+                          Content="同时按模板幂等追加支吊架/管嘴至原厂库（自动备份、零重复、不覆盖原厂零件）"
+                          Checked="Option_Changed"
+                          Unchecked="Option_Changed" />
                 <TextBlock x:Name="TxtSummary"
                            Margin="0,2,0,0"
                            Foreground="{x:Static SystemColors.GrayTextBrush}" />
