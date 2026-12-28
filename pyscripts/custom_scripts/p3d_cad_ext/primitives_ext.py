@@ -17,28 +17,16 @@ except ImportError:
     CONE = None
     ARC3D = None
 
-if __package__:
-    from .csg_core import (
-        _pt_coords,
-        _vec_len,
-        _vec_sub,
-        cut_all,
-        orient_z_to_vector,
-        polar_array,
-        should_ignore_wall_thickness,
-        unite_all,
-    )
-else:
-    from p3d_cad_ext.csg_core import (
-        _pt_coords,
-        _vec_len,
-        _vec_sub,
-        cut_all,
-        orient_z_to_vector,
-        polar_array,
-        should_ignore_wall_thickness,
-        unite_all,
-    )
+from p3d_cad_ext.csg_core import (
+    _pt_coords,
+    _vec_len,
+    _vec_sub,
+    cut_all,
+    orient_z_to_vector,
+    polar_array,
+    should_ignore_wall_thickness,
+    unite_all,
+)
 
 
 def box_xyz(s, dx, dy, dz, anchor="center"):
