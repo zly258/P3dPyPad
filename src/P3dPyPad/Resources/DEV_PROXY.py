@@ -50,7 +50,7 @@ def _exec_in_ctx(code_obj, ctx):
     exec(code_obj, ctx)
 
 
-@activate(Group="Support", TooltipShort="Dev HotReload Proxy", LengthUnit="mm", Ports=2)
+@activate(Group="Support", TooltipShort="Dev HotReload Proxy", LengthUnit="mm", Ports="2")
 @group("MainDimensions")
 @param(REV=LENGTH0, TooltipShort="Reload counter. Do not use in geometry.")
 def DEV_PROXY(s, REV=0.0, **kw):

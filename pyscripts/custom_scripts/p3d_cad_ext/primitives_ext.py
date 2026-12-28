@@ -29,6 +29,29 @@ from p3d_cad_ext.csg_core import (
 )
 
 
+def primitives_ext(s):
+    """单独运行本文件时，用圆角长圆孔板验证尺寸映射和开槽。"""
+    plate = rounded_slot_plate(s, dx=160.0, dy=80.0, t=12.0,
+                               slot_len=100.0, slot_w=24.0, corner_r=12.0)
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    return plate
+
+
+def _get_prim(name):
+    """按需解析 varmain.primitiv 原语，避免在宿主注入前导入时被永久固化为 None。"""
+    val = globals().get(name)
+    if val is not None:
+        return val
+    try:
+        import varmain.primitiv as _vp
+        val = getattr(_vp, name, None)
+    except ImportError:
+        val = None
+    if val is not None:
+        globals()[name] = val
+    return val
+
+
 def box_xyz(s, dx, dy, dz, anchor="center"):
     """严格右手系长方体：dx 沿 X，dy 沿 Y，dz 沿 Z。
 
@@ -40,7 +63,7 @@ def box_xyz(s, dx, dy, dz, anchor="center"):
     y = max(1e-4, float(dy))
     z = max(1e-4, float(dz))
     # 原厂 BOX 轴向: H -> X, L -> Y, W -> Z
-    body = BOX(s, L=y, W=z, H=x)
+    body = _get_prim("BOX")(s, L=y, W=z, H=x)
     mode = str(anchor).lower()
     if mode == "min":
         body.translate((0.5 * x, 0.5 * y, 0.5 * z))
@@ -59,9 +82,10 @@ def hollow_cylinder(s, od, id=0.0, h=100.0, ignore_wall=None):
     height = max(1e-4, float(h))
     if ignore_wall is None:
         ignore_wall = should_ignore_wall_thickness()
+    cyl = _get_prim("CYLINDER")
     if ignore_wall or r_in <= 1e-4 or r_in >= r_out - 1e-4:
-        return CYLINDER(s, R=r_out, H=height, O=0.0)
-    return CYLINDER(s, R=r_out, H=height, O=r_in)
+        return cyl(s, R=r_out, H=height, O=0.0)
+    return cyl(s, R=r_out, H=height, O=r_in)
 
 
 def rod_between(s, p0, p1, r, r_inner=0.0):
@@ -75,7 +99,7 @@ def rod_between(s, p0, p1, r, r_inner=0.0):
     r_in = 0.0 if should_ignore_wall_thickness() else max(0.0, float(r_inner))
     if r_in >= float(r) - 1e-4:
         r_in = 0.0
-    body = CYLINDER(s, R=max(1e-4, float(r)), H=length, O=r_in)
+    body = _get_prim("CYLINDER")(s, R=max(1e-4, float(r)), H=length, O=r_in)
     orient_z_to_vector(body, vec)
     body.translate(a)
     return body
@@ -103,9 +127,10 @@ def rounded_box(s, dx, dy, dz, r, anchor="bottom"):
         parts.append(box_xyz(s, x, y - 2.0 * rad, z, anchor="bottom"))
     cx = 0.5 * x - rad
     cy = 0.5 * y - rad
+    cyl = _get_prim("CYLINDER")
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
-            c = CYLINDER(s, R=rad, H=z, O=0.0)
+            c = cyl(s, R=rad, H=z, O=0.0)
             c.translate((sx * cx, sy * cy, 0.0))
             parts.append(c)
 
@@ -166,8 +191,9 @@ def rounded_slot_cutter(s, slot_len, slot_w, height, extra=1.0):
         mid = box_xyz(s, dx, w, h, anchor="bottom")
         mid.translate((0.0, 0.0, -float(extra)))
         parts.append(mid)
+    cyl_fn = _get_prim("CYLINDER")
     for sx in (-1.0, 1.0):
-        cyl = CYLINDER(s, R=r, H=h, O=0.0)
+        cyl = cyl_fn(s, R=r, H=h, O=0.0)
         cyl.translate((sx * 0.5 * dx, 0.0, -float(extra)))
         parts.append(cyl)
     return unite_all(parts)
@@ -195,23 +221,25 @@ def chamfered_cylinder(s, r, h, c_bot=0.0, c_top=0.0, r_inner=0.0):
     ct = min(max(0.0, float(c_top)), rad * 0.9, height * 0.49)
     mid_h = height - cb - ct
 
+    cyl_fn = _get_prim("CYLINDER")
+    cone_fn = _get_prim("CONE")
     parts = []
     if cb > 1e-4:
-        parts.append(CONE(s, R1=rad - cb, R2=rad, H=cb, E=0.0))
+        parts.append(cone_fn(s, R1=rad - cb, R2=rad, H=cb, E=0.0))
     if mid_h > 1e-4:
-        cyl = CYLINDER(s, R=rad, H=mid_h, O=0.0)
+        cyl = cyl_fn(s, R=rad, H=mid_h, O=0.0)
         if cb > 1e-4:
             cyl.translate((0.0, 0.0, cb))
         parts.append(cyl)
     if ct > 1e-4:
-        top = CONE(s, R1=rad, R2=rad - ct, H=ct, E=0.0)
+        top = cone_fn(s, R1=rad, R2=rad - ct, H=ct, E=0.0)
         top.translate((0.0, 0.0, cb + mid_h))
         parts.append(top)
 
     body = unite_all(parts)
     r_in = 0.0 if should_ignore_wall_thickness() else max(0.0, float(r_inner))
     if 1e-4 < r_in < rad - 1e-4:
-        bore = CYLINDER(s, R=r_in, H=height + 2.0, O=0.0)
+        bore = cyl_fn(s, R=r_in, H=height + 2.0, O=0.0)
         bore.translate((0.0, 0.0, -1.0))
         cut_all(body, [bore])
     return body
@@ -233,8 +261,9 @@ def flange_ring(s, od, id=0.0, t=20.0, pcd=0.0, bolt_d=0.0, bolt_n=0,
     body = chamfered_cylinder(
         s, r=r_out, h=thickness, c_bot=float(chamfer), c_top=float(chamfer), r_inner=0.0
     )
+    cyl_fn = _get_prim("CYLINDER")
     if rf_height > 1e-4 and float(rf_od) > 1e-4:
-        rf = CYLINDER(s, R=float(rf_od) * 0.5, H=rf_height, O=0.0)
+        rf = cyl_fn(s, R=float(rf_od) * 0.5, H=rf_height, O=0.0)
         rf.translate((0.0, 0.0, thickness))
         body = unite_all([body, rf])
 
@@ -242,7 +271,7 @@ def flange_ring(s, od, id=0.0, t=20.0, pcd=0.0, bolt_d=0.0, bolt_n=0,
     skip_bore = should_ignore_wall_thickness() if ignore_wall is None else bool(ignore_wall)
     r_in = 0.0 if skip_bore else max(0.0, float(id) * 0.5)
     if 1e-4 < r_in < r_out - 1e-4:
-        bore = CYLINDER(s, R=r_in, H=total_h + 2.0, O=0.0)
+        bore = cyl_fn(s, R=r_in, H=total_h + 2.0, O=0.0)
         bore.translate((0.0, 0.0, -1.0))
         cutters.append(bore)
 
@@ -253,7 +282,7 @@ def flange_ring(s, od, id=0.0, t=20.0, pcd=0.0, bolt_d=0.0, bolt_n=0,
         r_pcd = float(pcd) * 0.5
 
         def _make_bolt_hole(handle):
-            h_cyl = CYLINDER(handle, R=r_bolt, H=thickness + 2.0, O=0.0)
+            h_cyl = cyl_fn(handle, R=r_bolt, H=thickness + 2.0, O=0.0)
             h_cyl.translate((0.0, 0.0, -1.0))
             return h_cyl
 

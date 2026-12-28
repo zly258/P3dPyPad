@@ -72,13 +72,42 @@ from p3d_cad_ext.csg_core import (
 from p3d_cad_ext.primitives_ext import box_xyz, rod_between
 
 
+def advanced_shapes(s):
+    """单独运行本文件时，用空间路径验证直管、弯头和内孔扫掠。"""
+    points = [(0.0, 0.0, 0.0), (160.0, 0.0, 0.0),
+              (160.0, 140.0, 0.0), (160.0, 140.0, 120.0)]
+    pipe = pipe_sweep(s, points, od=32.0, id=24.0, bend_r=48.0)
+    s.setPoint(points[0], (-1.0, 0.0, 0.0))
+    s.setPoint(points[-1], (0.0, 0.0, 1.0))
+    return pipe
+
+
+def _get_prim(name, prefer_var_basic=False):
+    """按需解析 varmain 原语，避免在宿主注入前导入时被永久固化为 None。"""
+    val = globals().get(name)
+    if val is not None:
+        return val
+    mods = ("varmain.var_basic", "varmain.primitiv") if prefer_var_basic else ("varmain.primitiv",)
+    for mod_name in mods:
+        try:
+            mod = __import__(mod_name, fromlist=[name])
+            val = getattr(mod, name, None)
+        except ImportError:
+            val = None
+        if val is not None:
+            globals()[name] = val
+            return val
+    return None
+
+
 def _pipe_bend_arc3d(s, p_curr, u1, u2, bend_r, tube_r):
     """用原生 ARC3D(s, D=tube_r, R=bend_r, A=angle) 构造零接缝真圆弧弯头。
 
     通过 ZYZ 欧拉角分解只调用原生 rotateZ/rotateY/translate，
     完全规避不同 Plant 3D 版本对 setTransformationMatrix 参数类型的差异。
     """
-    if ARC3D is None:
+    arc3d = _get_prim("ARC3D")
+    if arc3d is None:
         return None
     from p3d_cad_ext.csg_core import _vec_cross
     cos_a = max(-1.0, min(1.0, _vec_dot(u1, u2)))
@@ -109,7 +138,7 @@ def _pipe_bend_arc3d(s, p_curr, u1, u2, bend_r, tube_r):
         else:
             gamma = math.atan2(-ex[1], -ex[0])
 
-    elbow = ARC3D(
+    elbow = arc3d(
         s,
         D=max(1e-4, float(tube_r)),
         R=max(float(tube_r) + 0.5, float(bend_r)),
@@ -146,9 +175,10 @@ def pipe_sweep(s, points, od, bend_r=0.0, id=0.0, elbow_segments=0):
     if r_in >= r_out - 1e-4:
         r_in = 0.0
 
+    arc3d = _get_prim("ARC3D")
     br = max(0.0, float(bend_r))
     # 当未强制要求分段数且 bend_r > r_out 时，优先采用原生 ARC3D 实现 100% 真圆弧曲面
-    use_arc3d = (int(elbow_segments) <= 0 and ARC3D is not None and br > r_out + 0.5)
+    use_arc3d = (int(elbow_segments) <= 0 and arc3d is not None and br > r_out + 0.5)
 
     # 先计算所有拐角切点
     seg_starts = [pts[0]]
@@ -233,8 +263,9 @@ def pipe_sweep(s, points, od, bend_r=0.0, id=0.0, elbow_segments=0):
             seg = rod_between(s, poly_pts[i], poly_pts[i + 1], r=r_out, r_inner=0.0)
             if seg is not None:
                 outer_parts.append(seg)
+        sphere = _get_prim("SPHERE", prefer_var_basic=True)
         for i in range(1, len(poly_pts) - 1):
-            joint = SPHERE(s, R=r_out)
+            joint = sphere(s, R=r_out)
             joint.translate(poly_pts[i])
             outer_parts.append(joint)
 
@@ -258,8 +289,9 @@ def pipe_sweep(s, points, od, bend_r=0.0, id=0.0, elbow_segments=0):
                 seg = rod_between(s, poly_pts[i], poly_pts[i + 1], r=r_in, r_inner=0.0)
                 if seg is not None:
                     inner_parts.append(seg)
+            sphere = _get_prim("SPHERE", prefer_var_basic=True)
             for i in range(1, len(poly_pts) - 1):
-                joint = SPHERE(s, R=r_in)
+                joint = sphere(s, R=r_in)
                 joint.translate(poly_pts[i])
                 inner_parts.append(joint)
         cut_all(body, inner_parts)
@@ -274,6 +306,8 @@ def revolve_profile(s, rz_points, r_inner=0.0):
     pts = [(max(0.0, float(p[0])), float(p[1])) for p in rz_points]
     if len(pts) < 2:
         return None
+    cyl_fn = _get_prim("CYLINDER")
+    cone_fn = _get_prim("CONE")
     parts = []
     for i in range(len(pts) - 1):
         r1, z1 = pts[i]
@@ -290,9 +324,9 @@ def revolve_profile(s, rz_points, r_inner=0.0):
         if r_lo < 1e-4 and r_hi < 1e-4:
             continue
         if abs(r_hi - r_lo) < 1e-4:
-            seg = CYLINDER(s, R=max(1e-4, r_lo), H=h, O=0.0)
+            seg = cyl_fn(s, R=max(1e-4, r_lo), H=h, O=0.0)
         else:
-            seg = CONE(s, R1=max(1e-4, r_lo), R2=max(1e-4, r_hi), H=h, E=0.0)
+            seg = cone_fn(s, R1=max(1e-4, r_lo), R2=max(1e-4, r_hi), H=h, E=0.0)
         if abs(z_lo) > 1e-7:
             seg.translate((0.0, 0.0, z_lo))
         parts.append(seg)
@@ -301,7 +335,7 @@ def revolve_profile(s, rz_points, r_inner=0.0):
     if body is not None and not should_ignore_wall_thickness() and float(r_inner) > 1e-4:
         z_min = min(p[1] for p in pts)
         z_max = max(p[1] for p in pts)
-        bore = CYLINDER(s, R=float(r_inner), H=(z_max - z_min) + 2.0, O=0.0)
+        bore = cyl_fn(s, R=float(r_inner), H=(z_max - z_min) + 2.0, O=0.0)
         bore.translate((0.0, 0.0, z_min - 1.0))
         cut_all(body, [bore])
     return body
@@ -318,13 +352,15 @@ def loft_chain(s, sections):
             - pos (tuple): 可选 (x, y, z) 偏移
             - rot (tuple): 可选 (rx, ry, rz) 旋转角度(度)
     """
-    if ELLIPSE is None or LOFT is None or len(sections) < 2:
+    ellipse_fn = _get_prim("ELLIPSE", prefer_var_basic=True)
+    loft_fn = _get_prim("LOFT", prefer_var_basic=True)
+    if ellipse_fn is None or loft_fn is None or len(sections) < 2:
         return None
 
     def _build_ellipse(sec):
         r1 = max(1e-4, float(sec.get("r1", 50.0)))
         r2 = max(1e-4, float(sec.get("r2", r1)))
-        e = ELLIPSE(s, R1=r1, R2=r2, A1=0.0, A2=2.0 * math.pi)
+        e = ellipse_fn(s, R1=r1, R2=r2, A1=0.0, A2=2.0 * math.pi)
         rot = sec.get("rot")
         if rot:
             rx, ry, rz = _pt_coords(rot)
@@ -348,7 +384,7 @@ def loft_chain(s, sections):
     for i in range(len(sections) - 1):
         e1 = _build_ellipse(sections[i])
         e2 = _build_ellipse(sections[i + 1])
-        solid = LOFT(s, e1, e2)
+        solid = loft_fn(s, e1, e2)
         e1.erase()
         e2.erase()
         solids.append(solid)
@@ -477,13 +513,14 @@ def transition_box_round(s, L, W, H, R, ecc=0.0, wall_t=0.0):
     w = max(1e-4, float(W))
     h = max(1e-4, float(H))
     r = max(1e-4, float(R))
-    body = ROUNDRECT(s, L=l, W=w, H=h, R2=r, E=float(ecc))
+    roundrect_fn = _get_prim("ROUNDRECT")
+    body = roundrect_fn(s, L=l, W=w, H=h, R2=r, E=float(ecc))
     wt = max(0.0, float(wall_t))
     if wt > 1e-4 and not should_ignore_wall_thickness():
         l_in = max(1e-4, l - 2.0 * wt)
         w_in = max(1e-4, w - 2.0 * wt)
         r_in = max(1e-4, r - wt)
-        inner = ROUNDRECT(s, L=l_in, W=w_in, H=h + 2.0, R2=r_in, E=float(ecc))
+        inner = roundrect_fn(s, L=l_in, W=w_in, H=h + 2.0, R2=r_in, E=float(ecc))
         inner.translate((0.0, 0.0, -1.0))
         cut_all(body, [inner])
     return body
@@ -500,12 +537,13 @@ def frustum_rect(s, L1, W1, H, L2, W2, wall_t=0.0):
         body = box_xyz(s, l1, w1, h, anchor="bottom")
     else:
         ratio = max(l2 / l1, w2 / w1)
+        pyramid_fn = _get_prim("PYRAMID")
         if ratio < 1.0 - 1e-5:
             ht = h / (1.0 - ratio)
-            body = PYRAMID(s, L=l1, W=w1, H=h, HT=ht)
+            body = pyramid_fn(s, L=l1, W=w1, H=h, HT=ht)
         else:
             ht = h / (1.0 - 1.0 / ratio)
-            body = PYRAMID(s, L=l2, W=w2, H=h, HT=ht)
+            body = pyramid_fn(s, L=l2, W=w2, H=h, HT=ht)
             body.rotateX(180.0)
             body.translate((0.0, 0.0, h))
     wt = max(0.0, float(wall_t))

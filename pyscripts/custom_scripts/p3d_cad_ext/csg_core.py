@@ -23,6 +23,35 @@ except ImportError:
     mTransform = None
 
 
+def csg_core(s):
+    """单独运行本文件时，用带台阶的轴套验证并集、差集和壁厚开关。"""
+    cyl = _get_prim("CYLINDER")
+    base = cyl(s, R=50.0, H=12.0, O=0.0)
+    hub = cyl(s, R=30.0, H=40.0, O=0.0)
+    body = unite_all([base, hub])
+    if not should_ignore_wall_thickness():
+        bore = cyl(s, R=18.0, H=42.0, O=0.0)
+        bore.translate((0.0, 0.0, -1.0))
+        cut_all(body, [bore])
+    s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    return body
+
+
+def _get_prim(name):
+    """按需解析 varmain.primitiv 原语，避免在宿主注入前导入时被永久固化为 None。"""
+    val = globals().get(name)
+    if val is not None:
+        return val
+    try:
+        import varmain.primitiv as _vp
+        val = getattr(_vp, name, None)
+    except ImportError:
+        val = None
+    if val is not None:
+        globals()[name] = val
+    return val
+
+
 def should_ignore_wall_thickness():
     """检查 Plant 3D 是否开启了壁厚/内腔忽略标志。
 
@@ -87,7 +116,7 @@ def erase_all(bodies):
 def make_seed(s, size=0.01):
     """创建微小种子体素，用于子组件合并前绑定主句柄 s。"""
     eps = max(1e-4, float(size))
-    return CYLINDER(s, R=eps, H=eps, O=0.0)
+    return _get_prim("CYLINDER")(s, R=eps, H=eps, O=0.0)
 
 
 def unite_all(bodies, erase_merged=True):
