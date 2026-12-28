@@ -52,7 +52,7 @@ namespace P3dPyPad
                     ProductSlug = "P3dPyPad",
                     Repo = "zly258/P3dPyPad",
                     Subtitle = "AutoCAD Plant 3D 参数化构件工作台",
-                    Description = "面向 AutoCAD Plant 3D 2019–2027 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。",
+                    Description = "AI Skills 驱动的 AutoCAD Plant 3D 参数化建库工具集：集成免重启热更新、独立 Python 三维外形复刻、WebAssembly 预览、一键部署回滚与槽式电缆桥架转换，内置 594 个开源构件脚本。",
                     CurrentVersion = current,
                     GiteeUrl = "https://gitee.com/zhangly258/P3dPyPad",
                     LicenseName = "GPL-3.0 License",
