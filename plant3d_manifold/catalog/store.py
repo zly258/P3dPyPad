@@ -181,6 +181,7 @@ _FALLBACK_TABLE_SQL = {
     "Cap": 'CREATE TABLE "Cap"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "BlindFlange": 'CREATE TABLE "BlindFlange"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Support": 'CREATE TABLE "Support"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
+    "Nozzle": 'CREATE TABLE "Nozzle"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, "Length" float, "CurveRadius" float, Primary key ("PnPID"))',
     "Instrument": 'CREATE TABLE "Instrument"("PnPID" integer, "PartSubType" VarChar(255) collate nocase, Primary key ("PnPID"))',
     "Sleeve": 'CREATE TABLE "Sleeve"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
 }
@@ -456,6 +457,7 @@ class LibrarySession(object):
             "CustomParts Metric Catalog.pcat",
             "Instrumentation Metric.pcat",
             "SUPPORTS Catalog metric.acat",
+            "NOZZLE Catalog.acat",
         ):
             cand = os.path.join(donor_dir, extra_name)
             if os.path.isfile(cand) and os.path.normcase(cand) != os.path.normcase(self.schema_donor):
@@ -1759,7 +1761,7 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "ComponentDesignation": size.get("component_designation") or None,
         "ContentDomain": "P3D",
         "ContentGeometryParamDefinition": size["param_def"],
-        "ContentIsoSymbolDefinition": size["iso"],
+        "ContentIsoSymbolDefinition": size["iso"] or None,
         "ContentGeometryTemplate": job["stem"],
         "PartVersion": "4_0",
         "PressureClass": size["pressure"] or None,
@@ -1787,6 +1789,11 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         cols = _columns(con, table)
         if table == "Support" and subtype and "PartSubType" in cols:
             extra["PartSubType"] = subtype
+        if table == "Nozzle":
+            if subtype and "PartSubType" in cols:
+                extra["PartSubType"] = subtype
+            if "Length" in cols and isinstance(length, (int, float)):
+                extra["Length"] = float(length)
         if table == "Valve" and valve_meta:
             for col_name, col_val in valve_meta.items():
                 if col_name in cols and col_val is not None:

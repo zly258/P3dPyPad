@@ -202,6 +202,15 @@ _GROUPS = {
         "iso": "TYPE=SUPPORT,SKEY=SKID",
         "category": "Default",
     },
+    "Nozzle": {
+        "domain": "nozzle",
+        "pnp_class": "Nozzle",
+        "image": "Nozzle",
+        "chain": ["PipeRunComponent", "Nozzle"],
+        "end": "BV",
+        "iso": "",
+        "category": None,
+    },
     "Elbow": {
         "domain": "piping",
         "pnp_class": "Elbow",
@@ -1082,7 +1091,11 @@ def normalize_iso_symbol(pnp_class, iso, skey="", stem="", end_type=""):
         if m:
             raw_sk = m.group(1).strip().upper()
 
-    # 0. 支吊架优先独立分类（避免 UBOLT 等含 BOLT 字样被误判为紧固件）
+    # 0. 管嘴/人孔（原厂 NOZZLE Catalog.acat 中 ManHandWay 无 IsoSymbol）
+    if cls == "Nozzle":
+        return ""
+
+    # 0.1 支吊架优先独立分类（避免 UBOLT 等含 BOLT 字样被误判为紧固件）
     if cls == "Support":
         if "SPRING" in st:
             return "TYPE=SUPPORT,SKEY=SPRG"

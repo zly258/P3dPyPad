@@ -57,19 +57,34 @@ except ImportError:
     except ImportError:
         ROUNDRECTA = None
 
-from .csg_core import (
-    _pt_coords,
-    _vec_add,
-    _vec_dot,
-    _vec_len,
-    _vec_norm,
-    _vec_scale,
-    _vec_sub,
-    cut_all,
-    should_ignore_wall_thickness,
-    unite_all,
-)
-from .primitives_ext import box_xyz, rod_between
+if __package__:
+    from .csg_core import (
+        _pt_coords,
+        _vec_add,
+        _vec_dot,
+        _vec_len,
+        _vec_norm,
+        _vec_scale,
+        _vec_sub,
+        cut_all,
+        should_ignore_wall_thickness,
+        unite_all,
+    )
+    from .primitives_ext import box_xyz, rod_between
+else:
+    from p3d_cad_ext.csg_core import (
+        _pt_coords,
+        _vec_add,
+        _vec_dot,
+        _vec_len,
+        _vec_norm,
+        _vec_scale,
+        _vec_sub,
+        cut_all,
+        should_ignore_wall_thickness,
+        unite_all,
+    )
+    from p3d_cad_ext.primitives_ext import box_xyz, rod_between
 
 
 def _pipe_bend_arc3d(s, p_curr, u1, u2, bend_r, tube_r):
@@ -80,7 +95,10 @@ def _pipe_bend_arc3d(s, p_curr, u1, u2, bend_r, tube_r):
     """
     if ARC3D is None:
         return None
-    from .csg_core import _vec_cross
+    if __package__:
+        from .csg_core import _vec_cross
+    else:
+        from p3d_cad_ext.csg_core import _vec_cross
     cos_a = max(-1.0, min(1.0, _vec_dot(u1, u2)))
     ang = math.acos(cos_a)  # u1 与 u2 夹角（直管为 pi）
     deflect = math.pi - ang  # 偏转角（90° 弯头为 pi/2）

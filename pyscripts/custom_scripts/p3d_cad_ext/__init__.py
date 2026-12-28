@@ -13,46 +13,88 @@
 误识别为独立构件脚本。
 """
 
-from .csg_core import (
-    align_max_z,
-    align_min_z,
-    align_to,
-    center_to,
-    clip_with,
-    cut_all,
-    erase_all,
-    extents_box,
-    get_size,
-    linear_array,
-    make_seed,
-    mirror_sym,
-    orient_z_to_vector,
-    polar_array,
-    should_ignore_wall_thickness,
-    unite_all,
-)
-from .primitives_ext import (
-    box_xyz,
-    chamfered_box,
-    chamfered_cylinder,
-    flange_ring,
-    hex_prism,
-    hollow_cylinder,
-    rib_plate,
-    rod_between,
-    rounded_box,
-    rounded_slot_cutter,
-    rounded_slot_plate,
-)
-from .advanced_shapes import (
-    frustum_rect,
-    helical_sweep_approx,
-    loft_chain,
-    pipe_sweep,
-    poly_extrude,
-    revolve_profile,
-    transition_box_round,
-)
+if __package__:
+    from .csg_core import (
+        align_max_z,
+        align_min_z,
+        align_to,
+        center_to,
+        clip_with,
+        cut_all,
+        erase_all,
+        extents_box,
+        get_size,
+        linear_array,
+        make_seed,
+        mirror_sym,
+        orient_z_to_vector,
+        polar_array,
+        should_ignore_wall_thickness,
+        unite_all,
+    )
+    from .primitives_ext import (
+        box_xyz,
+        chamfered_box,
+        chamfered_cylinder,
+        flange_ring,
+        hex_prism,
+        hollow_cylinder,
+        rib_plate,
+        rod_between,
+        rounded_box,
+        rounded_slot_cutter,
+        rounded_slot_plate,
+    )
+    from .advanced_shapes import (
+        frustum_rect,
+        helical_sweep_approx,
+        loft_chain,
+        pipe_sweep,
+        poly_extrude,
+        revolve_profile,
+        transition_box_round,
+    )
+else:
+    from csg_core import (
+        align_max_z,
+        align_min_z,
+        align_to,
+        center_to,
+        clip_with,
+        cut_all,
+        erase_all,
+        extents_box,
+        get_size,
+        linear_array,
+        make_seed,
+        mirror_sym,
+        orient_z_to_vector,
+        polar_array,
+        should_ignore_wall_thickness,
+        unite_all,
+    )
+    from primitives_ext import (
+        box_xyz,
+        chamfered_box,
+        chamfered_cylinder,
+        flange_ring,
+        hex_prism,
+        hollow_cylinder,
+        rib_plate,
+        rod_between,
+        rounded_box,
+        rounded_slot_cutter,
+        rounded_slot_plate,
+    )
+    from advanced_shapes import (
+        frustum_rect,
+        helical_sweep_approx,
+        loft_chain,
+        pipe_sweep,
+        poly_extrude,
+        revolve_profile,
+        transition_box_round,
+    )
 
 __version__ = "1.0.0"
 
