@@ -44,7 +44,7 @@ license: GPL-3.0
 
 | 交付类型 | 必须交付的文件与规范命名 | 必须满足 |
 |---|---|---|
-| 元件库（Catalog） | `<LibName>.pcat`（明确指定时可用 `.acat`）、同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`、`<LibName>.manifest.json` | 仓库内统一置于 `pyscripts/_libs/`；`LibName` 规范命名（ASCII、禁止旧名 `ChemicalPlant170`/`P3dPyPadCustom`）；缩略图覆盖全部 `PartFamilyId` 且零孤立图；`RepositoryDescriptor.Type` 为标准 `PipePartCatalog`、`ContentType='Standard'` |
+| 元件库（Catalog） | `<LibName>.pcat`（明确指定时可用 `.acat`）、同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`、`<LibName>.manifest.json` | 仓库内统一置于 `pyscripts/_libs/`；`LibName` 规范命名（ASCII、禁止旧名 `ChemicalPlant170`/`P3dPyPadCustom`）；缩略图覆盖全部 `PartFamilyId` 且零孤立图；`RepositoryDescriptor.Type` 为标准 `PipePartCatalog`，`ContentType` 按域取原厂值（管件/阀门 `Standard`，支吊架 `Pipe Supports`，管嘴 `Equipment`） |
 | 等级库（Spec） | `<LibName>.pspc`、标准 OPC ZIP `<LibName>.pspx`、`<LibName>.manifest.json`（及所引用的配套 `<CatalogName>.pcat` 与脚本 6 件套） | `.pspc` 为 `SQLite format 3\0`、`.pspx` 为 `PK\x03\x04` ZIP 且 `_rels/.rels` 中 `PlantSpecContent` 指向同名 `<LibName>.pspc`；`CatalogId` 严格等于对应 `.pcat` 的 `RepositoryDescriptor.Name` 且 `CatalogPartFamilyId` 全量命中；`PnPBase` 全部类具备 `<Class>_PNP` 视图 |
 
 通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
@@ -90,6 +90,7 @@ license: GPL-3.0
 | `08_unattended_cad_runner.md` | 真机 AutoCAD 隔离批量验收：现有安全策略、只读模态监视、`PYBATCH_RUN`、异常堆栈回传 |
 | `10_catalog_and_spec_generation.md` | **元件库 `.pcat` / 等级库 `.pspc/.pspx` 完整生成规范**：文件角色、SQLite 表与字段字典（`RepositoryDescriptor/PnPBase/EngineeringItems/Port/PartPort/PnPRowRelations`）、全员 `<Class>_PNP` 视图检查、CSV Schema（`PartNumber`+`DataSource`）、发布门禁与 2026-12-24 新增踩坑（`Nipple_PNP` 缺失、`setColor`、桥架 UP/DOWN 方向） |
 | `13_p3d_cad_ext_api.md` | **`p3d_cad_ext` 纯 Python 增强造型库（35 个导出符号）**：部署位置规范、三层接口字典（`csg_core` / `primitives_ext` / `advanced_shapes`）、明亮真实工程材质 ACI 色板、`P3D_EXT_SHOWCASE` 综合案例与双端（Plant 3D + pygui）兼容性说明 |
+| `14_catalog_contract_by_category.md` | **Plant 3D Catalog Contract 分类契约与验收矩阵**：五阶段验收原则、7 大类别专属规则（管件/多通/紧固件/阀门执行机构 2026 变化/管嘴 `StraightNozzle` vs `ManHandWay` 与 `L`/`L1`/支吊架 `Ports="1"`/仪表）、`Can't find symbol` 8 因排查矩阵、已确认/版本相关/待验证记录模板 |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
 

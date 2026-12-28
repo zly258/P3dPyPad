@@ -1,0 +1,124 @@
+# 14 · Plant 3D Catalog Contract 分类契约、数据库规则与验收矩阵
+
+> **核心原则**：**脚本正确 → 几何测试通过 → 元件库可用 → 等级库可用 → 实际管道连接成功** 是五个独立验收阶段，严禁相互替代。
+> 创建或修复元件库/等级库时，**必须以目标 Plant 3D 版本中同类、同端口类型、已在真机验证可用的原厂库元件为参考模板**，禁止只复制几何数据或凭经验猜测数据库字段。
+
+---
+
+## 1. 通用硬规则（所有构件）
+
+1. **命名与唯一性**：脚本文件名、注册函数名、`ContentGeometryTemplate` 必须一致且唯一；严禁重名覆盖原厂脚本；不擅自修改已入库脚本的参数名。
+2. **装饰器与端口字符串**：`@activate`/`@group`/`@param`/`@enum` 必须准确声明；`Group`、`Ports`、`FirstPortEndtypes`（适用时）、`LengthUnit` 与真实类别一致；`Ports` 统一写为**字符串**（如 `Ports="1"`、`Ports="2"`），防止整数型在部分注册/解析链路异常。
+3. **端口与坐标约定**：`Ports` 数量须与脚本 `s.setPoint()` 及库端口记录数量/顺序一致，方向向量非零且位于合理连接面；常规通流与管嘴脚本沿 `+X` 轴建模（`S1` 在 `(0,0,0)` 指向 `(-1,0,0)`），其余类别遵从对应原厂脚本约定。
+4. **公称径 vs 实际外径**：`NominalDiameter` 与 `MatchingPipeOd` 严禁混用（DN100 不等于 OD100）；对于明确按外径系列命名的塑料/卡套管系（如 SHXI/PE/FRP），需标注 `OD 系列` 依据而非默认混用；多端口构件的每个端口分别校验。
+5. **连接属性一致性**：单位、`EndType`、`PressureClass`、`Facing`、壁厚、材料、设计标准必须与真实规格及项目连接规则一致。
+6. **特殊值语义**：禁止把所有缺失参数强制补 `0`，禁止为未公开数据伪造尺寸；保留 `R=0`、`L=-9`、`OF=-1` 等原厂哨兵值语义。
+7. **禁止保留参数名**：`@param(ID=STRING, ...)` 等会与 `PnP3dACPAdapter.arx` 内部保留名冲突（曾导致 `ZD_561` 等 242 个支吊架测试正常但进等级库失败），严禁写入 `@param` 与 `ContentGeometryParamDefinition`。
+8. **XML 安全转义**：`TooltipShort`/`TooltipLong` 等字符串中不得出现未转义 `<`、`>`、`&` 或非法引号，确保注册 XML（`variants.xml`/`ScriptGroup.xml`/`<stem>.xml`）合法。
+9. **缩略图与 ISO 符号语义**：`_32/_64/_200.png`（及本仓库要求的 `_640.png` HLR 尺寸图）只是预览，不代表三维符号可生成；`Iso Symbol Type`/`SKEY` 是等轴测语义，不能替代 `ContentGeometryTemplate`。
+10. **版本与缓存隔离**：运行 `PLANTREGISTERCUSTOMSCRIPTS` 后核对 `variants.map`、`variants.xml`、`ScriptGroup.xml`、`<stem>.xml` 与 `.pyc`；更新后必须**重启 Plant 3D 与 Spec Editor**；禁止跨版本随意复用 `.pyc` 或覆盖原厂索引。
+
+---
+
+## 2. 七大类别专属契约
+
+### 2.1 直管、短管、弯头、弯管、异径管、接头
+- 常规通流为双端口；区分 `DN`、`OD`、壁厚与长度（不同原厂脚本中 `D` 含义可能不同）。
+- 弯头核对角度、弯曲半径、端部直段与壁厚（部分原厂 `R=0` 表示自动计算）。
+- 同/偏心异径管分别验证大小端口 `NominalDiameter` / `NominalDiameter2`、`MatchingPipeOd` / `MatchingPipeOd2` 及偏心距，避免 `L1+L2` 耗尽过渡长度。
+- 螺纹/承插/对焊/卡箍/BV 等端型须与几何与连接规则同步。
+- **桥架多高同宽特殊约定（P3dPyPadCableTray）**：采用 `NominalDiameter = W + H/1000`（如 `400×150 → 400.15`、`400×200 → 400.2`），`MatchingPipeOd` 保留真实高度 `H`，消除同宽不同高尺寸冲突。
+
+### 2.2 三通、四通、支管座及多通构件
+- 三通 3 端口、四通 4 端口；主管与支管顺序按原厂类别模板确认。
+- 异径规格必须显式记录各端口独立 `DN`/`OD`/`EndType`/壁厚（如 `NominalDiameter2`）。
+- 支管座遵循原厂 Olet 约定，禁止用普通三通冒充。
+- 等级库 `.pspx` 的 `content/branchtable.xml` 必须维护主管×支管分支映射与优先级。
+
+### 2.3 法兰、盲板、垫片、螺栓组件
+- 法兰核对管外径、法兰外径、厚度、密封面、节圆、孔径/孔数；盲板不得虚构第二通流端口。
+- 垫片/螺栓组须与法兰满足 `(ND, PressureClass, Facing)` 连接规则。
+- `BoltSet` 无须独立三维脚本，但须核对数量、直径、长度与 `IsLugSet`：**法兰连接 `IsLugSet=0`，对夹/凸耳阀门配对 `IsLugSet=1`**；`NumberInSet` 为纯整数字符串、`PartCategory='Fasteners'`、`ComponentDesignation=NULL`。
+- 严禁脚本实体已画螺栓而 Plant 3D 又自动叠加 `BoltSet` 导致重复算量。
+
+### 2.4 阀门、控制阀、执行机构
+- 手动、蜗轮、气动、电动等不得混用同一型号记录；独立执行机构应与整体建模阀门区分，防止重复生成或符号缺失。
+- **`Valve` 表专用字段**：必须填全 `ActuatorHeight`、`ActuatorWidth`（注意非脚本参数 `H`/`W`，亦非拼写错误的 `ActuatorWidht`）、`ActuatorType`、`ValveBodyType`、`OperatorType` 及 `Length`（2026 起 Spec Editor 中覆写执行机构高/宽行为有变化，详见官方说明）。
+- 二/三/四通阀门分别验证端口数量、方向与顺序；角式阀 `ValveAlignment='Angle'`。
+
+### 2.5 设备管嘴（Nozzle）
+- **直管嘴（`StraightNozzle`）**：官方示例 `Group="StraightNozzle,Nozzle"`、`Ports="2"`；
+- **人孔/手孔（`ManHandWay`）**：对照官方 `CMANHOLE`，使用 `Group="Nozzle"`、`Ports="1"`、`PartSubType='ManHandWay'`、`s.setPoint((0,0,0),(-1,0,0))`（主轴沿 `+X`）。
+- **长度参数 `L` vs `L1`**：使用 `L` 支持设备界面覆写管嘴长度；使用 `L1` 由元件库锁定长度（来源：Autodesk 官方博文，**版本相关需实测**）。
+- **入库位置**：管嘴必须注册并写入目标共享内容目录 **`NOZZLE Catalog.acat`**（`ContentType='Equipment'`），普通 `.pcat` 不能替代设备管嘴。
+- **人孔开启方向（HG/T 21515–21535）**：立式筒体回转盖人孔默认向右开启（面向人孔铰链位于 `+Y`），建议提供默认 `ROT=0` 绕 `+X` 管轴旋转参数以便切换左开（`ROT=180`）避让疏散通道或管线。
+- `ComponentDesignation=Custom` 对特殊管嘴编辑行为的影响属**版本相关**，不得硬编码通吃。
+
+### 2.6 管道支吊架（Support）
+- 官方硬规则：`Group="Support"`、**`Ports="1"`**，单端口对应被支承管道安装基准与轴向。
+- 必须使用原生支吊架母本（`SUPPORTS Catalog metric.acat` / `PipeSupportsSpec.pspc/.pspx`），库 `ContentType` 为 **`Pipe Supports`**（元件库） / **`Supports`**（等级库）；**原生母本无 `Port` 表**（单端口）。
+- 区分管卡类（有真实 `DN`/`MatchingPipeOd`）与非管卡弹簧/连接件/钢结构类（原表无 `DN` 时不得伪造，须在真机实测筛选与插入）。
+- 保温/保冷/特殊外径管道不得假设脚本能自动读到宿主属性，须由规格行显式传入夹持直径/保温层厚度；禁止额外创建裸管占位。
+
+### 2.7 仪表、过滤器、视镜、膨胀节、特殊元件
+- 按真实安装方式确定类别与端口数（在线仪表 2 端口，插入/支管附件按原厂对应类别）；
+- 流向相关构件必须核对流向属性与正反端口；特殊零件从可放置的同类原厂样本推导必填字段。
+
+---
+
+## 3. 数据库规则（PCAT / ACAT / PSPC / PSPX）
+
+- **结构以目标版本原厂母本为准**：每次建库前读取目标版本同类原厂库的 `CREATE TABLE`、`PnPProperties`、默认值、可空性、索引与关系，**禁止跨版本硬编码列数**（例如 Plant 3D 2026 `CustomParts Metric Catalog.pcat` 的 `Valve` 表实测为 **23 列**，与早期 17 列假设不同）。
+- **`RepositoryDescriptor.ContentType` 实测值**：
+  - 管道/阀门/管件/桥架/塑料库：`Standard`（`.pcat`/`.pspc`）
+  - 支吊架库：`Pipe Supports`（`.pcat`/`.acat`）、`Supports`（`.pspc`）
+  - 设备管嘴库：`Equipment`（`NOZZLE Catalog.acat`）
+- **关联与唯一性**：`PartFamilyId`、`CatalogPartFamilyId`、`CatalogId`、`SizeRecordId`、`PartPort`、`PnPRowRelations` 完整唯一，不残留原厂模板失效 ID；不可随意丢弃 UI 不可见但数据库存在的字段。
+- **配对同步**：`.pspc` 与 `.pspx` 须成对同步并在 Spec Editor 打开保存复核。
+
+---
+
+## 4. 六步完整验证流程与故障排查
+
+1. **静态脚本与注册 XML 检查**（命名、装饰器、保留参数、XML 字符、端口计数）。
+2. **Manifold 几何/端口/尺寸/干涉检查**（覆盖全量去重规格）。
+3. **Plant 3D `TESTACPSCRIPT`**（默认参数）。
+4. **`TESTACPSCRIPT1`**（从真实库提取每条规格参数原样测试，不只测默认行）。
+5. **真实元件库 + 等级库真机插入**（覆盖每类最小、最大与特殊规格，尽可能批测全量）。
+6. **端到端联动**：连接、改参、保存重开、重新生成、等轴测图、BOM。
+
+**出现 `Can't find symbol for specified part` 时的 8 因排查矩阵**（禁止直接归咎缺 PNG）：
+1. 脚本注册/查找失败（`variants.map` / `variants.xml` / `ScriptGroup.xml` / `<stem>.xml` / `CustomScripts` 路径）
+2. 实际规格参数无效（类型不符、保留参数 `ID`、零/负值非法）
+3. 类别契约不符（如 `Support` 误用双端口、`Nozzle` 放进普通 `.pcat`）
+4. 端口数量/方向/顺序不一致
+5. 关联缺失（`CatalogId` / `CatalogPartFamilyId` / `<Class>_PNP` 视图）
+6. 内容目录错误（版本混用或部署多副本不一致）
+7. 缓存过旧（未重启 Plant 3D / 旧 `.pyc`）
+8. 项目连接规则不匹配（`EndType`、`PressureClass`、`Facing`、`BoltSet.IsLugSet`）
+
+---
+
+## 5. Plant 3D Catalog Contract 记录模板
+
+后续新增/维护每类规则时，按以下字段登记；**仅官方文档、原厂库实测或真机验证通过者可标「已确认」**，其余一律标「待验证」：
+
+| 字段名 | 所属表/层级 | 数据类型 | 必填 | 默认值 | 特殊值含义 | 关联字段 | 脚本参数来源 | 原厂样本证据 | 状态（2026） |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `ContentType` | `RepositoryDescriptor` | TEXT | 是 | 按域 | `Standard` / `Pipe Supports` / `Supports` / `Equipment` | `Type` | — | `SUPPORTS Catalog metric.acat` / `NOZZLE Catalog.acat` | **已确认** |
+| `Ports` | `@activate` | STRING | 是 | 按类 | `Support`/`ManHandWay` 为 `"1"`；`StraightNozzle`/常规管件为 `"2"` | `ConnectionPortCount` | `s.setPoint` | `CMANHOLE` / `SUPPORTS` | **已确认** |
+| `Valve` 列集 | `Valve` 表 | SQLite | 是 | 23 列(2026) | 按目标版本 `PnPProperties` 读取，禁写死 17 列 | `ActuatorHeight`/`ActuatorWidth` | 独立/整体执行机构 | `CustomParts Metric Catalog.pcat` (2026) | **已确认(2026)** |
+| `ActuatorHeight`/`Width` | `Valve` 表 | double | 是(阀) | 依包络 | 2026 起 Spec Editor 覆写行为变化 | `ActuatorType` | `D_HW`/`L_LEVER`/`H_TOP` 等 | Autodesk 2026 KB | **已确认(2026)** |
+| `L` vs `L1` | `@param` (Nozzle) | LENGTH | 视类 | — | `L` 可在设备 UI 覆写长度；`L1` 由元件库锁定 | `Nozzle.Length` | 脚本参数 | Autodesk 官方博文 | **待按版本实测** |
+| `ComponentDesignation` | `EngineeringItems` | TEXT | 否 | `NULL` | `Custom` 影响部分管嘴/管件编辑与 `PLANTPIPEADD` 过滤 | — | — | 旧版示例 / `Pipe` 禁 `Custom` | **版本相关/待验证** |
+| `IsLugSet` | `BoltSet` 表 | bit/int | 是(螺栓) | `0`/`1` | `FL=0`，`WF`/`LUG=1` | `EndType`/`Facing` | — | `P3dPyPadCustom.pspc` 实测 | **已确认** |
+
+---
+
+## 6. 参考官方资料
+- [Python 脚本开发手册](https://www.autodesk.com/akn-aknsite-article-attachments/4cb75564-398f-4dfb-a87a-783a9f378c25.pdf)
+- [管嘴脚本示例（Autodesk Blog）](https://blog.autodesk.io/custom-python-scripts-for-autocad-plant-3d-part-5/comment-page-1/)
+- [支架规则（Plant 3D 2026 Help）](https://help.autodesk.com/view/PLNT3D/2026/ENU/?guid=GUID-0E6EA0FF-400E-40BB-9768-8A04E58B4F9D)
+- [元件规格及端口规则（Plant 3D 2026 Help）](https://help.autodesk.com/view/PLNT3D/2026/ENU/?guid=sc_piping_components_modify_to)
+- [外部库类别及几何映射（Plant 3D 2025 Help）](https://help.autodesk.com/view/PLNT3D/2025/ENU/?guid=GUID-3BE19FD4-4860-48CB-A299-D4953C01A380)
+- [2026 执行机构高宽字段说明（Autodesk KB）](https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/The-Override-Actuator-Height-Width-option-is-missing-in-AutoCAD-Plant-3D-Spec-Editor-2026-and-newer-versions.html)

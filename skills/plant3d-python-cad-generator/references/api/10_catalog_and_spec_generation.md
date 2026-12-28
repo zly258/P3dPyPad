@@ -37,7 +37,7 @@
 | `Name` | 必填 | 必填 | 库名；`.pspc` 的 `CatalogId` 必须等于同名 `.pcat` 的 `Name` |
 | `RepositoryID` | GUID | GUID | 每个库唯一；`_stamp()` 生成 |
 | `Type` | `Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog` | `...Specification.PipePartSpecification` | |
-| `ContentType` | `Standard` | `Standard` | 必须为 `Standard` |
+| `ContentType` | `Standard` / `Pipe Supports` / `Equipment` | `Standard` / `Supports` | 按域取目标版本原厂母本值（管件/阀门 `Standard`，支吊架 `Pipe Supports` & `Supports`，管嘴 `Equipment`） |
 | `Description` | 中文说明 | 中文说明 | 建议标明"(元件库)/(等级库)" |
 
 ### 2.2 `PnPBase` 与子类物理表
@@ -45,7 +45,7 @@
 - `PnPBase(PnPID, PnPClassName)`：每个零件行都有一条；`PnPClassName` 决定它在哪个子类表里也有一行。
 - 子类表只有 `PnPID`（如 `Nipple(PnPID)`），部分带尺寸列（```Elbow(PnPID, Length)`、`Tee(PnPID, Length)`、`Coupling(PnPID, Length)`、`Reducer(PnPID, Length)`、`Valve(PnPID, Length, ValveAlignment, ...)`）。
 - `Elbow/Tee/Cross/Coupling/Reducer` 等通过 `PnPTables`/`PnPProperties`/`PnPRowRelations` 与 `PipeRunComponent` 关联；`Port`、`PartPort` 独立计数。
-- **`Valve` 表列数差异**：`.pcat` 为 **17 列**（`_VALVE_CATALOG_SQL`），`.pspc` 为 **23 列**（`_VALVE_SQL`，多 `ValveCode/Normally/Failure/EndConnections/Number/Code`）。必须按当前库 `PnPProperties` 是否有 `ValveCode` 选择对应建表 SQL，否则 Spec Editor 会隐藏整类 Valve。
+- **`Valve` 表列数差异（按目标版本实测）**：不同 Plant 3D 版本的原厂 `.pcat` 与 `.pspc` 表结构可能不同（如 Plant 3D 2026 原厂 `CustomParts Metric Catalog.pcat` 的 `Valve` 表实测为 **23 列**，与早期 17 列假设不同）。必须按目标版本同类原厂库的 `PnPProperties` / `CREATE TABLE` 实际结构建表，严禁跨版本写死列数。
 
 ### 2.3 `EngineeringItems`（核心业务行，最常查/最常错）
 
