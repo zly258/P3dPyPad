@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "LOFT_ELLIPSE_FLANGED",
+    "group": "Transition",
+    "tooltipShort": "双椭圆放样带端法兰",
+    "tooltipLong": "Elliptical Loft Transition with Bottom & Top End Flanges",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "LOFT_ELLIPSE_FLANGED"
+  },
+  "parameters": [
+    {
+      "name": "RX1",
+      "type": "LENGTH",
+      "default": 140,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "底椭圆长半轴",
+      "tooltipLong": "Bottom Semi-Major",
+      "ask4Dist": false
+    },
+    {
+      "name": "RY1",
+      "type": "LENGTH",
+      "default": 95,
+      "group": "MainDimensions",
+      "tooltipShort": "底椭圆短半轴",
+      "tooltipLong": "Bottom Semi-Minor",
+      "ask4Dist": false
+    },
+    {
+      "name": "RX2",
+      "type": "LENGTH",
+      "default": 85,
+      "group": "MainDimensions",
+      "tooltipShort": "顶椭圆长半轴",
+      "tooltipLong": "Top Semi-Major",
+      "ask4Dist": false
+    },
+    {
+      "name": "RY2",
+      "type": "LENGTH",
+      "default": 85,
+      "group": "MainDimensions",
+      "tooltipShort": "顶椭圆短半轴",
+      "tooltipLong": "Top Semi-Minor",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_LOFT",
+      "type": "LENGTH",
+      "default": 240,
+      "group": "MainDimensions",
+      "tooltipShort": "放样高度",
+      "tooltipLong": "Loft Height",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "el1",
+      "type": "ext.ellipse",
+      "x": 320,
+      "y": 32,
+      "varName": "e_bot",
+      "props": {
+        "R1": "RX1",
+        "R2": "RY1"
+      }
+    },
+    {
+      "id": "el2",
+      "type": "ext.ellipse",
+      "x": 32,
+      "y": 32,
+      "varName": "e_top",
+      "props": {
+        "R1": "RX2",
+        "R2": "RY2"
+      }
+    },
+    {
+      "id": "t_el2",
+      "type": "xform.translate",
+      "x": 320,
+      "y": 208,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_LOFT"
+      }
+    },
+    {
+      "id": "lf1",
+      "type": "ext.loft",
+      "x": 608,
+      "y": 144,
+      "varName": "o_loft",
+      "props": {}
+    },
+    {
+      "id": "b_fl1",
+      "type": "prim.box",
+      "x": 320,
+      "y": 416,
+      "varName": "o_fl1",
+      "props": {
+        "L": "RY1 * 2.3",
+        "W": "20.0",
+        "H": "RX1 * 2.3"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 432,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "10.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 640,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "RX2 + 38.0",
+        "H": "20.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 640,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_LOFT - 20.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 400,
+      "props": {
+        "toolCount": 2,
+        "color": 6
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1184,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1184,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H_LOFT",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1184,
+      "y": 256,
+      "props": {
+        "paramName": "H_LOFT",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "0.0",
+        "p2Y": "0.0",
+        "p2Z": "H_LOFT"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "el2",
+      "fromPort": "out",
+      "to": "t_el2",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "el1",
+      "fromPort": "out",
+      "to": "lf1",
+      "toPort": "p1"
+    },
+    {
+      "id": "e3",
+      "from": "t_el2",
+      "fromPort": "out",
+      "to": "lf1",
+      "toPort": "p2"
+    },
+    {
+      "id": "e4",
+      "from": "b_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e5",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e6",
+      "from": "lf1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e7",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e8",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_2"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.78
+  }
+}

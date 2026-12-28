@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "PIPE_STRAIGHT_VAR",
+    "group": "Pipe",
+    "tooltipShort": "标准直管段",
+    "tooltipLong": "Standard Straight Pipe Segment via var_basic.PIPE",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "PIPE_STRAIGHT_VAR"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "公称外径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 300,
+      "group": "MainDimensions",
+      "tooltipShort": "管段长度",
+      "tooltipLong": "Pipe Length",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "pp1",
+      "type": "basic.pipe",
+      "x": 64,
+      "y": 64,
+      "varName": "o_pipe",
+      "props": {
+        "D": "D",
+        "L": "L"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 352,
+      "y": 64,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 352,
+      "y": 176,
+      "props": {
+        "portIndex": "2",
+        "posX": "L",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 352,
+      "y": 288,
+      "props": {
+        "paramName": "L",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 1
+  }
+}

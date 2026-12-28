@@ -1,0 +1,430 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "TEE_REDUCING_FLANGED",
+    "group": "Tee",
+    "tooltipShort": "三法兰异径三通",
+    "tooltipLong": "Flanged Reducing Tee with Run, Branch, 3 End Flanges & Bore",
+    "lengthUnit": "mm",
+    "ports": 3,
+    "firstPortEndtypes": "FL",
+    "defaultId": "TEE_REDUCING_FLANGED"
+  },
+  "parameters": [
+    {
+      "name": "D1",
+      "type": "LENGTH",
+      "default": 168.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "主管外径",
+      "tooltipLong": "Run OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D2",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "tooltipShort": "支管外径",
+      "tooltipLong": "Branch OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 320,
+      "group": "MainDimensions",
+      "tooltipShort": "主管总长",
+      "tooltipLong": "Run Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "H_BR",
+      "type": "LENGTH",
+      "default": 165,
+      "group": "MainDimensions",
+      "tooltipShort": "支管高度",
+      "tooltipLong": "Branch Center-to-Face",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_FL1",
+      "type": "LENGTH",
+      "default": 279.4,
+      "group": "MainDimensions",
+      "tooltipShort": "主管法兰外径",
+      "tooltipLong": "Run Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_FL2",
+      "type": "LENGTH",
+      "default": 228.6,
+      "group": "MainDimensions",
+      "tooltipShort": "支管法兰外径",
+      "tooltipLong": "Branch Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 24,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰厚度",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r1",
+        "expr": "D1 / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 208,
+      "props": {
+        "name": "r2",
+        "expr": "D2 / 2.0"
+      }
+    },
+    {
+      "id": "c_run",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 32,
+      "varName": "o_run",
+      "props": {
+        "mode": "round",
+        "R": "r1",
+        "H": "L",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_run",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-L / 2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_br",
+      "type": "prim.cylinder",
+      "x": 608,
+      "y": 224,
+      "varName": "o_branch",
+      "props": {
+        "mode": "round",
+        "R": "r2",
+        "H": "H_BR",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "c_fl1",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 240,
+      "varName": "o_fl1",
+      "props": {
+        "mode": "round",
+        "R": "D_FL1 / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 432,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-L / 2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 448,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "D_FL1 / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 608,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "L / 2.0 - C_FL",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl3",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 656,
+      "varName": "o_fl3",
+      "props": {
+        "mode": "round",
+        "R": "D_FL2 / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl3",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 784,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_BR - C_FL"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 400,
+      "props": {
+        "toolCount": 4
+      }
+    },
+    {
+      "id": "c_bore",
+      "type": "prim.cylinder",
+      "x": 608,
+      "y": 992,
+      "varName": "o_bore",
+      "props": {
+        "mode": "round",
+        "R": "r1 - 12.0",
+        "H": "L + 4.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_bore",
+      "type": "xform.transform",
+      "x": 896,
+      "y": 1008,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-L / 2.0 - 2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "s1",
+      "type": "bool.subtract",
+      "x": 1184,
+      "y": 736,
+      "props": {
+        "color": 5
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1472,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "-L / 2.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1472,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "L / 2.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p3",
+      "type": "port.point",
+      "x": 1472,
+      "y": 256,
+      "props": {
+        "portIndex": "3",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H_BR",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1472,
+      "y": 368,
+      "props": {
+        "paramName": "L",
+        "p1X": "-L / 2.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L / 2.0",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    },
+    {
+      "id": "d2",
+      "type": "dim.linear",
+      "x": 1472,
+      "y": 480,
+      "props": {
+        "paramName": "H_BR",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "0.0",
+        "p2Y": "0.0",
+        "p2Z": "H_BR"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c_run",
+      "fromPort": "out",
+      "to": "t_run",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "c_fl3",
+      "fromPort": "out",
+      "to": "t_fl3",
+      "toPort": "in"
+    },
+    {
+      "id": "e5",
+      "from": "t_run",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e6",
+      "from": "c_br",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e7",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e8",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_3"
+    },
+    {
+      "id": "e9",
+      "from": "t_fl3",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_4"
+    },
+    {
+      "id": "e10",
+      "from": "c_bore",
+      "fromPort": "out",
+      "to": "t_bore",
+      "toPort": "in"
+    },
+    {
+      "id": "e11",
+      "from": "u1",
+      "fromPort": "out",
+      "to": "s1",
+      "toPort": "base"
+    },
+    {
+      "id": "e12",
+      "from": "t_bore",
+      "fromPort": "out",
+      "to": "s1",
+      "toPort": "tool"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.72
+  }
+}

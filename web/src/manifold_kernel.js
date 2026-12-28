@@ -884,22 +884,22 @@ export class ManifoldBody {
   }
 
   rotateX(deg) {
-    if (this.erased || !this._shape || Math.abs(deg) < 1e-6) return this;
+    if (this.erased || (!this._shape && !this._profileRing) || Math.abs(deg) < 1e-6) return this;
     return this._applyMat4(mat4RotateX((Number(deg) * Math.PI) / 180.0));
   }
 
   rotateY(deg) {
-    if (this.erased || !this._shape || Math.abs(deg) < 1e-6) return this;
+    if (this.erased || (!this._shape && !this._profileRing) || Math.abs(deg) < 1e-6) return this;
     return this._applyMat4(mat4RotateY((Number(deg) * Math.PI) / 180.0));
   }
 
   rotateZ(deg) {
-    if (this.erased || !this._shape || Math.abs(deg) < 1e-6) return this;
+    if (this.erased || (!this._shape && !this._profileRing) || Math.abs(deg) < 1e-6) return this;
     return this._applyMat4(mat4RotateZ((Number(deg) * Math.PI) / 180.0));
   }
 
   translate(dx, dy = 0, dz = 0) {
-    if (this.erased || !this._shape) return this;
+    if (this.erased || (!this._shape && !this._profileRing)) return this;
     let x = 0, y = 0, z = 0;
     if (Array.isArray(dx) || (typeof dx === 'object' && dx !== null && 0 in dx)) {
       x = Number(dx[0] || 0);
@@ -920,12 +920,12 @@ export class ManifoldBody {
 
   scale(factor) {
     const f = Number(factor);
-    if (this.erased || !this._shape || Math.abs(f - 1.0) < 1e-6) return this;
+    if (this.erased || (!this._shape && !this._profileRing) || Math.abs(f - 1.0) < 1e-6) return this;
     return this.scaleXYZ(f, f, f);
   }
 
   scaleXYZ(sx, sy, sz) {
-    if (this.erased || !this._shape) return this;
+    if (this.erased || (!this._shape && !this._profileRing)) return this;
     const x = Number(sx), y = Number(sy), z = Number(sz);
     const cur = this.shape;
     if (cur && !cur.IsNull()) {
@@ -955,7 +955,7 @@ export class ManifoldBody {
   }
 
   uniteWith(other) {
-    if (this.erased || !this._shape) return this;
+    if (this.erased || (!this._shape && !this._profileRing)) return this;
     const otherShape = other instanceof ManifoldBody ? other.shape : other;
     if (!otherShape || otherShape.IsNull()) return this;
     this._pendingUnions.push(otherShape);
@@ -985,6 +985,10 @@ export class ManifoldBody {
   erase() {
     this.erased = true;
     return this;
+  }
+
+  parameters() {
+    return { ...(this.params || {}) };
   }
 
   setColor(...args) {
@@ -1324,7 +1328,7 @@ export function ROUNDRECT(s, L = 200.0, W = 160.0, H = 150.0, R2 = 50.0, E = 0.0
 }
 
 export function CSTE_L(s, W = 50.0, H = 50.0, T = 5.0, L = 300.0, kw = {}) {
-  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W; H = kw.H; T = kw.T; L = kw.L; }
+  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W ?? kw.B; H = kw.H; T = kw.T ?? kw.T1; L = kw.L; }
   const wVal = Math.max(2.0, Number(W ?? 50.0));
   const hVal = Math.max(2.0, Number(H ?? wVal));
   const tVal = Math.max(1.0, Math.min(Math.min(wVal, hVal) * 0.45, Number(T ?? 5.0)));
@@ -1336,7 +1340,7 @@ export function CSTE_L(s, W = 50.0, H = 50.0, T = 5.0, L = 300.0, kw = {}) {
 }
 
 export function CSTE_U(s, W = 100.0, H = 50.0, T = 6.0, L = 300.0, kw = {}) {
-  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W; H = kw.H; T = kw.T; L = kw.L; }
+  if (typeof W === 'object' && W !== null) { kw = W; W = kw.W ?? kw.B; H = kw.H; T = kw.T ?? kw.T1; L = kw.L; }
   const wVal = Math.max(4.0, Number(W ?? 100.0));
   const hVal = Math.max(2.0, Number(H ?? 50.0));
   const tVal = Math.max(1.0, Math.min(Math.min(wVal, hVal) * 0.4, Number(T ?? 6.0)));
@@ -1389,6 +1393,304 @@ export function loftCrossSections(s, rings) {
   const scope = s ? s.scope : null;
   return new ManifoldBody(s, loftRings(rings, scope), { sections: rings ? rings.length : 0 });
 }
+
+
+export function ELLIPSE(s, R1 = 50.0, R2 = 30.0, A1 = 0.0, A2 = 360.0, kw = {}) {
+  if (typeof R1 === 'object' && R1 !== null) {
+    kw = R1; R1 = kw.R1; R2 = kw.R2; A1 = kw.A1; A2 = kw.A2;
+  }
+  const r1Val = Math.max(1e-3, Number(R1 ?? 50.0));
+  const r2Val = Math.max(1e-3, Number(R2 ?? r1Val));
+  const a1Raw = Number(A1 ?? 0.0);
+  const a2Raw = Number(A2 ?? (2.0 * Math.PI));
+  let span = a2Raw - a1Raw;
+  if (Math.abs(span) < 1e-6) span = 2.0 * Math.PI;
+  const isRad = Math.abs(a1Raw) <= 2.0 * Math.PI + 1e-2 && Math.abs(a2Raw) <= 2.0 * Math.PI + 1e-2 && Math.abs(span) <= 2.0 * Math.PI + 1e-2;
+  const a1Rad = isRad ? a1Raw : (a1Raw * Math.PI) / 180.0;
+  const sweepRad = isRad ? span : (span * Math.PI) / 180.0;
+  const fullCircle = Math.abs(sweepRad) >= 2.0 * Math.PI - 1e-3;
+  const seg = 48;
+  const ring = [];
+  for (let i = 0; i < seg; i++) {
+    const t = fullCircle ? (i / seg) : (i / Math.max(1, seg - 1));
+    const ang = a1Rad + sweepRad * t;
+    ring.push([r1Val * Math.cos(ang), r2Val * Math.sin(ang), 0.0]);
+  }
+  const body = new ManifoldBody(s, null, { R1: r1Val, R2: r2Val, A1: a1Raw, A2: a2Raw });
+  body._profileRing = ring;
+  return body;
+}
+
+export function LOFT(s, e1, e2, kw = {}) {
+  const scope = s ? s.scope : null;
+  const extractRing = (obj) => {
+    if (!obj) return null;
+    if (Array.isArray(obj)) return obj;
+    if (obj._profileRing && Array.isArray(obj._profileRing)) {
+      const m = obj._mat || mat4Identity();
+      return obj._profileRing.map(pt => mat4TransformPoint(m, pt));
+    }
+    return null;
+  };
+  const r1 = extractRing(e1);
+  const r2 = extractRing(e2);
+  if (!r1 || !r2 || r1.length < 3 || r2.length < 3) {
+    return CYLINDER(s, 25.0, 50.0, 0.0);
+  }
+  return new ManifoldBody(s, loftRings([r1, r2], scope), { sections: 2 });
+}
+
+export function ELLIPSOIDHEAD2(s, R = 50.0, H = null, kw = {}) {
+  if (typeof R === 'object' && R !== null) { kw = R; R = kw.R; H = kw.H; }
+  const rVal = Math.max(1e-3, Number(R ?? 50.0));
+  const hReal = H !== null && H !== undefined && Number(H) > 0 ? Number(H) : rVal * 0.5;
+  const body = ELLIPSOIDHEAD(s, rVal, hReal);
+  body.params = { R: rVal, H: hReal };
+  return body;
+}
+
+export function TORISPHERICHEAD(s, R = 50.0, H = null, kw = {}) {
+  if (typeof R === 'object' && R !== null) { kw = R; R = kw.R; H = kw.H; }
+  const rVal = Math.max(1e-3, Number(R ?? 50.0));
+  const hReal = H !== null && H !== undefined && Number(H) > 0 ? Number(H) : rVal * 0.387;
+  const body = ELLIPSOIDHEAD(s, rVal, hReal);
+  body.params = { R: rVal, H: hReal };
+  return body;
+}
+
+export function TORISPHERICHEAD2(s, R = 50.0, SF = 0.0, kw = {}) {
+  if (typeof R === 'object' && R !== null) { kw = R; R = kw.R; SF = kw.SF ?? kw.H; }
+  const rVal = Math.max(1e-3, Number(R ?? 50.0));
+  const sfVal = Math.max(0.0, Number(SF ?? 0.0));
+  const dishH = rVal * 0.387;
+  const dish = ELLIPSOIDHEAD(s, rVal, dishH);
+  if (sfVal > 1e-3) {
+    dish.translate([0.0, 0.0, sfVal]);
+    const skirt = CYLINDER(s, rVal, sfVal, 0.0);
+    dish.uniteWith(skirt);
+    skirt.erase();
+  }
+  dish.params = { R: rVal, SF: sfVal, H: dishH + sfVal };
+  return dish;
+}
+
+export function TORISPHERICHEADH(s, R = 50.0, H = null, kw = {}) {
+  if (typeof R === 'object' && R !== null) { kw = R; R = kw.R; H = kw.H; }
+  const rVal = Math.max(1e-3, Number(R ?? 50.0));
+  const hReal = H !== null && H !== undefined && Number(H) > 0 ? Number(H) : rVal * 0.45;
+  const body = ELLIPSOIDHEAD(s, rVal, hReal);
+  body.params = { R: rVal, H: hReal };
+  return body;
+}
+
+export function SPHERESEGMENT(s, R = 50.0, P = 0.0, Q = 90.0, kw = {}) {
+  if (typeof R === 'object' && R !== null) { kw = R; R = kw.R; P = kw.P; Q = kw.Q; }
+  const rVal = Math.max(1e-3, Number(R ?? 50.0));
+  const pDeg = Number(P ?? 0.0);
+  const qDeg = Number(Q ?? 90.0);
+  const lo = Math.max(-89.5, Math.min(pDeg, qDeg));
+  const hi = Math.min(89.5, Math.max(pDeg, qDeg));
+  const zMin = rVal * Math.sin((lo * Math.PI) / 180.0);
+  const zMax = rVal * Math.sin((hi * Math.PI) / 180.0);
+  const { Manifold } = getManifoldWasm();
+  const scope = s ? s.scope : null;
+  const seg = circleSegments(rVal);
+  let mf = Manifold.sphere(rVal, seg);
+  const t1 = mf.trimByPlane([0, 0, 1], zMin);
+  mf.delete();
+  const t2 = t1.trimByPlane([0, 0, -1], -zMax);
+  t1.delete();
+  return new ManifoldBody(s, new ManifoldShape(t2, scope), { R: rVal, P: pDeg, Q: qDeg, H: Math.max(0, zMax - zMin) });
+}
+
+export function ELLIPSOIDSEGMENT(s, RX = 60.0, RY = 40.0, A1 = 0.0, A2 = 180.0, A3 = 0.0, A4 = 90.0, kw = {}) {
+  if (typeof RX === 'object' && RX !== null) {
+    kw = RX; RX = kw.RX; RY = kw.RY; A1 = kw.A1; A2 = kw.A2; A3 = kw.A3; A4 = kw.A4;
+  }
+  const rxVal = Math.max(1e-3, Number(RX ?? 60.0));
+  const ryVal = Math.max(1e-3, Number(RY ?? rxVal));
+  const body = SPHERESEGMENT(s, rxVal, Number(A3 ?? 0.0), Number(A4 ?? 90.0));
+  const scaleZ = ryVal / rxVal;
+  if (Math.abs(scaleZ - 1.0) > 1e-4) {
+    body.scaleXYZ(1.0, 1.0, scaleZ);
+  }
+  body.params = { RX: rxVal, RY: ryVal, A1: Number(A1 ?? 0.0), A2: Number(A2 ?? 180.0), A3: Number(A3 ?? 0.0), A4: Number(A4 ?? 90.0) };
+  return body;
+}
+
+export function PIPE(s, D = 100.0, L = 300.0, O = 0.0, kw = {}) {
+  if (typeof D === 'object' && D !== null) {
+    kw = D;
+    D = kw.D ?? (kw.R !== undefined ? Number(kw.R) * 2.0 : 100.0);
+    L = kw.L ?? kw.H ?? 300.0;
+    O = kw.O ?? kw.D2 ?? 0.0;
+  }
+  const rVal = Math.max(1e-3, Number(D ?? 100.0) / 2.0);
+  const lVal = Math.max(1e-3, Number(L ?? 300.0));
+  const oVal = Math.max(0.0, Number(O ?? 0.0));
+  const body = CYLINDER(s, rVal, lVal, oVal > rVal ? oVal / 2.0 : oVal).rotateY(90.0);
+  body.params = { D: rVal * 2.0, L: lVal, O: oVal };
+  return body;
+}
+
+function _makeCon(s, D1 = 100.0, D2 = 60.0, L = 120.0, OF = 0.0) {
+  if (typeof D1 === 'object' && D1 !== null) {
+    const kw = D1; D1 = kw.D1; D2 = kw.D2; L = kw.L; OF = kw.OF ?? kw.E ?? 0.0;
+  }
+  const r1 = Math.max(1e-3, Number(D1 ?? 100.0) / 2.0);
+  const r2 = Math.max(1e-3, Number(D2 ?? 60.0) / 2.0);
+  const lVal = Math.max(1e-3, Number(L ?? 120.0));
+  const ofVal = Number(OF ?? 0.0);
+  const body = CONE(s, r1, r2, lVal, ofVal).rotateY(90.0);
+  body.params = { D1: r1 * 2.0, D2: r2 * 2.0, L: lVal, OF: ofVal };
+  return body;
+}
+export function CON_OF(s, D1 = 100.0, D2 = 60.0, L = 120.0, OF = 0.0) { return _makeCon(s, D1, D2, L, OF); }
+export function CON_OM(s, D1 = 100.0, D2 = 60.0, L = 120.0, OF = 0.0) { return _makeCon(s, D1, D2, L, OF); }
+export function CON_MJ(s, D1 = 100.0, D2 = 60.0, L = 120.0, OF = 0.0) { return _makeCon(s, D1, D2, L, OF); }
+export function CON_PL(s, D1 = 100.0, D2 = 60.0, L = 120.0, OF = 0.0) { return _makeCon(s, D1, D2, L, OF); }
+
+function _parseCsteArgs(a, b, c, d, e) {
+  if (typeof a === 'object' && a !== null) {
+    return {
+      H: Math.max(4.0, Number(a.H ?? a.W ?? 100.0)),
+      B: Math.max(4.0, Number(a.B ?? a.W ?? a.H ?? 100.0)),
+      T1: Math.max(1.0, Number(a.T1 ?? a.T ?? 8.0)),
+      T2: Math.max(1.0, Number(a.T2 ?? a.T ?? a.T1 ?? 10.0)),
+      L: Math.max(1.0, Number(a.L ?? 300.0))
+    };
+  }
+  return {
+    H: Math.max(4.0, Number(a ?? 100.0)),
+    B: Math.max(4.0, Number(b ?? 100.0)),
+    T1: Math.max(1.0, Number(c ?? 8.0)),
+    T2: Math.max(1.0, Number(d ?? c ?? 10.0)),
+    L: Math.max(1.0, Number(e ?? 300.0))
+  };
+}
+
+export function CSTE_H(s, H = 100.0, B = 100.0, T1 = 8.0, T2 = 10.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  const t1 = Math.min(p.T1, p.B * 0.45);
+  const t2 = Math.min(p.T2, p.H * 0.45);
+  // BOX(L, W, H) 轴向为 L->Y、W->Z、H->X，截面高 H 沿 Z、翼缘宽 B 沿 Y、长度 L 沿 +X
+  const web = BOX(s, t1, p.H - 2 * t2, p.L).translate([p.L / 2.0, 0.0, 0.0]);
+  const top = BOX(s, p.B, t2, p.L).translate([p.L / 2.0, 0.0, (p.H - t2) / 2.0]);
+  const bot = BOX(s, p.B, t2, p.L).translate([p.L / 2.0, 0.0, -(p.H - t2) / 2.0]);
+  web.uniteWith(top); top.erase();
+  web.uniteWith(bot); bot.erase();
+  web.params = p;
+  return web;
+}
+export function CSTE_I(s, H = 100.0, B = 80.0, T1 = 6.0, T2 = 10.0, L = 300.0) { return CSTE_H(s, H, B, T1, T2, L); }
+export function CSTE_T(s, H = 100.0, B = 100.0, T1 = 8.0, T2 = 10.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  const t1 = Math.min(p.T1, p.B * 0.45);
+  const t2 = Math.min(p.T2, p.H * 0.45);
+  const flange = BOX(s, p.B, t2, p.L).translate([p.L / 2.0, 0.0, (p.H - t2) / 2.0]);
+  const web = BOX(s, t1, p.H - t2, p.L).translate([p.L / 2.0, 0.0, -t2 / 2.0]);
+  flange.uniteWith(web); web.erase();
+  flange.params = p;
+  return flange;
+}
+export function CSTE_C(s, H = 100.0, B = 50.0, T1 = 6.0, T2 = 8.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  return CSTE_U(s, p.H, p.B, p.T1, p.L);
+}
+export function CSTE_O(s, H = 100.0, B = 100.0, T1 = 6.0, T2 = 6.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  const r = p.H / 2.0;
+  const o = Math.max(0.0, r - p.T1);
+  return CYLINDER(s, r, p.L, o).rotateY(90.0);
+}
+export function CSTE_CIRC(s, H = 100.0, B = 100.0, T1 = 6.0, T2 = 6.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  return CYLINDER(s, p.H / 2.0, p.L, 0.0).rotateY(90.0);
+}
+export function CSTE_RECT(s, H = 100.0, B = 80.0, T1 = 6.0, T2 = 6.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  const outer = BOX(s, p.B, p.H, p.L).translate([p.L / 2.0, 0.0, 0.0]);
+  const ih = p.H - 2 * p.T1;
+  const ib = p.B - 2 * p.T2;
+  if (ih > 1.0 && ib > 1.0) {
+    const inner = BOX(s, ib, ih, p.L + 2.0).translate([p.L / 2.0, 0.0, 0.0]);
+    outer.subtractFrom(inner); inner.erase();
+  }
+  outer.params = p;
+  return outer;
+}
+export function CSTE_R(s, H = 100.0, B = 80.0, T1 = 6.0, T2 = 6.0, L = 300.0) { return CSTE_RECT(s, H, B, T1, T2, L); }
+export function CSTE_F(s, H = 100.0, B = 10.0, T1 = 10.0, T2 = 10.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  return BOX(s, p.B, p.H, p.L).translate([p.L / 2.0, 0.0, 0.0]);
+}
+export function CSTE_Z(s, H = 100.0, B = 60.0, T1 = 6.0, T2 = 8.0, L = 300.0) {
+  const p = _parseCsteArgs(H, B, T1, T2, L);
+  const t1 = Math.min(p.T1, p.B * 0.45);
+  const t2 = Math.min(p.T2, p.H * 0.45);
+  const web = BOX(s, t1, p.H - 2 * t2, p.L).translate([p.L / 2.0, 0.0, 0.0]);
+  const top = BOX(s, p.B, t2, p.L).translate([p.L / 2.0, (p.B - t1) / 2.0, (p.H - t2) / 2.0]);
+  const bot = BOX(s, p.B, t2, p.L).translate([p.L / 2.0, -(p.B - t1) / 2.0, -(p.H - t2) / 2.0]);
+  web.uniteWith(top); top.erase();
+  web.uniteWith(bot); bot.erase();
+  web.params = p;
+  return web;
+}
+
+export function CADAPT_SQ2RO(s, L = 200.0, W = 160.0, D = 100.0, H = 150.0, kw = {}) {
+  if (typeof L === 'object' && L !== null) {
+    kw = L; L = kw.L; W = kw.W; D = kw.D; H = kw.H;
+  }
+  const r2 = Math.max(1e-3, Number(D ?? 100.0) / 2.0);
+  return ROUNDRECT(s, Number(L ?? 200.0), Number(W ?? 160.0), Number(H ?? 150.0), r2, 0.0);
+}
+
+export function CADAPT_SQ2SQ(s, L1 = 200.0, W1 = 160.0, L2 = 120.0, W2 = 100.0, H = 150.0, kw = {}) {
+  if (typeof L1 === 'object' && L1 !== null) {
+    kw = L1; L1 = kw.L1; W1 = kw.W1; L2 = kw.L2; W2 = kw.W2; H = kw.H;
+  }
+  const l1 = Math.max(1e-3, Number(L1 ?? 200.0));
+  const w1 = Math.max(1e-3, Number(W1 ?? 160.0));
+  const l2 = Math.max(1e-3, Number(L2 ?? 120.0));
+  const w2 = Math.max(1e-3, Number(W2 ?? 100.0));
+  const hVal = Math.max(1e-3, Number(H ?? 150.0));
+  const rectRing = (lx, wy, z) => [
+    [-lx / 2, -wy / 2, z],
+    [lx / 2, -wy / 2, z],
+    [lx / 2, wy / 2, z],
+    [-lx / 2, wy / 2, z]
+  ];
+  const scope = s ? s.scope : null;
+  return new ManifoldBody(s, loftRings([rectRing(l1, w1, 0.0), rectRing(l2, w2, hVal)], scope), { L1: l1, W1: w1, L2: l2, W2: w2, H: hVal });
+}
+
+export function CNUT6_001(s, D = 20.0, L = 16.0, kw = {}) {
+  if (typeof D === 'object' && D !== null) { kw = D; D = kw.D ?? kw.W ?? 20.0; L = kw.L ?? kw.H ?? 16.0; }
+  const dVal = Math.max(2.0, Number(D ?? 20.0));
+  const hVal = Math.max(1.0, Number(L ?? dVal * 0.8));
+  const wHex = dVal * 1.5;
+  const head = NUT_BOLT_HEAD_6_001(s, wHex, hVal);
+  const hole = CYLINDER(s, dVal / 2.0, hVal + 2.0, 0.0).rotateY(90.0).translate([-1.0, 0.0, 0.0]);
+  head.subtractFrom(hole); hole.erase();
+  head.params = { D: dVal, L: hVal };
+  return head;
+}
+
+export function CBOLT6_001(s, D = 20.0, L = 80.0, kw = {}) {
+  if (typeof D === 'object' && D !== null) { kw = D; D = kw.D ?? 20.0; L = kw.L ?? 80.0; }
+  const dVal = Math.max(2.0, Number(D ?? 20.0));
+  const lVal = Math.max(2.0, Number(L ?? 80.0));
+  const headH = Math.max(2.0, dVal * 0.65);
+  const head = NUT_BOLT_HEAD_6_001(s, dVal * 1.5, headH);
+  const shank = CYLINDER(s, dVal / 2.0, lVal, 0.0).rotateY(90.0).translate([headH, 0.0, 0.0]);
+  head.uniteWith(shank); shank.erase();
+  head.params = { D: dVal, L: lVal };
+  return head;
+}
+
+export function CBOLT_001(s, D = 20.0, L = 80.0, kw = {}) { return CBOLT6_001(s, D, L, kw); }
+export function NUT(s, D = 20.0, L = 16.0, kw = {}) { return CNUT6_001(s, D, L, kw); }
+export function BOLT(s, D = 20.0, L = 80.0, kw = {}) { return CBOLT6_001(s, D, L, kw); }
 
 // ============================================================================
 // 网格提取（零拷贝 Float32Array / Uint32Array，供 Three.js 与 Worker Transferable 使用）

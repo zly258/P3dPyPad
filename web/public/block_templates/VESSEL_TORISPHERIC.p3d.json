@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "VESSEL_TORISPHERIC",
+    "group": "Equipment",
+    "tooltipShort": "碟形封头容器筒节",
+    "tooltipLong": "Vertical Vessel Shell with Torispherical Top Head",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "VESSEL_TORISPHERIC"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 323.9,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "筒体外径",
+      "tooltipLong": "Shell OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_SHELL",
+      "type": "LENGTH",
+      "default": 260,
+      "group": "MainDimensions",
+      "tooltipShort": "筒节高度",
+      "tooltipLong": "Shell Height",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 48,
+      "varName": "o_shell",
+      "props": {
+        "mode": "round",
+        "R": "D / 2.0",
+        "H": "H_SHELL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "h1",
+      "type": "ext.torispherichead",
+      "x": 48,
+      "y": 224,
+      "varName": "o_top_head",
+      "props": {
+        "R": "D / 2.0"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.translate",
+      "x": 304,
+      "y": 224,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_SHELL"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 128,
+      "props": {
+        "toolCount": 1
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 384,
+      "props": {
+        "portIndex": "2",
+        "posX": "D / 2.0",
+        "posY": "0.0",
+        "posZ": "H_SHELL / 2.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "h1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e3",
+      "from": "t1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

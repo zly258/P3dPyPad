@@ -1,0 +1,193 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "SUPPORT_H_BEAM_BLOCK",
+    "group": "Support",
+    "tooltipShort": "工字型钢支吊架段",
+    "tooltipLong": "Parametric H/I-Beam Steel Support Segment",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "PL",
+    "defaultId": "SUPPORT_H_BEAM_BLOCK"
+  },
+  "parameters": [
+    {
+      "name": "BEAM_L",
+      "type": "LENGTH",
+      "default": 400,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "型钢长度 X",
+      "tooltipLong": "Beam Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "BEAM_H",
+      "type": "LENGTH",
+      "default": 150,
+      "group": "MainDimensions",
+      "tooltipShort": "截面高度 Z",
+      "tooltipLong": "Section Depth",
+      "ask4Dist": false
+    },
+    {
+      "name": "BEAM_B",
+      "type": "LENGTH",
+      "default": 100,
+      "group": "MainDimensions",
+      "tooltipShort": "翼缘宽度 Y",
+      "tooltipLong": "Flange Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "TW",
+      "type": "LENGTH",
+      "default": 10,
+      "group": "MainDimensions",
+      "tooltipShort": "腹板/翼缘厚",
+      "tooltipLong": "Web & Flange Thickness",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "b_web",
+      "type": "prim.box",
+      "x": 32,
+      "y": 32,
+      "varName": "o_web",
+      "props": {
+        "L": "TW",
+        "W": "BEAM_H",
+        "H": "BEAM_L"
+      }
+    },
+    {
+      "id": "b_top",
+      "type": "prim.box",
+      "x": 32,
+      "y": 176,
+      "varName": "o_top",
+      "props": {
+        "L": "BEAM_B",
+        "W": "TW",
+        "H": "BEAM_L"
+      }
+    },
+    {
+      "id": "t_top",
+      "type": "xform.translate",
+      "x": 288,
+      "y": 176,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "(BEAM_H - TW) / 2.0"
+      }
+    },
+    {
+      "id": "b_bot",
+      "type": "prim.box",
+      "x": 32,
+      "y": 320,
+      "varName": "o_bot",
+      "props": {
+        "L": "BEAM_B",
+        "W": "TW",
+        "H": "BEAM_L"
+      }
+    },
+    {
+      "id": "t_bot",
+      "type": "xform.translate",
+      "x": 288,
+      "y": 320,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "-(BEAM_H - TW) / 2.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 144,
+      "props": {
+        "toolCount": 2
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 304,
+      "props": {
+        "portIndex": "1",
+        "posX": "-BEAM_L / 2.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 416,
+      "props": {
+        "portIndex": "2",
+        "posX": "BEAM_L / 2.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "b_top",
+      "fromPort": "out",
+      "to": "t_top",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "b_bot",
+      "fromPort": "out",
+      "to": "t_bot",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "b_web",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e4",
+      "from": "t_top",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e5",
+      "from": "t_bot",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_2"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.85
+  }
+}

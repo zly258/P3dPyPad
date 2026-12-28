@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "FLANGE_RF_BORE",
+    "group": "Flange",
+    "tooltipShort": "突面带孔法兰",
+    "tooltipLong": "Raised Face Flange with Center Bore",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "FLANGE_RF_BORE"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "公称外径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_FL",
+      "type": "LENGTH",
+      "default": 228.6,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰外径",
+      "tooltipLong": "Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "B_ID",
+      "type": "LENGTH",
+      "default": 102.3,
+      "group": "MainDimensions",
+      "tooltipShort": "内孔直径",
+      "tooltipLong": "Bore ID",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 23.9,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰厚度",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 48,
+      "varName": "o_main",
+      "props": {
+        "mode": "round",
+        "R": "D_FL / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.transform",
+      "x": 304,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c2",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 224,
+      "varName": "o_bore",
+      "props": {
+        "mode": "round",
+        "R": "B_ID / 2.0",
+        "H": "C_FL + 4.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t2",
+      "type": "xform.transform",
+      "x": 304,
+      "y": 224,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "s1",
+      "type": "bool.subtract",
+      "x": 560,
+      "y": 128,
+      "props": {
+        "color": 140
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 384,
+      "props": {
+        "portIndex": "2",
+        "posX": "C_FL",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c2",
+      "fromPort": "out",
+      "to": "t2",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "t1",
+      "fromPort": "out",
+      "to": "s1",
+      "toPort": "base"
+    },
+    {
+      "id": "e4",
+      "from": "t2",
+      "fromPort": "out",
+      "to": "s1",
+      "toPort": "tool"
+    }
+  ],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

@@ -10,6 +10,9 @@ import * as kernel from './kernel.js';
 import { extractScriptMetadata, runPlant3dScript } from './transpiler.js';
 import { PRESET_SCRIPTS } from './presets.js';
 import { drawAxisGizmoOnCanvas, projectAxisDirections } from './axis_gizmo.js';
+import { createBlockEditor } from './block/index.js';
+import { ViewportMeasureController } from './measure.js';
+import { getHelpSections, searchHelpPrimitives, getFunctionReferenceList } from './block/help_data.js';
 
 export { drawAxisGizmoOnCanvas, projectAxisDirections };
 import {
@@ -30,6 +33,8 @@ let axisGizmoCtx = null;
 let modelGroup = null;
 let currentShape = null;
 let currentMeshes = [];
+let measureController = null;
+let viewportResizeObserver = null;
 let currentEdgesList = [];
 let currentSession = null;
 let currentMetadata = null;
@@ -39,7 +44,9 @@ let renderMode = 'shaded_edges'; // 'shaded_edges' | 'shaded' | 'wireframe'
 let modelColor = '#64748b'; // 未显式 setColor 的实体默认工业灰（脚本颜色优先）
 let allScriptCatalog = []; // 存储 pyscripts 全库构件索引 (已彻底排除系统脚本)
 let currentScriptItem = null;
-let currentMode = 'preview'; // 'preview' (案例预览模式) | 'editor' (代码测试模式)
+let currentMode = 'block'; // 'block' | 'preview' | 'editor'
+let blockEditor = null;
+let codeSyncState = 'manual'; // 'manual' | 'synced_from_block' | 'detached_code_draft'
 
 const els = {};
 
@@ -72,8 +79,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   cacheDOMElements();
   initLanguage();
   initThreeViewport();
+  initBlockModeController();
   bindUIEvents();
   applyLanguage(getLanguage());
+  switchMode(currentMode);
 
   try {
     showLoading(t('loading_wasm'));
@@ -104,6 +113,18 @@ function cacheDOMElements() {
   els.brandTitle = document.getElementById('brand-title');
   els.btnLangZh = document.getElementById('btn-lang-zh');
   els.btnLangEn = document.getElementById('btn-lang-en');
+  els.btnHelp = document.getElementById('btn-help');
+  els.helpModal = document.getElementById('help-modal');
+  els.btnHelpClose = document.getElementById('btn-help-close');
+  els.helpTabs = document.getElementById('help-tabs');
+  els.helpModalBody = document.getElementById('help-modal-body');
+  els.sideSplitter = document.getElementById('side-splitter');
+  els.sidePanel = document.querySelector('aside.md-side-panel');
+  els.btnMeasure = document.getElementById('btn-measure');
+  els.btnMeasureClear = document.getElementById('btn-measure-clear');
+  els.measureHint = document.getElementById('measure-hint');
+  els.measureOverlay = document.getElementById('measure-overlay');
+  els.btnCopyLog = document.getElementById('btn-copy-log');
   els.btnAbout = document.getElementById('btn-about');
   els.aboutModal = document.getElementById('about-modal');
   els.btnAboutClose = document.getElementById('btn-about-close');
@@ -135,6 +156,18 @@ function cacheDOMElements() {
   els.btnModeEditor = document.getElementById('btn-mode-editor');
   els.previewModeView = document.getElementById('preview-mode-view');
   els.editorModeView = document.getElementById('editor-mode-view');
+  els.workspaceEl = document.querySelector('.md-workspace');
+  els.sidePanelEl = document.querySelector('.md-side-panel');
+  els.btnModeBlock = document.getElementById('btn-mode-block');
+  els.blockModeView = document.getElementById('block-mode-view');
+  els.blockCanvasPane = document.getElementById('block-canvas-pane');
+  els.blockSplitter = document.getElementById('block-splitter');
+  els.blkExportModal = document.getElementById('blk-export-modal');
+  els.blkSyncBanner = document.getElementById('blk-sync-banner');
+  els.blkSyncMsg = document.getElementById('blk-sync-msg');
+  els.btnSyncKeep = document.getElementById('blk-btn-sync-keep');
+  els.btnSyncOverwrite = document.getElementById('blk-btn-sync-overwrite');
+  els.btnSyncBackup = document.getElementById('blk-btn-sync-backup');
 
   // 案例树状视图元素
   els.treeSearch = document.getElementById('tree-search');
@@ -248,21 +281,81 @@ function updateCodeHighlight() {
 /**
  * 切换工作台操作模式 (案例预览模式 vs 代码测试模式)
  */
+function initBlockModeController() {
+  if (!els.blockModeView || !els.blockCanvasPane) return;
+  blockEditor = createBlockEditor({
+    workspaceEl: els.workspaceEl,
+    sidePanelEl: els.sidePanelEl,
+    blockSideEl: els.blockModeView,
+    canvasPaneEl: els.blockCanvasPane,
+    splitterEl: els.blockSplitter,
+    exportModalEl: els.blkExportModal,
+    highlightPython,
+    onRunPython: async (pyCode, compName) => {
+      const isEn = getLanguage() === LANG_EN;
+      await executeCurrentCode(
+        isEn ? `Modeling ${compName}...` : `正在进行 Manifold-3D 实体造型 (${compName})...`,
+        pyCode,
+        compName
+      );
+    },
+    onPushToCodeMode: (pyCode, compName, fromBlock = true) => {
+      if (fromBlock && codeSyncState === 'detached_code_draft') {
+        els.blkSyncBanner?.classList.remove('hidden');
+        switchMode('editor');
+        return;
+      }
+      els.codeEditor.value = pyCode;
+      codeSyncState = fromBlock ? 'synced_from_block' : 'manual';
+      els.blkSyncBanner?.classList.add('hidden');
+      updateCodeHighlight();
+      refreshParameterPanel();
+      switchMode('editor');
+      updateStatus(`已将积木生成脚本 (${compName}) 推送到代码测试模式`, 'info');
+    },
+    onViewportResize: () => onWindowResize(),
+    onLog: (msg, level) => updateStatus(msg, level || 'info')
+  });
+}
+
 function switchMode(mode) {
+  const prevMode = currentMode;
   currentMode = mode;
-  if (mode === 'preview') {
-    els.btnModePreview?.classList.add('active');
-    els.btnModeEditor?.classList.remove('active');
-    els.previewModeView?.classList.remove('hidden');
-    els.editorModeView?.classList.add('hidden');
-  } else {
-    els.btnModePreview?.classList.remove('active');
-    els.btnModeEditor?.classList.add('active');
-    els.previewModeView?.classList.add('hidden');
-    els.editorModeView?.classList.remove('hidden');
-    // 切换至编辑模式时立即同步高亮与尺寸
+  els.btnModePreview?.classList.toggle('active', mode === 'preview');
+  els.btnModeEditor?.classList.toggle('active', mode === 'editor');
+  els.btnModeBlock?.classList.toggle('active', mode === 'block');
+
+  els.previewModeView?.classList.toggle('hidden', mode !== 'preview');
+  els.editorModeView?.classList.toggle('hidden', mode !== 'editor');
+  els.blockModeView?.classList.toggle('hidden', mode !== 'block');
+
+  els.workspaceEl?.classList.toggle('is-block-mode', mode === 'block');
+  if (mode !== 'block') {
+    els.workspaceEl?.classList.remove('blk-viewport-collapsed');
+    els.sidePanelEl?.classList.remove('blk-side-collapsed');
+  }
+
+  if (blockEditor) {
+    blockEditor.setActive(mode === 'block');
+  }
+
+  if (mode === 'editor') {
+    if (prevMode === 'block' && blockEditor && blockEditor.hasUpdatesSincePush()) {
+      if (codeSyncState === 'synced_from_block') {
+        const res = blockEditor.getGeneratedPython();
+        if (res.code) {
+          els.codeEditor.value = res.code;
+          blockEditor.markPushed();
+          refreshParameterPanel();
+        }
+      } else if (codeSyncState === 'detached_code_draft') {
+        els.blkSyncBanner?.classList.remove('hidden');
+      }
+    }
     updateCodeHighlight();
   }
+
+  setTimeout(() => onWindowResize(), 60);
 }
 
 /**
@@ -588,7 +681,24 @@ function renderScriptDropdown(filterText = '') {
 async function loadInitialScript() {
   const defaultItem = allScriptCatalog.find(i => i.name === 'ELBOW_90' || i.id === 'ELBOW_90') || allScriptCatalog[0];
   if (defaultItem) {
-    els.presetSelect.value = defaultItem.id;
+    currentScriptItem = defaultItem;
+    if (els.presetSelect) els.presetSelect.value = defaultItem.id;
+    updatePreviewInfoCard(defaultItem);
+    updateTreeSelection(defaultItem.id);
+  }
+  if (currentMode === 'block' && blockEditor) {
+    const gen = blockEditor.getGeneratedPython();
+    if (gen?.code && els.codeEditor && !els.codeEditor.value.trim()) {
+      els.codeEditor.value = gen.code;
+      codeSyncState = 'synced_from_block';
+      blockEditor.markPushed();
+      updateCodeHighlight();
+      refreshParameterPanel();
+    }
+    await blockEditor.runCurrentGraph();
+    return;
+  }
+  if (defaultItem) {
     await loadScriptById(defaultItem.id);
   }
 }
@@ -706,8 +816,28 @@ function initThreeViewport() {
   scene.add(modelGroup);
 
   initAxisGizmoOverlay();
+  measureController = new ViewportMeasureController({
+    THREE,
+    scene,
+    camera,
+    canvasEl: renderer.domElement,
+    overlayEl: els.measureOverlay,
+    hintEl: els.measureHint,
+    onChange: (st) => {
+      if (els.btnMeasure) els.btnMeasure.classList.toggle('active', st.active);
+    }
+  });
   controls.addEventListener('change', updateAxisGizmo);
+  controls.addEventListener('change', () => {
+    if (measureController) measureController.updateLabels();
+  });
 
+  if (typeof ResizeObserver !== 'undefined' && els.viewportContainer) {
+    viewportResizeObserver = new ResizeObserver(() => {
+      onWindowResize();
+    });
+    viewportResizeObserver.observe(els.viewportContainer);
+  }
   window.addEventListener('resize', onWindowResize);
   animate();
 }
@@ -729,6 +859,7 @@ function initAxisGizmoOverlay() {
   axisGizmoCtx = axisGizmoCanvas.getContext('2d');
   resizeAxisGizmoCanvas();
   updateAxisGizmo();
+  if (measureController) measureController.updateLabels();
 }
 
 function resizeAxisGizmoCanvas() {
@@ -790,6 +921,41 @@ function bindUIEvents() {
   if (els.btnModeEditor) {
     els.btnModeEditor.addEventListener('click', () => switchMode('editor'));
   }
+  if (els.btnModeBlock) {
+    els.btnModeBlock.addEventListener('click', () => switchMode('block'));
+  }
+  if (els.btnSyncKeep) {
+    els.btnSyncKeep.addEventListener('click', () => {
+      els.blkSyncBanner?.classList.add('hidden');
+      blockEditor?.markPushed();
+    });
+  }
+  if (els.btnSyncOverwrite) {
+    els.btnSyncOverwrite.addEventListener('click', () => {
+      if (!blockEditor) return;
+      const res = blockEditor.getGeneratedPython();
+      els.codeEditor.value = res.code;
+      codeSyncState = 'synced_from_block';
+      blockEditor.markPushed();
+      els.blkSyncBanner?.classList.add('hidden');
+      updateCodeHighlight();
+      refreshParameterPanel();
+      updateStatus('已用当前积木代码覆盖代码编辑器', 'info');
+    });
+  }
+  if (els.btnSyncBackup) {
+    els.btnSyncBackup.addEventListener('click', () => {
+      const blob = new Blob([els.codeEditor.value || ''], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'manual_draft_backup.py';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
 
   // 案例树状视图操作
   if (els.treeSearch) {
@@ -833,7 +999,11 @@ function bindUIEvents() {
 
   if (els.btnRunToolbar) {
     els.btnRunToolbar.addEventListener('click', () => {
-      executeCurrentCode();
+      if (currentMode === 'block' && blockEditor) {
+        blockEditor.runCurrentGraph();
+      } else {
+        executeCurrentCode();
+      }
     });
   }
 
@@ -848,7 +1018,11 @@ function bindUIEvents() {
   window.addEventListener('keydown', e => {
     if (e.key === 'F5' || (e.ctrlKey && e.key === 'Enter')) {
       e.preventDefault();
-      executeCurrentCode();
+      if (currentMode === 'block' && blockEditor) {
+        blockEditor.runCurrentGraph();
+      } else {
+        executeCurrentCode();
+      }
     }
   });
 
@@ -887,6 +1061,9 @@ function bindUIEvents() {
 
     let codeChangeTimer = null;
     els.codeEditor.addEventListener('input', () => {
+      if (codeSyncState === 'synced_from_block') {
+        codeSyncState = 'detached_code_draft';
+      }
       updateCodeHighlight();
       clearTimeout(codeChangeTimer);
       codeChangeTimer = setTimeout(() => {
@@ -960,6 +1137,39 @@ function bindUIEvents() {
     els.btnLangEn.addEventListener('click', () => setLanguage(LANG_EN));
   }
 
+  // Round 7: 测量按钮、日志复制、左侧栏宽度拖拽、帮助弹窗
+  if (els.btnMeasure) {
+    els.btnMeasure.addEventListener('click', () => {
+      if (measureController) measureController.toggle();
+    });
+  }
+  if (els.btnMeasureClear) {
+    els.btnMeasureClear.addEventListener('click', () => {
+      if (measureController) measureController.clearMeasurements();
+    });
+  }
+  if (els.btnCopyLog) {
+    els.btnCopyLog.addEventListener('click', async () => {
+      const text = (els.logList?.innerText || '').trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const orig = els.btnCopyLog.textContent;
+      els.btnCopyLog.textContent = '已复制 ✓';
+      setTimeout(() => { els.btnCopyLog.textContent = orig; }, 1400);
+    });
+  }
+  initSideSplitter();
+  initHelpModal();
+
   // 关于弹窗交互
   if (els.btnAbout && els.aboutModal) {
     els.btnAbout.addEventListener('click', () => openAboutModal());
@@ -1006,6 +1216,23 @@ function applyLanguage(lang) {
 
   // 顶部标题
   if (els.brandTitle) els.brandTitle.textContent = t('app_title');
+  if (els.btnHelp) {
+    els.btnHelp.textContent = t('btn_help');
+    els.btnHelp.title = t('btn_help_tip');
+  }
+  if (els.btnMeasure) {
+    els.btnMeasure.textContent = t('btn_measure');
+    els.btnMeasure.title = t('btn_measure_tip');
+  }
+  if (els.btnMeasureClear) {
+    els.btnMeasureClear.textContent = t('btn_measure_clear');
+    els.btnMeasureClear.title = t('btn_measure_clear_tip');
+  }
+  if (els.btnCopyLog) {
+    els.btnCopyLog.textContent = t('btn_copy_log');
+    els.btnCopyLog.title = t('btn_copy_log_tip');
+  }
+
   if (els.btnAbout) {
     els.btnAbout.textContent = t('about_btn');
     els.btnAbout.title = t('about_btn_tip');
@@ -1038,6 +1265,29 @@ function applyLanguage(lang) {
     els.btnModeEditor.textContent = t('mode_editor');
     els.btnModeEditor.title = t('mode_editor_tip');
   }
+  if (els.btnModeBlock) {
+    els.btnModeBlock.textContent = t('mode_block');
+    els.btnModeBlock.title = t('mode_block_tip');
+  }
+  if (els.blkSyncMsg) els.blkSyncMsg.textContent = t('blk_sync_msg');
+  if (els.btnSyncKeep) els.btnSyncKeep.textContent = t('blk_sync_keep');
+  if (els.btnSyncOverwrite) els.btnSyncOverwrite.textContent = t('blk_sync_overwrite');
+  if (els.btnSyncBackup) els.btnSyncBackup.textContent = t('blk_sync_backup');
+
+  // 积木模式左栏 4 标签与 Python 浏览双语文案
+  const setTxt = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+  setTxt('blk-tab-palette', 'blk_tab_palette');
+  setTxt('blk-tab-python', 'blk_tab_python');
+  setTxt('blk-tab-inspector', 'blk_tab_inspector');
+  const diagTab = document.getElementById('blk-tab-diagnostics');
+  if (diagTab) {
+    const badge = document.getElementById('blk-diag-badge');
+    diagTab.textContent = `${t('blk_tab_diagnostics')} `;
+    if (badge) diagTab.appendChild(badge);
+  }
+  setTxt('blk-py-copy', 'blk_py_copy');
+  setTxt('blk-py-edit', 'blk_py_edit');
+  blockEditor?.refreshLanguage?.();
 
   // 案例树状视图
   if (els.treeSearch) {
@@ -1164,13 +1414,45 @@ function refreshParameterPanel() {
 /**
  * 执行当前 Python 脚本并渲染三维实体 (展示高精度 CAD Loading 遮罩与状态指示)
  */
-async function executeCurrentCode(customLoadingMsg) {
-  if (isRendering) return;
+function resolveExecutionCompTitle({ isEn, overrideCode, overrideCompName, mode, scriptItem, meta }) {
+  const metaFunc = (meta && typeof meta.functionName === 'string') ? meta.functionName.trim() : '';
+  const metaTitle = (meta && typeof meta.title === 'string' && meta.title.trim())
+    ? meta.title.trim()
+    : ((meta && typeof meta.tooltipShort === 'string' && meta.tooltipShort.trim()) ? meta.tooltipShort.trim() : '');
+  const matchesCatalogItem = Boolean(
+    overrideCode === null &&
+    mode !== 'block' &&
+    scriptItem &&
+    (!metaFunc || metaFunc === scriptItem.name)
+  );
+  if (matchesCatalogItem) {
+    return (isEn ? (metaFunc || scriptItem.name) : (getItemShortTitle(scriptItem) || metaTitle || metaFunc)) || 'COMPONENT';
+  }
+  if (isEn) {
+    return metaFunc || overrideCompName || metaTitle || 'COMPONENT';
+  }
+  return metaTitle || metaFunc || overrideCompName || 'COMPONENT';
+}
+
+async function executeCurrentCode(customLoadingMsg, overrideCode = null, overrideCompName = null) {
+  if (isRendering) return { ok: false, error: 'BUSY' };
   isRendering = true;
 
   const isEn = getLanguage() === LANG_EN;
-  const compName = currentScriptItem ? getItemDisplayLabel(currentScriptItem, isEn) : '';
-  const initialText = customLoadingMsg || (compName ? (isEn ? `Modeling ${compName}...` : `正在进行 Manifold-3D 实体造型 (${compName})...`) : t('loading_modeling'));
+  const previewMeta = (!customLoadingMsg && overrideCode === null && currentMode === 'editor' && els.codeEditor)
+    ? extractScriptMetadata(els.codeEditor.value)
+    : null;
+  const compName = customLoadingMsg
+    ? ''
+    : resolveExecutionCompTitle({
+        isEn,
+        overrideCode,
+        overrideCompName,
+        mode: currentMode,
+        scriptItem: currentScriptItem,
+        meta: previewMeta
+      });
+  const initialText = customLoadingMsg || (compName && compName !== 'COMPONENT' ? (isEn ? `Modeling ${compName}...` : `正在进行 Manifold-3D 实体造型 (${compName})...`) : t('loading_modeling'));
 
   showLoading(initialText);
   // 核心微任务延迟：留出微小间隙让浏览器优先将 Loading 遮罩与小菊花渲染到屏幕上，防止 WASM 运算抢占主线程导致白屏或无反馈
@@ -1179,7 +1461,7 @@ async function executeCurrentCode(customLoadingMsg) {
   updateStatus(t('loading_modeling'), 'info');
 
   try {
-    const pyCode = els.codeEditor.value;
+    const pyCode = overrideCode !== null ? overrideCode : els.codeEditor.value;
     let res;
     let meshData;
     let meshes = [];
@@ -1263,7 +1545,14 @@ async function executeCurrentCode(customLoadingMsg) {
     const dimCount = currentSession && currentSession.dimensions ? currentSession.dimensions.length : 0;
     const portCount = currentSession && currentSession.ports ? currentSession.ports.length : 0;
     const bboxSize = `${Math.round(meshData.bbox.size[0])} × ${Math.round(meshData.bbox.size[1])} × ${Math.round(meshData.bbox.size[2])} mm`;
-    const compTitle = (isEn ? (currentMetadata?.functionName || currentScriptItem?.name) : (getItemShortTitle(currentScriptItem) || res.meta?.title || currentMetadata?.functionName)) || 'COMPONENT';
+    const compTitle = resolveExecutionCompTitle({
+      isEn,
+      overrideCode,
+      overrideCompName,
+      mode: currentMode,
+      scriptItem: currentScriptItem,
+      meta: res.meta || currentMetadata
+    });
 
     updateStatus(t('status_model_completed', {
       name: compTitle,
@@ -1274,9 +1563,11 @@ async function executeCurrentCode(customLoadingMsg) {
       ports: portCount,
       dims: dimCount
     }), 'success');
+    return { ok: true };
   } catch (err) {
     console.error('建模执行异常:', err);
     updateStatus(t('status_model_error', { msg: err.message }), 'error');
+    return { ok: false, error: err?.message || String(err) };
   } finally {
     isRendering = false;
     hideLoading();
@@ -1400,6 +1691,10 @@ function renderGeometryToScene(meshInput) {
   }
 
   updateModelRenderMode();
+  if (measureController) {
+    measureController.clearMeasurements();
+    measureController.setTargets(currentMeshes, (currentSession && currentSession.ports) || []);
+  }
 }
 
 function updateModelRenderMode() {
@@ -1569,4 +1864,172 @@ function updateStatus(msg, type = 'info') {
     els.logStatusBadge.className = `md-badge md-badge-${type === 'error' ? 'error' : (type === 'success' ? 'success' : 'info')}`;
     els.logStatusBadge.textContent = type === 'error' ? t('badge_error') : (type === 'success' ? t('badge_ready') : t('badge_running'));
   }
+}
+
+
+function initSideSplitter() {
+  if (!els.sideSplitter || !els.sidePanel) return;
+  const KEY = 'p3d_side_panel_width';
+  const saved = Number(localStorage.getItem(KEY));
+  if (saved >= 240 && saved <= 620) {
+    els.sidePanel.style.width = `${saved}px`;
+    els.sidePanel.style.flexBasis = `${saved}px`;
+  }
+  let dragging = false;
+  let pointerId = null;
+  let startX = 0;
+  let startW = 336;
+  let pendingW = null;
+  let rafId = 0;
+  let resizeRaf = 0;
+
+  const applyWidth = (w) => {
+    els.sidePanel.style.width = `${w}px`;
+    els.sidePanel.style.flexBasis = `${w}px`;
+  };
+  const scheduleResize = () => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      onWindowResize();
+    });
+  };
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (pointerId !== null) {
+      const pid = pointerId;
+      pointerId = null;
+      try { els.sideSplitter.releasePointerCapture(pid); } catch { /* ignore */ }
+    }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (pendingW !== null) { applyWidth(pendingW); pendingW = null; }
+    els.sideSplitter.classList.remove('dragging');
+    document.body.classList.remove('blk-resizing');
+    document.body.style.userSelect = '';
+    const w = Math.round(els.sidePanel.getBoundingClientRect().width);
+    try { localStorage.setItem(KEY, String(w)); } catch { /* ignore */ }
+    onWindowResize();
+  };
+
+  els.sideSplitter.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    dragging = true;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startW = els.sidePanel.getBoundingClientRect().width;
+    pendingW = Math.round(startW);
+    try { els.sideSplitter.setPointerCapture(pointerId); } catch { /* ignore */ }
+    els.sideSplitter.classList.add('dragging');
+    document.body.classList.add('blk-resizing');
+    document.body.style.userSelect = 'none';
+  });
+  els.sideSplitter.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const nextW = Math.max(240, Math.min(620, Math.round(startW + (e.clientX - startX))));
+    pendingW = nextW;
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (!dragging || pendingW === null) return;
+      applyWidth(pendingW);
+      scheduleResize();
+    });
+  });
+  els.sideSplitter.addEventListener('pointerup', endDrag);
+  els.sideSplitter.addEventListener('pointercancel', endDrag);
+  els.sideSplitter.addEventListener('lostpointercapture', endDrag);
+  window.addEventListener('blur', endDrag);
+  els.sideSplitter.addEventListener('dblclick', () => {
+    applyWidth(336);
+    try { localStorage.setItem(KEY, '336'); } catch { /* ignore */ }
+    onWindowResize();
+  });
+}
+function initHelpModal() {
+  if (!els.btnHelp || !els.helpModal || !els.helpTabs || !els.helpModalBody) return;
+  let activeTab = 'quickstart';
+
+  const renderTab = (tabId) => {
+    activeTab = tabId;
+    const lang = (typeof getLanguage === 'function' ? getLanguage() : 'zh') === LANG_EN ? 'en' : 'zh';
+    const sections = getHelpSections(lang);
+    const tabs = [
+      ...sections.map(s => ({ id: s.id, title: s.title })),
+      { id: 'primitives', title: lang === 'en' ? 'Primitive API Reference' : '图元 API 参考' },
+      { id: 'functions', title: lang === 'en' ? 'Expression Functions' : '表达式函数白名单' }
+    ];
+    els.helpTabs.innerHTML = '';
+    for (const t of tabs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `help-tab-btn${t.id === activeTab ? ' active' : ''}`;
+      b.textContent = t.title;
+      b.addEventListener('click', () => renderTab(t.id));
+      els.helpTabs.appendChild(b);
+    }
+
+    els.helpModalBody.innerHTML = '';
+    const sec = sections.find(s => s.id === activeTab);
+    if (sec) {
+      for (const it of sec.items) {
+        const card = document.createElement('div');
+        card.className = 'help-card-item';
+        const h4 = document.createElement('h4');
+        h4.textContent = it.heading;
+        const p = document.createElement('p');
+        p.textContent = it.body;
+        card.appendChild(h4);
+        card.appendChild(p);
+        els.helpModalBody.appendChild(card);
+      }
+      return;
+    }
+
+    if (activeTab === 'primitives') {
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'help-search-input';
+      search.placeholder = lang === 'en' ? 'Search primitive name, API, or category...' : '搜索图元名称、API（如 CYLINDER / LOFT / CSTE_H）或分类...';
+      const tableWrap = document.createElement('div');
+      const renderTable = (q = '') => {
+        const rows = searchHelpPrimitives(q);
+        tableWrap.innerHTML = `<table class="help-ref-table"><thead><tr><th>节点</th><th>API</th><th>分类</th><th>基准与轴向</th><th>主要参数</th></tr></thead><tbody>${
+          rows.map(r => `<tr><td><strong>${r.title}</strong></td><td><code>${r.api}</code></td><td>${r.categoryLabel}</td><td>${r.basePoint} / ${r.axis}</td><td><code>${r.params.join(', ') || '—'}</code></td></tr>`).join('')
+        }</tbody></table>`;
+      };
+      search.addEventListener('input', () => renderTable(search.value));
+      els.helpModalBody.appendChild(search);
+      els.helpModalBody.appendChild(tableWrap);
+      renderTable('');
+      return;
+    }
+
+    if (activeTab === 'functions') {
+      const fns = getFunctionReferenceList();
+      const note = document.createElement('div');
+      note.className = 'help-card-item';
+      note.innerHTML = '<h4>单位约定</h4><p>节点旋转/弧角使用 <strong>角度制（deg）</strong>；表达式三角函数 <code>sin/cos/tan/asin/acos/atan/atan2</code> 使用 <strong>弧度制（rad）</strong>，请通过 <code>asRadiants(deg)</code> 与 <code>asDegrees(rad)</code> 换算；长度单位为 <strong>mm</strong>。</p>';
+      els.helpModalBody.appendChild(note);
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<table class="help-ref-table"><thead><tr><th>函数签名</th><th>单位</th><th>说明</th><th>示例</th></tr></thead><tbody>${
+        fns.map(f => `<tr><td><code>${f.signature}</code></td><td>${f.unit}</td><td>${f.descZh}</td><td><code>${f.example}</code></td></tr>`).join('')
+      }</tbody></table>`;
+      els.helpModalBody.appendChild(wrap);
+    }
+  };
+
+  els.btnHelp.addEventListener('click', () => {
+    renderTab(activeTab);
+    els.helpModal.classList.remove('hidden');
+  });
+  const closeHelp = () => els.helpModal.classList.add('hidden');
+  if (els.btnHelpClose) els.btnHelpClose.addEventListener('click', closeHelp);
+  els.helpModal.addEventListener('click', (e) => {
+    if (e.target === els.helpModal) closeHelp();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !els.helpModal.classList.contains('hidden')) closeHelp();
+  });
 }

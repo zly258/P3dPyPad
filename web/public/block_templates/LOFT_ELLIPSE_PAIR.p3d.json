@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "LOFT_ELLIPSE_PAIR",
+    "group": "Transition",
+    "tooltipShort": "双椭圆放样过渡件",
+    "tooltipLong": "Dual Ellipse Loft Transition",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "LOFT_ELLIPSE_PAIR"
+  },
+  "parameters": [
+    {
+      "name": "R1",
+      "type": "LENGTH",
+      "default": 80,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "下长半轴",
+      "tooltipLong": "Bottom R1",
+      "ask4Dist": false
+    },
+    {
+      "name": "R2",
+      "type": "LENGTH",
+      "default": 50,
+      "group": "MainDimensions",
+      "tooltipShort": "下短半轴",
+      "tooltipLong": "Bottom R2",
+      "ask4Dist": false
+    },
+    {
+      "name": "H",
+      "type": "LENGTH",
+      "default": 140,
+      "group": "MainDimensions",
+      "tooltipShort": "放样高度",
+      "tooltipLong": "Loft Height",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "el1",
+      "type": "ext.ellipse",
+      "x": 48,
+      "y": 48,
+      "varName": "e_bot",
+      "props": {
+        "R1": "R1",
+        "R2": "R2",
+        "A1": "0.0",
+        "A2": "2.0 * pi"
+      }
+    },
+    {
+      "id": "el2",
+      "type": "ext.ellipse",
+      "x": 48,
+      "y": 208,
+      "varName": "e_top",
+      "props": {
+        "R1": "R1 * 0.6",
+        "R2": "R2 * 0.6",
+        "A1": "0.0",
+        "A2": "2.0 * pi"
+      }
+    },
+    {
+      "id": "tr1",
+      "type": "xform.translate",
+      "x": 304,
+      "y": 208,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H"
+      }
+    },
+    {
+      "id": "lf1",
+      "type": "ext.loft",
+      "x": 560,
+      "y": 112,
+      "varName": "o_loft",
+      "props": {}
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 256,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 368,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "el2",
+      "fromPort": "out",
+      "to": "tr1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "el1",
+      "fromPort": "out",
+      "to": "lf1",
+      "toPort": "p1"
+    },
+    {
+      "id": "e3",
+      "from": "tr1",
+      "fromPort": "out",
+      "to": "lf1",
+      "toPort": "p2"
+    }
+  ],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "SPOOL_DOUBLE_FLANGE",
+    "group": "Pipe",
+    "tooltipShort": "双法兰短节",
+    "tooltipLong": "Double-Flanged Pipe Spool Piece",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "SPOOL_DOUBLE_FLANGE"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "管外径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_FL",
+      "type": "LENGTH",
+      "default": 228.6,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰外径",
+      "tooltipLong": "Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 24,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰厚度",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 360,
+      "group": "MainDimensions",
+      "tooltipShort": "短节总长",
+      "tooltipLong": "Spool Overall Length",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c_pipe",
+      "type": "prim.cylinder",
+      "x": 32,
+      "y": 32,
+      "varName": "o_pipe",
+      "props": {
+        "mode": "round",
+        "R": "D / 2.0",
+        "H": "L",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_pipe",
+      "type": "xform.transform",
+      "x": 288,
+      "y": 32,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl1",
+      "type": "prim.cylinder",
+      "x": 32,
+      "y": 192,
+      "varName": "o_fl1",
+      "props": {
+        "mode": "round",
+        "R": "D_FL / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.transform",
+      "x": 288,
+      "y": 192,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 32,
+      "y": 352,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "D_FL / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.transform",
+      "x": 288,
+      "y": 352,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "L - C_FL",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 160,
+      "props": {
+        "toolCount": 2,
+        "color": 94
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 320,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 432,
+      "props": {
+        "portIndex": "2",
+        "posX": "L",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 800,
+      "y": 160,
+      "props": {
+        "paramName": "L",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c_pipe",
+      "fromPort": "out",
+      "to": "t_pipe",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "t_pipe",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e5",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e6",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_2"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.85
+  }
+}

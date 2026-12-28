@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "HEAD_ELLIP_21",
+    "group": "Cap",
+    "tooltipShort": "2:1 椭球封头",
+    "tooltipLong": "2:1 Ellipsoidal Vessel Head",
+    "lengthUnit": "mm",
+    "ports": 1,
+    "firstPortEndtypes": "BV",
+    "defaultId": "HEAD_ELLIP_21"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 219.1,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "筒体外径",
+      "tooltipLong": "Shell OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "SF",
+      "type": "LENGTH",
+      "default": 25,
+      "group": "MainDimensions",
+      "tooltipShort": "直边高度",
+      "tooltipLong": "Straight Flange",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 48,
+      "varName": "o_skirt",
+      "props": {
+        "mode": "round",
+        "R": "D / 2.0",
+        "H": "SF",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "h1",
+      "type": "ext.ellipsoidhead2",
+      "x": 48,
+      "y": 224,
+      "varName": "o_head",
+      "props": {
+        "R": "D / 2.0"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.translate",
+      "x": 304,
+      "y": 224,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "SF"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 128,
+      "props": {
+        "toolCount": 1
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "h1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e3",
+      "from": "t1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

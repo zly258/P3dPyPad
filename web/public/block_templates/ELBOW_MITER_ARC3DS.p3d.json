@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "ELBOW_MITER_ARC3DS",
+    "group": "Elbow",
+    "tooltipShort": "多节虾米弯头",
+    "tooltipLong": "Segmented Mitered Pipe Elbow",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "ELBOW_MITER_ARC3DS"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 219.1,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "管外径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "R",
+      "type": "LENGTH",
+      "default": 304.8,
+      "group": "MainDimensions",
+      "tooltipShort": "弯曲半径",
+      "tooltipLong": "Bend Radius",
+      "ask4Dist": true
+    },
+    {
+      "name": "SEG",
+      "type": "INT",
+      "default": 4,
+      "group": "MainDimensions",
+      "tooltipShort": "节数",
+      "tooltipLong": "Segments",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "a1",
+      "type": "ext.arc3ds",
+      "x": 64,
+      "y": 64,
+      "varName": "o_miter",
+      "props": {
+        "D": "D / 2.0",
+        "D2": "D / 2.0",
+        "R": "R",
+        "A": "90.0",
+        "S": "SEG"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 352,
+      "y": 64,
+      "props": {
+        "portIndex": "1",
+        "posX": "R",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 352,
+      "y": 176,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "R",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "1.0",
+        "dirZ": "0.0"
+      }
+    }
+  ],
+  "edges": [],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 1
+  }
+}

@@ -25,23 +25,55 @@ export const DICTIONARY = {
   lang_zh: { zh: '中文', en: '中文' },
   lang_en: { zh: 'English', en: 'English' },
 
-  // 双模式切换
+  // 三模式切换
   mode_preview: {
-    zh: '案例预览模式',
-    en: 'Case Preview'
+    zh: '案例预览',
+    en: 'Preview'
   },
   mode_preview_tip: {
     zh: '预览现有构件库三维模型 (点击即看外形)',
     en: 'Browse component library (click to preview 3D shape)'
   },
   mode_editor: {
-    zh: '代码测试模式',
-    en: 'Code Editor & Test'
+    zh: '代码测试',
+    en: 'Code'
   },
   mode_editor_tip: {
     zh: '自主编写与调试 Python 代码 (带语法高亮)',
     en: 'Write/edit Python code with syntax highlighting & test'
   },
+  mode_block: {
+    zh: '积木搭建',
+    en: 'Blocks'
+  },
+  mode_block_tip: {
+    zh: '拖拽积木节点可视化搭建参数化构件',
+    en: 'Build parametric components visually with node blocks'
+  },
+  blk_sync_msg: {
+    zh: '积木图已更新，当前代码为手改稿',
+    en: 'Block graph updated; editor holds manual changes'
+  },
+  blk_sync_keep: {
+    zh: '保留手改稿',
+    en: 'Keep Manual'
+  },
+  blk_sync_overwrite: {
+    zh: '用积木代码覆盖',
+    en: 'Overwrite from Blocks'
+  },
+  blk_sync_backup: {
+    zh: '下载备份',
+    en: 'Backup'
+  },
+
+  // 积木模式左栏 4 标签文案
+  blk_tab_palette: { zh: '积木库', en: 'Blocks' },
+  blk_tab_python: { zh: 'Python', en: 'Python' },
+  blk_tab_inspector: { zh: '属性', en: 'Props' },
+  blk_tab_diagnostics: { zh: '诊断', en: 'Diags' },
+  blk_py_copy: { zh: '复制', en: 'Copy' },
+  blk_py_edit: { zh: '代码模式', en: 'Code Mode' },
 
   // 案例树状视图
   tree_search_placeholder: {
@@ -201,6 +233,24 @@ export const DICTIONARY = {
     en: 'Execution error: {msg}'
   },
 
+  // Round 8: 帮助/测量/Solo/Ask4Dist
+  btn_help: { zh: '帮助', en: 'Help' },
+  btn_help_tip: { zh: '查看积木搭建、图元 API、表达式与测量说明', en: 'View Block Editor, Primitive API, Expression & Measure docs' },
+  btn_measure: { zh: '测量', en: 'Measure' },
+  btn_measure_tip: { zh: '交互测量：点击模型表面两点测量距离 (Esc 退出)', en: 'Interactive Measure: click two points on model (Esc to exit)' },
+  btn_measure_clear: { zh: '清除', en: 'Clear' },
+  btn_measure_clear_tip: { zh: '清除全部测量标注', en: 'Clear all measurement annotations' },
+  btn_copy_log: { zh: '复制日志', en: 'Copy Log' },
+  btn_copy_log_tip: { zh: '复制全部日志内容', en: 'Copy all log entries' },
+  blk_ask4dist_label: { zh: '插入时询问尺寸 (Ask4Dist)', en: 'Ask Dimension on Insert (Ask4Dist)' },
+  blk_ask4dist_tip: {
+    zh: '@param(..., Ask4Dist=True)：在 Plant 3D 插入/放置构件时询问该尺寸；被 setLinearDimension 绑定的参数应勾选此项',
+    en: '@param(..., Ask4Dist=True): Prompt for this dimension when inserting the component in Plant 3D; check for parameters bound to setLinearDimension'
+  },
+  blk_solo_btn: { zh: '👁 单独预览 (Solo)', en: '👁 Solo Preview' },
+  blk_solo_exit: { zh: '恢复整图', en: 'Restore Full Graph' },
+  blk_solo_banner_prefix: { zh: '正在单独预览节点：', en: 'Solo previewing node: ' },
+
   // 关于弹窗
   about_btn: { zh: '关于', en: 'About' },
   about_btn_tip: { zh: '查看项目介绍与赞助信息', en: 'Project info & sponsorship' },
@@ -247,15 +297,13 @@ export const CATEGORY_NAMES_EN = {
   '10 PE 承插热熔管件 (PE Socket Fusion)': '10 PE Socket Fusion Fittings',
   '11 管骨架 PE 管件 (PE Electrofusion)': '11 PE Electrofusion Fittings',
   '12 玻璃钢管件 HG/T 21633 (FRP Fittings)': '12 FRP Fittings (HG/T 21633)',
-  '13 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '13 Power Supports (CD/ZD 2010)',
-  '14 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '14 HG/T 21629 Supports',
+  '13 佑利 UPVC/CPVC 管件 (YOULI UPVC/CPVC)': '13 YOULI UPVC/CPVC Fittings',
+  '14 电力标准 CD/ZD 2010 支吊架 (Power Supports)': '14 Power Supports (CD/ZD 2010)',
+  '15 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)': '15 HG/T 21629 Supports',
   '99 其他构件 (Others)': '99 Others',
   '通用构件': 'General Components'
 };
 
-/**
- * 初始化并检测首选语言 (优先 LocalStorage，次选系统浏览器区域)
- */
 export function initLanguage() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -272,16 +320,10 @@ export function initLanguage() {
   return currentLang;
 }
 
-/**
- * 获取当前语言
- */
 export function getLanguage() {
   return currentLang;
 }
 
-/**
- * 切换并持久化当前语言
- */
 export function setLanguage(lang) {
   if (lang !== LANG_ZH && lang !== LANG_EN) return;
   currentLang = lang;
@@ -299,18 +341,12 @@ export function setLanguage(lang) {
   }
 }
 
-/**
- * 注册语言切换事件监听器
- */
 export function onLanguageChange(fn) {
   if (typeof fn === 'function' && !listeners.includes(fn)) {
     listeners.push(fn);
   }
 }
 
-/**
- * 翻译文本并替换占位符 {key}
- */
 export function t(key, params = {}) {
   const item = DICTIONARY[key];
   if (!item) return key;

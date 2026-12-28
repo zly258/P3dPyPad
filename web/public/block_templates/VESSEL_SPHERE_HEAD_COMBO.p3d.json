@@ -1,0 +1,386 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "VESSEL_SPHERE_HEAD_COMBO",
+    "group": "Equipment",
+    "tooltipShort": "椭球底+球顶立式储罐",
+    "tooltipLong": "Vertical Tank Combining Ellipsoidal Bottom, Half-Sphere Top Dome, Top Nozzle & Support Legs",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "VESSEL_SPHERE_HEAD_COMBO"
+  },
+  "parameters": [
+    {
+      "name": "D_TK",
+      "type": "LENGTH",
+      "default": 660,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "罐体外径",
+      "tooltipLong": "Tank OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_SH",
+      "type": "LENGTH",
+      "default": 840,
+      "group": "MainDimensions",
+      "tooltipShort": "筒体高度",
+      "tooltipLong": "Shell Height",
+      "ask4Dist": true
+    },
+    {
+      "name": "D_NOZ",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "tooltipShort": "顶接管外径",
+      "tooltipLong": "Top Nozzle OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_NOZ",
+      "type": "LENGTH",
+      "default": 160,
+      "group": "MainDimensions",
+      "tooltipShort": "顶接管高度",
+      "tooltipLong": "Top Nozzle Height",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r_tk",
+        "expr": "D_TK / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 208,
+      "props": {
+        "name": "r_noz",
+        "expr": "D_NOZ / 2.0"
+      }
+    },
+    {
+      "id": "c_sh",
+      "type": "prim.cylinder",
+      "x": 608,
+      "y": 32,
+      "varName": "o_shell",
+      "props": {
+        "mode": "round",
+        "R": "r_tk",
+        "H": "H_SH",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "h_bot",
+      "type": "ext.ellipsoidhead2",
+      "x": 320,
+      "y": 32,
+      "varName": "o_bot_head",
+      "props": {
+        "R": "r_tk"
+      }
+    },
+    {
+      "id": "t_bot",
+      "type": "xform.rotate_x",
+      "x": 608,
+      "y": 240,
+      "props": {
+        "angle": "180.0"
+      }
+    },
+    {
+      "id": "h_top",
+      "type": "prim.halfsphere",
+      "x": 320,
+      "y": 176,
+      "varName": "o_top_dome",
+      "props": {
+        "R": "r_tk"
+      }
+    },
+    {
+      "id": "t_top",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 384,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_SH"
+      }
+    },
+    {
+      "id": "c_noz",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 320,
+      "varName": "o_noz",
+      "props": {
+        "mode": "round",
+        "R": "r_noz",
+        "H": "H_NOZ",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_noz",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 592,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_SH + r_tk - 24.0"
+      }
+    },
+    {
+      "id": "c_fl",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 528,
+      "varName": "o_fl",
+      "props": {
+        "mode": "round",
+        "R": "r_noz * 1.85",
+        "H": "22.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 800,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_SH + r_tk + H_NOZ - 46.0"
+      }
+    },
+    {
+      "id": "u_tk",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 384,
+      "props": {
+        "toolCount": 4,
+        "color": 3
+      }
+    },
+    {
+      "id": "c_leg1",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 1024,
+      "varName": "o_leg1",
+      "props": {
+        "mode": "round",
+        "R": "36.0",
+        "H": "340.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_leg1",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 1024,
+      "props": {
+        "tx": "r_tk * 0.72",
+        "ty": "0.0",
+        "tz": "-300.0"
+      }
+    },
+    {
+      "id": "c_leg2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 1232,
+      "varName": "o_leg2",
+      "props": {
+        "mode": "round",
+        "R": "36.0",
+        "H": "340.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_leg2",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 1232,
+      "props": {
+        "tx": "-r_tk * 0.72",
+        "ty": "0.0",
+        "tz": "-300.0"
+      }
+    },
+    {
+      "id": "u_legs",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 1152,
+      "props": {
+        "toolCount": 1,
+        "color": 8
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1184,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H_SH + r_tk + H_NOZ - 24.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1184,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "-r_tk * 0.5",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1184,
+      "y": 256,
+      "props": {
+        "paramName": "H_SH",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "0.0",
+        "p2Y": "0.0",
+        "p2Z": "H_SH"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "h_bot",
+      "fromPort": "out",
+      "to": "t_bot",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "h_top",
+      "fromPort": "out",
+      "to": "t_top",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_noz",
+      "fromPort": "out",
+      "to": "t_noz",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "c_fl",
+      "fromPort": "out",
+      "to": "t_fl",
+      "toPort": "in"
+    },
+    {
+      "id": "e5",
+      "from": "c_sh",
+      "fromPort": "out",
+      "to": "u_tk",
+      "toPort": "base"
+    },
+    {
+      "id": "e6",
+      "from": "t_bot",
+      "fromPort": "out",
+      "to": "u_tk",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e7",
+      "from": "t_top",
+      "fromPort": "out",
+      "to": "u_tk",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e8",
+      "from": "t_noz",
+      "fromPort": "out",
+      "to": "u_tk",
+      "toPort": "tool_3"
+    },
+    {
+      "id": "e9",
+      "from": "t_fl",
+      "fromPort": "out",
+      "to": "u_tk",
+      "toPort": "tool_4"
+    },
+    {
+      "id": "e10",
+      "from": "c_leg1",
+      "fromPort": "out",
+      "to": "t_leg1",
+      "toPort": "in"
+    },
+    {
+      "id": "e11",
+      "from": "c_leg2",
+      "fromPort": "out",
+      "to": "t_leg2",
+      "toPort": "in"
+    },
+    {
+      "id": "e12",
+      "from": "t_leg1",
+      "fromPort": "out",
+      "to": "u_legs",
+      "toPort": "base"
+    },
+    {
+      "id": "e13",
+      "from": "t_leg2",
+      "fromPort": "out",
+      "to": "u_legs",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.72
+  }
+}

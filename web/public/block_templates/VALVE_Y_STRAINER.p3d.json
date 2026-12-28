@@ -1,0 +1,450 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "VALVE_Y_STRAINER",
+    "group": "Strainer",
+    "tooltipShort": "法兰 Y 型过滤器",
+    "tooltipLong": "Flanged Y-Strainer with 45-deg Screen Chamber, Blind Cap & Drain Plug",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "VALVE_Y_STRAINER"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "公称管径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 292,
+      "group": "MainDimensions",
+      "tooltipShort": "面面距 L",
+      "tooltipLong": "Face-to-Face Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "D_FL",
+      "type": "LENGTH",
+      "default": 228.6,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰外径",
+      "tooltipLong": "Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 23.9,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰厚度",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": false
+    },
+    {
+      "name": "B_ID",
+      "type": "LENGTH",
+      "default": 98,
+      "group": "MainDimensions",
+      "tooltipShort": "内孔直径",
+      "tooltipLong": "Bore ID",
+      "ask4Dist": false
+    },
+    {
+      "name": "L_LEG",
+      "type": "LENGTH",
+      "default": 175,
+      "group": "MainDimensions",
+      "tooltipShort": "滤筒长度",
+      "tooltipLong": "Screen Leg Length",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r_fl",
+        "expr": "D_FL / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 208,
+      "props": {
+        "name": "r_body",
+        "expr": "D * 0.58"
+      }
+    },
+    {
+      "id": "c_body",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 32,
+      "varName": "o_body",
+      "props": {
+        "mode": "round",
+        "R": "r_body",
+        "H": "L",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_body",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl1",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 240,
+      "varName": "o_fl1",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 256,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 448,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 464,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "L - C_FL",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_leg",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 656,
+      "varName": "o_leg",
+      "props": {
+        "mode": "round",
+        "R": "r_body * 0.92",
+        "H": "L_LEG",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_leg",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 672,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "135.0",
+        "rotZ": "0.0",
+        "tx": "L * 0.45",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_cap",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 864,
+      "varName": "o_cap",
+      "props": {
+        "mode": "round",
+        "R": "r_body * 1.35",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_cap",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 880,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "135.0",
+        "rotZ": "0.0",
+        "tx": "L * 0.45 + L_LEG * 0.707",
+        "ty": "0.0",
+        "tz": "-L_LEG * 0.707"
+      }
+    },
+    {
+      "id": "u_body",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 432,
+      "props": {
+        "toolCount": 4
+      }
+    },
+    {
+      "id": "c_bore",
+      "type": "prim.cylinder",
+      "x": 608,
+      "y": 1056,
+      "varName": "o_bore",
+      "props": {
+        "mode": "round",
+        "R": "B_ID / 2.0",
+        "H": "L + 4.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_bore",
+      "type": "xform.transform",
+      "x": 896,
+      "y": 1072,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "s_body",
+      "type": "bool.subtract",
+      "x": 1184,
+      "y": 784,
+      "props": {
+        "color": 90
+      }
+    },
+    {
+      "id": "c_plug",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 1280,
+      "varName": "o_plug",
+      "props": {
+        "mode": "round",
+        "R": "16.0",
+        "H": "26.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_plug",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 1296,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "135.0",
+        "rotZ": "0.0",
+        "tx": "L * 0.45 + (L_LEG + C_FL) * 0.707",
+        "ty": "0.0",
+        "tz": "-(L_LEG + C_FL) * 0.707",
+        "color": 30
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1472,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1472,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "L",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1472,
+      "y": 256,
+      "props": {
+        "paramName": "L",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c_body",
+      "fromPort": "out",
+      "to": "t_body",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "c_leg",
+      "fromPort": "out",
+      "to": "t_leg",
+      "toPort": "in"
+    },
+    {
+      "id": "e5",
+      "from": "c_cap",
+      "fromPort": "out",
+      "to": "t_cap",
+      "toPort": "in"
+    },
+    {
+      "id": "e6",
+      "from": "t_body",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "base"
+    },
+    {
+      "id": "e7",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e8",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e9",
+      "from": "t_leg",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_3"
+    },
+    {
+      "id": "e10",
+      "from": "t_cap",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_4"
+    },
+    {
+      "id": "e11",
+      "from": "c_bore",
+      "fromPort": "out",
+      "to": "t_bore",
+      "toPort": "in"
+    },
+    {
+      "id": "e12",
+      "from": "u_body",
+      "fromPort": "out",
+      "to": "s_body",
+      "toPort": "base"
+    },
+    {
+      "id": "e13",
+      "from": "t_bore",
+      "fromPort": "out",
+      "to": "s_body",
+      "toPort": "tool"
+    },
+    {
+      "id": "e14",
+      "from": "c_plug",
+      "fromPort": "out",
+      "to": "t_plug",
+      "toPort": "in"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.72
+  }
+}

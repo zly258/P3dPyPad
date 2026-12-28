@@ -1,0 +1,550 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "VALVE_GATE_HANDWHEEL",
+    "group": "Valve",
+    "tooltipShort": "带手轮法兰闸阀",
+    "tooltipLong": "Flanged Gate Valve with Bonnet, Rising Stem, Torus Handwheel & Spokes",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "VALVE_GATE_HANDWHEEL"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 168.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "公称管径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 267,
+      "group": "MainDimensions",
+      "tooltipShort": "面面距 L",
+      "tooltipLong": "Face-to-Face Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "D_FL",
+      "type": "LENGTH",
+      "default": 279.4,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰外径",
+      "tooltipLong": "Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 25.4,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰厚度",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": false
+    },
+    {
+      "name": "B_ID",
+      "type": "LENGTH",
+      "default": 146,
+      "group": "MainDimensions",
+      "tooltipShort": "内孔直径",
+      "tooltipLong": "Bore ID",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_BONNET",
+      "type": "LENGTH",
+      "default": 220,
+      "group": "MainDimensions",
+      "tooltipShort": "阀盖高度",
+      "tooltipLong": "Bonnet Height",
+      "ask4Dist": false
+    },
+    {
+      "name": "R_WHEEL",
+      "type": "LENGTH",
+      "default": 115,
+      "group": "MainDimensions",
+      "tooltipShort": "手轮半径",
+      "tooltipLong": "Handwheel Radius",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r_fl",
+        "expr": "D_FL / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 208,
+      "props": {
+        "name": "r_body",
+        "expr": "D * 0.56"
+      }
+    },
+    {
+      "id": "c_body",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 32,
+      "varName": "o_body",
+      "props": {
+        "mode": "round",
+        "R": "r_body",
+        "H": "L",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_body",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl1",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 240,
+      "varName": "o_fl1",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 256,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 448,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 464,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "L - C_FL",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_bon",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 656,
+      "varName": "o_bonnet",
+      "props": {
+        "mode": "round",
+        "R": "r_body * 0.72",
+        "H": "H_BONNET",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_bon",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 656,
+      "props": {
+        "tx": "L / 2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "u_body",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 336,
+      "props": {
+        "toolCount": 3
+      }
+    },
+    {
+      "id": "c_bore",
+      "type": "prim.cylinder",
+      "x": 608,
+      "y": 864,
+      "varName": "o_bore",
+      "props": {
+        "mode": "round",
+        "R": "B_ID / 2.0",
+        "H": "L + 4.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_bore",
+      "type": "xform.transform",
+      "x": 896,
+      "y": 880,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "s_body",
+      "type": "bool.subtract",
+      "x": 1184,
+      "y": 640,
+      "props": {
+        "color": 140
+      }
+    },
+    {
+      "id": "c_stem",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 1744,
+      "varName": "o_stem",
+      "props": {
+        "mode": "round",
+        "R": "16.0",
+        "H": "110.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_stem",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 1744,
+      "props": {
+        "tx": "L / 2.0",
+        "ty": "0.0",
+        "tz": "H_BONNET - 10.0",
+        "color": 7
+      }
+    },
+    {
+      "id": "tor_hw",
+      "type": "prim.torus",
+      "x": 320,
+      "y": 1088,
+      "varName": "o_wheel",
+      "props": {
+        "R1": "R_WHEEL",
+        "R2": "11.0"
+      }
+    },
+    {
+      "id": "t_hw",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 1088,
+      "props": {
+        "tx": "L / 2.0",
+        "ty": "0.0",
+        "tz": "H_BONNET + 95.0"
+      }
+    },
+    {
+      "id": "b_sp1",
+      "type": "prim.box",
+      "x": 320,
+      "y": 1264,
+      "varName": "o_spoke1",
+      "props": {
+        "L": "14.0",
+        "W": "12.0",
+        "H": "R_WHEEL * 2.0"
+      }
+    },
+    {
+      "id": "t_sp1",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 1296,
+      "props": {
+        "tx": "L / 2.0",
+        "ty": "0.0",
+        "tz": "H_BONNET + 95.0"
+      }
+    },
+    {
+      "id": "b_sp2",
+      "type": "prim.box",
+      "x": 320,
+      "y": 1488,
+      "varName": "o_spoke2",
+      "props": {
+        "L": "14.0",
+        "W": "12.0",
+        "H": "R_WHEEL * 2.0"
+      }
+    },
+    {
+      "id": "t_sp2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 1520,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "0.0",
+        "rotZ": "90.0",
+        "tx": "L / 2.0",
+        "ty": "0.0",
+        "tz": "H_BONNET + 95.0"
+      }
+    },
+    {
+      "id": "u_hw",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 1312,
+      "props": {
+        "toolCount": 2,
+        "color": 10
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1472,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1472,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "L",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1472,
+      "y": 256,
+      "props": {
+        "paramName": "L",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    },
+    {
+      "id": "d2",
+      "type": "dim.linear",
+      "x": 1472,
+      "y": 368,
+      "props": {
+        "paramName": "H_BONNET",
+        "p1X": "L / 2.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L / 2.0",
+        "p2Y": "0.0",
+        "p2Z": "H_BONNET"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c_body",
+      "fromPort": "out",
+      "to": "t_body",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "c_bon",
+      "fromPort": "out",
+      "to": "t_bon",
+      "toPort": "in"
+    },
+    {
+      "id": "e5",
+      "from": "t_body",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "base"
+    },
+    {
+      "id": "e6",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e7",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e8",
+      "from": "t_bon",
+      "fromPort": "out",
+      "to": "u_body",
+      "toPort": "tool_3"
+    },
+    {
+      "id": "e9",
+      "from": "c_bore",
+      "fromPort": "out",
+      "to": "t_bore",
+      "toPort": "in"
+    },
+    {
+      "id": "e10",
+      "from": "u_body",
+      "fromPort": "out",
+      "to": "s_body",
+      "toPort": "base"
+    },
+    {
+      "id": "e11",
+      "from": "t_bore",
+      "fromPort": "out",
+      "to": "s_body",
+      "toPort": "tool"
+    },
+    {
+      "id": "e12",
+      "from": "c_stem",
+      "fromPort": "out",
+      "to": "t_stem",
+      "toPort": "in"
+    },
+    {
+      "id": "e13",
+      "from": "tor_hw",
+      "fromPort": "out",
+      "to": "t_hw",
+      "toPort": "in"
+    },
+    {
+      "id": "e14",
+      "from": "b_sp1",
+      "fromPort": "out",
+      "to": "t_sp1",
+      "toPort": "in"
+    },
+    {
+      "id": "e15",
+      "from": "b_sp2",
+      "fromPort": "out",
+      "to": "t_sp2",
+      "toPort": "in"
+    },
+    {
+      "id": "e16",
+      "from": "t_hw",
+      "fromPort": "out",
+      "to": "u_hw",
+      "toPort": "base"
+    },
+    {
+      "id": "e17",
+      "from": "t_sp1",
+      "fromPort": "out",
+      "to": "u_hw",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e18",
+      "from": "t_sp2",
+      "fromPort": "out",
+      "to": "u_hw",
+      "toPort": "tool_2"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.7
+  }
+}

@@ -1,0 +1,385 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "SUPPORT_CSTE_H_BASE",
+    "group": "Support",
+    "tooltipShort": "H 型钢立柱带底板与地脚螺栓",
+    "tooltipLong": "Structural H-Beam Column on Baseplate with 4 Corner Anchor Bolts",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "PL",
+    "defaultId": "SUPPORT_CSTE_H_BASE"
+  },
+  "parameters": [
+    {
+      "name": "COL_H",
+      "type": "LENGTH",
+      "default": 560,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "立柱高度",
+      "tooltipLong": "Column Height",
+      "ask4Dist": true
+    },
+    {
+      "name": "SEC_H",
+      "type": "LENGTH",
+      "default": 150,
+      "group": "MainDimensions",
+      "tooltipShort": "型钢截面高",
+      "tooltipLong": "Section Depth",
+      "ask4Dist": false
+    },
+    {
+      "name": "SEC_B",
+      "type": "LENGTH",
+      "default": 150,
+      "group": "MainDimensions",
+      "tooltipShort": "翼缘宽度",
+      "tooltipLong": "Flange Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "BASE_W",
+      "type": "LENGTH",
+      "default": 280,
+      "group": "MainDimensions",
+      "tooltipShort": "底板边长",
+      "tooltipLong": "Baseplate Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "BASE_T",
+      "type": "LENGTH",
+      "default": 20,
+      "group": "MainDimensions",
+      "tooltipShort": "底板厚度",
+      "tooltipLong": "Baseplate Thickness",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "bolt_off",
+        "expr": "BASE_W * 0.36"
+      }
+    },
+    {
+      "id": "st_col",
+      "type": "struct.cste",
+      "x": 320,
+      "y": 880,
+      "varName": "o_col",
+      "props": {
+        "profileType": "H",
+        "H": "SEC_H",
+        "B": "SEC_B",
+        "T1": "8.0",
+        "T2": "12.0",
+        "L": "COL_H"
+      }
+    },
+    {
+      "id": "t_col",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 880,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "-90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "BASE_T"
+      }
+    },
+    {
+      "id": "b_base",
+      "type": "prim.box",
+      "x": 320,
+      "y": 1088,
+      "varName": "o_base",
+      "props": {
+        "L": "BASE_W",
+        "W": "BASE_T",
+        "H": "BASE_W"
+      }
+    },
+    {
+      "id": "t_base",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 1104,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "BASE_T / 2.0"
+      }
+    },
+    {
+      "id": "u_steel",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 1008,
+      "props": {
+        "toolCount": 1,
+        "color": 140
+      }
+    },
+    {
+      "id": "f_b1",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 32,
+      "varName": "o_bolt1",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "20.0",
+        "L": "48.0"
+      }
+    },
+    {
+      "id": "t_b1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 32,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "bolt_off",
+        "ty": "bolt_off",
+        "tz": "BASE_T + 13.0"
+      }
+    },
+    {
+      "id": "f_b2",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 240,
+      "varName": "o_bolt2",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "20.0",
+        "L": "48.0"
+      }
+    },
+    {
+      "id": "t_b2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 240,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-bolt_off",
+        "ty": "bolt_off",
+        "tz": "BASE_T + 13.0"
+      }
+    },
+    {
+      "id": "f_b3",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 448,
+      "varName": "o_bolt3",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "20.0",
+        "L": "48.0"
+      }
+    },
+    {
+      "id": "t_b3",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 448,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "bolt_off",
+        "ty": "-bolt_off",
+        "tz": "BASE_T + 13.0"
+      }
+    },
+    {
+      "id": "f_b4",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 656,
+      "varName": "o_bolt4",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "20.0",
+        "L": "48.0"
+      }
+    },
+    {
+      "id": "t_b4",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 656,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-bolt_off",
+        "ty": "-bolt_off",
+        "tz": "BASE_T + 13.0"
+      }
+    },
+    {
+      "id": "u_bolts",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 336,
+      "props": {
+        "toolCount": 3,
+        "color": 40
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1184,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1184,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "BASE_T + COL_H",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1184,
+      "y": 256,
+      "props": {
+        "paramName": "COL_H",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "BASE_T",
+        "p2X": "0.0",
+        "p2Y": "0.0",
+        "p2Z": "BASE_T + COL_H"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "st_col",
+      "fromPort": "out",
+      "to": "t_col",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "b_base",
+      "fromPort": "out",
+      "to": "t_base",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "t_col",
+      "fromPort": "out",
+      "to": "u_steel",
+      "toPort": "base"
+    },
+    {
+      "id": "e4",
+      "from": "t_base",
+      "fromPort": "out",
+      "to": "u_steel",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e5",
+      "from": "f_b1",
+      "fromPort": "out",
+      "to": "t_b1",
+      "toPort": "in"
+    },
+    {
+      "id": "e6",
+      "from": "f_b2",
+      "fromPort": "out",
+      "to": "t_b2",
+      "toPort": "in"
+    },
+    {
+      "id": "e7",
+      "from": "f_b3",
+      "fromPort": "out",
+      "to": "t_b3",
+      "toPort": "in"
+    },
+    {
+      "id": "e8",
+      "from": "f_b4",
+      "fromPort": "out",
+      "to": "t_b4",
+      "toPort": "in"
+    },
+    {
+      "id": "e9",
+      "from": "t_b1",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "base"
+    },
+    {
+      "id": "e10",
+      "from": "t_b2",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e11",
+      "from": "t_b3",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e12",
+      "from": "t_b4",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "tool_3"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.72
+  }
+}

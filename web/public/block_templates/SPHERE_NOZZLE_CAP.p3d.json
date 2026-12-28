@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "SPHERE_NOZZLE_CAP",
+    "group": "Equipment",
+    "tooltipShort": "球形集箱封头组合",
+    "tooltipLong": "Spherical Header with Side Nozzle",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "SPHERE_NOZZLE_CAP"
+  },
+  "parameters": [
+    {
+      "name": "R_SPH",
+      "type": "LENGTH",
+      "default": 120,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "球体半径",
+      "tooltipLong": "Sphere Radius",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_NOZ",
+      "type": "LENGTH",
+      "default": 88.9,
+      "group": "MainDimensions",
+      "tooltipShort": "接管外径",
+      "tooltipLong": "Nozzle OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L_NOZ",
+      "type": "LENGTH",
+      "default": 180,
+      "group": "MainDimensions",
+      "tooltipShort": "接管伸出总长",
+      "tooltipLong": "Nozzle Center-to-Face",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sp1",
+      "type": "ext.sphere",
+      "x": 48,
+      "y": 48,
+      "varName": "o_sphere",
+      "props": {
+        "R": "R_SPH"
+      }
+    },
+    {
+      "id": "c1",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 208,
+      "varName": "o_nozzle",
+      "props": {
+        "mode": "round",
+        "R": "D_NOZ / 2.0",
+        "H": "L_NOZ",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.transform",
+      "x": 304,
+      "y": 208,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 112,
+      "props": {
+        "toolCount": 1
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 256,
+      "props": {
+        "portIndex": "1",
+        "posX": "L_NOZ",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 368,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "-R_SPH",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "sp1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e3",
+      "from": "t1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

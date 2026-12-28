@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "TEE_EQUAL",
+    "group": "Tee",
+    "tooltipShort": "等径正三通",
+    "tooltipLong": "Equal Pipe Tee Fitting",
+    "lengthUnit": "mm",
+    "ports": 3,
+    "firstPortEndtypes": "BV",
+    "defaultId": "TEE_EQUAL"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "主管外径",
+      "tooltipLong": "Run Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 210,
+      "group": "MainDimensions",
+      "tooltipShort": "主管总长",
+      "tooltipLong": "Run Overall Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "H",
+      "type": "LENGTH",
+      "default": 105,
+      "group": "MainDimensions",
+      "tooltipShort": "支管中心高",
+      "tooltipLong": "Branch Center-to-End",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c_run",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 48,
+      "varName": "o_run",
+      "props": {
+        "mode": "round",
+        "R": "D / 2.0",
+        "H": "L",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_run",
+      "type": "xform.transform",
+      "x": 304,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-L / 2.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_br",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 224,
+      "varName": "o_branch",
+      "props": {
+        "mode": "round",
+        "R": "D / 2.0",
+        "H": "H",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 128,
+      "props": {
+        "toolCount": 1
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "-L / 2.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 560,
+      "y": 384,
+      "props": {
+        "portIndex": "2",
+        "posX": "L / 2.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p3",
+      "type": "port.point",
+      "x": 800,
+      "y": 272,
+      "props": {
+        "portIndex": "3",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 800,
+      "y": 128,
+      "props": {
+        "paramName": "L",
+        "p1X": "-L / 2.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L / 2.0",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c_run",
+      "fromPort": "out",
+      "to": "t_run",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "t_run",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e3",
+      "from": "c_br",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.85
+  }
+}

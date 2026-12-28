@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "PLATE_WITH_HOLE",
+    "group": "Support",
+    "tooltipShort": "带孔安装底板",
+    "tooltipLong": "Rectangular Base Plate with Center Bore",
+    "lengthUnit": "mm",
+    "ports": 1,
+    "firstPortEndtypes": "PL",
+    "defaultId": "PLATE_WITH_HOLE"
+  },
+  "parameters": [
+    {
+      "name": "PX",
+      "type": "LENGTH",
+      "default": 200,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "底板 X 长",
+      "tooltipLong": "Plate Length X",
+      "ask4Dist": false
+    },
+    {
+      "name": "PY",
+      "type": "LENGTH",
+      "default": 160,
+      "group": "MainDimensions",
+      "tooltipShort": "底板 Y 宽",
+      "tooltipLong": "Plate Width Y",
+      "ask4Dist": false
+    },
+    {
+      "name": "THK",
+      "type": "LENGTH",
+      "default": 16,
+      "group": "MainDimensions",
+      "tooltipShort": "底板厚度 Z",
+      "tooltipLong": "Plate Thickness Z",
+      "ask4Dist": true
+    },
+    {
+      "name": "D_HOLE",
+      "type": "LENGTH",
+      "default": 60,
+      "group": "MainDimensions",
+      "tooltipShort": "中心孔径",
+      "tooltipLong": "Center Hole Diameter",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "b1",
+      "type": "prim.box",
+      "x": 48,
+      "y": 48,
+      "varName": "o_plate",
+      "props": {
+        "L": "PY",
+        "W": "THK",
+        "H": "PX"
+      }
+    },
+    {
+      "id": "c1",
+      "type": "prim.cylinder",
+      "x": 48,
+      "y": 224,
+      "varName": "o_hole",
+      "props": {
+        "mode": "round",
+        "R": "D_HOLE / 2.0",
+        "H": "THK + 10.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.translate",
+      "x": 304,
+      "y": 224,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "-(THK + 10.0) / 2.0"
+      }
+    },
+    {
+      "id": "s1",
+      "type": "bool.subtract",
+      "x": 560,
+      "y": 128,
+      "props": {}
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "THK / 2.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "b1",
+      "fromPort": "out",
+      "to": "s1",
+      "toPort": "base"
+    },
+    {
+      "id": "e3",
+      "from": "t1",
+      "fromPort": "out",
+      "to": "s1",
+      "toPort": "tool"
+    }
+  ],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

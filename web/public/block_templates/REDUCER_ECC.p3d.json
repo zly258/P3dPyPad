@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "REDUCER_ECC",
+    "group": "Reducer",
+    "tooltipShort": "偏心异径管",
+    "tooltipLong": "Flat-Bottom Eccentric Pipe Reducer",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "REDUCER_ECC"
+  },
+  "parameters": [
+    {
+      "name": "D1",
+      "type": "LENGTH",
+      "default": 168.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "大端外径",
+      "tooltipLong": "Large OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D2",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "tooltipShort": "小端外径",
+      "tooltipLong": "Small OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 140,
+      "group": "MainDimensions",
+      "tooltipShort": "结构长度",
+      "tooltipLong": "Length",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v_ecc",
+      "type": "logic.var",
+      "x": 32,
+      "y": 48,
+      "props": {
+        "name": "ecc",
+        "expr": "(D1 - D2) / 2.0"
+      }
+    },
+    {
+      "id": "c1",
+      "type": "prim.cone",
+      "x": 288,
+      "y": 48,
+      "varName": "o_ecc",
+      "props": {
+        "R1": "D1 / 2.0",
+        "R2": "D2 / 2.0",
+        "H": "L",
+        "E": "ecc"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.transform",
+      "x": 544,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 544,
+      "y": 208,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 544,
+      "y": 320,
+      "props": {
+        "portIndex": "2",
+        "posX": "L",
+        "posY": "0.0",
+        "posZ": "-ecc",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 800,
+      "y": 48,
+      "props": {
+        "paramName": "L",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 24,
+    "zoom": 0.9
+  }
+}

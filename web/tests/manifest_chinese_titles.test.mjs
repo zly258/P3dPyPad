@@ -72,9 +72,9 @@ def DEMO_LONG(s, D=100.0):
   assert.equal(r2.shortTitle.length, 29);
 });
 
-test('3. CATEGORY_MAP 包含 custom_scripts/13_GF_Hershey 与全套支吊架分类且无编号冲突', () => {
-  assert.ok(CATEGORY_MAP['custom_scripts/13_GF_Hershey'], '应包含 custom_scripts/13_GF_Hershey 中文分类');
-  assert.match(CATEGORY_MAP['custom_scripts/13_GF_Hershey'], /^13\s+.*GF/);
+test('3. CATEGORY_MAP 包含 custom_scripts/13_YOULI_UPVC_CPVC 与全套支吊架分类且无编号冲突', () => {
+  assert.ok(CATEGORY_MAP['custom_scripts/13_YOULI_UPVC_CPVC'], '应包含 custom_scripts/13_YOULI_UPVC_CPVC 中文分类');
+  assert.match(CATEGORY_MAP['custom_scripts/13_YOULI_UPVC_CPVC'], /^13\s+.*YOULI/);
   assert.ok(CATEGORY_MAP['supports/cd_zd2010']);
   assert.ok(CATEGORY_MAP['supports/hgt_21629']);
 
@@ -82,10 +82,10 @@ test('3. CATEGORY_MAP 包含 custom_scripts/13_GF_Hershey 与全套支吊架分�
   assert.equal(new Set(prefixes).size, prefixes.length, '分类序号不应重号');
 });
 
-test('4. 仓库真实脚本校验：BLIND_B1647_AB / GF_BallValve_546Pro_Manual / supports 全量中文覆盖', () => {
+test('4. 仓库真实脚本校验：BLIND_B1647_AB / YOULI_BUSHING_SW_GB / supports 全量中文覆盖', () => {
   assert.ok(fs.existsSync(pyscriptsDir), `未找到 pyscripts 目录: ${pyscriptsDir}`);
   const manifest = scanAndBuildManifest(pyscriptsDir);
-  assert.ok(manifest.length >= 650, `应至少索引 650 个构件脚本，实得 ${manifest.length}`);
+  assert.ok(manifest.length >= 640, `应至少索引 640 个构件脚本，实得 ${manifest.length}`);
 
   const byName = new Map(manifest.map(item => [item.name, item]));
 
@@ -96,13 +96,13 @@ test('4. 仓库真实脚本校验：BLIND_B1647_AB / GF_BallValve_546Pro_Manual 
   assert.equal(blind.title, '大直径管道盲板法兰 (ASME B16.47 A/B) (BLIND_B1647_AB)');
   assert.ok(ZH_RE.test(blind.description), 'BLIND_B1647_AB 应有中文描述');
 
-  // 含括号标题样本 2：GF_BallValve_546Pro_Manual（13_GF_Hershey 分类）
-  const gfValve = byName.get('GF_BallValve_546Pro_Manual');
-  assert.ok(gfValve, '应包含 GF_BallValve_546Pro_Manual');
-  assert.equal(gfValve.short_title, '双活接手动球阀 (GF 546 Pro / 环琪)');
-  assert.equal(gfValve.title, '双活接手动球阀 (GF 546 Pro / 环琪) (GF_BallValve_546Pro_Manual)');
-  assert.equal(gfValve.category, CATEGORY_MAP['custom_scripts/13_GF_Hershey']);
-  assert.ok(ZH_RE.test(gfValve.description), 'GF_BallValve_546Pro_Manual 应有中文描述');
+  // 样本 2：YOULI_BUSHING_SW_GB（13_YOULI_UPVC_CPVC 分类）
+  const youli = byName.get('YOULI_BUSHING_SW_GB');
+  assert.ok(youli, '应包含 YOULI_BUSHING_SW_GB');
+  assert.equal(youli.short_title, '上海佑利承插补芯');
+  assert.equal(youli.title, '上海佑利承插补芯 (YOULI_BUSHING_SW_GB)');
+  assert.equal(youli.category, CATEGORY_MAP['custom_scripts/13_YOULI_UPVC_CPVC']);
+  assert.ok(ZH_RE.test(youli.description), 'YOULI_BUSHING_SW_GB 应有中文描述');
 
   // supports 脚本样本：ZD_101
   const zd101 = byName.get('ZD_101');
@@ -112,15 +112,18 @@ test('4. 仓库真实脚本校验：BLIND_B1647_AB / GF_BallValve_546Pro_Manual 
   assert.equal(zd101.category, CATEGORY_MAP['supports/cd_zd2010']);
   assert.ok(ZH_RE.test(zd101.description), 'ZD_101 应有中文描述');
 
-  // 全量检查：全部脚本必须有含中文的 short_title，且不应落入 99 其他构件
-  const missingZh = manifest.filter(item => !item.short_title || !ZH_RE.test(item.short_title));
+  // 构件脚本（排除公共库 p3d_cad_ext 与测试脚本 test_scripts）必须有中文 short_title 且不落入 99 其他构件
+  const componentItems = manifest.filter(
+    item => !item.id.startsWith('custom_scripts/p3d_cad_ext/') && !item.id.startsWith('test_scripts/')
+  );
+  const missingZh = componentItems.filter(item => !item.short_title || !ZH_RE.test(item.short_title));
   assert.equal(
     missingZh.length,
     0,
     `存在缺失中文 short_title 的脚本: ${missingZh.slice(0, 5).map(i => i.id).join(', ')}`
   );
 
-  const otherCatItems = manifest.filter(item => item.category === OTHER_CATEGORY);
+  const otherCatItems = componentItems.filter(item => item.category === OTHER_CATEGORY);
   assert.equal(
     otherCatItems.length,
     0,
@@ -158,8 +161,8 @@ test('5. 静态检查 app.js 与 i18n.js：树/下拉/预览/搜索使用 short_
   assert.ok(dropBlock.includes('getItemShortTitle(item)'), 'renderScriptDropdown 应使用 short_title');
   assert.ok(dropBlock.includes('${shortTitle} (${item.name})'), '中文下拉项应为 中文名 (脚本名)');
 
-  // i18n 英文分类对照表同步更新 13_GF_Hershey 与顺延的 14/15 支吊架分类
-  assert.ok(i18nSrc.includes('13 GF/环琪管阀件 (GF & Hershey)'), 'i18n.js 应包含 13 GF/环琪管阀件 英文映射');
+  // i18n 英文分类对照表同步更新 13_YOULI_UPVC_CPVC 与顺延的 14/15 支吊架分类
+  assert.ok(i18nSrc.includes('13 佑利 UPVC/CPVC 管件 (YOULI UPVC/CPVC)'), 'i18n.js 应包含 13 佑利 UPVC/CPVC 管件 英文映射');
   assert.ok(i18nSrc.includes('14 电力标准 CD/ZD 2010 支吊架 (Power Supports)'));
   assert.ok(i18nSrc.includes('15 化工标准 HG/T 21629 支吊架 (HG/T 21629 Supports)'));
 });

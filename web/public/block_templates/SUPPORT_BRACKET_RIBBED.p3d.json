@@ -1,0 +1,282 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "SUPPORT_BRACKET_RIBBED",
+    "group": "Support",
+    "tooltipShort": "带双肋板悬臂支架",
+    "tooltipLong": "Wall-Mounted Cantilever Support Bracket with Back Plate, Top Shelf, Twin Gusset Ribs & Wear Pad",
+    "lengthUnit": "mm",
+    "ports": 1,
+    "firstPortEndtypes": "PL",
+    "defaultId": "SUPPORT_BRACKET_RIBBED"
+  },
+  "parameters": [
+    {
+      "name": "PLATE_W",
+      "type": "LENGTH",
+      "default": 240,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "背板宽度 Y",
+      "tooltipLong": "Back Plate Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "PLATE_H",
+      "type": "LENGTH",
+      "default": 320,
+      "group": "MainDimensions",
+      "tooltipShort": "背板高度 Z",
+      "tooltipLong": "Back Plate Height",
+      "ask4Dist": false
+    },
+    {
+      "name": "ARM_L",
+      "type": "LENGTH",
+      "default": 360,
+      "group": "MainDimensions",
+      "tooltipShort": "悬臂伸出 X",
+      "tooltipLong": "Cantilever Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "T_PL",
+      "type": "LENGTH",
+      "default": 16,
+      "group": "MainDimensions",
+      "tooltipShort": "钢板厚度",
+      "tooltipLong": "Plate Thickness",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cb_back",
+      "type": "basic.cornerbox",
+      "x": 32,
+      "y": 32,
+      "varName": "o_back",
+      "props": {
+        "L": "T_PL",
+        "W": "PLATE_W",
+        "H": "PLATE_H"
+      }
+    },
+    {
+      "id": "t_back",
+      "type": "xform.translate",
+      "x": 320,
+      "y": 32,
+      "props": {
+        "tx": "0.0",
+        "ty": "-PLATE_W / 2.0",
+        "tz": "-PLATE_H / 2.0"
+      }
+    },
+    {
+      "id": "cb_arm",
+      "type": "basic.cornerbox",
+      "x": 32,
+      "y": 240,
+      "varName": "o_arm",
+      "props": {
+        "L": "ARM_L",
+        "W": "PLATE_W",
+        "H": "T_PL"
+      }
+    },
+    {
+      "id": "t_arm",
+      "type": "xform.translate",
+      "x": 320,
+      "y": 240,
+      "props": {
+        "tx": "T_PL",
+        "ty": "-PLATE_W / 2.0",
+        "tz": "PLATE_H / 2.0 - T_PL"
+      }
+    },
+    {
+      "id": "p_rib1",
+      "type": "prim.pyramid",
+      "x": 32,
+      "y": 448,
+      "varName": "o_rib1",
+      "props": {
+        "L": "ARM_L * 0.78",
+        "W": "T_PL",
+        "H": "PLATE_H - T_PL",
+        "HT": "PLATE_H * 1.40"
+      }
+    },
+    {
+      "id": "t_rib1",
+      "type": "xform.translate",
+      "x": 320,
+      "y": 448,
+      "props": {
+        "tx": "T_PL + ARM_L * 0.39",
+        "ty": "-PLATE_W * 0.30",
+        "tz": "-PLATE_H / 2.0"
+      }
+    },
+    {
+      "id": "p_rib2",
+      "type": "prim.pyramid",
+      "x": 32,
+      "y": 656,
+      "varName": "o_rib2",
+      "props": {
+        "L": "ARM_L * 0.78",
+        "W": "T_PL",
+        "H": "PLATE_H - T_PL",
+        "HT": "PLATE_H * 1.40"
+      }
+    },
+    {
+      "id": "t_rib2",
+      "type": "xform.translate",
+      "x": 320,
+      "y": 656,
+      "props": {
+        "tx": "T_PL + ARM_L * 0.39",
+        "ty": "PLATE_W * 0.30",
+        "tz": "-PLATE_H / 2.0"
+      }
+    },
+    {
+      "id": "u_brk",
+      "type": "bool.unite",
+      "x": 608,
+      "y": 336,
+      "props": {
+        "toolCount": 3,
+        "color": 30
+      }
+    },
+    {
+      "id": "b_pad",
+      "type": "prim.box",
+      "x": 32,
+      "y": 880,
+      "varName": "o_pad",
+      "props": {
+        "L": "PLATE_W * 0.75",
+        "W": "12.0",
+        "H": "140.0"
+      }
+    },
+    {
+      "id": "t_pad",
+      "type": "xform.translate",
+      "x": 320,
+      "y": 896,
+      "props": {
+        "tx": "T_PL + ARM_L * 0.65",
+        "ty": "0.0",
+        "tz": "PLATE_H / 2.0 + 6.0",
+        "color": 40
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 896,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "T_PL + ARM_L * 0.65",
+        "posY": "0.0",
+        "posZ": "PLATE_H / 2.0 + 12.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 896,
+      "y": 144,
+      "props": {
+        "paramName": "ARM_L",
+        "p1X": "T_PL",
+        "p1Y": "0.0",
+        "p1Z": "PLATE_H / 2.0",
+        "p2X": "T_PL + ARM_L",
+        "p2Y": "0.0",
+        "p2Z": "PLATE_H / 2.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "cb_back",
+      "fromPort": "out",
+      "to": "t_back",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "cb_arm",
+      "fromPort": "out",
+      "to": "t_arm",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "p_rib1",
+      "fromPort": "out",
+      "to": "t_rib1",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "p_rib2",
+      "fromPort": "out",
+      "to": "t_rib2",
+      "toPort": "in"
+    },
+    {
+      "id": "e5",
+      "from": "t_back",
+      "fromPort": "out",
+      "to": "u_brk",
+      "toPort": "base"
+    },
+    {
+      "id": "e6",
+      "from": "t_arm",
+      "fromPort": "out",
+      "to": "u_brk",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e7",
+      "from": "t_rib1",
+      "fromPort": "out",
+      "to": "u_brk",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e8",
+      "from": "t_rib2",
+      "fromPort": "out",
+      "to": "u_brk",
+      "toPort": "tool_3"
+    },
+    {
+      "id": "e9",
+      "from": "b_pad",
+      "fromPort": "out",
+      "to": "t_pad",
+      "toPort": "in"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.78
+  }
+}

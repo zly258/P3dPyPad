@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "ELBOW_90_ARC3D",
+    "group": "Elbow",
+    "tooltipShort": "90度标准弯头",
+    "tooltipLong": "90 Degree Long Radius Elbow",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "BV",
+    "defaultId": "ELBOW_90_ARC3D"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "管外径",
+      "tooltipLong": "Pipe OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "R",
+      "type": "LENGTH",
+      "default": 152.4,
+      "group": "MainDimensions",
+      "tooltipShort": "弯曲半径",
+      "tooltipLong": "Bend Radius",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "a1",
+      "type": "ext.arc3d",
+      "x": 64,
+      "y": 64,
+      "varName": "o_elbow",
+      "props": {
+        "D": "D / 2.0",
+        "R": "R",
+        "A": "90.0"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 352,
+      "y": 64,
+      "props": {
+        "portIndex": "1",
+        "posX": "R",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 352,
+      "y": 176,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "R",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "1.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 352,
+      "y": 288,
+      "props": {
+        "paramName": "R",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "R",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 1
+  }
+}

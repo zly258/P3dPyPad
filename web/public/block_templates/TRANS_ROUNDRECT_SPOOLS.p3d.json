@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "TRANS_ROUNDRECT_SPOOLS",
+    "group": "Transition",
+    "tooltipShort": "天圆地方带上下短节法兰",
+    "tooltipLong": "Square-to-Round Transition Piece with Bottom Rectangular Collar & Top Round Spool Flange",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "TRANS_ROUNDRECT_SPOOLS"
+  },
+  "parameters": [
+    {
+      "name": "L_SQ",
+      "type": "LENGTH",
+      "default": 240,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "下口方长",
+      "tooltipLong": "Bottom Rect Length",
+      "ask4Dist": false
+    },
+    {
+      "name": "W_SQ",
+      "type": "LENGTH",
+      "default": 200,
+      "group": "MainDimensions",
+      "tooltipShort": "下口方宽",
+      "tooltipLong": "Bottom Rect Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_RO",
+      "type": "LENGTH",
+      "default": 168.3,
+      "group": "MainDimensions",
+      "tooltipShort": "上口圆径",
+      "tooltipLong": "Top Round OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_TR",
+      "type": "LENGTH",
+      "default": 220,
+      "group": "MainDimensions",
+      "tooltipShort": "过渡段高",
+      "tooltipLong": "Transition Height",
+      "ask4Dist": true
+    },
+    {
+      "name": "H_SP",
+      "type": "LENGTH",
+      "default": 60,
+      "group": "MainDimensions",
+      "tooltipShort": "上短节高",
+      "tooltipLong": "Top Spool Height",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r_ro",
+        "expr": "D_RO / 2.0"
+      }
+    },
+    {
+      "id": "rr_main",
+      "type": "ext.roundrect",
+      "x": 608,
+      "y": 32,
+      "varName": "o_trans",
+      "props": {
+        "L": "L_SQ",
+        "W": "W_SQ",
+        "R2": "r_ro",
+        "H": "H_TR",
+        "E": "0.0"
+      }
+    },
+    {
+      "id": "b_bot",
+      "type": "prim.box",
+      "x": 320,
+      "y": 32,
+      "varName": "o_bot_fl",
+      "props": {
+        "L": "W_SQ + 50.0",
+        "W": "20.0",
+        "H": "L_SQ + 50.0"
+      }
+    },
+    {
+      "id": "t_bot",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 240,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "10.0"
+      }
+    },
+    {
+      "id": "c_sp",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 256,
+      "varName": "o_spool",
+      "props": {
+        "mode": "round",
+        "R": "r_ro",
+        "H": "H_SP",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_sp",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 448,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_TR"
+      }
+    },
+    {
+      "id": "c_fl",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 464,
+      "varName": "o_top_fl",
+      "props": {
+        "mode": "round",
+        "R": "r_ro + 48.0",
+        "H": "22.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl",
+      "type": "xform.translate",
+      "x": 608,
+      "y": 656,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "H_TR + H_SP - 22.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 336,
+      "props": {
+        "toolCount": 3,
+        "color": 6
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1184,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1184,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H_TR + H_SP",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1184,
+      "y": 256,
+      "props": {
+        "paramName": "H_TR",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "0.0",
+        "p2Y": "0.0",
+        "p2Z": "H_TR + H_SP"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "b_bot",
+      "fromPort": "out",
+      "to": "t_bot",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_sp",
+      "fromPort": "out",
+      "to": "t_sp",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_fl",
+      "fromPort": "out",
+      "to": "t_fl",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "rr_main",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e5",
+      "from": "t_bot",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e6",
+      "from": "t_sp",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e7",
+      "from": "t_fl",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_3"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.78
+  }
+}

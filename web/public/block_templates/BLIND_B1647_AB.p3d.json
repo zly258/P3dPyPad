@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "BLIND_B1647_AB",
+    "group": "Blind",
+    "tooltipShort": "ASME B16.47 突面盲板",
+    "tooltipLong": "ASME B16.47 Series A/B Raised Face Blind Flange",
+    "lengthUnit": "mm",
+    "ports": 1,
+    "firstPortEndtypes": "FL",
+    "defaultId": "BLIND_B1647_AB"
+  },
+  "parameters": [
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 762,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "公称直径",
+      "tooltipLong": "Nominal Diameter",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_FL",
+      "type": "LENGTH",
+      "default": 985,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰外径",
+      "tooltipLong": "Flange Outer Diameter",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 74.7,
+      "group": "MainDimensions",
+      "tooltipShort": "盲板厚度",
+      "tooltipLong": "Blind Thickness",
+      "ask4Dist": true
+    },
+    {
+      "name": "D_RF",
+      "type": "LENGTH",
+      "default": 857.2,
+      "group": "MainDimensions",
+      "tooltipShort": "突面直径",
+      "tooltipLong": "Raised Face Diameter",
+      "ask4Dist": false
+    },
+    {
+      "name": "H_RF",
+      "type": "LENGTH",
+      "default": 1.6,
+      "group": "MainDimensions",
+      "tooltipShort": "突面高度",
+      "tooltipLong": "Raised Face Height",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r_fl",
+        "expr": "D_FL / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 144,
+      "props": {
+        "name": "r_rf",
+        "expr": "D_RF / 2.0"
+      }
+    },
+    {
+      "id": "c1",
+      "type": "prim.cylinder",
+      "x": 272,
+      "y": 32,
+      "varName": "o_main",
+      "props": {
+        "mode": "round",
+        "R": "r_rf",
+        "H": "H_RF + 1.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t1",
+      "type": "xform.transform",
+      "x": 528,
+      "y": 32,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c2",
+      "type": "prim.cylinder",
+      "x": 272,
+      "y": 208,
+      "varName": "o_disc",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t2",
+      "type": "xform.transform",
+      "x": 528,
+      "y": 208,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "H_RF",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 784,
+      "y": 112,
+      "props": {
+        "toolCount": 1
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 784,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 784,
+      "y": 384,
+      "props": {
+        "paramName": "C_FL",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "C_FL + H_RF",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c1",
+      "fromPort": "out",
+      "to": "t1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c2",
+      "fromPort": "out",
+      "to": "t2",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "t1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e4",
+      "from": "t2",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.85
+  }
+}

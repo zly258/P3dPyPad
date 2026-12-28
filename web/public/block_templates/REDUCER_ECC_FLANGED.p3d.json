@@ -1,0 +1,287 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "REDUCER_ECC_FLANGED",
+    "group": "Reducer",
+    "tooltipShort": "双法兰偏心异径管",
+    "tooltipLong": "Eccentric Reducer Spool with Large & Small End Flanges",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "REDUCER_ECC_FLANGED"
+  },
+  "parameters": [
+    {
+      "name": "D1",
+      "type": "LENGTH",
+      "default": 168.3,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "大端外径",
+      "tooltipLong": "Large End OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D2",
+      "type": "LENGTH",
+      "default": 114.3,
+      "group": "MainDimensions",
+      "tooltipShort": "小端外径",
+      "tooltipLong": "Small End OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 220,
+      "group": "MainDimensions",
+      "tooltipShort": "总长 L",
+      "tooltipLong": "Overall Length",
+      "ask4Dist": true
+    },
+    {
+      "name": "D_FL1",
+      "type": "LENGTH",
+      "default": 279.4,
+      "group": "MainDimensions",
+      "tooltipShort": "大端法兰外径",
+      "tooltipLong": "Large Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "D_FL2",
+      "type": "LENGTH",
+      "default": 228.6,
+      "group": "MainDimensions",
+      "tooltipShort": "小端法兰外径",
+      "tooltipLong": "Small Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 24,
+      "group": "MainDimensions",
+      "tooltipShort": "法兰厚度",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r1",
+        "expr": "D1 / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 208,
+      "props": {
+        "name": "r2",
+        "expr": "D2 / 2.0"
+      }
+    },
+    {
+      "id": "v3",
+      "type": "logic.var",
+      "x": 32,
+      "y": 384,
+      "props": {
+        "name": "ecc",
+        "expr": "(D1 - D2) / 2.0"
+      }
+    },
+    {
+      "id": "cn_red",
+      "type": "prim.cone",
+      "x": 320,
+      "y": 32,
+      "varName": "o_red",
+      "props": {
+        "R1": "r1",
+        "R2": "r2",
+        "H": "L - 2.0 * C_FL",
+        "E": "ecc"
+      }
+    },
+    {
+      "id": "t_red",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "C_FL",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl1",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 240,
+      "varName": "o_fl1",
+      "props": {
+        "mode": "round",
+        "R": "D_FL1 / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 256,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 448,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "D_FL2 / 2.0",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 464,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "L - C_FL",
+        "ty": "0.0",
+        "tz": "-ecc"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 256,
+      "props": {
+        "toolCount": 2,
+        "color": 4
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1184,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1184,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "L",
+        "posY": "0.0",
+        "posZ": "-ecc",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1184,
+      "y": 256,
+      "props": {
+        "paramName": "L",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "L",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "cn_red",
+      "fromPort": "out",
+      "to": "t_red",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e4",
+      "from": "t_red",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e5",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e6",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_2"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.78
+  }
+}

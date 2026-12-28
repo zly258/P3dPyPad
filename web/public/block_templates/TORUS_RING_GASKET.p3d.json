@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "TORUS_RING_GASKET",
+    "group": "Gasket",
+    "tooltipShort": "环形密封垫圈",
+    "tooltipLong": "Torus Ring Joint Gasket",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "TORUS_RING_GASKET"
+  },
+  "parameters": [
+    {
+      "name": "R_PITCH",
+      "type": "LENGTH",
+      "default": 95,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "节圆半径",
+      "tooltipLong": "Pitch Radius",
+      "ask4Dist": false
+    },
+    {
+      "name": "R_TUBE",
+      "type": "LENGTH",
+      "default": 8,
+      "group": "MainDimensions",
+      "tooltipShort": "截面半径",
+      "tooltipLong": "Cross-Section Radius",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "tr1",
+      "type": "prim.torus",
+      "x": 64,
+      "y": 64,
+      "varName": "o_ring",
+      "props": {
+        "R1": "R_PITCH",
+        "R2": "R_TUBE"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 352,
+      "y": 64,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "-R_TUBE",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 352,
+      "y": 176,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "R_TUBE",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    }
+  ],
+  "edges": [],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 1
+  }
+}

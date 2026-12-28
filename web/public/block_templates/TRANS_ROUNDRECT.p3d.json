@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "TRANS_ROUNDRECT",
+    "group": "Transition",
+    "tooltipShort": "天圆地方过渡件",
+    "tooltipLong": "Square to Round Transition",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "TRANS_ROUNDRECT"
+  },
+  "parameters": [
+    {
+      "name": "L",
+      "type": "LENGTH",
+      "default": 240,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "方口长度",
+      "tooltipLong": "Rect Length",
+      "ask4Dist": false
+    },
+    {
+      "name": "W",
+      "type": "LENGTH",
+      "default": 180,
+      "group": "MainDimensions",
+      "tooltipShort": "方口宽度",
+      "tooltipLong": "Rect Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "D",
+      "type": "LENGTH",
+      "default": 140,
+      "group": "MainDimensions",
+      "tooltipShort": "圆口直径",
+      "tooltipLong": "Round Diameter",
+      "ask4Dist": false
+    },
+    {
+      "name": "H",
+      "type": "LENGTH",
+      "default": 200,
+      "group": "MainDimensions",
+      "tooltipShort": "过渡高度",
+      "tooltipLong": "Height",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "r1",
+      "type": "ext.roundrect",
+      "x": 64,
+      "y": 64,
+      "varName": "o_rr",
+      "props": {
+        "L": "L",
+        "W": "W",
+        "H": "H",
+        "R2": "D / 2.0",
+        "E": "0.0"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 352,
+      "y": 64,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "-1.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 352,
+      "y": 176,
+      "props": {
+        "portIndex": "2",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "H",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    }
+  ],
+  "edges": [],
+  "viewport": {
+    "x": 24,
+    "y": 24,
+    "zoom": 1
+  }
+}

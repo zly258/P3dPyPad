@@ -1,0 +1,496 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "FLANGE_PAIR_BOLTED",
+    "group": "Flange",
+    "tooltipShort": "螺栓紧固法兰副",
+    "tooltipLong": "Mating Flange Pair Assembly with Ring Gasket, Center Bore & 4 Bolts",
+    "lengthUnit": "mm",
+    "ports": 2,
+    "firstPortEndtypes": "FL",
+    "defaultId": "FLANGE_PAIR_BOLTED"
+  },
+  "parameters": [
+    {
+      "name": "D_FL",
+      "type": "LENGTH",
+      "default": 228.6,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "法兰外径",
+      "tooltipLong": "Flange OD",
+      "ask4Dist": false
+    },
+    {
+      "name": "B_ID",
+      "type": "LENGTH",
+      "default": 102.3,
+      "group": "MainDimensions",
+      "tooltipShort": "内孔直径",
+      "tooltipLong": "Bore ID",
+      "ask4Dist": false
+    },
+    {
+      "name": "C_FL",
+      "type": "LENGTH",
+      "default": 23.9,
+      "group": "MainDimensions",
+      "tooltipShort": "单片法兰厚",
+      "tooltipLong": "Flange Thickness",
+      "ask4Dist": true
+    },
+    {
+      "name": "T_GSK",
+      "type": "LENGTH",
+      "default": 4,
+      "group": "MainDimensions",
+      "tooltipShort": "垫片厚度",
+      "tooltipLong": "Gasket Thickness",
+      "ask4Dist": false
+    },
+    {
+      "name": "BCD",
+      "type": "LENGTH",
+      "default": 190.5,
+      "group": "MainDimensions",
+      "tooltipShort": "螺栓节圆径",
+      "tooltipLong": "Bolt Circle Diameter",
+      "ask4Dist": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "v1",
+      "type": "logic.var",
+      "x": 32,
+      "y": 32,
+      "props": {
+        "name": "r_fl",
+        "expr": "D_FL / 2.0"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "logic.var",
+      "x": 32,
+      "y": 208,
+      "props": {
+        "name": "r_bcd",
+        "expr": "BCD / 2.0"
+      }
+    },
+    {
+      "id": "v3",
+      "type": "logic.var",
+      "x": 32,
+      "y": 384,
+      "props": {
+        "name": "l_bolt",
+        "expr": "2.0 * C_FL + T_GSK + 22.0"
+      }
+    },
+    {
+      "id": "c_fl1",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 880,
+      "varName": "o_fl1",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 896,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "c_fl2",
+      "type": "prim.cylinder",
+      "x": 320,
+      "y": 1088,
+      "varName": "o_fl2",
+      "props": {
+        "mode": "round",
+        "R": "r_fl",
+        "H": "C_FL",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_fl2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 1104,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "C_FL + T_GSK",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "u_fl",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 1008,
+      "props": {
+        "toolCount": 1
+      }
+    },
+    {
+      "id": "c_bore",
+      "type": "prim.cylinder",
+      "x": 608,
+      "y": 1280,
+      "varName": "o_bore",
+      "props": {
+        "mode": "round",
+        "R": "B_ID / 2.0",
+        "H": "2.0 * C_FL + T_GSK + 6.0",
+        "O": "0.0"
+      }
+    },
+    {
+      "id": "t_bore",
+      "type": "xform.transform",
+      "x": 896,
+      "y": 1296,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "-3.0",
+        "ty": "0.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "s_fl",
+      "type": "bool.subtract",
+      "x": 1184,
+      "y": 1168,
+      "props": {
+        "color": 140
+      }
+    },
+    {
+      "id": "tor_gsk",
+      "type": "prim.torus",
+      "x": 320,
+      "y": 1504,
+      "varName": "o_gasket",
+      "props": {
+        "R1": "(B_ID + D_FL) / 4.2",
+        "R2": "T_GSK * 0.65"
+      }
+    },
+    {
+      "id": "t_gsk",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 1504,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "90.0",
+        "rotZ": "0.0",
+        "tx": "C_FL + T_GSK / 2.0",
+        "ty": "0.0",
+        "tz": "0.0",
+        "color": 3
+      }
+    },
+    {
+      "id": "f_b1",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 32,
+      "varName": "o_b1",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "16.0",
+        "L": "l_bolt"
+      }
+    },
+    {
+      "id": "t_b1",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 48,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "0.0",
+        "rotZ": "0.0",
+        "tx": "-10.4",
+        "ty": "r_bcd",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "f_b2",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 240,
+      "varName": "o_b2",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "16.0",
+        "L": "l_bolt"
+      }
+    },
+    {
+      "id": "t_b2",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 256,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "0.0",
+        "rotZ": "0.0",
+        "tx": "-10.4",
+        "ty": "-r_bcd",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "f_b3",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 448,
+      "varName": "o_b3",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "16.0",
+        "L": "l_bolt"
+      }
+    },
+    {
+      "id": "t_b3",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 464,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "0.0",
+        "rotZ": "0.0",
+        "tx": "-10.4",
+        "ty": "0.0",
+        "tz": "r_bcd"
+      }
+    },
+    {
+      "id": "f_b4",
+      "type": "struct.fastener",
+      "x": 320,
+      "y": 656,
+      "varName": "o_b4",
+      "props": {
+        "kind": "CBOLT6_001",
+        "D": "16.0",
+        "L": "l_bolt"
+      }
+    },
+    {
+      "id": "t_b4",
+      "type": "xform.transform",
+      "x": 608,
+      "y": 672,
+      "props": {
+        "rotX": "0.0",
+        "rotY": "0.0",
+        "rotZ": "0.0",
+        "tx": "-10.4",
+        "ty": "0.0",
+        "tz": "-r_bcd"
+      }
+    },
+    {
+      "id": "u_bolts",
+      "type": "bool.unite",
+      "x": 896,
+      "y": 336,
+      "props": {
+        "toolCount": 3,
+        "color": 40
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 1472,
+      "y": 32,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "-1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "port.point",
+      "x": 1472,
+      "y": 144,
+      "props": {
+        "portIndex": "2",
+        "posX": "2.0 * C_FL + T_GSK",
+        "posY": "0.0",
+        "posZ": "0.0",
+        "dirX": "1.0",
+        "dirY": "0.0",
+        "dirZ": "0.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 1472,
+      "y": 256,
+      "props": {
+        "paramName": "C_FL",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "0.0",
+        "p2X": "2.0 * C_FL + T_GSK",
+        "p2Y": "0.0",
+        "p2Z": "0.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c_fl1",
+      "fromPort": "out",
+      "to": "t_fl1",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "c_fl2",
+      "fromPort": "out",
+      "to": "t_fl2",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "t_fl1",
+      "fromPort": "out",
+      "to": "u_fl",
+      "toPort": "base"
+    },
+    {
+      "id": "e4",
+      "from": "t_fl2",
+      "fromPort": "out",
+      "to": "u_fl",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e5",
+      "from": "c_bore",
+      "fromPort": "out",
+      "to": "t_bore",
+      "toPort": "in"
+    },
+    {
+      "id": "e6",
+      "from": "u_fl",
+      "fromPort": "out",
+      "to": "s_fl",
+      "toPort": "base"
+    },
+    {
+      "id": "e7",
+      "from": "t_bore",
+      "fromPort": "out",
+      "to": "s_fl",
+      "toPort": "tool"
+    },
+    {
+      "id": "e8",
+      "from": "tor_gsk",
+      "fromPort": "out",
+      "to": "t_gsk",
+      "toPort": "in"
+    },
+    {
+      "id": "e9",
+      "from": "f_b1",
+      "fromPort": "out",
+      "to": "t_b1",
+      "toPort": "in"
+    },
+    {
+      "id": "e10",
+      "from": "f_b2",
+      "fromPort": "out",
+      "to": "t_b2",
+      "toPort": "in"
+    },
+    {
+      "id": "e11",
+      "from": "f_b3",
+      "fromPort": "out",
+      "to": "t_b3",
+      "toPort": "in"
+    },
+    {
+      "id": "e12",
+      "from": "f_b4",
+      "fromPort": "out",
+      "to": "t_b4",
+      "toPort": "in"
+    },
+    {
+      "id": "e13",
+      "from": "t_b1",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "base"
+    },
+    {
+      "id": "e14",
+      "from": "t_b2",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "tool_1"
+    },
+    {
+      "id": "e15",
+      "from": "t_b3",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "tool_2"
+    },
+    {
+      "id": "e16",
+      "from": "t_b4",
+      "fromPort": "out",
+      "to": "u_bolts",
+      "toPort": "tool_3"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.7
+  }
+}

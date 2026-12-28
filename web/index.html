@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="./src/style.css?v=20261225_01">
+  <link rel="stylesheet" href="./src/style.css?v=20261228_08">
+  <link rel="stylesheet" href="./src/block/block.css?v=20261228_08">
 
   <!-- ES Module 本地依赖导入映射表 -->
   <script type="importmap">
@@ -34,6 +35,7 @@
       <span class="md-chip md-chip-accent">Manifold-3D WASM</span>
     </div>
     <div class="md-header-actions">
+      <button id="btn-help" class="md-btn-tool" data-testid="btn-help" title="查看积木搭建、图元 API、表达式与测量说明">帮助</button>
       <button id="btn-about" class="md-btn-tool" title="查看项目介绍与赞助信息">关于</button>
       <div class="md-segmented-group" id="lang-switcher">
         <button id="btn-lang-zh" class="md-segmented-item active" title="切换到中文">中文</button>
@@ -42,20 +44,21 @@
     </div>
   </header>
 
-  <!-- 工作区主布局 -->
-  <main class="md-workspace">
-    <!-- 左侧：参数化构件代码与属性控制面板 (支持案例预览模式与代码测试模式双模式切换) -->
+  <!-- 工作区主布局（默认进入积木搭建模式） -->
+  <main class="md-workspace is-block-mode">
+    <!-- 左侧：模式切换与面板区 -->
     <aside class="md-side-panel">
-      <!-- 模式切换栏 (案例预览模式 / 代码测试模式) -->
+      <!-- 紧凑自适应模式切换栏（绝不撑满 100% 宽度） -->
       <div class="md-mode-bar">
-        <div class="md-segmented-group" id="mode-switcher" style="width: 100%;">
-          <button id="btn-mode-preview" class="md-segmented-item active" style="flex: 1;" title="预览现有构件库三维模型 (点击即看外形)">案例预览模式</button>
-          <button id="btn-mode-editor" class="md-segmented-item" style="flex: 1;" title="自主编写与调试 Python 代码 (带语法高亮)">代码测试模式</button>
+        <div class="md-segmented-group" id="mode-switcher" data-testid="mode-switcher">
+          <button id="btn-mode-block" class="md-segmented-item active" data-testid="mode-block" title="拖拽积木节点可视化搭建参数化构件">积木搭建</button>
+          <button id="btn-mode-preview" class="md-segmented-item" data-testid="mode-preview" title="预览现有构件库三维模型 (点击即看外形)">案例预览</button>
+          <button id="btn-mode-editor" class="md-segmented-item" data-testid="mode-editor" title="自主编写与调试 Python 代码 (带语法高亮)">代码测试</button>
         </div>
       </div>
 
       <!-- 模式一：案例预览模式 (Tree 树状目录浏览，点击即显示外形) -->
-      <div id="preview-mode-view" class="md-mode-view">
+      <div id="preview-mode-view" class="md-mode-view hidden">
         <div class="md-tree-toolbar">
           <input id="tree-search" type="text" class="md-text-field" placeholder="搜索案例 (如 弯头 / 阀门 / CD)..." style="flex: 1;" title="输入构件位号或中文关键字即时过滤" />
           <button id="btn-tree-collapse" class="md-btn-tool" title="全部折叠">折叠</button>
@@ -92,6 +95,16 @@
           </div>
         </div>
 
+        <!-- 积木模式同步状态提示条（手改稿防覆写） -->
+        <div id="blk-sync-banner" class="blk-sync-banner hidden">
+          <span id="blk-sync-msg">积木图已更新，当前代码为手改稿</span>
+          <div class="blk-sync-actions">
+            <button id="blk-btn-sync-keep" class="blk-btn blk-btn-xs">保留手改稿</button>
+            <button id="blk-btn-sync-overwrite" class="blk-btn blk-btn-xs blk-btn-primary">用积木代码覆盖</button>
+            <button id="blk-btn-sync-backup" class="blk-btn blk-btn-xs">下载备份</button>
+          </div>
+        </div>
+
         <!-- Python 代码编辑器 (带彩色语法高亮) -->
         <div class="md-editor-box">
           <div class="md-section-label" style="display: flex; justify-content: space-between; align-items: center;">
@@ -112,7 +125,130 @@
           </div>
         </div>
       </div>
+
+      <!-- 模式三：积木搭建模式（默认激活，左侧 4 标签紧凑抽屉：积木库 | Python | 属性 | 诊断） -->
+      <div id="block-mode-view" class="md-mode-view" data-testid="block-mode-view">
+        <div class="blk-collapse-rail">
+          <button id="blk-btn-side-expand" class="blk-btn blk-btn-xs" title="展开左侧面板">▸</button>
+        </div>
+        <div class="blk-side-root">
+          <div class="blk-tab-bar">
+            <div class="blk-tab-strip">
+              <button id="blk-tab-palette" class="blk-tab-btn active" data-testid="blk-tab-palette" title="拖拽或双击添加 Plant 3D 图元积木">积木库</button>
+              <button id="blk-tab-python" class="blk-tab-btn" data-testid="blk-tab-python" title="只读查看当前积木图实时生成的 Python 代码">Python</button>
+              <button id="blk-tab-inspector" class="blk-tab-btn" data-testid="blk-tab-inspector" title="编辑选中积木属性与构件全局参数">属性</button>
+              <button id="blk-tab-diagnostics" class="blk-tab-btn" data-testid="blk-tab-diagnostics" title="查看积木图校验错误与警告">诊断 <span id="blk-diag-badge" class="blk-badge-count">0</span></button>
+            </div>
+            <button id="blk-btn-side-collapse" class="blk-node-icon-btn" title="折叠左侧面板">◂</button>
+          </div>
+
+          <!-- 标签 1：积木库（默认打开） -->
+          <div id="blk-pane-palette" class="blk-tab-pane" data-testid="blk-pane-palette">
+            <div class="blk-palette-search">
+              <input id="blk-palette-search-input" class="blk-input" style="flex:1;" placeholder="搜索积木 (圆柱 / ARC3D / 封头 / wt)..." />
+            </div>
+            <div id="blk-palette-list" class="blk-palette-list"></div>
+          </div>
+
+          <!-- 标签 2：Python 只读浏览（实时显示当前积木图生成代码） -->
+          <div id="blk-pane-python" class="blk-tab-pane hidden" data-testid="blk-pane-python">
+            <div class="blk-py-head">
+              <span id="blk-py-source-badge" class="blk-py-badge">积木生成</span>
+              <div class="blk-toolbar-group">
+                <button id="blk-py-copy" class="blk-btn blk-btn-xs" data-testid="blk-py-copy" title="复制 Python 代码">复制</button>
+                <button id="blk-py-edit" class="blk-btn blk-btn-xs blk-btn-primary" data-testid="blk-py-edit" title="在代码测试模式打开编辑">代码模式</button>
+              </div>
+            </div>
+            <div class="blk-py-viewer">
+              <pre id="blk-py-code" class="blk-py-code" data-testid="blk-py-code"></pre>
+            </div>
+          </div>
+
+          <!-- 标签 3：属性与全局参数（含图元信息与快速搜索定位） -->
+          <div id="blk-pane-inspector" class="blk-tab-pane hidden" data-testid="blk-pane-inspector">
+            <div class="blk-profile-search-bar" data-testid="blk-profile-search-bar">
+              <div class="blk-profile-search-wrap">
+                <input id="blk-profile-search" class="blk-input" data-testid="blk-profile-search" placeholder="搜索图元快速定位（中文/API 名/别名）…" autocomplete="off" />
+                <button id="blk-profile-search-clear" type="button" class="blk-profile-clear-btn hidden" title="清空搜索">×</button>
+              </div>
+              <div id="blk-profile-locate-bar" class="blk-profile-locate-bar hidden" data-testid="blk-profile-locate-bar"></div>
+              <div id="blk-profile-results" class="blk-profile-results hidden" data-testid="blk-profile-results"></div>
+            </div>
+            <div id="blk-inspector-scroll" class="blk-inspector-scroll"></div>
+          </div>
+
+          <!-- 标签 4：诊断 -->
+          <div id="blk-pane-diagnostics" class="blk-tab-pane hidden" data-testid="blk-pane-diagnostics">
+            <div id="blk-diag-list" class="blk-inspector-scroll"></div>
+          </div>
+        </div>
+      </div>
     </aside>
+    <div id="side-splitter" data-testid="side-splitter" title="拖动调整左侧栏宽度"></div>
+
+    <!-- 中间：积木搭建节点画布区（仅积木模式显示） -->
+    <section id="block-canvas-pane" class="blk-canvas-pane" data-testid="block-canvas-pane">
+      <div class="blk-canvas-toolbar" data-testid="blk-canvas-toolbar">
+        <div class="blk-toolbar-group">
+          <select id="blk-tpl-select" class="blk-select" data-testid="blk-tpl-select" style="max-width:170px;" title="加载内置积木模板"></select>
+          <button id="blk-btn-import" class="blk-btn" title="导入 .p3d.json">导入</button>
+          <input id="blk-file-input" type="file" accept=".json,.p3d.json" style="display:none;" />
+          <button id="blk-btn-save" class="blk-btn" title="保存 .p3d.json (Ctrl+S)">保存</button>
+          <button id="blk-btn-undo" class="blk-btn" title="撤销 (Ctrl+Z)">撤销</button>
+          <button id="blk-btn-redo" class="blk-btn" title="重做 (Ctrl+Y)">重做</button>
+          <button id="blk-btn-layout" class="blk-btn" title="自动分层布局 (Ctrl+L)">整理</button>
+        </div>
+        <div class="blk-toolbar-group">
+          <button id="blk-btn-toggle-3d" class="blk-btn" title="收起或展开右侧 3D 视口">收起 3D</button>
+          <button id="blk-btn-export" class="blk-btn blk-btn-primary" title="预览与导出 Python 脚本 (Ctrl+E)">导出 .py</button>
+          <button id="blk-btn-run" class="blk-btn blk-btn-run" data-testid="blk-btn-run" title="运行当前积木图并渲染 3D (F5)">运行 (F5)</button>
+        </div>
+      </div>
+
+      <div id="blk-draft-bar" class="blk-draft-bar hidden">
+        <span>检测到上次本地自动保存的积木草稿</span>
+        <div class="blk-toolbar-group">
+          <button id="blk-btn-restore-draft" class="blk-btn blk-btn-xs blk-btn-primary">恢复草稿</button>
+          <button id="blk-btn-discard-draft" class="blk-btn blk-btn-xs">忽略</button>
+        </div>
+      </div>
+
+      <div id="blk-solo-banner" class="blk-solo-banner hidden" data-testid="blk-solo-banner">
+        <span id="blk-solo-label">正在单独预览节点</span>
+        <button id="blk-btn-exit-solo" class="blk-btn blk-btn-xs blk-btn-primary" data-testid="blk-btn-exit-solo">恢复整图</button>
+      </div>
+
+      <div id="blk-canvas-stage" class="blk-canvas-stage" data-testid="blk-canvas-stage">
+        <div id="blk-world" class="blk-world">
+          <svg id="blk-edges-svg" class="blk-edges-svg"></svg>
+          <div id="blk-nodes-layer" class="blk-nodes-layer"></div>
+        </div>
+        <div id="blk-marquee" class="blk-marquee"></div>
+        <div id="blk-empty-guide" class="blk-empty-guide hidden">
+          <h4>3 步快速搭建 Plant 3D 构件</h4>
+          <ol>
+            <li>从左侧双击或拖入图元（如 <b>CYLINDER</b> / <b>ARC3D</b>）；</li>
+            <li>拖拽右侧端口圆点连线到 <b>TRANSFORM</b> 或 <b>UNITE</b>；</li>
+            <li>按 <b>F5</b> 直接在右侧 3D 视口查看实体，或导出 <code>.py</code>。</li>
+          </ol>
+          <div class="blk-toolbar-group">
+            <button class="blk-btn blk-btn-primary" data-blk-load-tpl="BLIND_B1647_AB">加载盲板示例</button>
+            <button class="blk-btn" data-blk-load-tpl="ELBOW_90_ARC3D">加载 90° 弯头</button>
+          </div>
+        </div>
+        <div class="blk-canvas-footer">
+          <div class="blk-zoom-bar">
+            <button id="blk-btn-zoom-out" class="blk-btn blk-btn-xs" title="缩小">−</button>
+            <span id="blk-zoom-label" style="min-width:38px;text-align:center;">100%</span>
+            <button id="blk-btn-zoom-in" class="blk-btn blk-btn-xs" title="放大">+</button>
+            <button id="blk-btn-fit" class="blk-btn blk-btn-xs" title="适应画布 (F)">适应</button>
+            <button id="blk-btn-collapse-all" class="blk-btn blk-btn-xs" title="折叠或展开全部节点">折叠</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="block-splitter" class="blk-splitter" title="拖动调整画布与 3D 视口比例"></div>
 
     <!-- 右侧：Three.js 实时三维视口区 -->
     <section class="md-viewport-panel">
@@ -125,6 +261,10 @@
             <button id="btn-front" class="md-segmented-item" title="正交正视图">正视</button>
             <button id="btn-side" class="md-segmented-item" title="正交侧视图">侧视</button>
             <button id="btn-fit" class="md-segmented-item" title="视口居中缩放">居中</button>
+          </div>
+          <div class="md-segmented-group" role="group" aria-label="测量工具">
+            <button id="btn-measure" class="md-segmented-item" data-testid="btn-measure" title="交互测量：点击模型表面两点测量距离 (Esc 退出)">测量</button>
+            <button id="btn-measure-clear" class="md-segmented-item" data-testid="btn-measure-clear" title="清除全部测量标注">清除</button>
           </div>
         </div>
 
@@ -144,6 +284,8 @@
       <div id="viewport-container" class="md-canvas-container">
         <!-- 左下角实时 XYZ 坐标轴指示器画布 -->
         <canvas id="axis-gizmo-canvas" class="md-axis-gizmo-canvas" aria-hidden="true"></canvas>
+        <div id="measure-hint" class="hidden" data-testid="measure-hint">依次点击模型上两点测量距离（自动吸附顶点/端口）· Esc 退出</div>
+        <div id="measure-overlay" data-testid="measure-overlay"></div>
         <!-- 视口加载遮罩 (CAD Loading Overlay) -->
         <div id="viewport-loading" class="md-loading-overlay hidden">
           <div class="md-loading-box">
@@ -161,6 +303,7 @@
             <span id="log-status-badge" class="md-badge md-badge-info">就绪</span>
           </div>
           <div class="md-log-actions">
+            <button id="btn-copy-log" class="log-copy-btn" data-testid="btn-copy-log" title="复制全部日志内容">复制日志</button>
             <button id="btn-clear-log" class="md-btn-xs" title="清空全部日志">清空日志</button>
             <button id="btn-toggle-log" class="md-btn-xs" title="折叠或展开日志面板">收起</button>
           </div>
@@ -182,7 +325,7 @@
   </footer>
 
   <!-- 主应用控制器脚本 -->
-  <script type="module" src="./src/app.js?v=20261225_01"></script>
+  <script type="module" src="./src/app.js?v=20261228_08"></script>
 
   <!-- 关于弹窗 -->
   <div id="about-modal" class="md-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
@@ -238,5 +381,48 @@
     </div>
   </div>
 
+
+  <!-- 积木模式：导出 Python 预览弹窗 -->
+  <div id="blk-export-modal" class="blk-modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="blk-modal-card">
+      <div class="blk-modal-head">
+        <span>导出 Plant 3D Python 脚本 (.py)</span>
+        <button class="blk-node-icon-btn" data-blk-close-export aria-label="关闭">×</button>
+      </div>
+      <div class="blk-modal-body">
+        <div class="blk-modal-code-wrap">
+          <pre id="blk-export-code" class="blk-modal-code"></pre>
+        </div>
+        <div class="blk-modal-side">
+          <div class="blk-field-row">
+            <div class="blk-field-label"><span>导出文件名</span></div>
+            <input id="blk-export-filename" class="blk-input blk-input-mono" value="CUSTOM_PART.py" />
+          </div>
+          <div class="blk-field-label"><span>校验诊断</span></div>
+          <div id="blk-export-diags" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+      <div class="blk-modal-foot">
+        <button id="blk-export-push" class="blk-btn">推送到代码模式编辑</button>
+        <div class="blk-toolbar-group">
+          <button id="blk-export-copy" class="blk-btn">复制代码</button>
+          <button id="blk-export-download" class="blk-btn blk-btn-primary">下载 .py</button>
+          <button class="blk-btn" data-blk-close-export>关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 帮助与使用说明弹窗 -->
+  <div id="help-modal" class="hidden" data-testid="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="help-modal-card">
+      <div class="help-modal-head">
+        <h2 id="help-modal-title">使用说明与 Plant 3D API 参考</h2>
+        <button id="btn-help-close" class="md-modal-close" aria-label="关闭">×</button>
+      </div>
+      <div id="help-tabs" class="help-tabs"></div>
+      <div id="help-modal-body" class="help-modal-body"></div>
+    </div>
+  </div>
 </body>
 </html>

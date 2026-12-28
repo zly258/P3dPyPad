@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.2.0",
+  "meta": {
+    "funcName": "SUPPORT_CORNER_PEDESTAL",
+    "group": "Support",
+    "tooltipShort": "方座棱台支座",
+    "tooltipLong": "Base Block with Frustum Pyramid Pedestal",
+    "lengthUnit": "mm",
+    "ports": 1,
+    "firstPortEndtypes": "PL",
+    "defaultId": "SUPPORT_CORNER_PEDESTAL"
+  },
+  "parameters": [
+    {
+      "name": "BASE_L",
+      "type": "LENGTH",
+      "default": 220,
+      "group": "MainDimensions",
+      "groupTooltip": "主要尺寸",
+      "tooltipShort": "底座边长",
+      "tooltipLong": "Base Width",
+      "ask4Dist": false
+    },
+    {
+      "name": "BASE_H",
+      "type": "LENGTH",
+      "default": 30,
+      "group": "MainDimensions",
+      "tooltipShort": "底座厚度",
+      "tooltipLong": "Base Height",
+      "ask4Dist": false
+    },
+    {
+      "name": "PED_H",
+      "type": "LENGTH",
+      "default": 120,
+      "group": "MainDimensions",
+      "tooltipShort": "棱台高度",
+      "tooltipLong": "Pedestal Height",
+      "ask4Dist": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cb1",
+      "type": "basic.cornerbox",
+      "x": 48,
+      "y": 48,
+      "varName": "o_base",
+      "props": {
+        "L": "BASE_L",
+        "W": "BASE_L",
+        "H": "BASE_H"
+      }
+    },
+    {
+      "id": "t_cb",
+      "type": "xform.translate",
+      "x": 304,
+      "y": 48,
+      "props": {
+        "tx": "-BASE_L / 2.0",
+        "ty": "-BASE_L / 2.0",
+        "tz": "0.0"
+      }
+    },
+    {
+      "id": "pyr1",
+      "type": "prim.pyramid",
+      "x": 48,
+      "y": 224,
+      "varName": "o_ped",
+      "props": {
+        "L": "BASE_L * 0.75",
+        "W": "BASE_L * 0.75",
+        "H": "PED_H",
+        "HT": "PED_H * 2.2"
+      }
+    },
+    {
+      "id": "t_pyr",
+      "type": "xform.translate",
+      "x": 304,
+      "y": 224,
+      "props": {
+        "tx": "0.0",
+        "ty": "0.0",
+        "tz": "BASE_H"
+      }
+    },
+    {
+      "id": "u1",
+      "type": "bool.unite",
+      "x": 560,
+      "y": 128,
+      "props": {
+        "toolCount": 1,
+        "color": 30
+      }
+    },
+    {
+      "id": "p1",
+      "type": "port.point",
+      "x": 560,
+      "y": 272,
+      "props": {
+        "portIndex": "1",
+        "posX": "0.0",
+        "posY": "0.0",
+        "posZ": "BASE_H + PED_H",
+        "dirX": "0.0",
+        "dirY": "0.0",
+        "dirZ": "1.0"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dim.linear",
+      "x": 560,
+      "y": 384,
+      "props": {
+        "paramName": "PED_H",
+        "p1X": "0.0",
+        "p1Y": "0.0",
+        "p1Z": "BASE_H",
+        "p2X": "0.0",
+        "p2Y": "0.0",
+        "p2Z": "BASE_H + PED_H"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "cb1",
+      "fromPort": "out",
+      "to": "t_cb",
+      "toPort": "in"
+    },
+    {
+      "id": "e2",
+      "from": "pyr1",
+      "fromPort": "out",
+      "to": "t_pyr",
+      "toPort": "in"
+    },
+    {
+      "id": "e3",
+      "from": "t_cb",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "base"
+    },
+    {
+      "id": "e4",
+      "from": "t_pyr",
+      "fromPort": "out",
+      "to": "u1",
+      "toPort": "tool_1"
+    }
+  ],
+  "viewport": {
+    "x": 16,
+    "y": 16,
+    "zoom": 0.85
+  }
+}
