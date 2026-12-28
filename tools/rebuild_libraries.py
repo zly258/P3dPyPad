@@ -155,7 +155,7 @@ def _write_opc_pspx(dest: Path, pspx_donor: str, spec_file: str) -> None:
                 '<?xml version="1.0" encoding="utf-8"?>\n'
                 '<SpecSheetSettings xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
                 ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
-                "  <RangeDelimiter>to</RangeDelimiter>\n"
+                "  <RangeDelimiter>到</RangeDelimiter>\n"
                 "  <DisplayHeaders>false</DisplayHeaders>\n"
                 "  <SpecSheetGrouping>0</SpecSheetGrouping>\n"
                 "  <SpecSheetUnits>Undefined</SpecSheetUnits>\n"
@@ -736,6 +736,25 @@ def _write_cabletray_pspx_priorities(pspx_path: Path, pspc_path: Path) -> None:
             if norm.endswith("partusepriorities.xml"):
                 data = xml_bytes
                 replaced = True
+            elif norm.endswith("specsheetsettings.xml"):
+                # 统一中文化范围分隔符，并按路由逻辑排序桥架类别（Pipe -> Sleeve -> Elbow -> Tee -> Cross -> Reducer）
+                settings_txt = data.decode("utf-8-sig", errors="replace")
+                settings_txt = settings_txt.replace("<RangeDelimiter>to</RangeDelimiter>", "<RangeDelimiter>到</RangeDelimiter>")
+                class_order_xml = (
+                    "  <ClassOrder>\n"
+                    + "".join(
+                        f"    <SpecSheetClassOrderItem>\n      <Key>Dummy</Key>\n      <Value>{cls}</Value>\n    </SpecSheetClassOrderItem>\n"
+                        for cls in ("Pipe", "Sleeve", "Elbow", "Tee", "Cross", "Reducer")
+                    )
+                    + "  </ClassOrder>"
+                )
+                settings_txt = re.sub(
+                    r"\s*<ClassOrder\s*/>|\s*<ClassOrder>.*?</ClassOrder>",
+                    "\n" + class_order_xml,
+                    settings_txt,
+                    flags=re.S,
+                )
+                data = settings_txt.encode("utf-8")
             zout.writestr(info, data)
         if not replaced:
             zout.writestr("content/PartUsePriorities.xml", xml_bytes)
