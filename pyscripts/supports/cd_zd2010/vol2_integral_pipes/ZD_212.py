@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="212循环水管道支座", TooltipLong="CD-ZD2010 212 循环水管道支座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="212循环水管道支座", TooltipLong="CD-ZD2010 212 循环水管道支座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="大口径管道外径 OD")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至支承底面高度 H", Ask4Dist=True)
 @param(SL=LENGTH, TooltipShort="支座长", TooltipLong="支座轴向长度 B")
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="底板宽度 A")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_212(s, D=820.0, SH=550.0, SL=420.0, SW=420.0, ID=u"ZD_212", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW)
     if D < 200.0: D = 200.0

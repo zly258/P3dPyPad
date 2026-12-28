@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="立管的L形耳轴", TooltipLong="HG/T 21629-2021 F11~F12 立管的L形耳轴 图C.6-9", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="立管的L形耳轴", TooltipLong="HG/T 21629-2021 F11~F12 立管的L形耳轴 图C.6-9", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="母管外径")
 @param(SH=LENGTH, TooltipShort="支腿高", TooltipLong="母管中心至底板/耳轴端距离", Ask4Dist=True)
 @param(LEG_D=LENGTH, TooltipShort="耳轴外径", TooltipLong="耳轴/支腿圆管外径")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="底板/补强板/耳座板厚")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_F11(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"F11", **kw):
     D = float(D); SH = float(SH); LEG_D = float(LEG_D); ST = float(ST)
     if D < 25.0: D = 114.3

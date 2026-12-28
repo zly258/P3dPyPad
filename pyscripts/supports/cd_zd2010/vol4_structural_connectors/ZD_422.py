@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="422双向轴承吊板", TooltipLong="CD-ZD2010 422 双向滚动轴承吊板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="422双向轴承吊板", TooltipLong="CD-ZD2010 422 双向滚动轴承吊板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="总长L", TooltipLong="双向矩形框总长 L", Ask4Dist=True)
 @param(W=LENGTH, TooltipShort="总宽W", TooltipLong="双向矩形框总宽 W")
 @param(H=LENGTH, TooltipShort="总高H", TooltipLong="双向轴承吊板高度 H")
 @param(d=LENGTH, TooltipShort="孔径D", TooltipLong="中部悬吊耳板孔径 D")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_422(s, L=480.0, W=360.0, H=140.0, d=26.0, ID=u"ZD_422", **kw):
     L = float(L); W = float(W); H = float(H); d = float(d)
     if L < 200.0: L = 360.0

@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="U形吊耳", TooltipLong="HG/T 21629-2021 A14 U形吊耳 图C.1-14", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="U形吊耳", TooltipLong="HG/T 21629-2021 A14 U形吊耳 图C.1-14", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径或基准直径")
 @param(H=LENGTH, TooltipShort="吊板高", TooltipLong="吊孔中心至底端/管壁高度", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="吊板宽", TooltipLong="吊板/吊耳宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="吊板/耳板厚度")
 @param(d=LENGTH, TooltipShort="销孔径", TooltipLong="吊孔/销子直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_A14(s, D=100.0, H=333.5, B=290.0, T=90.0, d=117.0, ID=u"A14", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if T < 6.0: T = 8.0

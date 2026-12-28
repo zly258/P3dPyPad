@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="403H型钢补强板", TooltipLong="CD-ZD2010 403/405 H型钢及工字钢补强板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="403H型钢补强板", TooltipLong="CD-ZD2010 403/405 H型钢及工字钢补强板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="补强高", TooltipLong="H型钢内腔补强板高度", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="补强宽", TooltipLong="单侧补强板宽度")
 @param(T=LENGTH, TooltipShort="厚度", TooltipLong="补强钢板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_403(s, L=160.0, B=75.0, T=10.0, ID=u"ZD_403", **kw):
     L = float(L); B = float(B); T = float(T)
     if L < 60.0: L = 120.0

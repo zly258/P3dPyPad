@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="315恒吊用三孔连接板", TooltipLong="CD-ZD2010 315 恒吊用三孔连接板（顶部U形双耳夹板+销轴）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="315恒吊用三孔连接板", TooltipLong="CD-ZD2010 315 恒吊用三孔连接板（顶部U形双耳夹板+销轴）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L1=LENGTH, TooltipShort="纵孔距", TooltipLong="顶部双耳销孔至底部双孔中心线高 H", Ask4Dist=True)
 @param(L2=LENGTH, TooltipShort="横孔距", TooltipLong="底部双孔水平中心距 C")
 @param(W=LENGTH, TooltipShort="边距宽", TooltipLong="连接板边距/耳宽")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="连接板厚度")
 @param(d=LENGTH, TooltipShort="孔径", TooltipLong="穿销孔直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_315(s, L1=230.0, L2=190.0, W=60.0, T=12.0, d=22.0, ID=u"ZD_315", **kw):
     L1 = float(L1); L2 = float(L2); W = float(W); T = float(T); d = float(d)
     if d < 8.0: d = 8.0

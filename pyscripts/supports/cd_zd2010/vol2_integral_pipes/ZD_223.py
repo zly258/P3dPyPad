@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="223立管焊接支座", TooltipLong="CD-ZD2010 223 立管焊接支座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="223立管焊接支座", TooltipLong="CD-ZD2010 223 立管焊接支座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="立管外径 OD")
 @param(L=LENGTH, TooltipShort="外挑长", TooltipLong="支座外挑跨长", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="肋板高", TooltipLong="三角形加劲肋板高度 A")
 @param(W=LENGTH, TooltipShort="托板宽", TooltipLong="水平托板宽度 B")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="钢板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_223(s, D=159.0, L=320.0, H=240.0, W=120.0, T=14.0, ID=u"ZD_223", **kw):
     D = float(D); L = float(L); H = float(H); W = float(W); T = float(T)
     if D < 25.0: D = 25.0

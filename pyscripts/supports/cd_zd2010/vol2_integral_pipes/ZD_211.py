@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="211垂直管道支架翼板", TooltipLong="CD-ZD2010 211 垂直管道支架翼板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="211垂直管道支架翼板", TooltipLong="CD-ZD2010 211 垂直管道支架翼板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="垂直立管外径 OD")
 @param(L=LENGTH, TooltipShort="翼板跨距", TooltipLong="翼板总跨宽 D2", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="翼板高", TooltipLong="翼板沿立管纵向高度 H")
 @param(T=LENGTH, TooltipShort="翼板厚", TooltipLong="翼板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_211(s, D=219.0, L=419.0, H=250.0, T=16.0, ID=u"ZD_211", **kw):
     D = float(D); L = float(L); H = float(H); T = float(T)
     if D < 30.0: D = 30.0

@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="740拉撑杆", TooltipLong="CD-ZD2010 740 拉撑杆（刚性防晃撑杆）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="740拉撑杆", TooltipLong="CD-ZD2010 740 拉撑杆（刚性防晃撑杆）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D_pipe=LENGTH, TooltipShort="撑杆管径D", TooltipLong="撑杆无缝钢管外径 D")
 @param(L_min=LENGTH, TooltipShort="安装长L", TooltipLong="两端销中心工作长度 L", Ask4Dist=True)
 @param(Pin_d=LENGTH, TooltipShort="铰孔径d", TooltipLong="端部铰接销孔孔径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="许用荷载", TooltipLong="许用荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_740(s, D_pipe=100.0, L_min=1000.0, Pin_d=35.0, ID=u"ZD_740", Load_kN=80.0, Weight_kg=20.34, **kw):

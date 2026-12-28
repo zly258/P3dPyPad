@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="401单槽钢吊杆座", TooltipLong="CD-ZD2010 401 单槽钢吊杆座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="401单槽钢吊杆座", TooltipLong="CD-ZD2010 401 单槽钢吊杆座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="座高A", TooltipLong="吊杆座立面高度 A", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="座宽B", TooltipLong="吊杆座沿梁方向宽度 B")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="钢板厚度")
 @param(d=LENGTH, TooltipShort="吊孔径", TooltipLong="穿吊杆通孔直径 D")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_401(s, L=100.0, B=100.0, T=12.0, d=22.0, ID=u"ZD_401", **kw):
     L = float(L); B = float(B); T = float(T); d = float(d)
     if L < 60.0: L = 80.0

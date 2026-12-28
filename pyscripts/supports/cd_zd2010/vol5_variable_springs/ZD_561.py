@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="561支架式变力弹簧", TooltipLong="CD-ZD2010 561 支架式变力弹簧组件", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="561支架式变力弹簧", TooltipLong="CD-ZD2010 561 支架式变力弹簧组件", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D_casing=LENGTH, TooltipShort="筒外径", TooltipLong="壳筒直径 D")
 @param(H_free=LENGTH, TooltipShort="总高度", TooltipLong="0位组件总高度 H0", Ask4Dist=True)
 @param(Base_L=LENGTH, TooltipShort="底板长", TooltipLong="方形底座边长 B")
 @param(Base_W=LENGTH, TooltipShort="底板宽", TooltipLong="方形底座宽度 B")
 @param(Travel_mm=LENGTH, TooltipShort="行程", TooltipLong="额定工作位移量")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_min_kN=LENGTH0, TooltipShort="最小荷载", TooltipLong="最小工作荷载(kN)")
 @param(Load_max_kN=LENGTH0, TooltipShort="最大荷载", TooltipLong="最大工作荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")

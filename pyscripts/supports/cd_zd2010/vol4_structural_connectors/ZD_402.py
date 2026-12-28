@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="402焊缝加强板", TooltipLong="CD-ZD2010 402 焊缝加强板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="402焊缝加强板", TooltipLong="CD-ZD2010 402 焊缝加强板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="板高A", TooltipLong="加强板高度 A", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽B", TooltipLong="加强板宽度 B")
 @param(T=LENGTH, TooltipShort="板厚t", TooltipLong="加强板厚度 t")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_402(s, L=170.0, B=71.0, T=14.0, ID=u"ZD_402", **kw):
     L = float(L); B = float(B); T = float(T)
     if L < 60.0: L = 113.0

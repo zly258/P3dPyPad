@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="6T直立并联恒吊", TooltipLong="CD-ZD2010 6T 直立并联连接恒力弹簧组件", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="6T直立并联恒吊", TooltipLong="CD-ZD2010 6T 直立并联连接恒力弹簧组件", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L_body=LENGTH, TooltipShort="单箱前后宽", TooltipLong="单台恒吊前后宽度")
 @param(W_body=LENGTH, TooltipShort="并联总跨宽", TooltipLong="并联双箱总跨宽", Ask4Dist=True)
 @param(H_body=LENGTH, TooltipShort="总高A", TooltipLong="直立总高 A")
 @param(Travel_mm=LENGTH, TooltipShort="行程", TooltipLong="工作行程")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="荷载", TooltipLong="工作荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_6T(s, L_body=320.0, W_body=720.0, H_body=640.0, Travel_mm=120.0, ID=u"ZD_6T", Load_kN=36.84, Weight_kg=87.1, **kw):

@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="上螺纹连接式可变弹簧吊架", TooltipLong="HG/T 21629-2021 C1 上螺纹连接式可变弹簧吊架 图C.3-1", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="上螺纹连接式可变弹簧吊架", TooltipLong="HG/T 21629-2021 C1 上螺纹连接式可变弹簧吊架 图C.3-1", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="安装高", TooltipLong="管心至生根点/底面总高", Ask4Dist=True)
 @param(CAN_D=LENGTH, TooltipShort="筒径", TooltipLong="弹簧筒/箱体外径或宽度")
 @param(CAN_H=LENGTH, TooltipShort="筒高", TooltipLong="弹簧筒/箱体高度")
 @param(d=LENGTH, TooltipShort="杆径", TooltipLong="吊杆/连接螺杆直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_C1(s, D=114.3, H=640.0, CAN_D=159.0, CAN_H=270.0, d=16.0, ID=u"C1", **kw):
     D = float(D); H = float(H); CAN_D = float(CAN_D); CAN_H = float(CAN_H); d = float(d)
     if D < 15.0: D = 15.0

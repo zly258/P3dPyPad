@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="大管的限位架", TooltipLong="HG/T 21629-2021 K3 大管的限位架 图C.10-3", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="大管的限位架", TooltipLong="HG/T 21629-2021 K3 大管的限位架 图C.10-3", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至限位架底面高度", Ask4Dist=True)
 @param(SL=LENGTH, TooltipShort="限位长", TooltipLong="沿管轴线限位座总长")
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="限位座底板宽度")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="止推挡板与腹板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_K3(s, D=711.0, SH=505.5, SL=600.0, SW=502.2, ST=12.0, ID=u"K3", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST)
     if D < 100.0: D = 406.4

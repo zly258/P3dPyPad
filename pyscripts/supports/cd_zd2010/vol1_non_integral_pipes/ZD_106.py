@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="106立管管担", TooltipLong="CD-ZD2010 106 立管管担", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="106立管管担", TooltipLong="CD-ZD2010 106 立管管担", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="垂直管道外径 OD")
 @param(L=LENGTH, TooltipShort="横担长", TooltipLong="槽钢横担总长", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="槽钢高", TooltipLong="槽钢截面高度")
 @param(W=LENGTH, TooltipShort="槽钢宽", TooltipLong="槽钢截面翼缘宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="槽钢壁厚及肋板厚")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_106(s, D=219.0, L=800.0, H=120.0, W=53.0, T=8.0, ID=u"ZD_106", **kw):
     D = float(D); L = float(L); H = float(H); W = float(W); T = float(T)
     if D < 20.0: D = 20.0

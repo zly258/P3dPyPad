@@ -53,7 +53,8 @@ from plant3d_manifold.catalog import store as catalog_store
 THUMBNAIL_SIZES = ("32", "64", "200", "640")
 VALID_PCAT_TYPE = "Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog"
 VALID_PSPC_TYPE = "Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification"
-VALID_CONTENT_TYPE = "Standard"
+VALID_PCAT_CONTENT_TYPES = ("Standard", "Pipe Supports")
+VALID_PSPC_CONTENT_TYPES = ("Standard", "Supports")
 
 LEGACY_CATALOG_IDS = frozenset({
     "ChemicalPlant170",
@@ -100,6 +101,8 @@ EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
     "P3dPyPadYLPVC.pcat": {"min_templates": 22, "exact_templates": 22, "exact_rows": 519},
     "P3dPyPadYLCPVC.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
     "P3dPyPadYLUPVC.pspc": {"min_templates": 22, "exact_templates": 22, "exact_rows": 271},
+    "P3dPyPadZD2010.pcat": {"min_templates": 83, "exact_templates": 83, "exact_rows": 8276},
+    "P3dPyPadZD2010.pspc": {"min_templates": 83, "exact_templates": 83, "exact_rows": 8276},
 }
 
 UUID_RE = re.compile(
@@ -135,6 +138,7 @@ def discover_known_scripts(repo_root: Path, scripts_root: Path | None = None) ->
     else:
         for rel in (
             "pyscripts/custom_scripts",
+            "pyscripts/supports",
             "pyscripts/varmain",
         ):
             p = repo_root / rel
@@ -197,7 +201,18 @@ def _check_sqlite_db(
         views = {name for typ, name in objs if typ == "view"}
         views_lower = {v.lower() for v in views}
 
-        required_tables = {"PnPBase", "EngineeringItems", "RepositoryDescriptor", "Port"}
+        # 支吊架库原生母本 (SUPPORTS Catalog metric.acat / PipeSupportsSpec.pspc) 无 Port 表
+        is_support_lib = False
+        if "RepositoryDescriptor" in tables:
+            try:
+                rd_probe = cur.execute("SELECT ContentType FROM RepositoryDescriptor LIMIT 1").fetchone()
+                if rd_probe and str(rd_probe[0] or "") in ("Pipe Supports", "Supports"):
+                    is_support_lib = True
+            except sqlite3.Error:
+                pass
+        required_tables = {"PnPBase", "EngineeringItems", "RepositoryDescriptor"}
+        if not is_support_lib:
+            required_tables.add("Port")
         missing_tables = sorted(required_tables - tables)
         if missing_tables:
             errors.append(f"Missing required tables: {missing_tables}")
@@ -236,9 +251,10 @@ def _check_sqlite_db(
                 errors.append(
                     f"Invalid RepositoryDescriptor.Type={r_type!r} (expected {expected_type!r})"
                 )
-            if r_ctype != VALID_CONTENT_TYPE:
+            expected_ctypes = VALID_PCAT_CONTENT_TYPES if kind == "pcat" else VALID_PSPC_CONTENT_TYPES
+            if r_ctype not in expected_ctypes:
                 errors.append(
-                    f"Invalid RepositoryDescriptor.ContentType={r_ctype!r} (expected {VALID_CONTENT_TYPE!r})"
+                    f"Invalid RepositoryDescriptor.ContentType={r_ctype!r} (expected one of {expected_ctypes!r})"
                 )
 
         # Inspect EngineeringItems columns
@@ -374,7 +390,7 @@ def _check_sqlite_db(
                 except (TypeError, ValueError):
                     nd_val = 0.0
                 if nd_val <= 0:
-                    if tpl_str in ALLOWED_ZERO_DN_TEMPLATES:
+                    if tpl_str in ALLOWED_ZERO_DN_TEMPLATES or (is_support_lib and str(pnp_cls or "") == "Support"):
                         zero_dn_exempt[tpl_str] += 1
                     elif not is_gf_or_hershey:
                         zero_dn_bad[tpl_str or "<empty>"] += 1
@@ -554,7 +570,7 @@ def _check_sqlite_db(
             )
         if zero_dn_exempt:
             exemptions.append(
-                f"Known no-DN SHXI templates with NominalDiameter<=0: {dict(sorted(zero_dn_exempt.items()))}"
+                f"Exempt non-DN templates (Support/no-DN) with NominalDiameter<=0: {len(zero_dn_exempt)} templates / {sum(zero_dn_exempt.values())} rows"
             )
 
     finally:

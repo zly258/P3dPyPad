@@ -4,7 +4,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="105立管管夹", TooltipLong="CD-ZD2010 105 立管管夹（垂直管承重抱箍）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="105立管管夹", TooltipLong="CD-ZD2010 105 立管管夹（垂直管承重抱箍）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="垂直管道外径 OD")
 @param(L=LENGTH, TooltipShort="支承跨距", TooltipLong="两侧承重牛腿总跨长", Ask4Dist=True)
@@ -12,7 +12,6 @@ from varmain.custom import *
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="抱箍扁钢高度/支耳高")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="扁钢板厚")
 @param(d=LENGTH, TooltipShort="螺栓径", TooltipLong="穿螺栓孔径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_105(s, D=219.0, L=540.0, H=60.0, B=80.0, T=10.0, d=16.0, ID=u"ZD_105", **kw):
     D = float(D); L = float(L); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 15.0: D = 15.0

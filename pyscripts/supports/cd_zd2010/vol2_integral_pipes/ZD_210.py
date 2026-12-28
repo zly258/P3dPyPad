@@ -4,7 +4,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="210焊接固定支座", TooltipLong="CD-ZD2010 210 焊接固定支座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="210焊接固定支座", TooltipLong="CD-ZD2010 210 焊接固定支座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(SH=LENGTH, TooltipShort="固定高", TooltipLong="管心至底面高度 H", Ask4Dist=True)
@@ -12,7 +12,6 @@ from varmain.custom import *
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="底板宽度")
 @param(ST=LENGTH, TooltipShort="底厚", TooltipLong="底板厚度")
 @param(Fix_T=LENGTH, TooltipShort="肋板厚", TooltipLong="止推加劲肋板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_210(s, D=273.0, SH=320.0, SL=420.0, SW=320.0, ST=18.0, Fix_T=14.0, ID=u"ZD_210", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST); Fix_T = float(Fix_T)
     if D < 25.0: D = 25.0

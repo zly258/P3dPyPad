@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="管夹式刚性吊架（1/2~36，-", TooltipLong="HG/T 21629-2021 MB1~MB4 管夹式刚性吊架（1/2~36，-20℃～120℃，非金属管） 图C.12-6", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="管夹式刚性吊架（1/2~36，-", TooltipLong="HG/T 21629-2021 MB1~MB4 管夹式刚性吊架（1/2~36，-20℃～120℃，非金属管） 图C.12-6", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="吊杆长", TooltipLong="管心至吊杆上端总高", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="管夹/横担宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="管夹/横担板厚")
 @param(d=LENGTH, TooltipShort="杆径", TooltipLong="吊杆公称直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_MB1(s, D=114.3, H=485.8, B=38.4, T=8.0, d=12.0, ID=u"MB1", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 15.0: D = 60.3

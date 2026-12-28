@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="417导向底板II型", TooltipLong="CD-ZD2010 417 导向底板（Ⅱ型，带外侧三角形加劲肋）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="417导向底板II型", TooltipLong="CD-ZD2010 417 导向底板（Ⅱ型，带外侧三角形加劲肋）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="底板宽A1", TooltipLong="底板横向总宽 A1", Ask4Dist=True)
 @param(W=LENGTH, TooltipShort="底板长B1", TooltipLong="底板纵向长度 B1")
 @param(T=LENGTH, TooltipShort="板厚t", TooltipLong="底板厚度 t")
 @param(Guide_W=LENGTH, TooltipShort="导向间距A", TooltipLong="两侧高立板内净距 A")
 @param(Guide_H=LENGTH, TooltipShort="立板高h", TooltipLong="高导向立板高度 h")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_417(s, L=300.0, W=220.0, T=19.0, Guide_W=160.0, Guide_H=70.0, ID=u"ZD_417", **kw):
     L = float(L); W = float(W); T = float(T); Guide_W = float(Guide_W); Guide_H = float(Guide_H)
     if L < 120.0: L = 260.0

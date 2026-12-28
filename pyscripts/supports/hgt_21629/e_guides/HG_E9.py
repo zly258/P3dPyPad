@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="不保温管的管夹型导向架（6~24", TooltipLong="HG/T 21629-2021 E9 不保温管的管夹型导向架（6~24) 图C.5-9", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="不保温管的管夹型导向架（6~24", TooltipLong="HG/T 21629-2021 E9 不保温管的管夹型导向架（6~24) 图C.5-9", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至导向底面高度", Ask4Dist=True)
@@ -14,7 +14,6 @@ from varmain.custom import *
 @param(SW=LENGTH, TooltipShort="导向宽", TooltipLong="导向底座总宽度")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="导向翼板与底板厚度")
 @param(GW=LENGTH, TooltipShort="导向间隙", TooltipLong="导向板与管托/管道单侧间隙")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_E9(s, D=406.4, SH=338.2, SL=425.4, SW=507.4, ST=10.0, GW=5.0, ID=u"E9", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST); GW = float(GW)
     if D < 15.0: D = 15.0

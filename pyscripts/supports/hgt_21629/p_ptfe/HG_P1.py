@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="尺寸固定的PTFE滑板", TooltipLong="HG/T 21629-2021 P1 尺寸固定的PTFE滑板 图C.14-1", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="尺寸固定的PTFE滑板", TooltipLong="HG/T 21629-2021 P1 尺寸固定的PTFE滑板 图C.14-1", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="所支承管道外径")
 @param(L=LENGTH, TooltipShort="滑板长", TooltipLong="PTFE滑板组件顺管向长度", Ask4Dist=True)
 @param(W=LENGTH, TooltipShort="滑板宽", TooltipLong="PTFE滑板组件横向宽度")
 @param(T=LENGTH, TooltipShort="总厚度", TooltipLong="PTFE滑板与钢基板总厚")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_P1(s, D=114.3, L=150.0, W=80.0, T=10.0, ID=u"P1", **kw):
     D = float(D); L = float(L); W = float(W); T = float(T)
     if D < 15.0: D = 15.0

@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="标准型2螺栓管夹", TooltipLong="HG/T 21629-2021 A2 标准型2螺栓管夹 图C.1-2", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="标准型2螺栓管夹", TooltipLong="HG/T 21629-2021 A2 标准型2螺栓管夹 图C.1-2", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="螺栓跨距", TooltipLong="管心至螺栓孔中心距离", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="管夹扁钢宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="管夹扁钢厚度")
 @param(d=LENGTH, TooltipShort="螺栓径", TooltipLong="夹紧/悬吊螺栓直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_A2(s, D=114.3, H=101.9, B=38.4, T=8.0, d=12.0, ID=u"A2", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 10.0: D = 10.0

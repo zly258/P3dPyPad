@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="104C形钢带管夹", TooltipLong="CD-ZD2010 104 C形钢带管夹", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="104C形钢带管夹", TooltipLong="CD-ZD2010 104 C形钢带管夹", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(H=LENGTH, TooltipShort="耳孔高", TooltipLong="管心至顶部吊孔高度", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="钢带宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="钢带厚度")
 @param(d=LENGTH, TooltipShort="吊孔径", TooltipLong="顶部吊孔直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_104(s, D=508.0, H=420.0, B=140.0, T=14.0, d=48.0, ID=u"ZD_104", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 50.0: D = 50.0

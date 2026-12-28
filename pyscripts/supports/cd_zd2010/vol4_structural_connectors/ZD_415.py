@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="415滑动底板", TooltipLong="CD-ZD2010 415 滑动底板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="415滑动底板", TooltipLong="CD-ZD2010 415 滑动底板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="板长A1", TooltipLong="滑动底板长度 A1", Ask4Dist=True)
 @param(W=LENGTH, TooltipShort="板宽B1", TooltipLong="滑动底板宽度 B1")
 @param(T=LENGTH, TooltipShort="总厚t", TooltipLong="滑动底板总厚度 t")
 @param(PTFE_T=LENGTH, TooltipShort="四氟高", TooltipLong="顶面缩进PTFE复合层露出高度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_415(s, L=250.0, W=250.0, T=19.0, PTFE_T=5.0, ID=u"ZD_415", **kw):
     L = float(L); W = float(W); T = float(T); PTFE_T = float(PTFE_T)
     if L < 60.0 or L > 2000.0: L = 200.0

@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="6S直立底座恒吊", TooltipLong="CD-ZD2010 6S 直立底座连接恒力弹簧组件", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="6S直立底座恒吊", TooltipLong="CD-ZD2010 6S 直立底座连接恒力弹簧组件", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L_body=LENGTH, TooltipShort="框架宽", TooltipLong="框架横向宽")
 @param(W_body=LENGTH, TooltipShort="筒外径D", TooltipLong="弹簧筒外径 D")
 @param(H_body=LENGTH, TooltipShort="总高A", TooltipLong="壳体总高 A", Ask4Dist=True)
 @param(Base_L=LENGTH, TooltipShort="底板长O", TooltipLong="生根底座总长 O")
 @param(Travel_mm=LENGTH, TooltipShort="行程", TooltipLong="工作行程")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="荷载", TooltipLong="工作荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_6S(s, L_body=320.0, W_body=219.0, H_body=485.0, Base_L=420.0, Travel_mm=120.0, ID=u"ZD_6S", Load_kN=18.42, Weight_kg=40.5, **kw):

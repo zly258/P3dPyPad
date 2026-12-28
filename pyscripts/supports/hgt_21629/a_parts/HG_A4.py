@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="法兰用U形管夹（1/2~2）", TooltipLong="HG/T 21629-2021 A4 法兰用U形管夹（1/2~2） 图C.1-4", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="法兰用U形管夹（1/2~2）", TooltipLong="HG/T 21629-2021 A4 法兰用U形管夹（1/2~2） 图C.1-4", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="腿长", TooltipLong="U形螺栓直线段长度", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="开档", TooltipLong="U形中心距/内宽")
 @param(d=LENGTH, TooltipShort="杆径", TooltipLong="U形圆钢螺杆直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_A4(s, D=42.4, H=65.0, B=56.4, d=10.0, ID=u"A4", **kw):
     D = float(D); H = float(H); B = float(B); d = float(d)
     if D < 10.0: D = 21.3

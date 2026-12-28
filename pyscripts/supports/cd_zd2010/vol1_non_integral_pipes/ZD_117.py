@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="117导向支架套筒", TooltipLong="CD-ZD2010 117 导向支架套筒", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="117导向支架套筒", TooltipLong="CD-ZD2010 117 导向支架套筒", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="内部管道外径 OD")
 @param(L=LENGTH, TooltipShort="套筒长", TooltipLong="套筒沿管道轴向长度 B", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort="壁厚", TooltipLong="套筒及径向隔板厚度")
 @param(GAP=LENGTH, TooltipShort="径向高", TooltipLong="套筒径向隔板净高或间隙参数")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_117(s, D=159.0, L=200.0, T=8.0, GAP=5.0, ID=u"ZD_117", **kw):
     D = float(D); L = float(L); T = float(T); GAP = float(GAP)
     if D < 25.0: D = 25.0

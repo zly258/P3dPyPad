@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="减振用U形管夹", TooltipLong="HG/T 21629-2021 A5 减振用U形管夹 图C.1-5", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="减振用U形管夹", TooltipLong="HG/T 21629-2021 A5 减振用U形管夹 图C.1-5", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="腿长", TooltipLong="U形螺栓直线段长度", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="开档", TooltipLong="U形中心距/内宽")
 @param(d=LENGTH, TooltipShort="杆径", TooltipLong="U形圆钢螺杆直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_A5(s, D=114.3, H=120.7, B=140.3, d=12.0, ID=u"A5", **kw):
     D = float(D); H = float(H); B = float(B); d = float(d)
     if D < 15.0: D = 33.7

@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="414自调平座", TooltipLong="CD-ZD2010 414 自调平座（方形顶板+圆柱凸台球铰座）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="414自调平座", TooltipLong="CD-ZD2010 414 自调平座（方形顶板+圆柱凸台球铰座）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D_base=LENGTH, TooltipShort="底凸台径", TooltipLong="下部圆柱凸台直径 d", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="总高度", TooltipLong="调平座总高 H")
 @param(Sphere_R=LENGTH, TooltipShort="方板边长", TooltipLong="上部方形顶板边长 C")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_414(s, D_base=110.0, H=43.0, Sphere_R=120.0, ID=u"ZD_414", **kw):
     D_base = float(D_base); H = float(H); Sphere_R = float(Sphere_R)
     if D_base < 40.0: D_base = 80.0

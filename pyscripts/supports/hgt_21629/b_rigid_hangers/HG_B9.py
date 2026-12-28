@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="秋千式刚性吊架", TooltipLong="HG/T 21629-2021 B9~B12 秋千式刚性吊架 图C.2-3", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="秋千式刚性吊架", TooltipLong="HG/T 21629-2021 B9~B12 秋千式刚性吊架 图C.2-3", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="吊杆长", TooltipLong="管心至吊杆上端总高", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="管夹/横担宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="管夹/横担板厚")
 @param(d=LENGTH, TooltipShort="杆径", TooltipLong="吊杆公称直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_B9(s, D=306.0, H=1008.0, B=115.2, T=13.8, d=36.0, ID=u"B9", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 25.0: D = 88.9

@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="314三孔连接板", TooltipLong="CD-ZD2010 314 三孔连接板（圆角三角形三孔板）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="314三孔连接板", TooltipLong="CD-ZD2010 314 三孔连接板（圆角三角形三孔板）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L1=LENGTH, TooltipShort="纵孔距", TooltipLong="顶孔至底双孔中心线高 H", Ask4Dist=True)
 @param(L2=LENGTH, TooltipShort="横孔距", TooltipLong="底部双孔水平中心距 C")
 @param(W=LENGTH, TooltipShort="端圆宽", TooltipLong="孔周圆角外径/宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="连接板厚度")
 @param(d=LENGTH, TooltipShort="孔径", TooltipLong="穿销孔直径 D")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_314(s, L1=160.0, L2=140.0, W=60.0, T=12.0, d=22.0, ID=u"ZD_314", **kw):
     L1 = float(L1); L2 = float(L2); W = float(W); T = float(T); d = float(d)
     if d < 8.0: d = 8.0

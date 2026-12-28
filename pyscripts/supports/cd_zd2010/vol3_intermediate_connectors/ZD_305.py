@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="305拉杆", TooltipLong="CD-ZD2010 305~308 螺纹拉杆", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="305拉杆", TooltipLong="CD-ZD2010 305~308 螺纹拉杆", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(Thread_d=LENGTH, TooltipShort="杆径", TooltipLong="拉杆公称螺纹外径 D")
 @param(L_total=LENGTH, TooltipShort="总长", TooltipLong="拉杆总长度 L", Ask4Dist=True)
 @param(Thread_L=LENGTH, TooltipShort="丝长", TooltipLong="两端螺纹加工段长度 L0")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_305(s, Thread_d=20.0, L_total=750.0, Thread_L=100.0, ID=u"ZD_305", **kw):
     Thread_d = float(Thread_d); L_total = float(L_total); Thread_L = float(Thread_L)
     if Thread_d < 8.0: Thread_d = 8.0

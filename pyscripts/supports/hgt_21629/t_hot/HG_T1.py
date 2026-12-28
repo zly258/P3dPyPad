@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="双管夹式高温隔热管托（1/2～48", TooltipLong="HG/T 21629-2021 T1 双管夹式高温隔热管托（1/2～48) 图C.18-1", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="双管夹式高温隔热管托（1/2～48", TooltipLong="HG/T 21629-2021 T1 双管夹式高温隔热管托（1/2～48) 图C.18-1", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至底板底面高度", Ask4Dist=True)
@@ -14,7 +14,6 @@ from varmain.custom import *
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="管托底板宽度")
 @param(ST=LENGTH, TooltipShort="隔热厚", TooltipLong="管托耐高温隔热瓦层厚度")
 @param(HH=LENGTH0, TooltipShort="滑板厚", TooltipLong="底部滑板厚度，0=无")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_T1(s, D=114.3, SH=192.2, SL=238.6, SW=140.6, ST=60.0, HH=0.0, ID=u"T1", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST); HH = float(HH)
     if D < 15.0: D = 114.3

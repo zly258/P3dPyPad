@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="118管卡", TooltipLong="CD-ZD2010 118/119 U形圆钢螺栓管卡（配双螺母与垫圈）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="118管卡", TooltipLong="CD-ZD2010 118/119 U形圆钢螺栓管卡（配双螺母与垫圈）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(d=LENGTH, TooltipShort="圆钢径", TooltipLong="U形螺栓圆钢直径")
 @param(H=LENGTH, TooltipShort="下伸高", TooltipLong="管心至螺杆下端长度", Ask4Dist=True)
 @param(L=LENGTH, TooltipShort="螺纹长", TooltipLong="下端丝扣螺纹长度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_118(s, D=108.0, d=12.0, H=90.0, L=65.0, ID=u"ZD_118", **kw):
     D = float(D); d = float(d); H = float(H); L = float(L)
     if D < 12.0: D = 12.0

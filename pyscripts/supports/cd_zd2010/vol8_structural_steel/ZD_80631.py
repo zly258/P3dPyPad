@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="80631包箍梁底悬臂梁", TooltipLong="CD-ZD2010 80631 包箍梁底悬臂吊（双槽钢）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="80631包箍梁底悬臂梁", TooltipLong="CD-ZD2010 80631 包箍梁底悬臂吊（双槽钢）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要几何尺寸")
 @param(L=LENGTH, TooltipShort="跨长L", TooltipLong="梁挑出跨度/总长 L", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="截面高H", TooltipLong="型钢截面高度 H")
 @param(W=LENGTH, TooltipShort="截面宽W", TooltipLong="型钢翼缘宽度 W")
 @param(T=LENGTH, TooltipShort="腹板厚T", TooltipLong="型钢腹板厚度 T")
 @param(TF=LENGTH, TooltipShort="翼缘厚TF", TooltipLong="型钢翼缘厚度 TF")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Spec=STRING, TooltipShort="型钢型号", TooltipLong="型钢规格型号")
 @param(L_span=LENGTH0, TooltipShort="计算跨距", TooltipLong="计算跨距(mm)")
 @param(H_section=LENGTH0, TooltipShort="型钢高", TooltipLong="型钢高(mm)")

@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="夹角可变的等长双刚性拉撑杆组合架", TooltipLong="HG/T 21629-2021 R8 夹角可变的等长双刚性拉撑杆组合架 图C.16-8", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="夹角可变的等长双刚性拉撑杆组合架", TooltipLong="HG/T 21629-2021 R8 夹角可变的等长双刚性拉撑杆组合架 图C.16-8", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(L=LENGTH, TooltipShort="安装长", TooltipLong="两端铰接销轴中心间距", Ask4Dist=True)
 @param(BODY_D=LENGTH, TooltipShort="拉杆外径", TooltipLong="刚性拉撑杆主管外径")
 @param(d=LENGTH, TooltipShort="销孔径", TooltipLong="连接销轴直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_R8(s, D=114.3, L=520.0, BODY_D=85.0, d=20.0, ID=u"R8", **kw):
     D = float(D); L = float(L); BODY_D = float(BODY_D); d = float(d)
     if D < 15.0: D = 88.9

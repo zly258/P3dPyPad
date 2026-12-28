@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="795轴向动载管夹", TooltipLong="CD-ZD2010 795 轴向动载管夹（防轴向水击冲击）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="795轴向动载管夹", TooltipLong="CD-ZD2010 795 轴向动载管夹（防轴向水击冲击）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径OD", TooltipLong="管道外径 OD")
 @param(L_clamp=LENGTH, TooltipShort="管夹总长B", TooltipLong="管夹沿管道轴向总长 B", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="跨宽C", TooltipLong="两侧销孔中心跨距 C")
 @param(T=LENGTH, TooltipShort="耳板厚", TooltipLong="双层重型耳板厚度")
 @param(Pin_d=LENGTH, TooltipShort="铰销径d", TooltipLong="阻尼器推力铰销孔径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Axial_Load_kN=LENGTH0, TooltipShort="轴向荷载", TooltipLong="许用轴向荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_795(s, D=273.0, L_clamp=440.0, B=850.0, T=18.0, Pin_d=35.0, ID=u"ZD_795", Axial_Load_kN=174.0, Weight_kg=104.82, **kw):

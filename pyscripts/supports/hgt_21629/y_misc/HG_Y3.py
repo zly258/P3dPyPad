@@ -6,12 +6,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="法兰支架（3~24)", TooltipLong="HG/T 21629-2021 Y3 法兰支架（3~24) 图C.23-3", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="法兰支架（3~24)", TooltipLong="HG/T 21629-2021 Y3 法兰支架（3~24) 图C.23-3", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(B=LENGTH, TooltipShort="沿管长", TooltipLong="垫板/隔离层/支架沿管宽度", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="弧形垫板/支架钢板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_Y3(s, D=114.3, B=125.0, T=8.0, ID=u"Y3", **kw):
     D = float(D); B = float(B); T = float(T)
     if D < 20.0: D = 88.9

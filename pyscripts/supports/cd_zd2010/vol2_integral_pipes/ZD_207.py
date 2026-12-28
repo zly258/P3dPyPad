@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="207立管焊接吊板", TooltipLong="CD-ZD2010 207 立管焊接吊板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="207立管焊接吊板", TooltipLong="CD-ZD2010 207 立管焊接吊板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="垂直管外径 OD")
 @param(L=LENGTH, TooltipShort="总跨长", TooltipLong="左右两吊板外端总长 L", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="根部高", TooltipLong="吊板贴合管壁处高度 A")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="吊板厚度 H")
 @param(d=LENGTH, TooltipShort="吊孔径", TooltipLong="销轴吊孔直径 D")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_207(s, D=108.0, L=398.0, H=120.0, T=22.0, d=17.5, ID=u"ZD_207", **kw):
     D = float(D); L = float(L); H = float(H); T = float(T); d = float(d)
     if D < 20.0: D = 20.0

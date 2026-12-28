@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="101双孔管夹", TooltipLong="CD-ZD2010 101 双孔管夹（水平管无保温双孔抱箍）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="101双孔管夹", TooltipLong="CD-ZD2010 101 双孔管夹（水平管无保温双孔抱箍）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(H=LENGTH, TooltipShort="中心高", TooltipLong="管道中心至上下螺栓孔中心跨距", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="管夹扁钢板宽")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="管夹扁钢板厚")
 @param(d=LENGTH, TooltipShort="螺栓径", TooltipLong="穿螺栓孔径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_101(s, D=108.0, H=90.0, B=50.0, T=6.0, d=16.0, ID=u"ZD_101", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 15.0: D = 15.0

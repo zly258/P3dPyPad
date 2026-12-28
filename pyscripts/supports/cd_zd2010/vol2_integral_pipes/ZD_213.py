@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="213热压弯头支座", TooltipLong="CD-ZD2010 213/216 弯头支座（90°弯头+竖直圆管支腿+底板加劲肋）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="213热压弯头支座", TooltipLong="CD-ZD2010 213/216 弯头支座（90°弯头+竖直圆管支腿+底板加劲肋）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="弯头外径 OD")
 @param(R_bend=LENGTH, TooltipShort="弯曲半径", TooltipLong="90度弯头曲率半径 R")
 @param(SH=LENGTH, TooltipShort="底高", TooltipLong="弯头水平端中心线至底板高度 H", Ask4Dist=True)
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="方形底座宽度 B")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_213(s, D=219.0, R_bend=305.0, SH=300.0, SW=210.0, ID=u"ZD_213", **kw):
     D = float(D); R_bend = float(R_bend); SH = float(SH); SW = float(SW)
     if D < 25.0: D = 25.0

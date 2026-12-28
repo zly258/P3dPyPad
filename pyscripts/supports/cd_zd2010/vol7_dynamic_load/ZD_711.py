@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="711阻尼器加长件", TooltipLong="CD-ZD2010 711 液压阻尼器辅助加长件", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="711阻尼器加长件", TooltipLong="CD-ZD2010 711 液压阻尼器辅助加长件", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D_pipe=LENGTH, TooltipShort="钢管径D", TooltipLong="加长无缝钢管外径 D")
 @param(L_ext=LENGTH, TooltipShort="加长长B", TooltipLong="接长有效长度 B", Ask4Dist=True)
 @param(T_wall=LENGTH, TooltipShort="壁厚T", TooltipLong="管壁厚度 T")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="许用荷载", TooltipLong="许用荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_711(s, D_pipe=70.0, L_ext=800.0, T_wall=6.5, ID=u"ZD_711", Load_kN=45.0, Weight_kg=11.2, **kw):

@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="750动载销座", TooltipLong="CD-ZD2010 750 销座（动载铰接座）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="750动载销座", TooltipLong="CD-ZD2010 750 销座（动载铰接座）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(Base_L=LENGTH, TooltipShort="底板长A", TooltipLong="底板长度 A", Ask4Dist=True)
 @param(Base_W=LENGTH, TooltipShort="底板宽B", TooltipLong="底板宽度 B")
 @param(H=LENGTH, TooltipShort="销心高F", TooltipLong="底板底面至销轴中心高度 F")
 @param(Pin_d=LENGTH, TooltipShort="销轴孔径d", TooltipLong="铰接销孔孔径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="许用荷载", TooltipLong="许用荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_750(s, Base_L=112.0, Base_W=96.0, H=62.0, Pin_d=35.0, ID=u"ZD_750", Load_kN=80.0, Weight_kg=2.94, **kw):

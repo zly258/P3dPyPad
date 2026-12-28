@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="保冷管用重载型管夹", TooltipLong="HG/T 21629-2021 A25 保冷管用重载型管夹 图C.1-25", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="保冷管用重载型管夹", TooltipLong="HG/T 21629-2021 A25 保冷管用重载型管夹 图C.1-25", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="螺栓跨距", TooltipLong="管心至螺栓孔中心距离", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="板宽", TooltipLong="管夹扁钢宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="管夹扁钢厚度")
 @param(d=LENGTH, TooltipShort="螺栓径", TooltipLong="夹紧/悬吊螺栓直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_A25(s, D=194.3, H=151.6, B=48.0, T=10.0, d=16.0, ID=u"A25", **kw):
     D = float(D); H = float(H); B = float(B); T = float(T); d = float(d)
     if D < 60.0: D = 168.3

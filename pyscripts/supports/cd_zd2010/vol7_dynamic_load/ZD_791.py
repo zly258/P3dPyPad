@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="791钢带动载管夹", TooltipLong="CD-ZD2010 791 C形钢带动载管夹", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="791钢带动载管夹", TooltipLong="CD-ZD2010 791 C形钢带动载管夹", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径OD", TooltipLong="管道外径 OD")
 @param(H=LENGTH, TooltipShort="耳孔高H", TooltipLong="管心至吊孔中心高度 H", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="钢带宽", TooltipLong="宽扁钢带宽度")
 @param(T=LENGTH, TooltipShort="钢带厚K", TooltipLong="扁钢带厚度 K")
 @param(Pin_d=LENGTH, TooltipShort="销孔径d", TooltipLong="穿销孔径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="许用荷载", TooltipLong="许用荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_791(s, D=273.0, H=330.0, B=90.0, T=14.0, Pin_d=35.0, ID=u"ZD_791", Load_kN=106.0, Weight_kg=35.8, **kw):

@@ -4,7 +4,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="111夹式滑动支座", TooltipLong="CD-ZD2010 111 夹式滑动支座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="111夹式滑动支座", TooltipLong="CD-ZD2010 111 夹式滑动支座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至支座底面高度", Ask4Dist=True)
@@ -12,7 +12,6 @@ from varmain.custom import *
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="底板宽度 A")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="管托板厚")
 @param(HH=LENGTH0, TooltipShort="滑板厚", TooltipLong="底部415滑动基板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_111(s, D=219.0, SH=250.0, SL=300.0, SW=180.0, ST=10.0, HH=14.0, ID=u"ZD_111", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST); HH = float(HH)
     if D < 15.0: D = 15.0

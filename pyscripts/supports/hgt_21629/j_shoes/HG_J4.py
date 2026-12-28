@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="大管管夹式管托（26~72)", TooltipLong="HG/T 21629-2021 J4 大管管夹式管托（26~72) 图C.9-4", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="大管管夹式管托（26~72)", TooltipLong="HG/T 21629-2021 J4 大管管夹式管托（26~72) 图C.9-4", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至底板底面高度", Ask4Dist=True)
@@ -14,7 +14,6 @@ from varmain.custom import *
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="管托底板宽度")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="管托腹板/鞍板厚度")
 @param(HH=LENGTH0, TooltipShort="滑板厚", TooltipLong="底部耐磨滑板厚，0=无")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_J4(s, D=1016.0, SH=658.0, SL=600.0, SW=550.0, ST=16.0, HH=0.0, ID=u"J4", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST); HH = float(HH)
     if D < 200.0: D = 711.0

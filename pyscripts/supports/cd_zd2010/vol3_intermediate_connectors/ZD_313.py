@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="313双孔连接板", TooltipLong="CD-ZD2010 313 双孔连接板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="313双孔连接板", TooltipLong="CD-ZD2010 313 双孔连接板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L_pitch=LENGTH, TooltipShort="孔距", TooltipLong="上下两孔中心跨距 C", Ask4Dist=True)
 @param(W=LENGTH, TooltipShort="板宽", TooltipLong="连接板宽度 B")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="连接板厚度 S")
 @param(d=LENGTH, TooltipShort="孔径", TooltipLong="穿销螺栓孔径 D")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_313(s, L_pitch=132.0, W=60.0, T=12.0, d=30.0, ID=u"ZD_313", **kw):
     L_pitch = float(L_pitch); W = float(W); T = float(T); d = float(d)
     if d < 8.0: d = 8.0

@@ -6,7 +6,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="保冷管道的管托型限位架（1/2～7", TooltipLong="HG/T 21629-2021 L5 保冷管道的管托型限位架（1/2～72） 图C.11-5", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="保冷管道的管托型限位架（1/2～7", TooltipLong="HG/T 21629-2021 L5 保冷管道的管托型限位架（1/2～72） 图C.11-5", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至底板底面高度", Ask4Dist=True)
@@ -14,7 +14,6 @@ from varmain.custom import *
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="管托底板宽度")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="鞍板及底板钢板厚度")
 @param(HH=LENGTH, TooltipShort="保冷厚", TooltipLong="高密度PIR/PUR保冷块厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_L5(s, D=114.3, SH=167.2, SL=222.9, SW=171.8, ST=8.0, HH=75.0, ID=u"L5", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST); HH = float(HH)
     if D < 15.0: D = 88.9

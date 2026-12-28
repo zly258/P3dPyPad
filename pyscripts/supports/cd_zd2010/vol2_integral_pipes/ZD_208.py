@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="208焊接管座", TooltipLong="CD-ZD2010 208 焊接管座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="208焊接管座", TooltipLong="CD-ZD2010 208 焊接管座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(SH=LENGTH, TooltipShort="支承高", TooltipLong="管心至底板底面高度 H", Ask4Dist=True)
 @param(SL=LENGTH, TooltipShort="管座长", TooltipLong="管座沿管道方向长度 B")
 @param(SW=LENGTH, TooltipShort="底板宽", TooltipLong="底板宽度 A")
 @param(ST=LENGTH, TooltipShort="板厚", TooltipLong="腹板及底板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_208(s, D=159.0, SH=190.0, SL=180.0, SW=120.0, ST=10.0, ID=u"ZD_208", **kw):
     D = float(D); SH = float(SH); SL = float(SL); SW = float(SW); ST = float(ST)
     if D < 15.0: D = 15.0

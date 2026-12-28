@@ -4,12 +4,11 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="413槽钢加强板", TooltipLong="CD-ZD2010 413 槽钢加强板（双槽钢顶跨接加强板）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="413槽钢加强板", TooltipLong="CD-ZD2010 413 槽钢加强板（双槽钢顶跨接加强板）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="长A", TooltipLong="跨接加强板长 A", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="宽B", TooltipLong="跨接加强板宽 B")
 @param(T=LENGTH, TooltipShort="厚t", TooltipLong="加强钢板厚度 t")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_413(s, L=160.0, B=110.0, T=12.0, ID=u"ZD_413", **kw):
     L = float(L); B = float(B); T = float(T)
     if L < 80.0 or L > 1000.0: L = 160.0

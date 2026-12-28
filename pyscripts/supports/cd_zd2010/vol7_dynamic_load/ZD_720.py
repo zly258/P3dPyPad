@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="720弹簧减振器", TooltipLong="CD-ZD2010 720~721 弹簧减振器", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="720弹簧减振器", TooltipLong="CD-ZD2010 720~721 弹簧减振器", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D_body=LENGTH, TooltipShort="套筒径D", TooltipLong="减振器壳体外径 D")
 @param(L_install=LENGTH, TooltipShort="安装长L", TooltipLong="两端安装销孔中心距 L", Ask4Dist=True)
 @param(Stroke_mm=LENGTH, TooltipShort="行程", TooltipLong="减振允许往复位移量")
 @param(Pin_d=LENGTH, TooltipShort="销孔径d", TooltipLong="两端铰接销孔孔径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="减振荷载", TooltipLong="最大减振荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_720(s, D_body=159.0, L_install=829.0, Stroke_mm=65.0, Pin_d=15.0, ID=u"ZD_720", Load_kN=8.19, Weight_kg=38.32, **kw):

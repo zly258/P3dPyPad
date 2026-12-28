@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="130管夹横担", TooltipLong="CD-ZD2010 130 管夹横担", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="130管夹横担", TooltipLong="CD-ZD2010 130 管夹横担", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径 OD")
 @param(L=LENGTH, TooltipShort="横担长", TooltipLong="背靠背双槽钢横担总长", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="下垂高", TooltipLong="管心至横担梁底面高度")
 @param(W=LENGTH, TooltipShort="型钢宽", TooltipLong="双槽钢横担组合宽度")
 @param(d=LENGTH, TooltipShort="吊杆径", TooltipLong="两端吊杆直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_130(s, D=159.0, L=550.0, H=180.0, W=80.0, d=20.0, ID=u"ZD_130", **kw):
     D = float(D); L = float(L); H = float(H); W = float(W); d = float(d)
     if D < 15.0: D = 15.0

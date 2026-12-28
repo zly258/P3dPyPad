@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="409双耳吊板", TooltipLong="CD-ZD2010 409 双耳吊板", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="409双耳吊板", TooltipLong="CD-ZD2010 409 双耳吊板", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L=LENGTH, TooltipShort="梁底长", TooltipLong="底座焊板长 B", Ask4Dist=True)
 @param(H=LENGTH, TooltipShort="下垂高", TooltipLong="梁底至销轴中心高度 H")
 @param(B=LENGTH, TooltipShort="双耳距", TooltipLong="双耳板间距 A")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="耳板厚度")
 @param(d=LENGTH, TooltipShort="销孔径", TooltipLong="穿销孔径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_409(s, L=110.0, H=90.0, B=50.0, T=12.0, d=24.0, ID=u"ZD_409", **kw):
     L = float(L); H = float(H); B = float(B); T = float(T); d = float(d)
     if d < 10.0: d = 12.0

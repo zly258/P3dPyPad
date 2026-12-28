@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="横担", TooltipLong="HG/T 21629-2021 A18 横担 图C.1-18", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="横担", TooltipLong="HG/T 21629-2021 A18 横担 图C.1-18", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="支承管道外径")
 @param(SPAN=LENGTH, TooltipShort="跨距", TooltipLong="门形/三角/横担跨距或宽度")
 @param(SH=LENGTH, TooltipShort="架高", TooltipLong="立柱高度或生根距离", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="截面宽", TooltipLong="型钢截面高度/翼缘宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="型钢壁厚/连接板厚")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_A18(s, D=36.0, SPAN=792.0, SH=150.0, B=85.0, T=12.5, ID=u"A18", **kw):
     D = float(D); SPAN = float(SPAN); SH = float(SH); B = float(B); T = float(T)
     if B < 40.0: B = 50.0

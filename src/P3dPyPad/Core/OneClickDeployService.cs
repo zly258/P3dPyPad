@@ -134,6 +134,7 @@ namespace P3dPyPad
                 { "P3dPyPadPESF", new SpecMetaInfo("PE 承插热熔等级库", "PE 管道", "PE 承插热熔给排水与防腐管道配件（承插弯头、三通、活套、法兰短节等）。", "P3dPyPadPESF") },
                 { "P3dPyPadPERK", new SpecMetaInfo("PE 管骨架/电熔等级库", "PE 管道", "钢丝网骨架/PE 电熔复合管道配件（电熔弯头、三通、套筒、钢塑转换、法兰等）。", "P3dPyPadPERK") },
                 { "P3dPyPadFRP", new SpecMetaInfo("FRP 玻璃钢等级库 (HG/T 21633)", "玻璃钢", "玻璃纤维增强塑料 (GRE/GRUP) 耐腐蚀管道配件，涵盖法兰、弯头、三通、四通及变径。", "P3dPyPadFRP") },
+                { "P3dPyPadZD2010", new SpecMetaInfo("CD-ZD2010 支吊架等级库", "支吊架", "依据 CD-ZD2010 支吊架图集（共 83 类，含管部、连接件、变力/恒力弹簧、阻尼及钢结构附件），使用原生 Pipe Supports 模板构建。", "P3dPyPadZD2010") },
                 { "P3dPyPadYLCPVC", new SpecMetaInfo("上海佑利 CPVC 管道等级库", "佑利 PVC", "上海佑利工业用氯化聚氯乙烯 CPVC 管道体系（GB/T 18998，PN16/PN10），含直管、管件、阀门及法兰垫片。", "P3dPyPadYLPVC") },
                 { "P3dPyPadYLUPVC", new SpecMetaInfo("上海佑利 UPVC 管道等级库", "佑利 PVC", "上海佑利工业用硬聚氯乙烯 UPVC 管道体系（GB/T 4219，PN16/PN10），与 CPVC 共享 P3dPyPadYLPVC 元件库。", "P3dPyPadYLPVC") },
                 { "P3dPyPadGFPE100P10BW", new SpecMetaInfo("GF ecoFIT PE100 PN10 对焊", "GF +GF+", "瑞士乔治费歇尔 (+GF+) ecoFIT 系列 PE100 PN10 对焊 (BW) 公制塑料管道等级库，含管材、管件、阀门、法兰及仪表。", "P3dPyPadGF") },

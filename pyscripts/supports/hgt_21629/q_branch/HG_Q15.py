@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="小支管加强架（钢管撑，1/2~2", TooltipLong="HG/T 21629-2021 Q15 小支管加强架（钢管撑，1/2~2) 图C.15-15", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="小支管加强架（钢管撑，1/2~2", TooltipLong="HG/T 21629-2021 Q15 小支管加强架（钢管撑，1/2~2) 图C.15-15", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="母管外径", TooltipLong="大管/主管外径")
 @param(D2=LENGTH, TooltipShort="支管外径", TooltipLong="被支撑小支管外径")
 @param(L=LENGTH, TooltipShort="支承跨度", TooltipLong="小管中心至母管中心/生根距", Ask4Dist=True)
 @param(T=LENGTH, TooltipShort="型材厚", TooltipLong="角钢/加强板厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_Q15(s, D=93.3, D2=42.4, L=187.8, T=6.0, ID=u"Q15", **kw):
     D = float(D); D2 = float(D2); L = float(L); T = float(T)
     if D < 40.0: D = 114.3

@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="6V下支式恒力弹簧", TooltipLong="CD-ZD2010 6V 下支式恒力弹簧组件（顶撑式恒吊）", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="6V下支式恒力弹簧", TooltipLong="CD-ZD2010 6V 下支式恒力弹簧组件（顶撑式恒吊）", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(L_body=LENGTH, TooltipShort="底板长a", TooltipLong="底座板长度 a")
 @param(W_body=LENGTH, TooltipShort="筒外径D", TooltipLong="弹簧筒外径 D")
 @param(H_body=LENGTH, TooltipShort="框架高A", TooltipLong="主体框架高 A")
 @param(Support_H=LENGTH, TooltipShort="总支高", TooltipLong="底座至顶撑托盘总高", Ask4Dist=True)
 @param(Travel_mm=LENGTH, TooltipShort="位移量", TooltipLong="垂直恒力位移量")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="荷载", TooltipLong="工作荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_6V(s, L_body=330.0, W_body=325.0, H_body=648.0, Support_H=790.0, Travel_mm=120.0, ID=u"ZD_6V", Load_kN=26.1, Weight_kg=70.2, **kw):

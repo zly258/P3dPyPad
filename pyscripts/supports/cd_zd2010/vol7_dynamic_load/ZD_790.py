@@ -4,14 +4,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="790C形动载管夹", TooltipLong="CD-ZD2010 790 C形螺杆动载管夹", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="790C形动载管夹", TooltipLong="CD-ZD2010 790 C形螺杆动载管夹", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径OD", TooltipLong="管道外径 OD")
 @param(H=LENGTH, TooltipShort="销心高H", TooltipLong="管中心至铰销孔中心高度 H", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="鞍板宽", TooltipLong="上半圈弧形鞍板宽度")
 @param(T=LENGTH, TooltipShort="板厚K", TooltipLong="鞍板与耳板厚度 K")
 @param(Pin_d=LENGTH, TooltipShort="销孔径d", TooltipLong="顶部铰接销孔直径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="许用荷载", TooltipLong="许用荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_790(s, D=159.0, H=215.0, B=70.0, T=10.0, Pin_d=25.0, ID=u"ZD_790", Load_kN=51.0, Weight_kg=10.31, **kw):

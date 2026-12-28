@@ -6,14 +6,13 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="双角钢/槽钢悬臂架", TooltipLong="HG/T 21629-2021 D18 双角钢/槽钢悬臂架 图C.4-18", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="双角钢/槽钢悬臂架", TooltipLong="HG/T 21629-2021 D18 双角钢/槽钢悬臂架 图C.4-18", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="支承管道外径")
 @param(L=LENGTH, TooltipShort="悬臂长", TooltipLong="悬臂挑出总长度", Ask4Dist=True)
 @param(SH=LENGTH, TooltipShort="截面高", TooltipLong="悬臂根部高度或立柱高")
 @param(B=LENGTH, TooltipShort="截面宽", TooltipLong="型钢截面宽度")
 @param(T=LENGTH, TooltipShort="板厚", TooltipLong="型钢腹板/翼缘厚度")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_D18(s, D=114.3, L=750.0, SH=600.0, B=100.0, T=10.0, ID=u"D18", **kw):
     D = float(D); L = float(L); SH = float(SH); B = float(B); T = float(T)
     if D < 15.0: D = 60.3

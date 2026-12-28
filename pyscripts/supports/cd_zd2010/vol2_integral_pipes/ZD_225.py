@@ -4,7 +4,7 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="225加强立管吊座", TooltipLong="CD-ZD2010 225 加强立管焊接吊（支）座", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="225加强立管吊座", TooltipLong="CD-ZD2010 225 加强立管焊接吊（支）座", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="立管外径 OD")
 @param(L=LENGTH, TooltipShort="外挑距", TooltipLong="管心至单侧吊点跨距", Ask4Dist=True)
@@ -12,7 +12,6 @@ from varmain.custom import *
 @param(W=LENGTH, TooltipShort="横臂宽", TooltipLong="双槽钢横臂总宽 B")
 @param(Rib_T=LENGTH, TooltipShort="筋厚", TooltipLong="顶部斜拉加强筋板厚度")
 @param(d=LENGTH, TooltipShort="吊孔径", TooltipLong="吊杆螺栓孔径 D")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def ZD_225(s, D=273.0, L=450.0, H=460.0, W=180.0, Rib_T=16.0, d=39.0, ID=u"ZD_225", **kw):
     D = float(D); L = float(L); H = float(H); W = float(W); Rib_T = float(Rib_T); d = float(d)
     if D < 40.0: D = 40.0

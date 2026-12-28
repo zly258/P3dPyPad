@@ -6,13 +6,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="带承重块的U形螺栓(1/2~6)", TooltipLong="HG/T 21629-2021 U3 带承重块的U形螺栓(1/2~6) 图C.19-3", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="带承重块的U形螺栓(1/2~6)", TooltipLong="HG/T 21629-2021 U3 带承重块的U形螺栓(1/2~6) 图C.19-3", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D=LENGTH, TooltipShort="管外径", TooltipLong="管道外径")
 @param(H=LENGTH, TooltipShort="腿长", TooltipLong="U形螺栓直线段长度", Ask4Dist=True)
 @param(B=LENGTH, TooltipShort="开档", TooltipLong="U形中心距/内宽")
 @param(d=LENGTH, TooltipShort="杆径", TooltipLong="U形圆钢螺杆直径")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 def HG_U3(s, D=114.3, H=120.7, B=140.3, d=12.0, ID=u"U3", **kw):
     D = float(D); H = float(H); B = float(B); d = float(d)
     if D < 10.0: D = 10.0

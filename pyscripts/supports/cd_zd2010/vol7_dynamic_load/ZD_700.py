@@ -4,13 +4,12 @@ from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
-@activate(Group="Support", TooltipShort="700液压阻尼器", TooltipLong="CD-ZD2010 700~702 液压阻尼器", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="700液压阻尼器", TooltipLong="CD-ZD2010 700~702 液压阻尼器", LengthUnit="mm", Ports="1")
 @group("MainDimensions", TooltipLong="主要尺寸参数")
 @param(D_body=LENGTH, TooltipShort="缸筒外径D", TooltipLong="液压缸体外径 D")
 @param(L_min=LENGTH, TooltipShort="安装长Amid", TooltipLong="两端关节销孔中心安装间距", Ask4Dist=True)
 @param(Stroke_mm=LENGTH, TooltipShort="阻尼行程", TooltipLong="液压活塞最大位移行程")
 @param(Pin_d=LENGTH, TooltipShort="销孔径d", TooltipLong="两端关节轴承销孔直径 d")
-@param(ID=STRING, TooltipShort="位号", TooltipLong="部件位号")
 @param(Load_kN=LENGTH0, TooltipShort="额定荷载", TooltipLong="额定荷载(kN)")
 @param(Weight_kg=LENGTH0, TooltipShort="质量", TooltipLong="组件质量(kg)")
 def ZD_700(s, D_body=129.0, L_min=420.0, Stroke_mm=120.0, Pin_d=25.0, ID=u"ZD_700", Load_kN=45.0, Weight_kg=11.2, **kw):
