@@ -39,22 +39,18 @@ namespace P3dPyPad
             if (!ok)
             {
                 Title = _zh ? "P3dPyPad 一键部署失败" : "P3dPyPad Deployment Failed";
-                StatusBanner.Background = new SolidColorBrush(Color.FromRgb(0xFE, 0xF2, 0xF2));
-                StatusBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5));
                 TxtStatusTitle.Text = _zh ? "一键部署失败" : "Deployment Failed";
-                TxtStatusTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x99, 0x1B, 0x1B));
+                TxtStatusTitle.Foreground = Brushes.Firebrick;
                 TxtStatusSub.Text = res?.ErrorMessage ?? (_zh ? "未知错误" : "Unknown error");
-                RestartBadge.Visibility = Visibility.Collapsed;
+                TxtRestartHint.Visibility = Visibility.Collapsed;
             }
             else if (hasWarn)
             {
                 Title = _zh ? "P3dPyPad 一键部署完成（含告警）" : "P3dPyPad Deployment Completed with Warnings";
-                StatusBanner.Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xFB, 0xEB));
-                StatusBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFC, 0xD3, 0x4D));
                 TxtStatusTitle.Text = _zh
                     ? string.Format("一键部署完成（{0} 项告警）", res.Warnings.Count)
                     : string.Format("Completed ({0} warnings)", res.Warnings.Count);
-                TxtStatusTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x92, 0x40, 0x0E));
+                TxtStatusTitle.Foreground = Brushes.DarkGoldenrod;
                 TxtStatusSub.Text = string.IsNullOrEmpty(_logPath) ? string.Empty : (_zh ? "日志文件：" + _logPath : "Log: " + _logPath);
                 TxtRestartHint.Text = _zh ? "需完全重启 Plant 3D 刷新列表" : "Restart Plant 3D to refresh";
             }
@@ -62,6 +58,7 @@ namespace P3dPyPad
             {
                 Title = _zh ? "P3dPyPad 一键部署完成" : "P3dPyPad Deployment Complete";
                 TxtStatusTitle.Text = _zh ? "一键部署完成" : "Deployment Complete";
+                TxtStatusTitle.Foreground = Brushes.DarkGreen;
                 TxtStatusSub.Text = string.IsNullOrEmpty(_logPath) ? string.Empty : (_zh ? "日志文件：" + _logPath : "Log: " + _logPath);
                 TxtRestartHint.Text = _zh ? "需完全重启 Plant 3D 刷新列表" : "Restart Plant 3D to refresh";
             }

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # HG/T 21629-2021 F2 弯头的竖直耳轴（图 C.6-2）
-# 严格遵循 plant3d-python-cad-generator 规范：全部 CYLINDER 使用 O=0.0 并显式差集挖孔。
+# 仅保留补强圈、空心竖直耳轴支腿与底板（不含假弯头本体，避免与管线真弯头重叠穿模）
 from __future__ import division
 from aqa.math import *
 from varmain.primitiv import *
@@ -21,20 +21,17 @@ def HG_F2(s, D=114.3, SH=177.2, LEG_D=62.9, ST=8.0, ID=u"F2", **kw):
     if SH < (R1 + 80.0): SH = R1 + 180.0
     R_leg = LEG_D / 2.0; R_leg_in = max(5.0, R_leg - ST)
     off = 0.2929 * R_elb
-    # 1. 上部 90° 弯头本体（使用 ARC3D，中心弧顶置于原点 (0,0,0)）
-    o1 = ARC3D(s, D=R1, R=R_elb, A=90.0).rotateZ(90.0).rotateX(90.0).translate((off, 0.0, -off))
-    # 2. 弯头外弧面马鞍形补强圈与下部竖直圆管耳轴支腿（先与弯头并集，再切弯头内腔形成真实马鞍面）
-    o_pad = CYLINDER(s, R=R_leg + ST * 1.8, H=R1 + ST * 2.0, O=0.0).translate((0.0, 0.0, -(R1 + ST)))
+    # 1. 马鞍补强圈 + 空心竖直圆管耳轴支腿 + 方形底板
+    o1 = CYLINDER(s, R=R_leg + ST * 1.8, H=max(ST * 2.5, R1 * 0.55), O=0.0).translate((0.0, 0.0, -(R1 + ST * 1.2)))
     leg_h = max(35.0, SH - ST)
     o_leg = CYLINDER(s, R=R_leg, H=leg_h, O=0.0).translate((0.0, 0.0, -(SH - ST)))
-    o_leg_i = CYLINDER(s, R=R_leg_in, H=leg_h, O=0.0).translate((0.0, 0.0, -(SH - ST)))
+    o_leg_i = CYLINDER(s, R=R_leg_in, H=leg_h + 2.0, O=0.0).translate((0.0, 0.0, -(SH - ST + 1.0)))
     o_leg.subtractFrom(o_leg_i); o_leg_i.erase()
-    # 3. 底部方形底板
     o_base = BOX(s, L=LEG_D * 2.0, W=ST * 1.4, H=LEG_D * 2.0).translate((0.0, 0.0, -(SH - ST * 0.7)))
-    for p in (o_pad, o_leg, o_base):
+    for p in (o_leg, o_base):
         o1.uniteWith(p); p.erase()
-    # 4. 切除弯头内部流道（同时将伸入弯头内腔的支腿上端修剪成贴合马鞍面）
-    o_elb_in = ARC3D(s, D=max(5.0, R1 - ST), R=R_elb, A=90.0).rotateZ(90.0).rotateX(90.0).translate((off, 0.0, -off))
-    o1.subtractFrom(o_elb_in); o_elb_in.erase()
+    # 2. 用真实弯头外廓切出顶部贴合马鞍面（不保留假弯头实体）
+    o_elb_cut = ARC3D(s, D=R1, R=R_elb, A=90.0).rotateZ(90.0).rotateX(90.0).translate((off, 0.0, -off))
+    o1.subtractFrom(o_elb_cut); o_elb_cut.erase()
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('SH', (0.0, 0.0, 0.0), (0.0, 0.0, -SH))
