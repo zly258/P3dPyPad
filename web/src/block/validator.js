@@ -433,23 +433,6 @@ export function validateGraph(doc) {
     }
   }
 
-  // 检查顶层孤立未合并实体提示
-  const rootSolids = [];
-  for (const n of doc.nodes || []) {
-    const outType = resolveOutputType(n.id, nodeMap, incomingByNode, typeMemo);
-    if (outType === 'solid') {
-      const outs = (outgoingByNode.get(n.id) || []).filter(e => {
-        const tgt = nodeMap.get(e.to);
-        const inp = tgt ? getNodeInputs(tgt).find(p => p.id === e.toPort) : null;
-        return !inp?.nonConsuming;
-      });
-      if (outs.length === 0) rootSolids.push(n.id);
-    }
-  }
-  if (rootSolids.length > 1) {
-    addDiag('warning', 'MULTI_ROOT', `画布存在 ${rootSolids.length} 个未合并的顶层独立实体，建议用 UNITE 合并`, rootSolids[0]);
-  }
-
   const errors = diagnostics.filter(d => d.severity === 'error');
   const warnings = diagnostics.filter(d => d.severity === 'warning');
 

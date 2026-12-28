@@ -11,7 +11,7 @@
     3. -IncludeExtras 时额外打包 Skills ZIP 与 CustomCatalog 散包（不上传 Release）。
 
 .PARAMETER Version
-    发布版本号，默认 1.8.1。
+    发布版本号，默认 1.9.0。
 
 .PARAMETER PythonExe
     显式指定 Python 解释器路径。未指定时按顺序自动探测：
@@ -198,40 +198,40 @@ try {
     }
 
     # 3. 发布资产固定 3 个：Plugin-Setup.exe / Portable-x64.7z / Skills.zip。
-    #    Skills 包每个版本都必须有（-IncludeExtras 时生成；未指定时若缺失也会自动补），
-    #    Scripts 与 CustomCatalog 只是本地散包，不进入 Release。
-    if ($IncludeExtras) {
-        Write-Host "`n[扩展] 打包 AI 技能包 (Skills)..." -ForegroundColor Cyan
-        $zipHelper = @"
+    #    Skills 包每个版本都必须生成，自动打包 skills/ 下全部含 SKILL.md 的技能目录；
+    #    CustomCatalog 只是本地散包，仅在 -IncludeExtras 时生成，不进入 Release。
+    Write-Host "`n[扩展] 打包全部 AI 技能包 (Skills)..." -ForegroundColor Cyan
+    $zipHelper = @"
 import os, pathlib, zipfile
 out = pathlib.Path(r'$OutDir')
 ver = '$Version'
-
-def zip_dir(src_root, dst_zip, arc_prefix):
-    src = pathlib.Path(src_root)
-    if not src.is_dir():
-        print('  [跳过] 目录不存在:', src)
-        return
-    tmp = dst_zip.with_suffix('.tmp')
-    cnt = 0
-    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for p in sorted(src.rglob('*')):
+skills_root = pathlib.Path('skills')
+dst_zip = out / f'P3dPyPad-Skills-v{ver}.zip'
+tmp = dst_zip.with_suffix('.tmp')
+cnt = 0
+skill_names = []
+with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+    for skill_dir in sorted(skills_root.iterdir()):
+        if not skill_dir.is_dir() or not (skill_dir / 'SKILL.md').is_file():
+            continue
+        skill_names.append(skill_dir.name)
+        for p in sorted(skill_dir.rglob('*')):
             if not p.is_file():
                 continue
-            rel = p.relative_to(src)
+            rel = p.relative_to(skill_dir)
             if any(part == '__pycache__' for part in rel.parts):
                 continue
             if p.suffix.lower() in ('.pyc', '.log', '.bak'):
                 continue
-            zf.write(p, pathlib.Path(arc_prefix, *rel.parts).as_posix())
+            zf.write(p, pathlib.Path(skill_dir.name, *rel.parts).as_posix())
             cnt += 1
-    os.replace(tmp, dst_zip)
-    print(f'  OK {dst_zip.name}: {cnt} files ({dst_zip.stat().st_size/1024/1024:.2f} MB)')
-
-zip_dir(r'skills\plant3d-python-cad-generator', out / f'P3dPyPad-Skills-v{ver}.zip', 'plant3d-python-cad-generator')
+os.replace(tmp, dst_zip)
+print(f'  OK {dst_zip.name}: {cnt} files ({dst_zip.stat().st_size/1024/1024:.2f} MB) | skills={skill_names}')
 "@
-        & $pyExe -c $zipHelper
-        if ($LASTEXITCODE -ne 0) { throw 'Skills 打包失败。' }
+    & $pyExe -c $zipHelper
+    if ($LASTEXITCODE -ne 0) { throw 'Skills 打包失败。' }
+
+    if ($IncludeExtras) {
 
         Write-Host "`n[扩展] 检查并打包通用自定义扩展元件库与等级库 (P3dPyPadCustom)..." -ForegroundColor Cyan
         if ([string]::IsNullOrWhiteSpace($resolvedContent2026)) {

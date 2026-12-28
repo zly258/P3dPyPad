@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="./src/style.css?v=20261228_08">
-  <link rel="stylesheet" href="./src/block/block.css?v=20261228_08">
+  <link rel="stylesheet" href="./src/style.css?v=20261228_11">
+  <link rel="stylesheet" href="./src/block/block.css?v=20261228_11">
 
   <!-- ES Module 本地依赖导入映射表 -->
   <script type="importmap">
@@ -197,6 +197,7 @@
           <button id="blk-btn-undo" class="blk-btn" title="撤销 (Ctrl+Z)">撤销</button>
           <button id="blk-btn-redo" class="blk-btn" title="重做 (Ctrl+Y)">重做</button>
           <button id="blk-btn-layout" class="blk-btn" title="自动分层布局 (Ctrl+L)">整理</button>
+          <button id="blk-btn-find-node" class="blk-btn" data-testid="blk-btn-find-node" title="搜索并快速定位画布节点 (Ctrl+F)">定位</button>
         </div>
         <div class="blk-toolbar-group">
           <button id="blk-btn-toggle-3d" class="blk-btn" title="收起或展开右侧 3D 视口">收起 3D</button>
@@ -219,6 +220,13 @@
       </div>
 
       <div id="blk-canvas-stage" class="blk-canvas-stage" data-testid="blk-canvas-stage">
+        <div id="blk-node-find-bar" class="blk-node-find-bar hidden" data-testid="blk-node-find-bar">
+          <div class="blk-node-find-input-row">
+            <input id="blk-node-find-input" class="blk-input" data-testid="blk-node-find-input" placeholder="定位节点（ID / 变量名 / 名称 / API / 参数）…" autocomplete="off" />
+            <button id="blk-node-find-close" type="button" class="blk-btn blk-btn-xs" title="关闭 (Esc)">×</button>
+          </div>
+          <div id="blk-node-find-results" class="blk-node-find-results" data-testid="blk-node-find-results"></div>
+        </div>
         <div id="blk-world" class="blk-world">
           <svg id="blk-edges-svg" class="blk-edges-svg"></svg>
           <div id="blk-nodes-layer" class="blk-nodes-layer"></div>
@@ -325,7 +333,7 @@
   </footer>
 
   <!-- 主应用控制器脚本 -->
-  <script type="module" src="./src/app.js?v=20261228_08"></script>
+  <script type="module" src="./src/app.js?v=20261228_11"></script>
 
   <!-- 关于弹窗 -->
   <div id="about-modal" class="md-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
@@ -341,7 +349,7 @@
         <button id="btn-about-close-x" class="md-modal-close" aria-label="关闭">×</button>
       </div>
       <div class="md-modal-body">
-        <div id="about-version" class="md-about-version">版本 v1.8.0 · GPL-3.0</div>
+        <div id="about-version" class="md-about-version">版本 v1.9.0 · GPL-3.0</div>
         <p id="about-desc" class="md-about-desc">面向 AutoCAD Plant 3D 2019–2027 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。</p>
         <div class="md-about-grid">
           <div id="about-lbl-home" class="md-about-label">项目主页</div>

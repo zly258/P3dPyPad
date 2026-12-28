@@ -42,15 +42,33 @@ def build_zip(top_name, src_root, zip_path):
     print("[ok] %s (%.2f MB, %d files)" % (zip_path.name, size_mb, count))
 
 
+def build_skills_zip(skills_root, zip_path):
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    if zip_path.exists():
+        zip_path.unlink()
+    count = 0
+    names = []
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for skill_dir in sorted(skills_root.iterdir()):
+            if not skill_dir.is_dir() or not (skill_dir / "SKILL.md").is_file():
+                continue
+            names.append(skill_dir.name)
+            for path in iter_files(skill_dir):
+                arcname = (Path(skill_dir.name) / path.relative_to(skill_dir)).as_posix()
+                zf.write(path, arcname)
+                count += 1
+    size_mb = zip_path.stat().st_size / 1048576
+    print("[ok] %s (%.2f MB, %d files, skills=%s)" % (zip_path.name, size_mb, count, names))
+
+
 def main():
     build_zip(
         "pyscripts",
         REPO / "pyscripts",
         OUT_DIR / ("P3dPyPad-Scripts-v%s.zip" % VERSION),
     )
-    build_zip(
-        "plant3d-python-cad-generator",
-        REPO / "skills" / "plant3d-python-cad-generator",
+    build_skills_zip(
+        REPO / "skills",
         OUT_DIR / ("P3dPyPad-Skills-v%s.zip" % VERSION),
     )
 

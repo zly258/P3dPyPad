@@ -10,7 +10,7 @@ import { BlockSidePanel } from './panel.js';
 import { BLOCK_TEMPLATES, BLOCK_TEMPLATE_FILES, getTemplateById } from './templates.js';
 import { generatePython } from './codegen.js';
 import { compileSoloPreview } from './solo.js';
-import { getNodeDef } from './registry.js';
+import { getNodeDef, getGroupColor } from './registry.js';
 import { t } from '../i18n.js';
 
 export function createBlockEditor(options = {}) {
@@ -91,6 +91,11 @@ export function createBlockEditor(options = {}) {
   const btnUndo = canvasPaneEl.querySelector('#blk-btn-undo');
   const btnRedo = canvasPaneEl.querySelector('#blk-btn-redo');
   const btnLayout = canvasPaneEl.querySelector('#blk-btn-layout');
+  const btnFindNode = canvasPaneEl.querySelector('#blk-btn-find-node');
+  const findBarEl = canvasPaneEl.querySelector('#blk-node-find-bar');
+  const findInputEl = canvasPaneEl.querySelector('#blk-node-find-input');
+  const findCloseBtn = canvasPaneEl.querySelector('#blk-node-find-close');
+  const findResultsEl = canvasPaneEl.querySelector('#blk-node-find-results');
   const btnImportJson = canvasPaneEl.querySelector('#blk-btn-import');
   const fileInput = canvasPaneEl.querySelector('#blk-file-input');
   const btnSaveJson = canvasPaneEl.querySelector('#blk-btn-save');
@@ -418,12 +423,170 @@ export function createBlockEditor(options = {}) {
     });
   }
 
+  // ---- 画布节点快速搜索与定位（Ctrl+F） ----
+  let findMatches = [];
+  let findActiveIdx = 0;
+
+  function queryCanvasNodes(rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const nodes = store.doc.nodes || [];
+    if (!q) return nodes.slice(0, 20);
+    const out = [];
+    for (const n of nodes) {
+      const def = getNodeDef(n.type);
+      const propsText = Object.entries(n.props || {})
+        .map(([k, v]) => `${k}=${v ?? ''}`)
+        .join(' ');
+      const hay = [
+        n.id,
+        n.varName || '',
+        n.type,
+        def?.title || '',
+        def?.apiName || '',
+        propsText
+      ].join(' ').toLowerCase();
+      if (hay.includes(q)) {
+        out.push(n);
+      }
+    }
+    return out.slice(0, 20);
+  }
+
+  function formatNodeSnippet(n) {
+    const p = n.props || {};
+    if (n.type === 'logic.var') return `${p.name || ''} = ${p.expr || ''}`.trim();
+    if (n.type === 'port.point') return `P${p.portIndex || 1} (${p.posX || 0}, ${p.posY || 0}, ${p.posZ || 0})`;
+    if (n.type === 'dim.linear') return `${p.paramName || ''}`.trim();
+    const firstEntries = Object.entries(p)
+      .filter(([, v]) => v !== '' && v !== null && v !== undefined)
+      .slice(0, 2)
+      .map(([k, v]) => `${k}=${v}`);
+    return firstEntries.join(', ');
+  }
+
+  function closeNodeFinder() {
+    findBarEl?.classList.add('hidden');
+  }
+
+  function renderNodeFinder() {
+    if (!findResultsEl) return;
+    findMatches = queryCanvasNodes(findInputEl?.value || '');
+    findActiveIdx = Math.max(0, Math.min(findActiveIdx, Math.max(0, findMatches.length - 1)));
+    findResultsEl.innerHTML = '';
+
+    if (findMatches.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'blk-node-find-empty';
+      empty.textContent = '画布中未找到匹配节点';
+      findResultsEl.appendChild(empty);
+      return;
+    }
+
+    findMatches.forEach((n, idx) => {
+      const def = getNodeDef(n.type);
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `blk-node-find-item${idx === findActiveIdx ? ' active' : ''}`;
+      item.dataset.testid = 'blk-node-find-item';
+      item.style.borderLeftColor = def ? getGroupColor(def.group) : '#94a3b8';
+
+      const top = document.createElement('div');
+      top.className = 'blk-node-find-top';
+      const title = document.createElement('span');
+      title.className = 'blk-node-find-title';
+      title.textContent = n.varName || (n.type === 'logic.var' ? n.props?.name : '') || n.id;
+      const api = document.createElement('span');
+      api.className = 'blk-node-find-api';
+      api.textContent = def ? `${def.title} · ${def.apiName}` : n.type;
+      top.appendChild(title);
+      top.appendChild(api);
+
+      const sub = document.createElement('div');
+      sub.className = 'blk-node-find-sub';
+      const snippet = formatNodeSnippet(n);
+      sub.textContent = snippet ? `#${n.id} · ${snippet}` : `#${n.id}`;
+
+      item.appendChild(top);
+      item.appendChild(sub);
+      item.addEventListener('mouseenter', () => {
+        findActiveIdx = idx;
+        findResultsEl.querySelectorAll('.blk-node-find-item').forEach((el, i) => el.classList.toggle('active', i === idx));
+      });
+      item.addEventListener('click', () => {
+        canvas.focusNode(n.id);
+        closeNodeFinder();
+      });
+      findResultsEl.appendChild(item);
+    });
+  }
+
+  function openNodeFinder() {
+    if (!findBarEl || !findInputEl) return;
+    findBarEl.classList.remove('hidden');
+    findActiveIdx = 0;
+    renderNodeFinder();
+    findInputEl.focus();
+    findInputEl.select();
+  }
+
+  btnFindNode?.addEventListener('click', () => {
+    if (findBarEl && !findBarEl.classList.contains('hidden')) {
+      closeNodeFinder();
+    } else {
+      openNodeFinder();
+    }
+  });
+  findCloseBtn?.addEventListener('click', () => closeNodeFinder());
+  findInputEl?.addEventListener('input', () => {
+    findActiveIdx = 0;
+    renderNodeFinder();
+  });
+  findInputEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (findMatches.length > 0) {
+        findActiveIdx = (findActiveIdx + 1) % findMatches.length;
+        renderNodeFinder();
+        findResultsEl?.querySelector('.blk-node-find-item.active')?.scrollIntoView({ block: 'nearest' });
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (findMatches.length > 0) {
+        findActiveIdx = (findActiveIdx - 1 + findMatches.length) % findMatches.length;
+        renderNodeFinder();
+        findResultsEl?.querySelector('.blk-node-find-item.active')?.scrollIntoView({ block: 'nearest' });
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = findMatches[findActiveIdx];
+      if (target) {
+        canvas.focusNode(target.id);
+        closeNodeFinder();
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeNodeFinder();
+    }
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (!findBarEl || findBarEl.classList.contains('hidden')) return;
+    if (!findBarEl.contains(e.target) && !btnFindNode?.contains(e.target)) {
+      closeNodeFinder();
+    }
+  });
+
   // ---- 快捷键绑定（仅积木模式激活时生效） ----
   window.addEventListener('keydown', (e) => {
     if (!active) return;
     const tag = e.target?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      openNodeFinder();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       btnSaveJson?.click();
@@ -432,6 +595,11 @@ export function createBlockEditor(options = {}) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
       e.preventDefault();
       openExportModal();
+      return;
+    }
+    if (e.key === 'Escape' && findBarEl && !findBarEl.classList.contains('hidden')) {
+      e.preventDefault();
+      closeNodeFinder();
       return;
     }
     if (e.key === 'Escape' && soloTargetId) {

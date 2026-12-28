@@ -256,7 +256,7 @@ export const DICTIONARY = {
   about_btn_tip: { zh: '查看项目介绍与赞助信息', en: 'Project info & sponsorship' },
   about_title: { zh: 'P3dPyPad', en: 'P3dPyPad' },
   about_subtitle: { zh: 'AutoCAD Plant 3D 参数化构件工作台', en: 'AutoCAD Plant 3D parametric component workbench' },
-  about_version: { zh: '版本 v1.8.0 · GPL-3.0', en: 'Version v1.8.0 · GPL-3.0' },
+  about_version: { zh: '版本 v1.9.0 · GPL-3.0', en: 'Version v1.9.0 · GPL-3.0' },
   about_desc: {
     zh: '面向 AutoCAD Plant 3D 2019–2027 的参数化构件设计、热更新调试、Manifold-3D 离线建模与 WebAssembly 三维工作台。',
     en: 'Parametric component authoring, hot-reload debugging, Manifold-3D offline modeling and a WebAssembly 3D workbench for AutoCAD Plant 3D 2019–2027.'

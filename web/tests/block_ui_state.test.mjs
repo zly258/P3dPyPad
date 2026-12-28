@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BlockStore } from '../src/block/store.js';
+import { BlockStore, findParameterReferences, replaceIdentifierInExpr } from '../src/block/store.js';
 import { getTemplateById, BLOCK_TEMPLATES, BLOCK_TEMPLATE_FILES } from '../src/block/templates.js';
 import {
   createCaseLibraryState,
@@ -255,4 +255,57 @@ test('ui-state: Round 10 streamlined UI and canvas dblclick-delete-edge invarian
   // Help docs mention double-click edge deletion in both zh & en
   assert.match(helpJs, /双击任意连线可直接删除/);
   assert.match(helpJs, /double-click any edge to delete it directly/);
+});
+
+test('param-refs: exact rename cascade + undo, blocked delete with refs, left toggle layout', () => {
+  const store = new BlockStore(getTemplateById('ELBOW_90_ARC3D'));
+
+  // 1. 精确引用匹配：D 不应命中 D_FL / OD
+  assert.equal(replaceIdentifierInExpr('D / 2.0 + D_FL + OD', 'D', 'PIPE_OD').text, 'PIPE_OD / 2.0 + D_FL + OD');
+  const dRefs = findParameterReferences(store.doc, 'D');
+  assert.ok(dRefs.length >= 1);
+  assert.ok(dRefs.some(r => r.nodeId === 'a1' && r.propKey === 'D'));
+  const rRefs = findParameterReferences(store.doc, 'R');
+  assert.ok(rRefs.some(r => r.nodeType === 'dim.linear' && r.propKey === 'paramName'));
+
+  // 2. 被引用的参数必须阻止删除并返回引用位置
+  const idxR = store.doc.parameters.findIndex(p => p.name === 'R');
+  const blocked = store.deleteParameter(idxR);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.blocked, true);
+  assert.ok(blocked.refs.length >= 3);
+  assert.ok(store.doc.parameters.some(p => p.name === 'R'));
+
+  // 3. 改名级联更新所有引用 + 单步撤销恢复 + 非法/重名校验
+  assert.equal(store.renameParameter(idxR, '123bad').ok, false);
+  assert.equal(store.renameParameter(idxR, 'D').ok, false);
+  const renamed = store.renameParameter(idxR, 'R_BEND');
+  assert.equal(renamed.ok, true);
+  assert.ok(renamed.updatedCount >= 3);
+  assert.equal(store.doc.parameters[idxR].name, 'R_BEND');
+  assert.equal(store.doc.nodes.find(n => n.id === 'a1').props.R, 'R_BEND');
+  assert.equal(store.doc.nodes.find(n => n.id === 'd1').props.paramName, 'R_BEND');
+
+  // 单步撤销同时还原参数名与表达式
+  assert.equal(store.undo(), true);
+  assert.equal(store.doc.parameters[idxR].name, 'R');
+  assert.equal(store.doc.nodes.find(n => n.id === 'a1').props.R, 'R');
+  assert.equal(store.doc.nodes.find(n => n.id === 'd1').props.paramName, 'R');
+
+  // 4. 未被引用参数允许直接删除
+  store.setParameters([
+    ...store.doc.parameters,
+    { name: 'UNUSED_P', type: 'LENGTH', default: 10, group: 'MainDimensions', tooltipShort: '', tooltipLong: '', ask4Dist: false }
+  ]);
+  const delOk = store.deleteParameter(store.doc.parameters.length - 1);
+  assert.equal(delOk.ok, true);
+  assert.equal(store.doc.parameters.some(p => p.name === 'UNUSED_P'), false);
+
+  // 5. UI 布局约束：折叠按钮在最左侧，删除按钮在最右侧
+  const curWebRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const panelSrc = fs.readFileSync(path.join(curWebRoot, 'src/block/panel.js'), 'utf8');
+  const iToggle = panelSrc.indexOf('row1.appendChild(toggleBtn);');
+  const iName = panelSrc.indexOf('row1.appendChild(nameInp);');
+  const iDel = panelSrc.indexOf('row1.appendChild(delBtn);');
+  assert.ok(iToggle > 0 && iToggle < iName && iName < iDel, '折叠按钮必须位于参数名左侧，删除按钮位于最右侧');
 });

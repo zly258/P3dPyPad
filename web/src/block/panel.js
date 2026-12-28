@@ -24,6 +24,7 @@ export class BlockSidePanel {
     this.soloTargetId = null;
     this.infoCardCollapsed = false;
     this._expandedParams = new Set(); // 记录已展开详情的顶层参数键，重绘后保持状态
+    this._blockedDeleteParam = null;  // 记录因被引用而被阻止删除的参数提示信息 { name, refs }
     this._profileSearchQuery = '';
     this._profileSearchResults = [];
     this._profileActiveIdx = 0;
@@ -502,10 +503,12 @@ export class BlockSidePanel {
 
     params.forEach((p, idx) => {
       const paramKey = p.name || `#${idx}`;
-      const isExpanded = this._expandedParams.has(paramKey);
+      const refs = this.store.findParameterReferences(p.name);
+      const isBlocked = this._blockedDeleteParam?.name === p.name && refs.length > 0;
+      const isExpanded = this._expandedParams.has(paramKey) || isBlocked;
 
       const card = document.createElement('div');
-      card.className = `blk-param-card${isExpanded ? ' expanded' : ''}`;
+      card.className = `blk-param-card${isExpanded ? ' expanded' : ''}${isBlocked ? ' delete-blocked' : ''}`;
 
       const row1 = document.createElement('div');
       row1.className = 'blk-param-row';
@@ -513,9 +516,20 @@ export class BlockSidePanel {
         p.group || 'MainDimensions',
         p.tooltipShort || '',
         p.tooltipLong || '',
-        p.ask4Dist ? 'Ask4Dist' : ''
+        p.ask4Dist ? 'Ask4Dist' : '',
+        refs.length > 0 ? `引用 ${refs.length} 处` : ''
       ].filter(Boolean).join(' · ');
       row1.title = metaSummary;
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = `blk-btn blk-btn-xs blk-param-toggle${isExpanded ? ' active' : ''}${p.ask4Dist ? ' has-ask' : ''}`;
+      toggleBtn.dataset.testid = 'blk-param-toggle';
+      toggleBtn.setAttribute('aria-expanded', String(isExpanded));
+      toggleBtn.textContent = isExpanded ? '▾' : '▸';
+      toggleBtn.title = isExpanded
+        ? '收起参数详情（分组、说明、Ask4Dist、引用位置）'
+        : `展开参数详情${metaSummary ? `：${metaSummary}` : ''}`;
 
       const nameInp = document.createElement('input');
       nameInp.className = 'blk-input blk-input-mono blk-param-name';
@@ -523,13 +537,24 @@ export class BlockSidePanel {
       nameInp.placeholder = '参数名';
       nameInp.title = p.tooltipShort ? `${p.name} — ${p.tooltipShort}` : `参数名: ${p.name}`;
       nameInp.addEventListener('change', () => {
-        const trimmed = nameInp.value.trim();
-        if (this._expandedParams.has(paramKey)) {
-          this._expandedParams.delete(paramKey);
-          if (trimmed) this._expandedParams.add(trimmed);
+        const res = this.store.renameParameter(idx, nameInp.value);
+        if (!res.ok) {
+          nameInp.value = p.name;
+          this.callbacks.onLog?.(res.reason || '参数改名失败', 'error');
+          return;
         }
-        const next = params.map((x, i) => i === idx ? { ...x, name: trimmed } : x);
-        this.store.setParameters(next);
+        if (res.renamed) {
+          if (this._expandedParams.has(paramKey)) {
+            this._expandedParams.delete(paramKey);
+            this._expandedParams.add(res.newName);
+          }
+          if (this._blockedDeleteParam?.name === res.oldName) {
+            this._blockedDeleteParam = null;
+          }
+          if (res.updatedCount > 0) {
+            this.callbacks.onLog?.(`参数已改名: ${res.oldName} → ${res.newName}（已同步更新 ${res.updatedCount} 处引用）`, 'success');
+          }
+        }
       });
 
       const typeSel = document.createElement('select');
@@ -558,30 +583,32 @@ export class BlockSidePanel {
         this.store.setParameters(next);
       });
 
-      const toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = `blk-btn blk-btn-xs blk-param-toggle${isExpanded ? ' active' : ''}${p.ask4Dist ? ' has-ask' : ''}`;
-      toggleBtn.setAttribute('aria-expanded', String(isExpanded));
-      toggleBtn.textContent = isExpanded ? '▾' : '▸';
-      toggleBtn.title = isExpanded
-        ? '收起参数详情（分组、中英文说明、Ask4Dist）'
-        : `展开参数详情${metaSummary ? `：${metaSummary}` : ''}`;
-
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'blk-btn blk-btn-xs blk-btn-danger blk-param-del';
       delBtn.dataset.testid = 'blk-param-del';
       delBtn.textContent = '×';
-      delBtn.title = '删除此参数';
+      delBtn.title = refs.length > 0 ? `被 ${refs.length} 处引用，点击查看位置（禁止直接删除）` : '删除此参数';
       delBtn.addEventListener('click', () => {
+        const res = this.store.deleteParameter(idx);
+        if (!res.ok && res.blocked) {
+          this._expandedParams.add(paramKey);
+          this._blockedDeleteParam = { name: p.name, refs: res.refs };
+          this.callbacks.onLog?.(`参数 "${p.name}" 仍被 ${res.refs.length} 处引用，已阻止删除，请先清理引用`, 'warning');
+          this.renderInspector();
+          return;
+        }
         this._expandedParams.delete(paramKey);
-        this.store.setParameters(params.filter((_, i) => i !== idx));
+        if (this._blockedDeleteParam?.name === p.name) {
+          this._blockedDeleteParam = null;
+        }
       });
 
+      // 折叠按钮放在最左侧，与最右侧删除按钮物理隔离，避免误点删除
+      row1.appendChild(toggleBtn);
       row1.appendChild(nameInp);
       row1.appendChild(typeSel);
       row1.appendChild(defInp);
-      row1.appendChild(toggleBtn);
       row1.appendChild(delBtn);
 
       const details = document.createElement('div');
@@ -643,12 +670,45 @@ export class BlockSidePanel {
       askLabel.appendChild(askTxt);
       askRow.appendChild(askLabel);
 
+      // 引用位置栏（点击任意引用胶囊即可定位并高亮画布对应节点）
+      const refsBox = document.createElement('div');
+      refsBox.className = `blk-param-refs${isBlocked ? ' blocked' : ''}`;
+      const refsHead = document.createElement('div');
+      refsHead.className = 'blk-param-refs-head';
+      refsHead.textContent = isBlocked
+        ? `已被 ${refs.length} 处引用，无法删除（点击定位）：`
+        : (refs.length > 0 ? `引用位置 (${refs.length})：` : '当前未被节点引用');
+      refsBox.appendChild(refsHead);
+
+      if (refs.length > 0) {
+        const refsList = document.createElement('div');
+        refsList.className = 'blk-param-refs-list';
+        for (const r of refs) {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'blk-param-ref-pill';
+          pill.dataset.testid = 'blk-param-ref-pill';
+          pill.textContent = `${r.nodeLabel}.${r.propKey}`;
+          pill.title = `${r.nodeType} #${r.nodeId}\n${r.propKey} = ${r.value}\n点击在画布定位此节点`;
+          pill.addEventListener('click', () => {
+            this.callbacks.onFocusNode?.(r.nodeId);
+          });
+          refsList.appendChild(pill);
+        }
+        refsBox.appendChild(refsList);
+      }
+
       toggleBtn.addEventListener('click', () => {
-        const nextOpen = !this._expandedParams.has(paramKey);
+        const nextOpen = details.hidden;
         if (nextOpen) {
           this._expandedParams.add(paramKey);
         } else {
           this._expandedParams.delete(paramKey);
+          if (this._blockedDeleteParam?.name === p.name) {
+            this._blockedDeleteParam = null;
+            card.classList.remove('delete-blocked');
+            refsBox.classList.remove('blocked');
+          }
         }
         card.classList.toggle('expanded', nextOpen);
         details.hidden = !nextOpen;
@@ -660,6 +720,7 @@ export class BlockSidePanel {
       details.appendChild(row2);
       details.appendChild(longInp);
       details.appendChild(askRow);
+      details.appendChild(refsBox);
 
       card.appendChild(row1);
       card.appendChild(details);

@@ -43,6 +43,13 @@ def build_targets(old, new):
         ("src/P3dPyPad/Core/LocalizationManager.cs", [
             ("v%s (2026.12)" % old, "v%s (2026.12)" % new),
         ]),
+        ("web/index.html", [
+            ("版本 v%s · GPL-3.0" % old, "版本 v%s · GPL-3.0" % new),
+        ]),
+        ("web/src/i18n.js", [
+            ("版本 v%s · GPL-3.0" % old, "版本 v%s · GPL-3.0" % new),
+            ("Version v%s · GPL-3.0" % old, "Version v%s · GPL-3.0" % new),
+        ]),
     ]
 
 

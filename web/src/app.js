@@ -448,7 +448,7 @@ function updatePreviewInfoCard(item) {
  */
 async function initScriptCatalog() {
   try {
-    const resp = await fetch('./public/pyscripts_manifest.json?v=20261225_01');
+    const resp = await fetch('./public/pyscripts_manifest.json?v=20261228_09');
     if (resp.ok) {
       const rawList = await resp.json();
       // 彻底排除原厂系统脚本 (system_defaults)

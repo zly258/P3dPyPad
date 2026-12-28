@@ -5,9 +5,116 @@
 
 import { cloneDoc, createEmptyDoc, createNodeInstance, nextId, serializeDoc, deserializeDoc } from './model.js';
 import { getNodeDef, getNodeInputs, getNodeOutputs, isPortTypeCompatible } from './registry.js';
-import { validateGraph, resolveOutputType } from './validator.js';
+import { validateGraph, resolveOutputType, isValidPyIdent } from './validator.js';
 import { computeAutoLayout, estimateNodeCardSize } from './layout.js';
+import { extractIdentifiers } from './expr.js';
 export { computeAutoLayout, estimateNodeCardSize };
+
+// 不属于表达式的节点属性键（避免改名/扫描引用时误改元数据或下拉枚举）
+const NON_EXPR_PROP_KEYS = new Set(['name', 'varName', 'key', 'mode', 'type', 'portIndex', 'color', 'sectionType', 'fastenerType', 'shape']);
+
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getParamNodeLabel(n) {
+  if (n.varName) return n.varName;
+  if (n.type === 'logic.var' && n.props?.name) return n.props.name;
+  if (n.type === 'port.point') return `P${n.props?.portIndex || 1}`;
+  if (n.type === 'dim.linear') return `标注(${n.props?.paramName || n.id})`;
+  return n.id;
+}
+
+function exprContainsIdent(expr, ident) {
+  if (typeof expr !== 'string' || !expr.trim() || !ident) return false;
+  try {
+    return extractIdentifiers(expr).has(ident);
+  } catch {
+    return new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(ident)}(?![A-Za-z0-9_])`).test(expr);
+  }
+}
+
+/**
+ * 扫描表达式字符串并精确替换独立标识符（跳过引号与子串，如 D 不会误改 D_FL / ID）
+ */
+export function replaceIdentifierInExpr(expr, oldName, newName) {
+  if (typeof expr !== 'string' || !expr || !oldName || oldName === newName) {
+    return { text: expr, changed: false };
+  }
+  let out = '';
+  let i = 0;
+  const n = expr.length;
+  let changed = false;
+
+  while (i < n) {
+    const ch = expr[i];
+    if (ch === "'" || ch === '"') {
+      const q = ch;
+      out += ch;
+      i++;
+      while (i < n && expr[i] !== q) {
+        if (expr[i] === '\\' && i + 1 < n) {
+          out += expr[i] + expr[i + 1];
+          i += 2;
+        } else {
+          out += expr[i++];
+        }
+      }
+      if (i < n) out += expr[i++];
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const start = i;
+      while (i < n && /[A-Za-z0-9_]/.test(expr[i])) i++;
+      const ident = expr.slice(start, i);
+      if (ident === oldName) {
+        out += newName;
+        changed = true;
+      } else {
+        out += ident;
+      }
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return { text: out, changed };
+}
+
+/**
+ * 查找引用指定顶层参数的全部节点与字段位置
+ */
+export function findParameterReferences(doc, paramName) {
+  const target = String(paramName || '').trim();
+  if (!target || !doc) return [];
+  const refs = [];
+  for (const n of doc.nodes || []) {
+    const props = n.props || {};
+    if (n.type === 'dim.linear' && String(props.paramName || '').trim() === target) {
+      refs.push({
+        nodeId: n.id,
+        nodeLabel: getParamNodeLabel(n),
+        nodeType: n.type,
+        propKey: 'paramName',
+        value: props.paramName
+      });
+    }
+    for (const [k, v] of Object.entries(props)) {
+      if (NON_EXPR_PROP_KEYS.has(k) || k === 'paramName') continue;
+      if (typeof v !== 'string') continue;
+      if (exprContainsIdent(v, target)) {
+        refs.push({
+          nodeId: n.id,
+          nodeLabel: getParamNodeLabel(n),
+          nodeType: n.type,
+          propKey: k,
+          value: v
+        });
+      }
+    }
+  }
+  return refs;
+}
 
 const DRAFT_KEY = 'p3d_block_draft_v1';
 const RECENT_KEY = 'p3d_block_recent_v1';
@@ -196,6 +303,82 @@ export class BlockStore {
     this._pushHistory();
     this.doc.parameters = params.map(p => ({ ...p }));
     this._notify('params');
+  }
+
+  /**
+   * 查找引用指定顶层参数的全部节点位置
+   */
+  findParameterReferences(paramName) {
+    return findParameterReferences(this.doc, paramName);
+  }
+
+  /**
+   * 安全重命名顶层参数，并在同一撤销步内级联更新所有节点表达式与标注引用
+   */
+  renameParameter(idx, rawNewName) {
+    const params = this.doc.parameters || [];
+    const cur = params[idx];
+    if (!cur) return { ok: false, reason: '参数不存在' };
+    const oldName = String(cur.name || '').trim();
+    const newName = String(rawNewName || '').trim();
+    if (!newName) return { ok: false, reason: '参数名不能为空' };
+    if (newName === oldName) return { ok: true, renamed: false, oldName, newName, updatedCount: 0 };
+    if (!isValidPyIdent(newName)) {
+      return { ok: false, reason: `参数名 "${newName}" 不是合法的 Python 标识符（或为保留字）` };
+    }
+    if (params.some((p, i) => i !== idx && p.name === newName)) {
+      return { ok: false, reason: `参数名 "${newName}" 已存在` };
+    }
+    const localVarConflict = (this.doc.nodes || []).some(n =>
+      (n.type === 'logic.var' && n.props?.name === newName) ||
+      (n.type === 'logic.query_param' && n.props?.varName === newName)
+    );
+    if (localVarConflict) {
+      return { ok: false, reason: `参数名 "${newName}" 与现有局部变量重名` };
+    }
+
+    this._pushHistory();
+    this.doc.parameters[idx] = { ...cur, name: newName };
+
+    let updatedCount = 0;
+    if (oldName) {
+      for (const n of this.doc.nodes || []) {
+        const props = n.props || {};
+        if (n.type === 'dim.linear' && String(props.paramName || '').trim() === oldName) {
+          props.paramName = newName;
+          updatedCount++;
+        }
+        for (const [k, v] of Object.entries(props)) {
+          if (NON_EXPR_PROP_KEYS.has(k) || k === 'paramName') continue;
+          if (typeof v !== 'string') continue;
+          const res = replaceIdentifierInExpr(v, oldName, newName);
+          if (res.changed) {
+            props[k] = res.text;
+            updatedCount++;
+          }
+        }
+      }
+    }
+
+    this._notify('params');
+    return { ok: true, renamed: true, oldName, newName, updatedCount };
+  }
+
+  /**
+   * 删除顶层参数：若仍被节点引用则阻止删除并返回全部引用位置，供 UI 高亮与一键定位
+   */
+  deleteParameter(idx) {
+    const params = this.doc.parameters || [];
+    const cur = params[idx];
+    if (!cur) return { ok: false, reason: '参数不存在' };
+    const refs = findParameterReferences(this.doc, cur.name);
+    if (refs.length > 0) {
+      return { ok: false, blocked: true, name: cur.name, refs };
+    }
+    this._pushHistory();
+    this.doc.parameters = params.filter((_, i) => i !== idx);
+    this._notify('params');
+    return { ok: true, name: cur.name };
   }
 
   /**
