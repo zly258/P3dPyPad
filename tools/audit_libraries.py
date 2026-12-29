@@ -7,7 +7,7 @@ directory under ``<repo>/pyscripts/_libs`` (or ``--libs-dir``):
 2. Required tables & ``<PnPClassName>_PNP`` views for every distinct class in ``PnPBase``
 3. ``RepositoryDescriptor`` valid ``Type`` & ``ContentType`` (rejects legacy ``Catalog/Spec + Piping``)
 4. No legacy ``CatalogId`` (``ChemicalPlant170``, ``P3dPyPadCustom``, ``CustomParts Metric Catalog``)
-   and no legacy templates (``CPP``, ``CPMGP``) in Custom libraries
+   and no legacy templates (``CPP`` on non-``Pipe`` rows, ``CPMGP`` on non-``Gasket`` rows) in Custom libraries
 5. Every ``.pspc`` ``CatalogId`` hits a same-package ``.pcat`` ``RepositoryDescriptor.Name``,
    and every ``CatalogPartFamilyId`` hits that catalog's ``EngineeringItems.PartFamilyId``
 6. Non-empty ``ContentGeometryTemplate`` existing in the repository script corpus, plus
@@ -53,7 +53,7 @@ from plant3d_manifold.catalog import store as catalog_store
 THUMBNAIL_SIZES = ("32", "64", "200", "640")
 VALID_PCAT_TYPE = "Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog"
 VALID_PSPC_TYPE = "Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification"
-VALID_PCAT_CONTENT_TYPES = ("Standard", "Pipe Supports")
+VALID_PCAT_CONTENT_TYPES = ("Standard", "Pipe Supports", "Equipment")
 VALID_PSPC_CONTENT_TYPES = ("Standard", "Supports")
 
 LEGACY_CATALOG_IDS = frozenset({
@@ -344,6 +344,10 @@ def _check_sqlite_db(
             is_cpmgp_gasket = (
                 is_seeded_fastener and str(pnp_cls or "") == "Gasket" and tpl_str == "CPMGP"
             )
+            # 常规圆形直管（Pipe）统一使用 Plant 3D 原生内置 CPP 模板，无需自定义 Python 脚本
+            is_cpp_pipe = (
+                str(pnp_cls or "") == "Pipe" and tpl_str == "CPP"
+            )
             is_boltset_empty_tpl = (
                 is_seeded_fastener and str(pnp_cls or "") == "BoltSet" and not tpl_str
             )
@@ -354,13 +358,19 @@ def _check_sqlite_db(
                 template_set.add(tpl_str)
                 if not is_seeded_fastener:
                     part_template_set.add(tpl_str)
-                if is_custom_lib and tpl_str in LEGACY_TEMPLATES and not is_cpmgp_gasket:
+                if (
+                    is_custom_lib
+                    and tpl_str in LEGACY_TEMPLATES
+                    and not is_cpmgp_gasket
+                    and not is_cpp_pipe
+                ):
                     legacy_tpl_hits.add(tpl_str)
                 if (
                     not skip_script_check
                     and known_scripts
                     and not is_gf_or_hershey
                     and not is_cpmgp_gasket
+                    and not is_cpp_pipe
                     and tpl_str not in known_scripts
                 ):
                     unknown_scripts.add(tpl_str)

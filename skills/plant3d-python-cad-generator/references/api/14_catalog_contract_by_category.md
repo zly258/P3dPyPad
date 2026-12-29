@@ -23,6 +23,10 @@
 ## 2. 七大类别专属契约
 
 ### 2.1 直管、短管、弯头、弯管、异径管、接头
+- **常规圆形直管（`Pipe`）一般不需要编写自定义 Python `.py` 脚本**，只需在元件库/等级库中录入真实规格数据（`NominalDiameter`、`MatchingPipeOd`、`WallThickness`、`LinearWeight`、`Material`、`EndType` 等），并绑定 Plant 3D 原生内置 `CPP` 模板：
+  - `ContentGeometryTemplate = 'CPP'`
+  - `ContentGeometryParamDefinition = 'D=<MatchingPipeOd>,L=-1,OF=-1'`（`D` 为真实外径 mm，`-1` 表示自动长度/偏移哨兵值）
+  - 仅**非圆形特殊截面**（如槽式电缆桥架矩形直段 `CT_STRAIGHT`）才需要自定义直段脚本。
 - 常规通流为双端口；区分 `DN`、`OD`、壁厚与长度（不同原厂脚本中 `D` 含义可能不同）。
 - 弯头核对角度、弯曲半径、端部直段与壁厚（部分原厂 `R=0` 表示自动计算）。
 - 同/偏心异径管分别验证大小端口 `NominalDiameter` / `NominalDiameter2`、`MatchingPipeOd` / `MatchingPipeOd2` 及偏心距，避免 `L1+L2` 耗尽过渡长度。
@@ -113,6 +117,7 @@
 | `L` vs `L1` | `@param` (Nozzle) | LENGTH | 视类 | — | `L` 可在设备 UI 覆写长度；`L1` 由元件库锁定 | `Nozzle.Length` | 脚本参数 | Autodesk 官方博文 | **待按版本实测** |
 | `ComponentDesignation` | `EngineeringItems` | TEXT | 否 | `NULL` | `Custom` 影响部分管嘴/管件编辑与 `PLANTPIPEADD` 过滤 | — | — | 旧版示例 / `Pipe` 禁 `Custom` | **版本相关/待验证** |
 | `IsLugSet` | `BoltSet` 表 | bit/int | 是(螺栓) | `0`/`1` | `FL=0`，`WF`/`LUG=1` | `EndType`/`Facing` | — | `P3dPyPadCustom.pspc` 实测 | **已确认** |
+| 常规直管 `CPP` | `EngineeringItems` (`Pipe`) | TEXT | 是(圆管) | `CPP` | `D=<MatchingPipeOd>,L=-1,OF=-1`；一般无需自定义 `.py`（仅桥架等非圆截面例外） | `MatchingPipeOd` | 原生内置 | `100HC01.pspc` / `CustomParts Metric Catalog.pcat` (2026) | **已确认** |
 | 支吊架库 `Pipe` 类别 | `PnPBase` | — | **否(支吊架)** | 无 `Pipe` | 支吊架库不含 `Pipe`（仅常规管道库需 `Pipe` 供 `PLANTPIPEADD`）；绘图放置时仍需先画管道吸附 | `NominalDiameter` | — | 2019 & 2026 原厂 `PipeSupportsSpec.pspc` 实测 | **已确认** |
 
 ---
