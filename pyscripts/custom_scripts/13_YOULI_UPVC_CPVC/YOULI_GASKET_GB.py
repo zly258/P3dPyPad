@@ -38,5 +38,6 @@ def YOULI_GASKET_GB(s, DN_OD=20.0, D1=95.0, D2=65.0, Z=3.0, N=4, DH=14.0, **kw):
         bh = CYLINDER(s, R=DH / 2.0, H=Z + 4.0, O=0.0).rotateY(90.0).translate((-2.0, r_bc * math.cos(ang), r_bc * math.sin(ang)))
         o0.subtractFrom(bh)
         bh.erase()
+    o0.setColor(250)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((Z, 0.0, 0.0), (1.0, 0.0, 0.0))

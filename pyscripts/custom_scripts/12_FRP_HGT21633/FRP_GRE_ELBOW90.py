@@ -40,6 +40,7 @@ def FRP_GRE_ELBOW90(s, DN=25.0, L=25.0, T=5.0, ID="FRP_GRE_ELBOW90", **kw):
     c2.erase()
     arc_o.subtractFrom(arc_i)
     arc_i.erase()
+    arc_o.setColor(97)
     s.setPoint((-length, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, length), (0.0, 0.0, 1.0))
     s.setLinearDimension("L", (-length, 0.0, -r_out), (0.0, 0.0, -r_out))

@@ -114,16 +114,16 @@ def VALVE_CHECK_SWING(
     )
     if o_bolts is not None:
         o_bolts.translate((0.0, 0.0, z_cap_fl + cap_fl_t - 2.0))
-        o_bolts.setColor(43)
+        o_bolts.setColor(47)
 
     # 顶部吊环/吊耳 (独立实体，亮不锈钢银白 254)
     lug_h = max(18.0, H_TOP - (z_dome + dome_h))
     o_lug = CYLINDER(s, R=max(14.0, r_pipe * 0.26), H=lug_h + 6.0, O=0.0).translate((0.0, 0.0, z_dome + dome_h - 4.0))
-    o_lug.setColor(254)
+    o_lug.setColor(253)
 
     # 4. 侧面摇杆销轴螺塞凸台 (独立实体，亮黄铜 40)
     o_pin = CYLINDER(s, R=max(15.0, r_pipe * 0.28), H=r_body * 2.24, O=0.0).rotateX(90.0).translate((-r_body * 0.18, r_body * 1.12, r_body * 0.42))
-    o_pin.setColor(43)
+    o_pin.setColor(47)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

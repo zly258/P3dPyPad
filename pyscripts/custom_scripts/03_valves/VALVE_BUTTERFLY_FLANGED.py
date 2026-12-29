@@ -114,12 +114,12 @@ def VALVE_BUTTERFLY_FLANGED(
 
     # 顶部开度指示盖 (独立实体，亮黄铜 40)
     o_ind = CYLINDER(s, R=gb_r * 0.45, H=16.0, O=0.0).translate((0.0, 0.0, H_NECK + gb_h - 4.0))
-    o_ind.setColor(43)
+    o_ind.setColor(47)
 
     # 4. 侧装输入轴 (独立实体，亮不锈钢银白 254)
     y_hw = -(worm_len + 42.0)
     o_shaft = CYLINDER(s, R=max(11.0, worm_r * 0.45), H=65.0, O=0.0).rotateX(90.0).translate((gb_r * 0.55, -(worm_len - 10.0), z_gb_ctr))
-    o_shaft.setColor(254)
+    o_shaft.setColor(253)
 
     # 辐条手轮 (独立实体，经典安全亮红 10)
     r_hw = D_HW / 2.0
@@ -133,7 +133,7 @@ def VALVE_BUTTERFLY_FLANGED(
         o_hw.uniteWith(o_sp)
         o_sp.erase()
     o_hw.rotateX(90.0).translate((gb_r * 0.55, y_hw, z_gb_ctr))
-    o_hw.setColor(12)
+    o_hw.setColor(14)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -7,6 +7,13 @@
  公称压力 : PN16 / 密封面 RF（突面 f = 2 mm）
  端   口  : 2 个，进口 FL（底部 -Z），出口 FL（侧面 +X）
 
+import sys
+try:
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+except (NameError, AttributeError):
+    pass
+
  ★ 参数化方式（关键：避开 Plant 3D 保留字段冲突）：
    1) DN、D 是 ASpec 部件库保留字段（公称直径 / 匹配外径 OD），只在 CSV 作显示列，
       脚本里绝不声明同名 @param —— 否则参数绑定冲突、规格读不到；
@@ -22,13 +29,6 @@
    顶部开放式弹簧框架：立柱 + 螺旋弹簧 + 顶部圆阀帽 + 下垂手柄
 ================================================================================
 """
-
-import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except (NameError, AttributeError):
-    pass
 
 import math as _m
 
@@ -364,16 +364,10 @@ def VALVE_SAFETY_HG20592_PN16_B(s,
 
     for i in range(n_coil):
         zc = z_seat_top + r_wire + i * z_step
-        o_coil = None
-        try:
+        if R_sc > r_wire and r_wire > 0.0:
             o_coil = TORUS(s, R1=R_sc, R2=r_wire).translate((0.0, 0.0, zc))
-        except Exception:
-            try:
-                o_coil = TORUS(s, R1=R_sc, R2=r_wire).translate((0.0, 0.0, zc))
-            except Exception:
-                pass
-        if o_coil:
-            _safe_unite(o_main, o_coil, "spring_coil")
+            if o_coil:
+                _safe_unite(o_main, o_coil, "spring_coil")
     # 安全阀整体设为工业天蓝 (152)
     o_main.setColor(155)
 

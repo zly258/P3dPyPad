@@ -102,6 +102,7 @@ def EQ_TOWER_DISTRIBUTOR(
     o_main.uniteWith(o_fpipe)
     o_fpipe.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, H_DIST), (0.0, 0.0, 1.0))
     s.setLinearDimension('D_TOWER', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     s.setLinearDimension('H_DIST', (0.0, 0.0, 0.0), (0.0, 0.0, H_DIST))

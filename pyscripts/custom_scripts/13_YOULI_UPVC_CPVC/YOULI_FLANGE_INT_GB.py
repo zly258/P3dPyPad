@@ -75,5 +75,6 @@ def YOULI_FLANGE_INT_GB(s, DN_OD=20.0, D1=95.0, D2=65.0, LS=23.5, L=31.0, Z=16.0
     sk.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -225,6 +225,7 @@ def EQ_AIR_COOLER_FIN(
     p_out = (x_out, 0.0, z_out_face)
 
     # 7. 注册 2 个工艺端口
+    o_main.setColor(155)
     s.setPoint(p_in, (0.0, 0.0, 1.0))
     s.setPoint(p_out, (0.0, 0.0, -1.0))
 

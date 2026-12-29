@@ -59,6 +59,7 @@ def PE_RK_EF_FLANGE(s, D1=96.0, D2=70.0, H_STEP=10.0, N_BOLT=4, D_BOLT=18.0, DB=
             hole.erase()
     disc.subtractFrom(bore)
     bore.erase()
+    disc.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, length), (0.0, 0.0, 1.0))
     s.setLinearDimension("L", (r4, 0.0, 0.0), (r4, 0.0, length))

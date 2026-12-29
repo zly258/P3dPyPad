@@ -154,6 +154,15 @@ def EQ_PIG_LAUNCHER_RECEIVER(
     o_dr_fl.erase()
 
     # 4 个法兰端口：主管(-X)、旁通/驱动(+Y)、放空(+Z)、排污(-Z)
+    o_main.setColor(155)
+
+    # v3 refinement: pig barrel flange collars & closure ring
+    _v3_br = D_BARREL * 0.5
+    _v3_bcol = CYLINDER(s, R=_v3_br * 1.18, H=max(24.0, D_BARREL * 0.11), O=_v3_br * 0.99).rotateY(90.0).translate((L_TOTAL * 0.35, 0.0, 0.0))
+    _v3_bcol2 = CYLINDER(s, R=_v3_br * 1.22, H=max(28.0, D_BARREL * 0.12), O=_v3_br * 0.99).rotateY(90.0).translate((L_TOTAL * 0.85, 0.0, 0.0))
+    _v3_bcol.uniteWith(_v3_bcol2); _v3_bcol2.erase()
+    _v3_bcol.setColor(253)
+
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((x_kick, y_kick_port, 0.0), (0.0, 1.0, 0.0))
     s.setPoint((x_vent, 0.0, z_vent_port), (0.0, 0.0, 1.0))

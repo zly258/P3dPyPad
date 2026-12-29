@@ -86,6 +86,7 @@ def SHOE_T_SLIDE_HGT21629(
         o_main.uniteWith(o_gus)
         o_gus.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H1', (0.0, 0.0, -r_p), (0.0, 0.0, z_bot))
     s.setLinearDimension('L1', (-L1 / 2.0, 0.0, z_bot), (L1 / 2.0, 0.0, z_bot))

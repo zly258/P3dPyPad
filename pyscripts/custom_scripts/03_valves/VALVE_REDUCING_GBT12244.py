@@ -118,9 +118,9 @@ def VALVE_REDUCING_GBT12244(
     o_cut.erase()
 
     o_main.setColor(155)
-    o_dome_grp.setColor(43)
-    o_adj_grp.setColor(43)
-    o_pilot.setColor(254)
+    o_dome_grp.setColor(47)
+    o_adj_grp.setColor(47)
+    o_pilot.setColor(253)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -169,6 +169,7 @@ def EQ_DUST_COLLECTOR_BAGHOUSE(
     o_air_fl.erase()
 
     # 4 个法兰端口
+    o_main.setColor(155)
     s.setPoint((x_in_port, 0.0, z_in), (-1.0, 0.0, 0.0))
     s.setPoint((x_out_port, 0.0, z_out), (1.0, 0.0, 0.0))
     s.setPoint((0.0, y_air_port, z_tank), (0.0, 1.0, 0.0))

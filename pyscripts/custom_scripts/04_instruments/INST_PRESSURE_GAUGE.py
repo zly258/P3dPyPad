@@ -75,26 +75,42 @@ def INST_PRESSURE_GAUGE(
     o_main.uniteWith(o_thandle)
     o_thandle.erase()
 
-    # 3. 散热/缓冲连接颈 + 六角接头
+    # 3. 散热/缓冲连接颈 + 真六角接头 (三向交叠棱柱，原生 API 零依赖)
     z_neck_bot = z_v_bot + h_v - 4.0
     h_neck = max(36.0, z_dial_c - r_dial * 0.85 - z_neck_bot)
     o_neck = CYLINDER(s, R=15.0, H=h_neck + 16.0, O=0.0).translate((0.0, 0.0, z_neck_bot))
     o_main.uniteWith(o_neck)
     o_neck.erase()
-    o_hex = CORNERBOX(s, L=38.0, W=38.0, H=22.0).translate((-19.0, -19.0, z_dial_c - r_dial - 14.0))
-    o_main.uniteWith(o_hex)
-    o_hex.erase()
 
-    # 4. 大表盘圆筒表壳 + 前表圈 + 后泄压盖 (朝 -Y)
+    hex_af = 32.0
+    hex_h = 22.0
+    z_hex = z_dial_c - r_dial - 14.0
+    hex_w = hex_af * 1.16
+    o_hex = CORNERBOX(s, L=hex_w, W=hex_af, H=hex_h).translate((-hex_w / 2.0, -hex_af / 2.0, 0.0))
+    for ang in (60.0, 120.0):
+        o_ht = CORNERBOX(s, L=hex_w, W=hex_af, H=hex_h).translate((-hex_w / 2.0, -hex_af / 2.0, 0.0)).rotateZ(ang)
+        o_hex.intersectWith(o_ht)
+        o_ht.erase()
+    o_hex.translate((0.0, 0.0, z_hex))
+    o_hex.setColor(47)
+
+    # 4. 分色大表盘圆筒表壳 + 前表圈 + 表盘底面 + 指针 (朝 -Y)
     o_case = CYLINDER(s, R=r_dial, H=T_DIAL, O=0.0).rotateX(-90.0).translate((0.0, -T_DIAL / 2.0, z_dial_c))
+    o_back = CYLINDER(s, R=r_dial * 0.55, H=12.0, O=0.0).rotateX(-90.0).translate((0.0, T_DIAL / 2.0 - 2.0, z_dial_c))
+    o_case.uniteWith(o_back)
+    o_back.erase()
     o_main.uniteWith(o_case)
     o_case.erase()
-    o_bezel = CYLINDER(s, R=r_dial + 6.0, H=14.0, O=0.0).rotateX(-90.0).translate((0.0, -T_DIAL / 2.0 - 8.0, z_dial_c))
-    o_main.uniteWith(o_bezel)
-    o_bezel.erase()
-    o_back = CYLINDER(s, R=r_dial * 0.55, H=12.0, O=0.0).rotateX(-90.0).translate((0.0, T_DIAL / 2.0 - 2.0, z_dial_c))
-    o_main.uniteWith(o_back)
-    o_back.erase()
+    o_main.setColor(155)
+
+    o_bezel = CYLINDER(s, R=r_dial + 6.0, H=14.0, O=max(1.0, r_dial - 4.0)).rotateX(-90.0).translate((0.0, -T_DIAL / 2.0 - 8.0, z_dial_c))
+    o_bezel.setColor(253)
+
+    o_dial = CYLINDER(s, R=r_dial - 4.0, H=4.0, O=0.0).rotateX(-90.0).translate((0.0, -T_DIAL / 2.0 - 4.0, z_dial_c))
+    o_dial.setColor(253)
+
+    o_needle = CORNERBOX(s, L=r_dial * 0.72, W=4.0, H=4.5).translate((-r_dial * 0.14, -T_DIAL / 2.0 - 7.5, -2.25)).rotateY(-35.0).translate((0.0, 0.0, z_dial_c))
+    o_needle.setColor(250)
 
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))

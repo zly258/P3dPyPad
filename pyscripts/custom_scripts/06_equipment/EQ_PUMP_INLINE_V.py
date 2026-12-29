@@ -171,6 +171,20 @@ def EQ_PUMP_INLINE_V(
     o_tbox.erase()
 
     # 6. 注册 2 个端口 (水平同轴进出口)
+    o_main.setColor(147)
+
+    # v3 refinement: vertical inline pump motor cooling fins & flange trim
+    _v3_mr = D_MOTOR * 0.5
+    _v3_fins = None
+    for _fi in range(4):
+        _zf = H_TOTAL * 0.62 + _fi * (H_TOTAL * 0.065)
+        _vf = CYLINDER(s, R=_v3_mr * 1.07, H=max(10.0, D_MOTOR * 0.045), O=_v3_mr * 0.96).translate((0.0, 0.0, _zf))
+        if _v3_fins is None:
+            _v3_fins = _vf
+        else:
+            _v3_fins.uniteWith(_vf); _vf.erase()
+    _v3_fins.setColor(252)
+
     s.setPoint((-half_l, 0.0, H_CL), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, H_CL), (1.0, 0.0, 0.0))
 

@@ -191,6 +191,7 @@ def EQ_PHE_FRAME(
         o_np.erase()
         o_main.uniteWith(o_nf)
         o_nf.erase()
+        o_main.setColor(155)
         s.setPoint((px, py, pz), (-1.0, 0.0, 0.0))
 
     # 8. 注册线性标注

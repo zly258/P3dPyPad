@@ -64,29 +64,25 @@ def SPEC_SIGHT_GLASS(
     o_main.uniteWith(o_pipe)
     o_pipe.erase()
 
-    # 2. 中央方形观察窗主体
-    box_x = min(L_FACE - 2.0 * C_FL - 16.0, D_WIN * 1.05)
-    box_x = max(40.0, box_x)
+    # 2. 中央方形观察窗主体 (使用 CORNERBOX 显式对齐 X/Y/Z，避免 BOX 轴置换歧义)
+    box_x = max(40.0, min(L_FACE - 2.0 * C_FL - 16.0, D_WIN * 1.05))
     box_y = max(D * 1.1, W_BODY - 2.0 * ring_t + 6.0)
     box_z = max(D * 1.2, D_WIN * 1.05)
-    o_box = BOX(s, L=box_y, W=box_z, H=box_x)
+    o_box = CORNERBOX(s, L=box_x, W=box_y, H=box_z).translate((-box_x / 2.0, -box_y / 2.0, -box_z / 2.0))
     o_main.uniteWith(o_box)
     o_box.erase()
+    o_main.setColor(155)
 
-    # 3. 双侧 (+Y / -Y) 玻璃压盖环与内凹视窗玻璃面
-    # CYLINDER 沿 +Z，rotateX(90) 后 +Z -> -Y，rotateX(-90) 后 +Z -> +Y
+    # 3. 双侧 (+Y / -Y) 独立不锈钢压盖环与独立淡青色视窗玻璃 (ACI 131)
     o_ring_pos = CYLINDER(s, R=r_win, H=ring_t, O=r_win * 0.62).rotateX(-90.0).translate((0.0, half_w - ring_t, 0.0))
-    o_main.uniteWith(o_ring_pos)
-    o_ring_pos.erase()
-
     o_ring_neg = CYLINDER(s, R=r_win, H=ring_t, O=r_win * 0.62).rotateX(90.0).translate((0.0, -(half_w - ring_t), 0.0))
-    o_main.uniteWith(o_ring_neg)
+    o_ring_pos.uniteWith(o_ring_neg)
     o_ring_neg.erase()
+    o_ring_pos.setColor(253)
 
-    # 玻璃盘实体（微凹于压盖端面 6mm，保持实体完整）
-    o_glass = CYLINDER(s, R=r_win * 0.68, H=W_BODY - 12.0, O=0.0).rotateX(-90.0).translate((0.0, -(half_w - 6.0), 0.0))
-    o_main.uniteWith(o_glass)
-    o_glass.erase()
+    # 独立玻璃盘实体（微凹于压盖端面 6mm，保留独立 ACI 131 材质色）
+    o_glass = CYLINDER(s, R=r_win * 0.66, H=W_BODY - 12.0, O=0.0).rotateX(-90.0).translate((0.0, -(half_w - 6.0), 0.0))
+    o_glass.setColor(135)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

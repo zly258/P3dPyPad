@@ -189,6 +189,7 @@ def EQ_AGITATOR(
                 o_main.uniteWith(o_arm)
                 o_arm.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('L_SHAFT', (0.0, 0.0, 0.0), (0.0, 0.0, z_blade))
     s.setLinearDimension('D', (-R, 0.0, z_blade), (R, 0.0, z_blade))

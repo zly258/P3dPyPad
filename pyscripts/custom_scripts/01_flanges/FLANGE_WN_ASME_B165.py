@@ -89,6 +89,9 @@ def FLANGE_WN_ASME_B165(
     o_main.subtractFrom(o_bore)
     o_bore.erase()
 
+    o_main.setColor(155)
+
+
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((l_all, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0 if RF_IN_THK == 1 else F_RF, 0.0, 0.0), (l_all, 0.0, 0.0))

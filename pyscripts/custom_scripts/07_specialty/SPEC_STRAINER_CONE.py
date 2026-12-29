@@ -80,6 +80,14 @@ def SPEC_STRAINER_CONE(
     o_main.uniteWith(o_head)
     o_head.erase()
 
+    o_main.setColor(155)
+
+    # v3 refinement: silver ring face collar & bronze identification tab tip
+    _v3_sc = CYLINDER(s, R=D_RING * 0.508, H=max(3.0, L_RING * 0.35), O=D * 0.48).rotateY(90.0).translate((0.0, 0.0, 0.0))
+    _v3_sc.setColor(253)
+    _v3_st = CYLINDER(s, R=max(4.0, W_TAB * 0.24), H=L_RING * 1.15, O=0.0).rotateY(90.0).translate((-L_RING * 0.075, 0.0, D_RING * 0.5 + H_TAB * 0.72))
+    _v3_st.setColor(47)
+
     s.setPoint((-half_r, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_r, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_RING', (-half_r, 0.0, 0.0), (half_r, 0.0, 0.0))

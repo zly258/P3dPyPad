@@ -49,6 +49,7 @@ def FLANGE_EQ_NBT47021_22(
     o_main.uniteWith(o_hub)
     o_hub.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((H_TOT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0, 0.0, 0.0), (H_TOT, 0.0, 0.0))

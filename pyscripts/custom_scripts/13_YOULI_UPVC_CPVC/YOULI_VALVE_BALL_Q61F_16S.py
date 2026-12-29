@@ -88,5 +88,6 @@ def YOULI_VALVE_BALL_Q61F_16S(s, DN_OD=20.0, L=151.0, LS=22.5, A=81.0, H=68.0, D
     s2.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

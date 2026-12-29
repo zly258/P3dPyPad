@@ -31,6 +31,7 @@ def FRP_BLIND_FLANGE(s, DN=25.0, T=25.0, OD_F=115.0, ID="FRP_BLIND_FLANGE", **kw
             h.erase()
         disc.subtractFrom(holes)
         holes.erase()
+    disc.setColor(97)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension("OD_F", (-r_fl, 0.0, thk), (r_fl, 0.0, thk))
     s.setLinearDimension("T", (r_fl, 0.0, 0.0), (r_fl, 0.0, thk))

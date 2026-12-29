@@ -100,6 +100,7 @@ def INST_LEVEL_GLASS_GAUGE(
     o_main.uniteWith(o_drain)
     o_drain.erase()
 
+    o_main.setColor(253)
     s.setPoint((-L_NOZ, 0.0, -half_c), (-1.0, 0.0, 0.0))
     s.setPoint((-L_NOZ, 0.0, half_c), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_C2C', (-L_NOZ, 0.0, -half_c), (-L_NOZ, 0.0, half_c))

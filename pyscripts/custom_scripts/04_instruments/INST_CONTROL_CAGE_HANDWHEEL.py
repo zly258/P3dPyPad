@@ -167,6 +167,7 @@ def INST_CONTROL_CAGE_HANDWHEEL(
     o_act_top.erase()
 
     # 2 个法兰端口：入口(-X) 与 出口(+X)
+    o_main.setColor(34)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

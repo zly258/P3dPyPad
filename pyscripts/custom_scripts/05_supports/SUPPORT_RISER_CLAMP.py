@@ -104,6 +104,7 @@ def SUPPORT_RISER_CLAMP(
     o_main.rotateY(90.0)
     def _pipe_local(p):
         return (p[2], p[1], -p[0])
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_SPAN', _pipe_local((-L_SPAN / 2.0, 0.0, 0.0)), _pipe_local((L_SPAN / 2.0, 0.0, 0.0)))
     s.setLinearDimension('CLAMP_H', _pipe_local((0.0, r_out, -CLAMP_H / 2.0)), _pipe_local((0.0, r_out, CLAMP_H / 2.0)))

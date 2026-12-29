@@ -42,4 +42,5 @@ def YOULI_CAP_SW_GB(s, D=26.5, DN_OD=20.0, LS=21.0, L=27.5, **kw):
     sk = CYLINDER(s, R=r_sock, H=LS + 0.5, O=0.0).rotateY(90.0).translate((-0.5, 0.0, 0.0))
     o0.subtractFrom(sk)
     sk.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))

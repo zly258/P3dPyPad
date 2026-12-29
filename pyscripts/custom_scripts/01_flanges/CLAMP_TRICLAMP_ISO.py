@@ -108,6 +108,7 @@ def CLAMP_TRICLAMP_ISO(
     o_bore = CYLINDER(s, R=r_in - 0.02, H=l_tot + 10.0, O=0.0).rotateY(90.0).translate((-5.0, 0.0, 0.0))
     o_main.subtractFrom(o_bore); o_bore.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((l_tot, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FERRULE', (0.0, 0.0, 0.0), (l_tot, 0.0, 0.0))

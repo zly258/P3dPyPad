@@ -104,6 +104,7 @@ def SPEC_BREATHER_VALVE(
         o_main.uniteWith(o_cap)
         o_cap.erase()
 
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_VALVE', (0.0, 0.0, 0.0), (0.0, 0.0, H_VALVE))
     s.setLinearDimension('W_TOTAL', (-W_TOTAL / 2.0, 0.0, z_tee), (W_TOTAL / 2.0, 0.0, z_tee))

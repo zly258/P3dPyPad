@@ -111,7 +111,7 @@ def VALVE_BUTTERFLY_PNEU(
     o_mid = CORNERBOX(s, L=mid_l, W=D_ACT * 1.04, H=D_ACT * 1.04).translate((-mid_l / 2.0, -D_ACT * 0.52, z_act_ctr - D_ACT * 0.52))
     o_act.uniteWith(o_mid)
     o_mid.erase()
-    o_act.setColor(33)
+    o_act.setColor(34)
 
     # 气缸两侧端盖 (独立实体，亮不锈钢银灰 9)
     cap_w = D_ACT * 1.08
@@ -125,7 +125,7 @@ def VALVE_BUTTERFLY_PNEU(
             o_caps.uniteWith(o_cap)
             o_cap.erase()
     if o_caps is not None:
-        o_caps.setColor(9)
+        o_caps.setColor(155)
 
     # 4. 顶部回讯器 (独立实体，工程亮黄 40) + 侧挂电磁阀 (亮银白 254)
     z_act_top = z_act_ctr + r_act
@@ -141,13 +141,13 @@ def VALVE_BUTTERFLY_PNEU(
     o_ind = CYLINDER(s, R=max(17.0, sw_w * 0.28), H=14.0, O=0.0).translate((0.0, 0.0, z_act_top + 12.0 + sw_h - 2.0))
     o_sw_all.uniteWith(o_ind)
     o_ind.erase()
-    o_sw_all.setColor(43)
+    o_sw_all.setColor(47)
 
     sol_l = max(68.0, L_ACT * 0.24)
     sol_w = max(40.0, D_ACT * 0.34)
     sol_h = max(52.0, D_ACT * 0.44)
     o_sol = CORNERBOX(s, L=sol_l, W=sol_w, H=sol_h).translate((-sol_l / 2.0, -(r_act + sol_w - 6.0), z_act_ctr - sol_h / 2.0))
-    o_sol.setColor(254)
+    o_sol.setColor(253)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

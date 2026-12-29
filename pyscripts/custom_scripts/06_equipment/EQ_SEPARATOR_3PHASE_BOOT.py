@@ -97,6 +97,7 @@ def EQ_SEPARATOR_3PHASE_BOOT(
     _add_noz_z(s, o_main, x_boot, z_boot_bot, z_boot_noz, 57.15, 110.0, 20.0) # 重液/水出口
     _add_noz_z(s, o_main, x_in, -R_V * 0.7, z_bot_noz, 30.15, 82.5, 18.0)     # 排污
 
+    o_main.setColor(155)
     s.setPoint((x_in, 0.0, z_top_noz), (0.0, 0.0, 1.0))
     s.setPoint((x_mh, 0.0, z_top_noz), (0.0, 0.0, 1.0))
     s.setPoint((x_gas, 0.0, z_top_noz), (0.0, 0.0, 1.0))

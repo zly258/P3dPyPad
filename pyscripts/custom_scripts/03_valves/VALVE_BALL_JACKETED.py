@@ -134,10 +134,10 @@ def VALVE_BALL_JACKETED(
     grip_r = max(11.0, bar_w * 0.65)
     o_grip = CYLINDER(s, R=grip_r, H=grip_l, O=0.0).rotateY(90.0).translate((L_LEVER - grip_l, 0.0, H_LEVER - bar_t / 2.0))
 
-    o_main.setColor(9)
-    o_stem.setColor(254)
+    o_main.setColor(155)
+    o_stem.setColor(253)
     o_lever_grp.setColor(253)
-    o_grip.setColor(12)
+    o_grip.setColor(14)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

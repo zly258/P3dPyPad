@@ -94,6 +94,13 @@ def EQ_DRYER_VACUUM_CONICAL(
     o_main.uniteWith(o_vac)
     o_vac.erase()
 
+    o_main.setColor(155)
+
+    # v3 refinement: mid-body flange ring & trunnion collars
+    _v3_vr = D * 0.5
+    _v3_fl = CYLINDER(s, R=_v3_vr * 1.07, H=max(45.0, D * 0.04), O=_v3_vr * 0.98).translate((0.0, 0.0, H_CEN - max(22.0, D * 0.02)))
+    _v3_fl.setColor(253)
+
     s.setPoint((0.0, 0.0, z_top), (0.0, 0.0, 1.0))
     s.setPoint((0.0, 0.0, z_bot), (0.0, 0.0, -1.0))
     s.setPoint((x_vac, 0.0, H_CEN), (1.0, 0.0, 0.0))

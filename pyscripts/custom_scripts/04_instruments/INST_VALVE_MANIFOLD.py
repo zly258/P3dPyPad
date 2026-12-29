@@ -111,6 +111,7 @@ def INST_VALVE_MANIFOLD(
         o_main.uniteWith(o_plug)
         o_plug.erase()
 
+    o_main.setColor(253)
     s.setPoint((-half_c, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((half_c, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((-half_c, 0.0, H_BODY), (0.0, 0.0, 1.0))

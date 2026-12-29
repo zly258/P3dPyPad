@@ -60,6 +60,7 @@ def EQ_FLARE_STACK_SYSTEM(
     o_main.uniteWith(o_drn)
     o_drn.erase()
 
+    o_main.setColor(157)
     s.setPoint((x_gas, 0.0, z_gas), (-1.0, 0.0, 0.0))
     s.setPoint((x_drn, 0.0, 350.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_STACK', (0.0, 0.0, 0.0), (0.0, 0.0, H_STACK))

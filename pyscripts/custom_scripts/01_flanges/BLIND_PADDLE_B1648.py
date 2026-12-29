@@ -62,6 +62,7 @@ def BLIND_PADDLE_B1648(
     o_main.subtractFrom(o_hole)
     o_hole.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((T_DISC, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_DISC', (0.0, 0.0, 0.0), (T_DISC, 0.0, 0.0))

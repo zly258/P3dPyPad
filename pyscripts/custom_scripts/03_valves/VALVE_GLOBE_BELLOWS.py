@@ -143,12 +143,12 @@ def VALVE_GLOBE_BELLOWS(
     )
     if o_bolts is not None:
         o_bolts.translate((0.0, 0.0, z_mf + mf_t))
-        o_bolts.setColor(43)
+        o_bolts.setColor(47)
 
     # 阀杆 (独立实体，亮不锈钢银白 254)
     r_stem = max(9.0, r_pipe * 0.16)
     o_stem = CYLINDER(s, R=r_stem, H=H_OPEN - z_bon_top + 10.0, O=0.0).translate((0.0, 0.0, z_bon_top - 10.0))
-    o_stem.setColor(254)
+    o_stem.setColor(253)
 
     # 辐条手轮 (独立实体，经典安全亮红 10)
     r_hw = D_HW / 2.0
@@ -161,7 +161,7 @@ def VALVE_GLOBE_BELLOWS(
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
         o_hw.uniteWith(o_sp)
         o_sp.erase()
-    o_hw.setColor(12)
+    o_hw.setColor(14)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

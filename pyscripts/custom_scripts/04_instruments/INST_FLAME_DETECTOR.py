@@ -100,6 +100,7 @@ def INST_FLAME_DETECTOR(
     o_main.uniteWith(o_body)
     o_body.erase()
 
+    o_main.setColor(145)
     s.setPoint((0.0, y_back, 0.0), (0.0, 1.0, 0.0))
     s.setLinearDimension('L_CASE', (0.0, L_CASE * 0.5, 0.0), (0.0, -L_CASE * 0.5, 0.0))
     s.setLinearDimension('W_PLATE', (-W_PLATE / 2.0, y_back, 0.0), (W_PLATE / 2.0, y_back, 0.0))

@@ -49,6 +49,7 @@ def FRP_GRUP_LATERAL_TEE(s, DN=25.0, H=150.0, L=250.0, T=3.5, L1=50.0, ID="FRP_G
     br_i.erase()
     main_o.subtractFrom(main_i)
     main_i.erase()
+    main_o.setColor(97)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((height * s45, 0.0, height * c45), (s45, 0.0, c45))

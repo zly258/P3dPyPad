@@ -111,6 +111,7 @@ def SUPPORT_ROLLER_SINGLE(
     o_main.uniteWith(o_c2)
     o_c2.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H1', (0.0, 0.0, -r_p), (0.0, 0.0, z_bot))
     s.setLinearDimension('B1', (0.0, -B1 / 2.0, z_bot), (0.0, B1 / 2.0, z_bot))

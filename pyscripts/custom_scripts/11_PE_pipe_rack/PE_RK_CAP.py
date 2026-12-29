@@ -27,6 +27,7 @@ def PE_RK_CAP(s, DN=100.0, ID_D=100.0, WT=11.5, OD=122.5, L=160.0, ID="PE_RK_CAP
     cav = CYLINDER(s, R=r_in, H=length - end_t + 0.1, O=0.0).translate((0.0, 0.0, -0.1))
     body.subtractFrom(cav)
     cav.erase()
+    body.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension("L", (r_out, 0.0, 0.0), (r_out, 0.0, length))
     s.setLinearDimension("OD", (-r_out, 0.0, length), (r_out, 0.0, length))

@@ -37,6 +37,7 @@ def FRP_GRUP_FLANGE_PN(s, DN=25.0, H=150.0, T=14.0, OD_F=115.0, ID="FRP_GRUP_FLA
     bore = CYLINDER(s, R=r_in, H=height + 0.4, O=0.0).translate((0.0, 0.0, -0.2))
     disc.subtractFrom(bore)
     bore.erase()
+    disc.setColor(97)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, height), (0.0, 0.0, 1.0))
     s.setLinearDimension("H", (r_fl, 0.0, 0.0), (r_fl, 0.0, height))

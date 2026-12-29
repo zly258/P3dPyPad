@@ -123,6 +123,7 @@ def INST_CONTROL_ELECTRIC(
         o_main.uniteWith(o_sp)
         o_sp.erase()
 
+    o_main.setColor(34)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

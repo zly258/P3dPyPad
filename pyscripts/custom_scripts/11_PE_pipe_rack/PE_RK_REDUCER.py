@@ -54,6 +54,7 @@ def PE_RK_REDUCER(s, DN=80.0, DN1=50.0, ID_D=80.0, WT=11.5, OD=102.5, ID_D1=50.0
     b2.erase()
     c1.subtractFrom(b1)
     b1.erase()
+    c1.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L", (-length / 2.0, 0.0, r1_out), (length / 2.0, 0.0, r1_out))

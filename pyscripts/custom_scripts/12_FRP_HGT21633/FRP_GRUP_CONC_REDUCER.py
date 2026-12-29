@@ -29,6 +29,7 @@ def FRP_GRUP_CONC_REDUCER(s, D=65.0, D1=50.0, L=37.5, T=3.5, ID="FRP_GRUP_CONC_R
     ci = CONE(s, R1=r1_in, R2=r2_in, H=length + 0.4, E=0.0).rotateY(90.0).translate((-length / 2.0 - 0.2, 0.0, 0.0))
     co.subtractFrom(ci)
     ci.erase()
+    co.setColor(97)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L", (-length / 2.0, 0.0, r1_out), (length / 2.0, 0.0, r1_out))

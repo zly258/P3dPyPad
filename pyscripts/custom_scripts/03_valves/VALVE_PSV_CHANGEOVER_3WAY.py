@@ -100,8 +100,8 @@ def VALVE_PSV_CHANGEOVER_3WAY(
     o_sp_z.erase()
 
     o_main.setColor(155)
-    o_stem.setColor(254)
-    o_hw_grp.setColor(12)
+    o_stem.setColor(253)
+    o_hw_grp.setColor(14)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((-half_w, 0.0, H_TOT), (0.0, 0.0, 1.0))
     s.setPoint((half_w, 0.0, H_TOT), (0.0, 0.0, 1.0))

@@ -155,7 +155,7 @@ def VALVE_SAFETY_PILOT(
     o_elb2.erase()
 
     o_main.setColor(155)
-    o_dome_grp.setColor(43)
+    o_dome_grp.setColor(47)
     s.setPoint((0.0, 0.0, -H_IN), (0.0, 0.0, -1.0))
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_IN', (0.0, 0.0, -H_IN), (0.0, 0.0, 0.0))

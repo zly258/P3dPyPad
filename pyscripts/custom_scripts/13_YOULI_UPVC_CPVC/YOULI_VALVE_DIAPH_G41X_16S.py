@@ -103,5 +103,6 @@ def YOULI_VALVE_DIAPH_G41X_16S(s, DN_OD=20.0, A=75.0, B=75.0, C=65.0, D=95.0, T=
     ib = CYLINDER(s, R=r_bore, H=L + 2.0, O=0.0).rotateY(90.0).translate((-1.0, 0.0, 0.0))
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

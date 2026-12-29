@@ -197,6 +197,7 @@ def EQ_COMPRESSOR_RECIP(
     o_main.uniteWith(o_dp); o_dp.erase()
     o_main.uniteWith(o_df); o_df.erase()
 
+    o_main.setColor(147)
     s.setPoint((x_crank_c, 0.0, z_suc_face), (0.0, 0.0, 1.0))
     s.setPoint((x_dis_face, 0.0, z_dbuf), (1.0, 0.0, 0.0))
 

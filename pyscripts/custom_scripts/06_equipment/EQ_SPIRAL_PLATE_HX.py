@@ -193,6 +193,7 @@ def EQ_SPIRAL_PLATE_HX(
     p4 = (-W_BODY * 0.14, y_p4, z_t4)
 
     # 5. 注册 4 个工艺端口
+    o_main.setColor(155)
     s.setPoint(p1, (1.0, 0.0, 0.0))
     s.setPoint(p2, (0.0, 0.0, 1.0))
     s.setPoint(p3, (-1.0, 0.0, 0.0))

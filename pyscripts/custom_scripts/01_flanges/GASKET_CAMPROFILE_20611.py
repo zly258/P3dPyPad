@@ -74,6 +74,7 @@ def GASKET_CAMPROFILE_20611(
         o_tl.erase()
 
     t_total = T_G + 2.0 * H_TOOTH
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((t_total, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_G', (H_TOOTH, 0.0, 0.0), (H_TOOTH + T_G, 0.0, 0.0))

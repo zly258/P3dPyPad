@@ -60,7 +60,7 @@ def VALVE_STEAM_TRAP_FAMILY(
     o_chamber = CYLINDER(s, R=r_body, H=z_top - z_bot, O=0.0).translate((0.0, 0.0, z_bot))
 
     o_main.setColor(155)
-    o_chamber.setColor(9)
+    o_chamber.setColor(155)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

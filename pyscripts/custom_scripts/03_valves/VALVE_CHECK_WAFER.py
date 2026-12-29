@@ -64,7 +64,7 @@ def VALVE_CHECK_WAFER(
             o_pins.uniteWith(o_pin)
             o_pin.erase()
     if o_pins is not None:
-        o_pins.setColor(43)
+        o_pins.setColor(47)
 
     # 3. 顶部起吊吊耳 (独立实体，亮不锈钢银白 254)
     lug_h = max(32.0, r_body * 0.34)
@@ -73,7 +73,7 @@ def VALVE_CHECK_WAFER(
     o_eye = CYLINDER(s, R=lug_w * 0.52, H=max(14.0, L_FACE * 0.24), O=0.0).rotateY(90.0).translate((-max(7.0, L_FACE * 0.12), 0.0, r_body + lug_h - 4.0))
     o_lug.uniteWith(o_eye)
     o_eye.erase()
-    o_lug.setColor(254)
+    o_lug.setColor(253)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -71,6 +71,7 @@ def BLIND_FIGURE8_HGT21547(
         o_main.subtractFrom(o_wh)
         o_wh.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((T_DISC, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_DISC', (0.0, 0.0, 0.0), (T_DISC, 0.0, 0.0))

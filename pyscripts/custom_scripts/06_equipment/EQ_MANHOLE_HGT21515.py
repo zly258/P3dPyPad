@@ -106,6 +106,7 @@ def EQ_MANHOLE_HGT21515(
     o_hbar.erase()
 
     # 6. 注册 1 个焊接端口 (Z=0 中心，法向 -Z)
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
 
     # 7. 注册线性标注

@@ -63,7 +63,7 @@ def VALVE_CHECK_TILTING_SILENT_FOOT(
     o_dash = CYLINDER(s, R=24.0, H=r_bel + 95.0, O=0.0).rotateX(90.0).translate((0.0, 0.0, 0.0))
 
     o_main.setColor(155)
-    o_dash.setColor(43)
+    o_dash.setColor(47)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

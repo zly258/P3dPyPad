@@ -135,11 +135,11 @@ def VALVE_ANGLE_GLOBE(
     )
     if o_bolts is not None:
         o_bolts.translate((0.0, 0.0, z_mf + mf_t))
-        o_bolts.setColor(43)
+        o_bolts.setColor(47)
 
     r_stem = max(8.5, r_pipe * 0.17)
     o_stem = CYLINDER(s, R=r_stem, H=H_TOP - z_bon_top + 10.0, O=0.0).translate((0.0, 0.0, z_bon_top - 10.0))
-    o_stem.setColor(254)
+    o_stem.setColor(253)
 
     r_hw = D_HW / 2.0
     r_rim = max(8.5, D_HW * 0.044)
@@ -151,7 +151,7 @@ def VALVE_ANGLE_GLOBE(
         o_sp = CYLINDER(s, R=r_rim * 0.72, H=(r_hw - r_rim) * 2.0, O=0.0).rotateY(90.0).translate((-(r_hw - r_rim), 0.0, z_hw)).rotateZ(ang)
         o_hw.uniteWith(o_sp)
         o_sp.erase()
-    o_hw.setColor(12)
+    o_hw.setColor(14)
 
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, -H_IN, 0.0), (0.0, -1.0, 0.0))

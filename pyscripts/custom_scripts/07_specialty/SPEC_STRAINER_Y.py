@@ -6,6 +6,7 @@ try:
 except (NameError, AttributeError):
     pass
 
+import math
 from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
@@ -76,14 +77,42 @@ def SPEC_STRAINER_Y(
     o_leg.uniteWith(o_blind)
     o_blind.erase()
 
-    o_plug = CYLINDER(s, R=max(10.0, r_leg * 0.22), H=max(16.0, c_cap * 0.9), O=0.0).translate((0.0, 0.0, leg_net + 2.0 * c_cap - 6.0))
-    o_leg.uniteWith(o_plug)
-    o_plug.erase()
-
     # 旋转 135 度使 +Z 指向 (+X, 0, -Z) 45 度向下
     o_leg.rotateY(135.0).translate((-half_l * 0.12, 0.0, 0.0))
     o_main.uniteWith(o_leg)
     o_leg.erase()
+    o_main.setColor(155)
+
+    # 排污盲法兰螺栓圈 (ACI 40 暖铜色) + 真六角排污丝堵 (ACI 40)
+    z_bolt0 = leg_net - 5.0
+    r_bcd = r_leg * 1.22
+    r_bolt = max(4.0, r_cap_fl * 0.08)
+    n_bolts = 6 if r_cap_fl < 100.0 else 8
+    o_trim = None
+    for i in range(n_bolts):
+        ang = 2.0 * 3.141592653589793 * i / float(n_bolts)
+        bx = r_bcd * math.cos(ang)
+        by = r_bcd * math.sin(ang)
+        ob = CYLINDER(s, R=r_bolt, H=2.0 * c_cap + 6.0, O=0.0).translate((bx, by, z_bolt0))
+        if o_trim is None:
+            o_trim = ob
+        else:
+            o_trim.uniteWith(ob)
+            ob.erase()
+
+    plug_af = max(18.0, r_leg * 0.38)
+    plug_h = max(16.0, c_cap * 0.9)
+    plug_w = plug_af * 1.16
+    o_plug = CORNERBOX(s, L=plug_w, W=plug_af, H=plug_h).translate((-plug_w / 2.0, -plug_af / 2.0, 0.0))
+    for ang in (60.0, 120.0):
+        o_pt = CORNERBOX(s, L=plug_w, W=plug_af, H=plug_h).translate((-plug_w / 2.0, -plug_af / 2.0, 0.0)).rotateZ(ang)
+        o_plug.intersectWith(o_pt)
+        o_pt.erase()
+    o_plug.translate((0.0, 0.0, leg_net + 2.0 * c_cap - 6.0))
+    o_trim.uniteWith(o_plug)
+    o_plug.erase()
+    o_trim.rotateY(135.0).translate((-half_l * 0.12, 0.0, 0.0))
+    o_trim.setColor(47)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

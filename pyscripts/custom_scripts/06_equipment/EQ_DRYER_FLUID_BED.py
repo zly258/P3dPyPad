@@ -94,6 +94,18 @@ def EQ_DRYER_FLUID_BED(
     o_main.uniteWith(o_exh)
     o_exh.erase()
 
+    o_main.setColor(155)
+
+    # v3 refinement: fluid bed structural stiffening ribs
+    _v3_ribs = None
+    for _xf in (-0.34, 0.0, 0.34):
+        _vr = BOX(s, L=W_BED * 1.06, W=max(60.0, L_BED * 0.022), H=H_TOT * 0.48).translate((L_BED * _xf, 0.0, H_TOT * 0.46))
+        if _v3_ribs is None:
+            _v3_ribs = _vr
+        else:
+            _v3_ribs.uniteWith(_vr); _vr.erase()
+    _v3_ribs.setColor(252)
+
     s.setPoint((x_air, y_air, z_air), (0.0, -1.0, 0.0))
     s.setPoint((x_in, 0.0, z_mat), (-1.0, 0.0, 0.0))
     s.setPoint((x_out, 0.0, z_mat), (1.0, 0.0, 0.0))

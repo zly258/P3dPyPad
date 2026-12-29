@@ -143,6 +143,7 @@ def HANGER_RIGID_ROD(
     o_main.uniteWith(o_tpin)
     o_tpin.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H_ROD', (0.0, 0.0, 0.0), (0.0, 0.0, z_top))
     s.setLinearDimension('TOP_W', (-TOP_W / 2.0, 0.0, z_top), (TOP_W / 2.0, 0.0, z_top))

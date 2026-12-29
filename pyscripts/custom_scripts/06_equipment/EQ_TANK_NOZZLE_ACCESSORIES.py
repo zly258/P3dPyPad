@@ -128,6 +128,7 @@ def EQ_TANK_NOZZLE_ACCESSORIES(
     o_main.uniteWith(o_em_fl)
     o_em_fl.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('D_PKG', (-R_BASE, 0.0, 0.0), (R_BASE, 0.0, 0.0))
     s.setLinearDimension('H_PKG', (0.0, 0.0, 0.0), (0.0, 0.0, H_PKG))

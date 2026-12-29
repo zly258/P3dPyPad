@@ -226,6 +226,7 @@ def EQ_KETTLE_REBOILER_BKU(
     p_s_out, d_s_out = _add_v_nozzle(x_kettle_start + L_KETTLE * 0.55, dz_ecc, R_K, NOZ_VAP, up=True)
 
     # 8. 注册 4 个工艺端口
+    o_main.setColor(155)
     s.setPoint(p_t_in, d_t_in)
     s.setPoint(p_t_out, d_t_out)
     s.setPoint(p_s_in, d_s_in)

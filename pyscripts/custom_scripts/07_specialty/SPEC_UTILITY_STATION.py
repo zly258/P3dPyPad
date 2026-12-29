@@ -115,6 +115,7 @@ def SPEC_UTILITY_STATION(
         o_main.uniteWith(o_qn)
         o_qn.erase()
 
+    o_main.setColor(155)
     s.setPoint((-half_w, 0.0, H_MANIFOLD), (-1.0, 0.0, 0.0))
     s.setLinearDimension('W_MANIFOLD', (-half_w, 0.0, H_MANIFOLD), (half_w, 0.0, H_MANIFOLD))
     s.setLinearDimension('H_POST', (0.0, y_post, 0.0), (0.0, y_post, H_POST))

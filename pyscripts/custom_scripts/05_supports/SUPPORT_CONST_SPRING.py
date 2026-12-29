@@ -145,6 +145,7 @@ def SUPPORT_CONST_SPRING(
     o_main.uniteWith(o_upin)
     o_upin.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0, 0.0, 0.0), (0.0, 0.0, z_top))
     s.setLinearDimension('BOX_L', (0.0, -BOX_L * 0.72, z_box_mid), (0.0, cam_r, z_box_mid))

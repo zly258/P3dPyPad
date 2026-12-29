@@ -94,6 +94,7 @@ def FLAME_ARRESTER_TANK(
         o_elem.erase()
 
     t_total = H_BODY + 2.0 * t_fl
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((t_total, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_BODY', (t_fl, 0.0, 0.0), (t_fl + H_BODY, 0.0, 0.0))

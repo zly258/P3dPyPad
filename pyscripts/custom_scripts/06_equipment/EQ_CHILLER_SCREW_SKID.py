@@ -152,6 +152,7 @@ def EQ_CHILLER_SCREW_SKID(
     p4 = _add_top_noz(l_hx * 0.36, y_cd, z_hx, R_CD, DN_CW)
 
     for pt in (p1, p2, p3, p4):
+        o_main.setColor(252)
         s.setPoint(pt, (0.0, 0.0, 1.0))
 
     s.setLinearDimension('L_SKID', (-L_SKID / 2.0, -W_SKID / 2.0, 0.0), (L_SKID / 2.0, -W_SKID / 2.0, 0.0))

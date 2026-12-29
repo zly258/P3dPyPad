@@ -97,6 +97,7 @@ def SPEC_SILENCER_VENT(
     o_main.uniteWith(o_cap)
     o_cap.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))
     s.setLinearDimension('D_BODY', (-r_body, 0.0, z_body_bot + H_BODY / 2.0), (r_body, 0.0, z_body_bot + H_BODY / 2.0))

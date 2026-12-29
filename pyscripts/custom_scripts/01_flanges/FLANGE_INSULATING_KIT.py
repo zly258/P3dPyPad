@@ -106,6 +106,7 @@ def FLANGE_INSULATING_KIT(
     o_main.subtractFrom(o_bore)
     o_bore.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((l_tot, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_FL', (0.0, 0.0, 0.0), (H_FL, 0.0, 0.0))

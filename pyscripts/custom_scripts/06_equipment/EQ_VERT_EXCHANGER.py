@@ -199,6 +199,7 @@ def EQ_VERT_EXCHANGER(
     p_s2 = (-x_face, 0.0, z_s2)
 
     # 5. 注册 4 个端口
+    o_main.setColor(155)
     s.setPoint(p_t1, (0.0, 0.0, 1.0))
     s.setPoint(p_t2, (0.0, 0.0, -1.0))
     s.setPoint(p_s1, (1.0, 0.0, 0.0))

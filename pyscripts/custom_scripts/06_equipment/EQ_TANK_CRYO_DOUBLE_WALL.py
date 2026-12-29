@@ -45,13 +45,36 @@ def EQ_TANK_CRYO_DOUBLE_WALL(
     o_main.uniteWith(o_dome)
     o_dome.erase()
 
-    # 罐顶操作平台柱 + 3 个顶置接口（进液、BOG 气相、潜液泵出液）
+    # 外壁抗风环 + 底部锚固环 (ACI 252)
+    o_ring = CYLINDER(s, R=r_v + max(180.0, r_v * 0.03), H=max(260.0, H_WALL * 0.02), O=r_v - 40.0).translate((0.0, 0.0, H_WALL - max(500.0, H_WALL * 0.05)))
+    o_base = CYLINDER(s, R=r_v + max(280.0, r_v * 0.045), H=max(220.0, H_WALL * 0.018), O=r_v - 40.0).translate((0.0, 0.0, 0.0))
+    o_ring.uniteWith(o_base)
+    o_base.erase()
+    o_ring.setColor(252)
+    o_main.setColor(155)
+
+    # 罐顶 3 个带颈法兰工艺接管 + 穹顶人孔 (ACI 253)
     z_top = H_WALL + H_DOME + 450.0
     pts = [(-r_v * 0.25, 0.0), (0.0, 0.0), (r_v * 0.25, 0.0)]
+    fl_t = max(32.0, D_NOZ * 0.14)
+    o_noz_grp = None
     for px, py in pts:
         o_n = CYLINDER(s, R=D_NOZ / 2.0, H=z_top - H_WALL, O=0.0).translate((px, py, H_WALL))
-        o_main.uniteWith(o_n)
-        o_n.erase()
+        o_col = CYLINDER(s, R=D_NOZ * 0.72, H=max(90.0, D_NOZ * 0.28), O=0.0).translate((px, py, H_WALL + H_DOME * 0.75))
+        o_fl = CYLINDER(s, R=D_NOZ * 0.76, H=fl_t, O=0.0).translate((px, py, z_top - fl_t))
+        o_n.uniteWith(o_col); o_col.erase()
+        o_n.uniteWith(o_fl); o_fl.erase()
+        if o_noz_grp is None:
+            o_noz_grp = o_n
+        else:
+            o_noz_grp.uniteWith(o_n); o_n.erase()
+    # 罐壁人孔
+    r_mw = max(350.0, min(600.0, r_v * 0.08))
+    o_mw = CYLINDER(s, R=r_mw, H=450.0, O=0.0).rotateY(90.0).translate((r_v - 120.0, 0.0, 1200.0))
+    o_mw_fl = CYLINDER(s, R=r_mw * 1.18, H=60.0, O=0.0).rotateY(90.0).translate((r_v + 270.0, 0.0, 1200.0))
+    o_mw.uniteWith(o_mw_fl); o_mw_fl.erase()
+    o_noz_grp.uniteWith(o_mw); o_mw.erase()
+    o_noz_grp.setColor(253)
 
     for px, py in pts:
         s.setPoint((px, py, z_top), (0.0, 0.0, 1.0))

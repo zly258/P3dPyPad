@@ -76,6 +76,7 @@ def EQ_PUMP_RECIP_PLUNGER(
     o_main.uniteWith(o_dis)
     o_dis.erase()
 
+    o_main.setColor(147)
     s.setPoint((x_suc, 0.0, z_suc), (-1.0, 0.0, 0.0))
     s.setPoint((x_flend, y_dis, z_dis), (0.0, 1.0, 0.0))
     s.setLinearDimension('L_BASE', (-L_BASE / 2.0, 0.0, 0.0), (L_BASE / 2.0, 0.0, 0.0))

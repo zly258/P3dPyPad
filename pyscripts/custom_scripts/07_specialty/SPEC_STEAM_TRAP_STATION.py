@@ -139,6 +139,7 @@ def SPEC_STEAM_TRAP_STATION(
     o_bfl.erase()
 
     # 3 个法兰端口：Port1 入口(-X)，Port2 出口(+X)，Port3 旁路/检测口(+Z)
+    o_main.setColor(155)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, H_BYP), (0.0, 0.0, 1.0))

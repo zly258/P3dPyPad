@@ -89,6 +89,7 @@ def INST_FLOW_ORIFICE(
     o_main.uniteWith(o_core)
     o_core.erase()
 
+    o_main.setColor(145)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_TOTAL', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

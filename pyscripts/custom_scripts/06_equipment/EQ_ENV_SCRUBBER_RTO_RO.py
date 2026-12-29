@@ -57,6 +57,7 @@ def EQ_ENV_SCRUBBER_RTO_RO(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_in, 0.0, z_p), (-1.0, 0.0, 0.0))
     s.setPoint((x_out, 0.0, z_p), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_SKID', (-L_SKID / 2.0, 0.0, 0.0), (L_SKID / 2.0, 0.0, 0.0))

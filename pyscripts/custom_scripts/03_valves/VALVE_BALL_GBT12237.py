@@ -105,7 +105,7 @@ def VALVE_BALL_GBT12237(
     o_main.uniteWith(o_pad)
     o_pad.erase()
     # 主阀体与两端法兰设为明亮不锈钢银灰 (9)
-    o_main.setColor(9)
+    o_main.setColor(155)
 
     # 两片式合箱中法兰圆周螺栓头 (独立实体，亮黄铜 42)
     bolt_af = max(10.0, min(r_ball * 0.22, 18.0))
@@ -122,14 +122,14 @@ def VALVE_BALL_GBT12237(
     )
     if o_bolts is not None:
         o_bolts.translate((split_x, 0.0, 0.0))
-        o_bolts.setColor(43)
+        o_bolts.setColor(47)
 
     # 阀杆 (独立实体，亮不锈钢银白 254)
     z_stem_top = H_LEVER - 14.0
     if z_stem_top < z_pad + 34.0:
         z_stem_top = z_pad + 34.0
     o_stem = CYLINDER(s, R=max(12.0, r_pipe * 0.22), H=z_stem_top - z_pad + 6.0, O=0.0).translate((0.0, 0.0, z_pad + 2.0))
-    o_stem.setColor(254)
+    o_stem.setColor(253)
 
     # 4. 长扳手柄 (轮毂 + 长柄杆为亮镀锌灰 253，握把套为经典安全亮红 10)
     hub_r = max(18.0, r_pipe * 0.34)
@@ -145,7 +145,7 @@ def VALVE_BALL_GBT12237(
     grip_l = L_LEVER * 0.42
     grip_r = max(11.0, bar_w * 0.65)
     o_grip = CYLINDER(s, R=grip_r, H=grip_l, O=0.0).rotateY(90.0).translate((L_LEVER - grip_l, 0.0, H_LEVER - bar_t / 2.0))
-    o_grip.setColor(12)
+    o_grip.setColor(14)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -85,6 +85,7 @@ def SUPPORT_UBOLT_HGT21629(
     o_main.uniteWith(o_arc)
     o_arc.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_LEG', (0.0, r_bend, 0.0), (0.0, r_bend, -L_LEG))
     s.setLinearDimension('PLT_B', (0.0, -PLT_B / 2.0, z_plt_bot), (0.0, PLT_B / 2.0, z_plt_bot))

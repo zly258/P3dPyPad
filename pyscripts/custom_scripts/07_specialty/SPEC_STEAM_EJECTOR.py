@@ -118,6 +118,7 @@ def SPEC_STEAM_EJECTOR(
     o_main.uniteWith(o_ofl)
     o_ofl.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_m, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((x_out, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, H_SUCT), (0.0, 0.0, 1.0))

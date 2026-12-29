@@ -45,38 +45,57 @@ def EQ_COMP_TURBINE_API(
     h_base = 240.0
     o_main = CORNERBOX(s, L=L_BASE, W=W_BASE, H=h_base).translate((-L_BASE / 2.0, -W_BASE / 2.0, 0.0))
 
-    # 1. 压缩机/汽轮机缸体 (-X 侧)
+    # 底座 + 支撑鞍座 + 齿轮箱 (ACI 252)
     x_comp = -L_BASE * 0.24
     r_comp = min(W_BASE * 0.34, 650.0)
     l_comp = L_BASE * 0.34
-    o_comp = CYLINDER(s, R=r_comp, H=l_comp, O=0.0).rotateY(90.0).translate((x_comp - l_comp / 2.0, 0.0, H_CEN))
-    o_main.uniteWith(o_comp)
-    o_comp.erase()
-    o_cped = CORNERBOX(s, L=l_comp * 0.85, W=r_comp * 1.4, H=H_CEN - h_base).translate((x_comp - l_comp * 0.425, -r_comp * 0.7, h_base))
-    o_main.uniteWith(o_cped)
-    o_cped.erase()
-
-    # 2. 齿轮变速箱 + 驱动机 (+X 侧)
-    o_gb = CORNERBOX(s, L=L_BASE * 0.14, W=W_BASE * 0.42, H=H_CEN * 1.15).translate((-L_BASE * 0.02, -W_BASE * 0.21, h_base))
-    o_main.uniteWith(o_gb)
-    o_gb.erase()
-
     x_drv = L_BASE * 0.26
     l_drv = L_BASE * 0.32
-    o_drv = CYLINDER(s, R=r_comp * 0.88, H=l_drv, O=0.0).rotateY(90.0).translate((x_drv - l_drv / 2.0, 0.0, H_CEN))
-    o_main.uniteWith(o_drv)
-    o_drv.erase()
+    o_cped = CORNERBOX(s, L=l_comp * 0.85, W=r_comp * 1.4, H=H_CEN - h_base).translate((x_comp - l_comp * 0.425, -r_comp * 0.7, h_base))
+    o_main.uniteWith(o_cped); o_cped.erase()
+    o_gb = CORNERBOX(s, L=L_BASE * 0.14, W=W_BASE * 0.42, H=H_CEN * 1.15).translate((-L_BASE * 0.02, -W_BASE * 0.21, h_base))
+    o_main.uniteWith(o_gb); o_gb.erase()
     o_dped = CORNERBOX(s, L=l_drv * 0.85, W=r_comp * 1.25, H=H_CEN - h_base).translate((x_drv - l_drv * 0.425, -r_comp * 0.625, h_base))
-    o_main.uniteWith(o_dped)
-    o_dped.erase()
+    o_main.uniteWith(o_dped); o_dped.erase()
+    o_main.setColor(252)
 
-    # 3. 顶进/顶排大口径工艺口
+    # 1. 压缩机缸体 (-X 侧) + 水平中分法兰筋 (ACI 152)
+    o_comp = CYLINDER(s, R=r_comp, H=l_comp, O=0.0).rotateY(90.0).translate((x_comp - l_comp / 2.0, 0.0, H_CEN))
+    o_rib_c = CORNERBOX(s, L=l_comp * 1.02, W=r_comp * 2.24, H=max(36.0, r_comp * 0.10)).translate((x_comp - l_comp * 0.51, -r_comp * 1.12, H_CEN - max(18.0, r_comp * 0.05)))
+    o_comp.uniteWith(o_rib_c); o_rib_c.erase()
+    o_comp.setColor(155)
+
+    # 2. 驱动机 (+X 侧) + 水平中分法兰筋 (ACI 142)
+    o_drv = CYLINDER(s, R=r_comp * 0.88, H=l_drv, O=0.0).rotateY(90.0).translate((x_drv - l_drv / 2.0, 0.0, H_CEN))
+    o_rib_d = CORNERBOX(s, L=l_drv * 1.02, W=r_comp * 2.00, H=max(32.0, r_comp * 0.09)).translate((x_drv - l_drv * 0.51, -r_comp * 1.00, H_CEN - max(16.0, r_comp * 0.045)))
+    o_drv.uniteWith(o_rib_d); o_rib_d.erase()
+    o_drv.setColor(147)
+
+    # 3. 联轴器安全罩 (ACI 40)
+    x_c1 = x_comp + l_comp / 2.0 - 10.0
+    x_gb0 = -L_BASE * 0.02
+    x_gb1 = x_gb0 + L_BASE * 0.14
+    x_d0 = x_drv - l_drv / 2.0 + 10.0
+    r_grd = max(80.0, r_comp * 0.34)
+    o_grd = CYLINDER(s, R=r_grd, H=max(40.0, x_gb0 - x_c1 + 20.0), O=0.0).rotateY(90.0).translate((x_c1, 0.0, H_CEN))
+    o_grd2 = CYLINDER(s, R=r_grd, H=max(40.0, x_d0 - x_gb1 + 20.0), O=0.0).rotateY(90.0).translate((x_gb1 - 10.0, 0.0, H_CEN))
+    o_grd.uniteWith(o_grd2); o_grd2.erase()
+    o_grd.setColor(47)
+
+    # 4. 顶进/顶排大口径工艺口 + 法兰盘 (ACI 253)
     x_suc = x_comp - l_comp * 0.22
     x_dis = x_comp + l_comp * 0.22
+    o_nozs = None
     for px, d_n in ((x_suc, D_SUC), (x_dis, D_DIS)):
+        fl_t = max(24.0, d_n * 0.10)
         o_n = CYLINDER(s, R=d_n / 2.0, H=H_NOZ - H_CEN, O=0.0).translate((px, 0.0, H_CEN))
-        o_main.uniteWith(o_n)
-        o_n.erase()
+        o_fl = CYLINDER(s, R=d_n * 0.68, H=fl_t, O=0.0).translate((px, 0.0, H_NOZ - fl_t))
+        o_n.uniteWith(o_fl); o_fl.erase()
+        if o_nozs is None:
+            o_nozs = o_n
+        else:
+            o_nozs.uniteWith(o_n); o_n.erase()
+    o_nozs.setColor(253)
 
     s.setPoint((x_suc, 0.0, H_NOZ), (0.0, 0.0, 1.0))
     s.setPoint((x_dis, 0.0, H_NOZ), (0.0, 0.0, 1.0))

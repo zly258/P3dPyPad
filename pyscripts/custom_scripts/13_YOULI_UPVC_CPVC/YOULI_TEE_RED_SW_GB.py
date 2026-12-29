@@ -56,6 +56,7 @@ def YOULI_TEE_RED_SW_GB(s, D1=31.0, D2=25.0, DN1_OD=25.0, DN2_OD=20.0, L1=31.0, 
     s3.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((-L1, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L1, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, L2), (0.0, 0.0, 1.0))

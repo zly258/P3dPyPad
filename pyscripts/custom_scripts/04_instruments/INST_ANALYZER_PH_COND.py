@@ -109,6 +109,7 @@ def INST_ANALYZER_PH_COND(
         o_main.uniteWith(o_gl)
         o_gl.erase()
 
+    o_main.setColor(145)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('L_IMM', (0.0, 0.0, 0.0), (0.0, 0.0, -L_IMM))
     s.setLinearDimension('H_EXT', (0.0, 0.0, 0.0), (0.0, 0.0, H_EXT))

@@ -104,6 +104,7 @@ def EQ_SUPPORT_SADDLE_LUG(
     o_pad_ring.erase()
 
     # 6. 注册 1 个装配端口 (位于 120° 弧形垫板最低切点，严格落在实体包围盒内)
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, z_bot_tan), (0.0, 0.0, 1.0))
 
     # 7. 注册线性标注

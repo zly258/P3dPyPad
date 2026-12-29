@@ -127,8 +127,8 @@ def VALVE_PSV_BELLOWS_API526(
 
     # 端口：Port 1 底部入口 FL(-Z)，Port 2 右侧出口 FL(+X)
     o_main.setColor(155)
-    o_bel.setColor(9)
-    o_cap_grp.setColor(43)
+    o_bel.setColor(155)
+    o_cap_grp.setColor(47)
     s.setPoint((0.0, 0.0, -h_in), (0.0, 0.0, -1.0))
     s.setPoint((l_out, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("H_IN", (0.0, 0.0, 0.0), (0.0, 0.0, -h_in))

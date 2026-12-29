@@ -109,6 +109,7 @@ def SPEC_SAMPLE_COOLER(
 
     z_p1 = half_h + L_NOZ
     z_p2 = -(half_h + L_NOZ)
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, z_p1), (0.0, 0.0, 1.0))
     s.setPoint((0.0, 0.0, z_p2), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_SHELL', (0.0, 0.0, -half_h), (0.0, 0.0, half_h))

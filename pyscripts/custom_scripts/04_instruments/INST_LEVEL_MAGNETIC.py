@@ -106,6 +106,7 @@ def INST_LEVEL_MAGNETIC(
     o_main.uniteWith(o_txhead)
     o_txhead.erase()
 
+    o_main.setColor(145)
     s.setPoint((-L_NOZ, 0.0, -half_c), (-1.0, 0.0, 0.0))
     s.setPoint((-L_NOZ, 0.0, half_c), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_C2C', (-L_NOZ, 0.0, -half_c), (-L_NOZ, 0.0, half_c))

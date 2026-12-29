@@ -91,6 +91,7 @@ def INST_LEVEL_RADAR(
         o_main.uniteWith(o_gl)
         o_gl.erase()
 
+    o_main.setColor(145)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('L_HORN', (0.0, 0.0, 0.0), (0.0, 0.0, -L_HORN))
     s.setLinearDimension('H_TOP', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOP))

@@ -177,6 +177,7 @@ def EQ_PUMP_MULTISTAGE(
     o_main.uniteWith(o_dp); o_dp.erase()
     o_main.uniteWith(o_df); o_df.erase()
 
+    o_main.setColor(147)
     s.setPoint((x_s_noz, 0.0, z_s_face), (0.0, 0.0, 1.0))
     s.setPoint((x_d_noz, 0.0, z_d_face), (0.0, 0.0, 1.0))
 

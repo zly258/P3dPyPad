@@ -77,6 +77,7 @@ def FLANGE_LWN_ASME(
     o_main.subtractFrom(o_bore)
     o_bore.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L_TOT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_TOT', (0.0, 0.0, 0.0), (L_TOT, 0.0, 0.0))

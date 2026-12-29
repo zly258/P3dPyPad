@@ -36,6 +36,7 @@ def PE_RK_EF_COUPLING_SKELETON(s, DN=50.0, ID_D=70.5, WT=16.0, L=148.0, ID="PE_R
     p1.erase()
     body.uniteWith(p2)
     p2.erase()
+    body.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L", (-length / 2.0, 0.0, -r_out), (length / 2.0, 0.0, -r_out))

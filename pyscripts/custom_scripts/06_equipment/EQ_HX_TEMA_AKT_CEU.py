@@ -81,6 +81,7 @@ def EQ_HX_TEMA_AKT_CEU(
         o_n.erase()
 
     for px, pz, is_top in pts:
+        o_main.setColor(155)
         s.setPoint((px, 0.0, pz), (0.0, 0.0, 1.0 if is_top else -1.0))
 
     s.setLinearDimension('L_SHELL', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

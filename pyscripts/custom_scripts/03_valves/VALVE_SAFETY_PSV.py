@@ -120,7 +120,7 @@ def VALVE_SAFETY_PSV(
     o_cap_top.erase()
 
     o_main.setColor(155)
-    o_cap_grp.setColor(43)
+    o_cap_grp.setColor(47)
     s.setPoint((0.0, 0.0, -H_IN), (0.0, 0.0, -1.0))
     s.setPoint((L_OUT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_OUT', (0.0, 0.0, 0.0), (L_OUT, 0.0, 0.0))

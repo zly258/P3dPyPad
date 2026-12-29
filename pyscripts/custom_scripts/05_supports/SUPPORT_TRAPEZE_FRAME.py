@@ -132,6 +132,7 @@ def SUPPORT_TRAPEZE_FRAME(
         o_main.uniteWith(o_ear)
         o_ear.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('W_SPAN', (0.0, -W_SPAN / 2.0, z_beam_bot), (0.0, W_SPAN / 2.0, z_beam_bot))
     s.setLinearDimension('H_ROD', (0.0, 0.0, 0.0), (0.0, 0.0, z_top))

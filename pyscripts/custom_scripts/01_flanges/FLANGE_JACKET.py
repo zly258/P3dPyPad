@@ -87,6 +87,7 @@ def FLANGE_JACKET(
 
     x0 = -C_JK * 1.6
     # Port 1 为法兰突面密封端 (FL)，Port 2 为夹套管接管端 (BV)，与 FirstPortEndtypes="FL" 一致
+    o_main.setColor(155)
     s.setPoint((C_FL + rf_t, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((x0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('C_FL', (0.0, 0.0, 0.0), (C_FL, 0.0, 0.0))

@@ -67,6 +67,7 @@ def EQ_HX_PLATE_FIN_GRAPHITE(
         o_main.uniteWith(o_tn)
         o_tn.erase()
 
+    o_main.setColor(155)
     s.setPoint((x1, 0.0, z_m), (-1.0, 0.0, 0.0))
     s.setPoint((x2, 0.0, z_m), (1.0, 0.0, 0.0))
     s.setPoint((-L_CORE * 0.35, 0.0, z_top), (0.0, 0.0, 1.0))

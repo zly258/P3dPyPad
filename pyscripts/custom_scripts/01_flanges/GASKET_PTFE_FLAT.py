@@ -39,6 +39,7 @@ def GASKET_PTFE_FLAT(
 
     o_main = CYLINDER(s, R=D_OUT * 0.5, H=T_GSK, O=D_IN * 0.5).rotateY(90.0)
 
+    o_main.setColor(135)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((T_GSK, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_GSK', (0.0, 0.0, 0.0), (T_GSK, 0.0, 0.0))

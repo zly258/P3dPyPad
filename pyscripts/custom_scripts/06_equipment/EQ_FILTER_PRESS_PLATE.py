@@ -147,6 +147,7 @@ def EQ_FILTER_PRESS_PLATE(
     o_main.uniteWith(o_lp); o_lp.erase()
     o_main.uniteWith(o_lf); o_lf.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_feed, 0.0, z_beam), (-1.0, 0.0, 0.0))
     s.setPoint((x_head + 90.0, y_filt, z_filt), (0.0, 1.0, 0.0))
 

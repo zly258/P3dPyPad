@@ -45,5 +45,6 @@ def YOULI_REDUCER_CON_SW_GB(s, D1=32.0, D2=25.5, DN1_OD=25.0, DN2_OD=20.0, LS1=1
     ib2.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -150,6 +150,7 @@ def SPEC_SAFETY_SHOWER(
     o_main.uniteWith(o_flag)
     o_flag.erase()
 
+    o_main.setColor(34)
     s.setPoint((-l_in, 0.0, H_INLET), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))
     s.setLinearDimension('L_ARM', (0.0, 0.0, z_arm), (L_ARM, 0.0, z_arm))

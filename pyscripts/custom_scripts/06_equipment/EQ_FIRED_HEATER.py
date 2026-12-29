@@ -134,6 +134,7 @@ def EQ_FIRED_HEATER(
     ports.append(((0.0, 0.0, z_chim + H_CHIMNEY), (0.0, 0.0, 1.0)))
 
     for p, v in ports:
+        o_main.setColor(155)
         s.setPoint(p, v)
 
     s.setLinearDimension('D_SHELL', (-R, 0.0, t_base), (R, 0.0, t_base))

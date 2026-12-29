@@ -117,7 +117,7 @@ def VALVE_STEAM_TRAP_BUCKET(
 
     # 端口：Port 1 入口(-X) / Port 2 出口(+X)
     o_main.setColor(155)
-    o_cap.setColor(43)
+    o_cap.setColor(47)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L_FACE", (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -72,8 +72,8 @@ def ACTUATOR_GEAR_PNEU_MANUAL(
         o_sp_z.erase()
 
     o_main.setColor(253)
-    o_st.setColor(254)
-    o_hw_grp.setColor(12)
+    o_st.setColor(253)
+    o_hw_grp.setColor(14)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_EXT', (0.0, 0.0, 0.0), (0.0, 0.0, H_EXT))
     s.setLinearDimension('L_ACT', (-L_ACT / 2.0, 0.0, H_EXT), (L_ACT / 2.0, 0.0, H_EXT))

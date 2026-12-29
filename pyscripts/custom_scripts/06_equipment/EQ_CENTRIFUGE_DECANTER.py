@@ -165,6 +165,7 @@ def EQ_CENTRIFUGE_DECANTER(
     o_main.uniteWith(o_sp); o_sp.erase()
     o_main.uniteWith(o_sf); o_sf.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_feed, 0.0, H_CL), (1.0, 0.0, 0.0))
     s.setPoint((x_liq, 0.0, z_liq), (0.0, 0.0, -1.0))
     s.setPoint((x_sol, 0.0, z_sol), (0.0, 0.0, -1.0))

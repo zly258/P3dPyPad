@@ -89,6 +89,19 @@ def EQ_DRYER_SPRAY(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(155)
+
+    # v3 refinement: spray dryer chamber stiffening rings
+    _v3_sr = D * 0.5
+    _v3_srings = None
+    for _zf in (0.18, 0.52, 0.86):
+        _vr = CYLINDER(s, R=_v3_sr * 1.035, H=max(45.0, H_CYL * 0.018), O=_v3_sr * 0.99).translate((0.0, 0.0, H_CONE + H_CYL * _zf))
+        if _v3_srings is None:
+            _v3_srings = _vr
+        else:
+            _v3_srings.uniteWith(_vr); _vr.erase()
+    _v3_srings.setColor(252)
+
     s.setPoint((x_air, 0.0, z_air), (1.0, 0.0, 0.0))
     s.setPoint((x_exh, 0.0, z_exh), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, z_out - 250.0), (0.0, 0.0, -1.0))

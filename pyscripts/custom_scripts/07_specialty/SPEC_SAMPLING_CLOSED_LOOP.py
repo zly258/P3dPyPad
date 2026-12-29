@@ -58,6 +58,7 @@ def SPEC_SAMPLING_CLOSED_LOOP(
     o_main.uniteWith(o_in)
     o_in.erase()
 
+    o_main.setColor(155)
     s.setPoint((-half_span, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_span, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('W_BOX', (-W_BOX / 2.0, 0.0, 0.0), (W_BOX / 2.0, 0.0, 0.0))

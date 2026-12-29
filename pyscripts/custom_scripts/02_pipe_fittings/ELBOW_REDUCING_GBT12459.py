@@ -79,13 +79,15 @@ def ELBOW_REDUCING_GBT12459(
     except Exception:
         pass
 
-    # 内流道：沿相同的扫掠路径用纯金件几何近似
-    try:
+    # 内流道：严格校验空心扫掠减法，禁止静默吞错导致输出实心闷头弯头
+    if r1_in > 0.0 and r2_in > 0.0 and r1_in < r1 and r2_in < r2:
         o_inner = ARC3D2(s, D=r1_in, D2=r2_in, R=R, A=A)
         o_main.subtractFrom(o_inner)
         o_inner.erase()
-    except Exception:
-        pass
+    else:
+        raise ValueError(
+            "ELBOW_REDUCING_GBT12459 invalid inner bore radii: r1_in=%.2f, r2_in=%.2f" % (r1_in, r2_in)
+        )
 
     s.setPoint(p1, v1)
     s.setPoint(p2, v2)

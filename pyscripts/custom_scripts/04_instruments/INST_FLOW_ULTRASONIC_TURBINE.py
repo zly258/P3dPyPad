@@ -69,6 +69,7 @@ def INST_FLOW_ULTRASONIC_TURBINE(
     o_main.uniteWith(o_head)
     o_head.erase()
 
+    o_main.setColor(145)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

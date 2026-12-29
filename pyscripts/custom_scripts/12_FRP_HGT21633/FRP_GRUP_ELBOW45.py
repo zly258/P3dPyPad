@@ -37,6 +37,7 @@ def FRP_GRUP_ELBOW45(s, DN=25.0, R=37.5, T=3.5, ID="FRP_GRUP_ELBOW45", **kw):
     cap2.erase()
     arc_o.subtractFrom(arc_i)
     arc_i.erase()
+    arc_o.setColor(97)
     s.setPoint((-t_arc, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((p2x, 0.0, p2z), (c45, 0.0, s45))
     s.setLinearDimension("R", (-t_arc, 0.0, 0.0), (-t_arc, 0.0, r_bend))

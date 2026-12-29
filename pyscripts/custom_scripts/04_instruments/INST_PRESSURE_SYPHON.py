@@ -80,6 +80,17 @@ def INST_PRESSURE_SYPHON(
     o_main.uniteWith(o_top)
     o_top.erase()
 
+    o_main.setColor(253)
+
+    # v3 refinement: true 6-sided bronze hex wrench nut at base of syphon
+    _v3_hw = max(24.0, D * 1.45)
+    _v3_hx = BOX(s, L=_v3_hw, W=_v3_hw * 0.5774, H=H_HEX).translate((0.0, 0.0, H_HEX * 0.5))
+    _v3_hx2 = BOX(s, L=_v3_hw, W=_v3_hw * 0.5774, H=H_HEX).rotateZ(60.0).translate((0.0, 0.0, H_HEX * 0.5))
+    _v3_hx3 = BOX(s, L=_v3_hw, W=_v3_hw * 0.5774, H=H_HEX).rotateZ(120.0).translate((0.0, 0.0, H_HEX * 0.5))
+    _v3_hx.uniteWith(_v3_hx2); _v3_hx2.erase()
+    _v3_hx.uniteWith(_v3_hx3); _v3_hx3.erase()
+    _v3_hx.setColor(47)
+
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, H_TOTAL), (0.0, 0.0, 1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))

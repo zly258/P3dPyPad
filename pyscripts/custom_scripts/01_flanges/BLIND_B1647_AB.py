@@ -51,5 +51,8 @@ def BLIND_B1647_AB(
     else:
         o_main = CYLINDER(s, R=r_fl, H=C_FL, O=0.0).rotateY(90.0)
 
+    o_main.setColor(155)
+
+
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('C_FL', (0.0, 0.0, 0.0), (C_FL + H_RF, 0.0, 0.0))

@@ -233,6 +233,7 @@ def EQ_PUMP_CENTRIFUGAL_H(
     o_mfoot.erase()
 
     # 8. 注册 2 个端口
+    o_main.setColor(147)
     s.setPoint((x_suc_face, 0.0, H_CL), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, H_DIS), (0.0, 0.0, 1.0))
 

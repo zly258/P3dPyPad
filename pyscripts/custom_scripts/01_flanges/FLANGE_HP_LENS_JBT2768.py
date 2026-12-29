@@ -58,6 +58,7 @@ def FLANGE_HP_LENS_JBT2768(
     o_main.subtractFrom(o_bore)
     o_bore.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((Y_LEN, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('Y_LEN', (0.0, 0.0, 0.0), (Y_LEN, 0.0, 0.0))

@@ -43,6 +43,7 @@ def GASKET_NONMETAL_HGT20606(
     # 单个圆环，沿 +Z 生长后绕 Y 轴转 90° 使轴线落到 +X
     o_main = CYLINDER(s, R=r_out, H=T_G, O=r_in).rotateY(90.0)
 
+    o_main.setColor(250)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((T_G, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_G', (0.0, 0.0, 0.0), (T_G, 0.0, 0.0))

@@ -108,11 +108,11 @@ def VALVE_CHECK_LIFT(
     )
     if o_bolts is not None:
         o_bolts.translate((0.0, 0.0, z_mf + mf_t))
-        o_bolts.setColor(43)
+        o_bolts.setColor(47)
 
     # 顶部封闭六角压帽 (独立实体，亮黄铜 40)
     o_cap = hex_prism(s, across_flats=r_mf * 0.78, h=20.0, anchor="bottom").translate((0.0, 0.0, z_bon_start + bon_h - 4.0))
-    o_cap.setColor(43)
+    o_cap.setColor(47)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -232,6 +232,7 @@ def EQ_DOUBLE_PIPE_HX(
     p_s_out = (x_s_noz, y_l, z_s_bot)
 
     # 5. 注册 4 个工艺端口
+    o_main.setColor(155)
     s.setPoint(p_t_in, (-1.0, 0.0, 0.0))
     s.setPoint(p_t_out, (-1.0, 0.0, 0.0))
     s.setPoint(p_s_in, (0.0, 0.0, 1.0))

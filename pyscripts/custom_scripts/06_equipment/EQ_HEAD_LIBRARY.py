@@ -106,6 +106,7 @@ def EQ_HEAD_LIBRARY(
         o_weld.erase()
 
     z_top = z_curve - 2.0 + H_HEAD
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('D', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     if H_HEAD > 1.0:

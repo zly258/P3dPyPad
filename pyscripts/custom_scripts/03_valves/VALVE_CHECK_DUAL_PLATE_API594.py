@@ -69,7 +69,7 @@ def VALVE_CHECK_DUAL_PLATE_API594(
             o_pins.uniteWith(o_pin)
             o_pin.erase()
     if o_pins is not None:
-        o_pins.setColor(43)
+        o_pins.setColor(47)
 
     # 3. 支耳式 (LUG) 圆周均布螺纹支耳（N_LUGS > 0 时生成）
     if n_lugs > 0:
@@ -92,7 +92,7 @@ def VALVE_CHECK_DUAL_PLATE_API594(
             o_main.uniteWith(o_br)
             o_br.erase()
     # 主圆环阀体设为明亮不锈钢银灰 (9)
-    o_main.setColor(9)
+    o_main.setColor(155)
 
     # 4. 顶部起吊吊耳 (独立实体，工业天蓝 152)
     z_top_base = (lug_d * 0.5 if n_lugs > 0 else r_body) - 6.0

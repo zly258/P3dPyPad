@@ -52,8 +52,8 @@ def VALVE_SANITARY_DIAPHRAGM_MIX(
     o_bon.erase()
     o_act = CYLINDER(s, R=r_act, H=H_TOT - 35.0, O=0.0).translate((0.0, 0.0, 35.0))
 
-    o_main.setColor(254)
-    o_tc.setColor(9)
+    o_main.setColor(253)
+    o_tc.setColor(155)
     o_act.setColor(145)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

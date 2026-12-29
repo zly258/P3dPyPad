@@ -106,6 +106,7 @@ def SPEC_EXPANSION_JOINT(
             o_main.uniteWith(o_nut)
             o_nut.erase()
 
+    o_main.setColor(155)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

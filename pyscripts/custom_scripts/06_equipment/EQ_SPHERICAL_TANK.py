@@ -202,6 +202,7 @@ def EQ_SPHERICAL_TANK(
     p_out = (x_out, 0.0, z_out_face)
 
     # 6. 注册 3 个工艺端口
+    o_main.setColor(155)
     s.setPoint(p_top, (0.0, 0.0, 1.0))
     s.setPoint(p_in, (0.0, 0.0, -1.0))
     s.setPoint(p_out, (0.0, 0.0, -1.0))

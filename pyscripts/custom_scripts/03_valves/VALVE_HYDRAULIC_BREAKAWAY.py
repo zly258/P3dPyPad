@@ -60,8 +60,8 @@ def VALVE_HYDRAULIC_BREAKAWAY(
     o_stem = CYLINDER(s, R=r_p * 0.65, H=H_TOT * 0.50, O=0.0)
 
     o_main.setColor(155)
-    o_diap.setColor(43)
-    o_stem.setColor(254)
+    o_diap.setColor(47)
+    o_stem.setColor(253)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -107,6 +107,7 @@ def EQ_STORAGE_TANK_FLOATING(
     o_main.uniteWith(o_plat)
     o_plat.erase()
 
+    o_main.setColor(155)
     s.setPoint((R_V + mh_ext, 0.0, max(900.0, mh_r * 2.2)), (1.0, 0.0, 0.0))
     s.setLinearDimension('D', (-R_V, 0.0, 0.0), (R_V, 0.0, 0.0))
     s.setLinearDimension('H_SHELL', (0.0, 0.0, 0.0), (0.0, 0.0, H_SHELL))

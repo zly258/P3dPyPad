@@ -72,6 +72,7 @@ def EQ_SILO_CONICAL_BIN(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, H_TOT), (0.0, 0.0, 1.0))
     s.setPoint((r_v * 0.45, 0.0, z_cyl_top + 420.0), (0.0, 0.0, 1.0))
     s.setPoint((0.0, 0.0, z_out - 180.0), (0.0, 0.0, -1.0))

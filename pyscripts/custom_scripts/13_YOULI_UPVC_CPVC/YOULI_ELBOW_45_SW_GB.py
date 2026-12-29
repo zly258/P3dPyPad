@@ -63,5 +63,6 @@ def YOULI_ELBOW_45_SW_GB(s, D=26.0, DN_OD=20.0, L=23.0, LS=16.0, **kw):
     s2.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((l_end, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((-l_end * c45, l_end * s45, 0.0), (-c45, s45, 0.0))

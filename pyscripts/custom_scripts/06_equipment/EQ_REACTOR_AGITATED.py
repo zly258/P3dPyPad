@@ -269,6 +269,7 @@ def EQ_REACTOR_AGITATED(
     p_jk_out = (-x_jk_face, 0.0, z_jk2)
 
     # 6. 注册 6 个端口
+    o_main.setColor(155)
     s.setPoint(p_feed, (0.0, 0.0, 1.0))
     s.setPoint(p_vent, (0.0, 0.0, 1.0))
     s.setPoint(p_mh, (0.0, 0.0, 1.0))

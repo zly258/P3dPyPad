@@ -144,6 +144,7 @@ def EQ_FILTER_BAG_VESSEL(
     o_main.uniteWith(o_p2); o_p2.erase()
     o_main.uniteWith(o_f2); o_f2.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_in_face, 0.0, z_in), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, z_out_face), (0.0, 0.0, -1.0))
 

@@ -91,6 +91,16 @@ def EQ_EVAPORATOR_FALLING_FILM(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(155)
+
+    # v3 refinement: falling-film column stiffening bands
+    _v3_er = D_HEAT * 0.5
+    _v3_er2 = D_SEP * 0.5
+    _v3_b = CYLINDER(s, R=_v3_er * 1.06, H=max(32.0, H_TOT * 0.008), O=_v3_er * 0.98).translate((-W_SPAN * 0.5, 0.0, H_TOT * 0.42))
+    _v3_b2 = CYLINDER(s, R=_v3_er2 * 1.05, H=max(36.0, H_TOT * 0.009), O=_v3_er2 * 0.98).translate((W_SPAN * 0.5, 0.0, H_TOT * 0.62))
+    _v3_b.uniteWith(_v3_b2); _v3_b2.erase()
+    _v3_b.setColor(252)
+
     s.setPoint((x_h, 0.0, z_in), (0.0, 0.0, 1.0))
     s.setPoint((x_stm, 0.0, H_TOT * 0.58), (-1.0, 0.0, 0.0))
     s.setPoint((x_s, 0.0, H_TOT), (0.0, 0.0, 1.0))

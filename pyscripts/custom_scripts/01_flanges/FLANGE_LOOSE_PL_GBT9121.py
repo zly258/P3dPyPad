@@ -75,6 +75,7 @@ def FLANGE_LOOSE_PL_GBT9121(
 
     t_total = C_FL + T_RING
     # Port 1 为法兰突面密封端 (FL)，Port 2 为平焊定位环接管端 (SO)，与 FirstPortEndtypes="FL" 一致
+    o_main.setColor(155)
     s.setPoint((C_FL + rf_t, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((-T_RING, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('C_FL', (0.0, 0.0, 0.0), (C_FL, 0.0, 0.0))

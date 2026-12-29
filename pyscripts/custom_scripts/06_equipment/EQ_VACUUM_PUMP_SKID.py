@@ -100,6 +100,7 @@ def EQ_VACUUM_PUMP_SKID(
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
+    o_main.setColor(252)
     s.setPoint((x_suc, y_pump, z_suc), (0.0, 0.0, 1.0))
     s.setPoint((x_sep, y_sep, H_TOT), (0.0, 0.0, 1.0))
     s.setLinearDimension('L_SKID', (-L_SKID / 2.0, 0.0, 0.0), (L_SKID / 2.0, 0.0, 0.0))

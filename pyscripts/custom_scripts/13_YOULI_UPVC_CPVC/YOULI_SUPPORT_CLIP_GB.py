@@ -54,5 +54,6 @@ def YOULI_SUPPORT_CLIP_GB(s, D=20.0, H=30.0, W_BASE=26.0, THK=16.0, D_HOLE=5.0, 
     hole = CYLINDER(s, R=D_HOLE / 2.0, H=H + 2.0, O=0.0).translate((0.0, 0.0, -H - 1.0))
     o0.subtractFrom(hole)
     hole.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H', (0.0, 0.0, 0.0), (0.0, 0.0, -H))

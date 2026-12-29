@@ -90,6 +90,7 @@ def INST_GAS_DETECTOR(
         o_main.uniteWith(o_gl)
         o_gl.erase()
 
+    o_main.setColor(145)
     s.setPoint((0.0, y_back, 0.0), (0.0, 1.0, 0.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, -r_case - h_bot), (0.0, 0.0, r_case + h_top))
     s.setLinearDimension('W_PLATE', (-W_PLATE / 2.0, y_back, 0.0), (W_PLATE / 2.0, y_back, 0.0))

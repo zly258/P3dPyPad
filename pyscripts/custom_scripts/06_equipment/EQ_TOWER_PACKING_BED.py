@@ -79,5 +79,6 @@ def EQ_TOWER_PACKING_BED(
     o_main.uniteWith(o_h2)
     o_h2.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('H_BED', (0.0, 0.0, 0.0), (0.0, 0.0, H_BED))

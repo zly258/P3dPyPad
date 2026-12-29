@@ -105,6 +105,13 @@ def EQ_MIST_ELIMINATOR(
             o_main.uniteWith(o_div)
             o_div.erase()
 
+    o_main.setColor(155)
+
+    # v3 refinement: mist eliminator peripheral clamp ring
+    _v3_mr = D * 0.5
+    _v3_mring = CYLINDER(s, R=_v3_mr * 1.02, H=max(16.0, H_MESH * 0.16), O=_v3_mr * 0.95).translate((0.0, 0.0, H_MESH * 0.42))
+    _v3_mring.setColor(253)
+
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('D', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     s.setLinearDimension('H_MESH', (R - 20.0, 0.0, -H_MESH / 2.0), (R - 20.0, 0.0, H_MESH / 2.0))

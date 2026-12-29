@@ -91,6 +91,7 @@ def SPEC_GOOSENECK_VENT(
     o_main.uniteWith(o_mesh_rim)
     o_mesh_rim.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))
     s.setLinearDimension('R_BEND', (0.0, 0.0, z_bend), (x_out, 0.0, z_bend))

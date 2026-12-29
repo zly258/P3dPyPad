@@ -141,6 +141,7 @@ def HANGER_VAR_SPRING(
     o_main.uniteWith(o_tpin)
     o_tpin.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0, 0.0, 0.0), (0.0, 0.0, z_top))
     s.setLinearDimension('D_CASING', (0.0, -r_cas, z_cas_mid), (0.0, r_cas, z_cas_mid))

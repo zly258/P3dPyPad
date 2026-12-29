@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
 import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except Exception:
-    pass
-
 from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
@@ -132,6 +126,7 @@ def INST_FLOW_AVERAGING_PITOT(
     top_boss.erase()
 
     # 端口：Port1 入口(-X) / Port2 出口(+X) / Port3 顶部表头接口(+Z)
+    body.setColor(145)
     s.setPoint((-l_tot * 0.5, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((l_tot * 0.5, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, z_top), (0.0, 0.0, 1.0))

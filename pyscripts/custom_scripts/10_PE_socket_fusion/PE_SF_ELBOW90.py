@@ -49,6 +49,7 @@ def PE_SF_ELBOW90(s, DN=20.0, DN1=20.0, H=24.0, ID="PE_SF_ELBOW90", **kw):
     leg2_i.erase()
     arc_o.subtractFrom(arc_i)
     arc_i.erase()
+    arc_o.setColor(252)
     s.setPoint((-h, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, h), (0.0, 0.0, 1.0))
     s.setLinearDimension("H", (-h, 0.0, -r_out), (0.0, 0.0, -r_out))

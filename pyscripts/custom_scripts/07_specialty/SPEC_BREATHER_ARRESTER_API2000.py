@@ -114,6 +114,7 @@ def SPEC_BREATHER_ARRESTER_API2000(
         o_cap.erase()
 
     # Port 1：储罐顶部安装法兰口（Z=0，朝 +Z）
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension("H_TOTAL", (0.0, 0.0, 0.0), (0.0, 0.0, h_tot))
     s.setLinearDimension("W_TOTAL", (-w_tot * 0.5, 0.0, z_tee), (w_tot * 0.5, 0.0, z_tee))

@@ -134,6 +134,7 @@ def SUPPORT_GOALPOST_FRAME(
     o_main.uniteWith(o_pad)
     o_pad.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('W_SPAN', (0.0, -W_SPAN / 2.0, z_floor), (0.0, W_SPAN / 2.0, z_floor))
     s.setLinearDimension('H_COL', (0.0, 0.0, 0.0), (0.0, 0.0, z_floor))

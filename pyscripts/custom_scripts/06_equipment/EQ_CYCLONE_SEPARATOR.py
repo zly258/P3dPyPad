@@ -186,6 +186,15 @@ def EQ_CYCLONE_SEPARATOR(
         o_lg_wb.erase()
 
     # 7. 注册 3 个工艺端口
+    o_main.setColor(155)
+
+    # v3 refinement: cyclone cylinder stiffening rings & discharge collar
+    _v3_cr = D_CYL * 0.5
+    _v3_cring = CYLINDER(s, R=_v3_cr * 1.06, H=max(24.0, D_CYL * 0.028), O=_v3_cr * 0.98).translate((0.0, 0.0, 0.0))
+    _v3_cring2 = CYLINDER(s, R=_v3_cr * 1.05, H=max(22.0, D_CYL * 0.024), O=_v3_cr * 0.98).translate((0.0, 0.0, H_CYL * 0.96))
+    _v3_cring.uniteWith(_v3_cring2); _v3_cring2.erase()
+    _v3_cring.setColor(252)
+
     s.setPoint(p_top, (0.0, 0.0, 1.0))
     s.setPoint(p_in, (-1.0, 0.0, 0.0))
     s.setPoint(p_dis, (0.0, 0.0, -1.0))

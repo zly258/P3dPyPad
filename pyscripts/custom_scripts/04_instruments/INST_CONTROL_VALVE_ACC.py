@@ -129,6 +129,7 @@ def INST_CONTROL_VALVE_ACC(
     o_main.uniteWith(o_ind)
     o_ind.erase()
 
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (0.0, -1.0, 0.0))
     s.setLinearDimension('W_PKG', (-W_PKG * 0.5, 0.0, 0.0), (W_PKG * 0.5, 0.0, 0.0))
     s.setLinearDimension('H_PKG', (0.0, 0.0, -H_PKG * 0.5), (0.0, 0.0, H_PKG * 0.5))

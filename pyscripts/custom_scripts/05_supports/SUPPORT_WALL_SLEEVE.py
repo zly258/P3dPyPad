@@ -94,6 +94,7 @@ def SUPPORT_WALL_SLEEVE(
     o_main.uniteWith(o_ring2)
     o_ring2.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_WALL', (-L_WALL / 2.0, 0.0, r_slv_out), (L_WALL / 2.0, 0.0, r_slv_out))
     s.setLinearDimension('D_WING', (0.0, -r_wing, 0.0), (0.0, r_wing, 0.0))

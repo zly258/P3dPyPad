@@ -95,6 +95,7 @@ def EQ_PUMP_SUMP_VS4(
     o_main.uniteWith(o_fl)
     o_fl.erase()
 
+    o_main.setColor(147)
     s.setPoint((X_DIS, 0.0, Z_DIS), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, -L_SUMP), (0.0, 0.0, -1.0))
     s.setLinearDimension('L_SUMP', (0.0, 0.0, 0.0), (0.0, 0.0, -L_SUMP))

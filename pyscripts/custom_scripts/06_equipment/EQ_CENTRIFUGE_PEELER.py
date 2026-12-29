@@ -173,6 +173,7 @@ def EQ_CENTRIFUGE_PEELER(
     o_ck_fl.erase()
 
     # 3 个法兰端口：进料(-X)、滤液(+Y)、滤饼(-Z)
+    o_main.setColor(155)
     s.setPoint((x_feed_port, 0.0, z_feed), (-1.0, 0.0, 0.0))
     s.setPoint((x_filt, y_filt_port, z_filt), (0.0, 1.0, 0.0))
     s.setPoint((x_cake, 0.0, z_cake_port), (0.0, 0.0, -1.0))

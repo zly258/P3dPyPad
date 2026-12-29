@@ -117,8 +117,8 @@ def VALVE_DIAPHRAGM_PLUG(
         o_sp.erase()
 
     o_main.setColor(155)
-    o_ind.setColor(43)
-    o_hub.setColor(12)
+    o_ind.setColor(47)
+    o_hub.setColor(14)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

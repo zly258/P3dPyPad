@@ -100,6 +100,7 @@ def SPEC_BREATHER_MANHOLE(
     o_main.uniteWith(o_lug)
     o_lug.erase()
 
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))
     s.setLinearDimension('D_FL', (-r_fl, 0.0, 0.0), (r_fl, 0.0, 0.0))

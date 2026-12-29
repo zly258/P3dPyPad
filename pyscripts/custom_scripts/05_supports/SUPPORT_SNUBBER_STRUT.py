@@ -148,6 +148,7 @@ def SUPPORT_SNUBBER_STRUT(
     o_main.uniteWith(o_pin2)
     o_pin2.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_PIN', (0.0, 0.0, 0.0), (0.0, y_wall, 0.0))
     s.setLinearDimension('D_BODY', (0.0, y_body_mid, -r_body), (0.0, y_body_mid, r_body))

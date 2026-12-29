@@ -162,6 +162,7 @@ def EQ_TANK_STAIR_PLATFORM(
         o_main.uniteWith(o_er); o_er.erase()
 
     # 4. 罐体贴合定位端口与线性标注
+    o_main.setColor(252)
     s.setPoint((r_inner, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOTAL', (r_outer + 150.0, 0.0, 0.0), (r_outer + 150.0, 0.0, H_TOTAL))
     s.setLinearDimension('D_TANK', (0.0, 0.0, 0.0), (R_T, 0.0, 0.0))

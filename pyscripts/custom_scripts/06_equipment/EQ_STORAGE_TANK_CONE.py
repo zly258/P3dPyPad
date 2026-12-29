@@ -158,6 +158,7 @@ def EQ_STORAGE_TANK_CONE(
     _add_side_noz(750.0, 0.0, 600.0, NOZ_EXT + 60.0, blind=True)
 
     # 6. 注册 4 个端口
+    o_main.setColor(155)
     s.setPoint(p_vent, (0.0, 0.0, 1.0))
     s.setPoint(p_in, d_in)
     s.setPoint(p_out, d_out)

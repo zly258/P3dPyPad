@@ -35,6 +35,7 @@ def FRP_GRE_TEE(s, DN=25.0, L=125.0, H=62.5, T=5.0, ID="FRP_GRE_TEE", **kw):
     br_i.erase()
     main_o.subtractFrom(main_i)
     main_i.erase()
+    main_o.setColor(97)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, height), (0.0, 0.0, 1.0))

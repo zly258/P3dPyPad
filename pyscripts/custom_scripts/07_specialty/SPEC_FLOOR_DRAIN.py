@@ -82,6 +82,7 @@ def SPEC_FLOOR_DRAIN(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, -H_TOTAL), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, -H_TOTAL))
     s.setLinearDimension('W_TOP', (-W_TOP / 2.0, 0.0, 0.0), (W_TOP / 2.0, 0.0, 0.0))

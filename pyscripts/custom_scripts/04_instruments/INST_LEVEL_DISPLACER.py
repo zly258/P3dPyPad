@@ -103,6 +103,7 @@ def INST_LEVEL_DISPLACER(
         o_main.uniteWith(o_gl)
         o_gl.erase()
 
+    o_main.setColor(145)
     s.setPoint((-L_NOZ, 0.0, -half_c), (-1.0, 0.0, 0.0))
     s.setPoint((-L_NOZ, 0.0, half_c), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_C2C', (-L_NOZ, 0.0, -half_c), (-L_NOZ, 0.0, half_c))

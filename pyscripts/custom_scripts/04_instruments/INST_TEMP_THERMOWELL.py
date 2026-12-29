@@ -96,6 +96,7 @@ def INST_TEMP_THERMOWELL(
     o_main.uniteWith(o_lug)
     o_lug.erase()
 
+    o_main.setColor(253)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('L_IMM', (0.0, 0.0, 0.0), (0.0, 0.0, -L_IMM))
     s.setLinearDimension('H_EXT', (0.0, 0.0, 0.0), (0.0, 0.0, H_EXT))

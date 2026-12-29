@@ -202,6 +202,7 @@ def EQ_TOWER_TRAY(
                 o_main.uniteWith(o_ct)
                 o_ct.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('D_TOWER', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     s.setLinearDimension('H_WEIR', (0.0, R - 20.0, 0.0), (0.0, R - 20.0, H_WEIR))

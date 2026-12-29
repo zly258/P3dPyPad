@@ -110,7 +110,7 @@ def VALVE_BALL_WELDED_GBT30818(
     o_cut.erase()
 
     o_main.setColor(155)
-    o_vd_grp.setColor(43)
+    o_vd_grp.setColor(47)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

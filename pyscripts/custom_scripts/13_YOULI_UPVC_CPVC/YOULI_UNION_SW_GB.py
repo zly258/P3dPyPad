@@ -52,5 +52,6 @@ def YOULI_UNION_SW_GB(s, D=45.0, DN_OD=20.0, L1=19.5, L2=18.5, L=48.0, **kw):
     s2.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

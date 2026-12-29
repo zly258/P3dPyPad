@@ -165,6 +165,7 @@ def EQ_PUMP_METERING(
     o_f_top.erase()
 
     # 7. 注册 2 个端口 (下吸入口 -Z, 上排出口 +Z)
+    o_main.setColor(147)
     s.setPoint((x_head, 0.0, z_bot_face), (0.0, 0.0, -1.0))
     s.setPoint((x_head, 0.0, z_top_face), (0.0, 0.0, 1.0))
 

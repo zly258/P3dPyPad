@@ -231,6 +231,7 @@ def EQ_COMPRESSOR_SKID(
     p_dis = (x_vol_mid, y_dis, z_dis_face)
 
     # 6. 注册 2 个工艺端口
+    o_main.setColor(252)
     s.setPoint(p_suc, (1.0, 0.0, 0.0))
     s.setPoint(p_dis, (0.0, 0.0, 1.0))
 

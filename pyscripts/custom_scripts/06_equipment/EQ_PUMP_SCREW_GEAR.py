@@ -87,6 +87,7 @@ def EQ_PUMP_SCREW_GEAR(
         o_main.uniteWith(o_fl)
         o_fl.erase()
 
+    o_main.setColor(147)
     s.setPoint((x_suc, 0.0, H_NOZ), (0.0, 0.0, 1.0))
     s.setPoint((x_dis, 0.0, H_NOZ), (0.0, 0.0, 1.0))
     s.setLinearDimension('L_BASE', (-L_BASE / 2.0, 0.0, 0.0), (L_BASE / 2.0, 0.0, 0.0))

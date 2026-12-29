@@ -108,5 +108,6 @@ def SPEC_VACUUM_BREAKER(
     o_main.uniteWith(o_hood)
     o_hood.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))

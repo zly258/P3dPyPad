@@ -83,6 +83,7 @@ def FLANGE_SW_HGT20592(
     o_main.subtractFrom(o_sock)
     o_sock.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((H_TOT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0, 0.0, 0.0), (H_TOT, 0.0, 0.0))

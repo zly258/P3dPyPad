@@ -53,6 +53,7 @@ def PE_SF_REDUCER(s, DN=25.0, DN1=20.0, L=37.0, ID="PE_SF_REDUCER", **kw):
     b2.erase()
     c1.subtractFrom(b1)
     b1.erase()
+    c1.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L", (-length / 2.0, 0.0, r1_out), (length / 2.0, 0.0, r1_out))

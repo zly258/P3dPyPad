@@ -68,5 +68,6 @@ def YOULI_FILTER_Y_SW_GB(s, DN_OD=20.0, D=46.0, L=205.0, LS=16.0, H=70.0, B=35.0
     il.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

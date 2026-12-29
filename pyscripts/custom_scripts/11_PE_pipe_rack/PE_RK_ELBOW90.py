@@ -48,6 +48,7 @@ def PE_RK_ELBOW90(s, DN=50.0, ID_D=50.0, WT=11.0, OD=71.5, L1=150.0, ID="PE_RK_E
     leg2_i.erase()
     arc_o.subtractFrom(arc_i)
     arc_i.erase()
+    arc_o.setColor(252)
     s.setPoint((-l1, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, l1), (0.0, 0.0, 1.0))
     s.setLinearDimension("L1", (-l1, 0.0, -r_out), (0.0, 0.0, -r_out))

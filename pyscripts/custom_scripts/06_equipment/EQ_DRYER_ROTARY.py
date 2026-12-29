@@ -141,6 +141,7 @@ def EQ_DRYER_ROTARY(
     o_main.uniteWith(o_p4); o_p4.erase()
     o_main.uniteWith(o_p4f); o_p4f.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_p1, 0.0, z_p1), (0.0, 0.0, 1.0))
     s.setPoint((x_p2, 0.0, z_p2), (0.0, 0.0, -1.0))
     s.setPoint((x_p3, 0.0, 0.0), (-1.0, 0.0, 0.0))

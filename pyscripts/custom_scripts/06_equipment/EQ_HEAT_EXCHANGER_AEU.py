@@ -141,6 +141,7 @@ def EQ_HEAT_EXCHANGER_AEU(
     _add_noz(x_s1, 1.0, r_ns, r_fls, t_fls)
     _add_noz(x_s2, -1.0, r_ns, r_fls, t_fls)
 
+    o_main.setColor(155)
     s.setPoint((x_t, 0.0, z_port), (0.0, 0.0, 1.0))
     s.setPoint((x_t, 0.0, -z_port), (0.0, 0.0, -1.0))
     s.setPoint((x_s1, 0.0, z_port), (0.0, 0.0, 1.0))

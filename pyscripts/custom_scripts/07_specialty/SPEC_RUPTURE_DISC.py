@@ -70,6 +70,14 @@ def SPEC_RUPTURE_DISC(
     o_main.uniteWith(o_plate)
     o_plate.erase()
 
+    o_main.setColor(34)
+
+    # v3 refinement: split silver holder band & subdued bronze safety disc ring
+    _v3_rd = CYLINDER(s, R=D_HOLDER * 0.515, H=L_FACE * 0.28, O=D * 0.50).rotateY(90.0).translate((L_FACE * 0.36, 0.0, 0.0))
+    _v3_rd.setColor(253)
+    _v3_rt = CYLINDER(s, R=D_HOLDER * 0.48, H=L_FACE * 0.08, O=D * 0.48).rotateY(90.0).translate((L_FACE * 0.46, 0.0, 0.0))
+    _v3_rt.setColor(47)
+
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

@@ -115,9 +115,9 @@ def VALVE_TANK_BOTTOM(
 
     p2_x = L_OUT * ux
     p2_z = z_cen + L_OUT * uz
-    o_main.setColor(9)
-    o_stem.setColor(254)
-    o_hw_grp.setColor(12)
+    o_main.setColor(155)
+    o_stem.setColor(253)
+    o_hw_grp.setColor(14)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setPoint((p2_x, 0.0, p2_z), (ux, 0.0, uz))
     s.setLinearDimension('H_DROP', (0.0, 0.0, 0.0), (0.0, 0.0, -H_DROP))

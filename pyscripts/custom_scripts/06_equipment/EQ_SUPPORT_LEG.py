@@ -105,5 +105,6 @@ def EQ_SUPPORT_LEG(
             o_main.uniteWith(o_rib)
             o_rib.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_LEG', (R_S + T_PAD, 0.0, 0.0), (R_S + T_PAD, 0.0, z_gnd))

@@ -25,6 +25,7 @@ def FRP_GRE_SOCKET_FLANGE(s, DN=25.0, T=30.0, OD_F=115.0, ID="FRP_GRE_SOCKET_FLA
     bore = CONE(s, R1=r_in, R2=r_sock, H=thk + 0.4, E=0.0).translate((0.0, 0.0, -0.2))
     body.subtractFrom(bore)
     bore.erase()
+    body.setColor(97)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, thk), (0.0, 0.0, 1.0))
     s.setLinearDimension("T", (r_fl, 0.0, 0.0), (r_fl, 0.0, thk))

@@ -108,7 +108,7 @@ def VALVE_BUTTERFLY_LUG_API609(
     z_hw = z_gb_bot + gb_h * 0.5
     shaft_len = max(55.0, gb_d * 0.55)
     o_sh = CYLINDER(s, R=max(10.0, gb_h * 0.14), H=shaft_len + 12.0, O=0.0).rotateX(-90.0).translate((0.0, gb_d * 0.5 - 8.0, z_hw))
-    o_sh.setColor(254)
+    o_sh.setColor(253)
 
     # 侧向操作手轮 (独立实体，经典安全亮红 10)
     y_hw = gb_d * 0.5 + shaft_len
@@ -127,7 +127,7 @@ def VALVE_BUTTERFLY_LUG_API609(
             o_sp = CYLINDER(s, R=rim_r * 0.65, H=2.0 * (r_hw - rim_r), O=0.0).rotateY(90.0).translate((-(r_hw - rim_r), y_hw, z_hw))
         o_hw.uniteWith(o_sp)
         o_sp.erase()
-    o_hw.setColor(12)
+    o_hw.setColor(14)
 
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))

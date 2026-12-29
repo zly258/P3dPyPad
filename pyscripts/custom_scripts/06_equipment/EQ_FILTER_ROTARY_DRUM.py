@@ -160,6 +160,7 @@ def EQ_FILTER_ROTARY_DRUM(
     o_ck_fl.erase()
 
     # 3 个法兰端口：进料(-Y)、滤液(+X)、滤饼(+Y)
+    o_main.setColor(155)
     s.setPoint((0.0, y_feed_port, z_feed), (0.0, -1.0, 0.0))
     s.setPoint((x_filt_port, 0.0, H_AXIS), (1.0, 0.0, 0.0))
     s.setPoint((0.0, y_cake_port, z_cake), (0.0, 1.0, 0.0))

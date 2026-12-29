@@ -185,6 +185,7 @@ def EQ_VESSEL_JACKETED_V(
     o_main.uniteWith(o_p5); o_p5.erase()
     o_main.uniteWith(o_f5); o_f5.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, z_p1), (0.0, 0.0, 1.0))
     s.setPoint((x_p2, 0.0, z_p2), (0.0, 0.0, 1.0))
     s.setPoint((x_jk_face, 0.0, z_jk_hi), (1.0, 0.0, 0.0))

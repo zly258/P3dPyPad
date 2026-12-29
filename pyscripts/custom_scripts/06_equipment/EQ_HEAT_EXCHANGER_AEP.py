@@ -179,6 +179,19 @@ def EQ_HEAT_EXCHANGER_AEP(
     _add_noz(x_s1, 1.0, r_ns, r_fls, t_fls)
     _add_noz(x_s2, -1.0, r_ns, r_fls, t_fls)
 
+    o_main.setColor(155)
+
+    # v3 refinement: TEMA shell girth flange collars & bronze bolt ring accents
+    _v3_sr = D_SHELL * 0.5
+    _v3_fl = None
+    for _xf in (-0.42, 0.0, 0.42):
+        _vr = CYLINDER(s, R=_v3_sr * 1.09, H=max(28.0, D_SHELL * 0.045), O=_v3_sr * 0.99).rotateY(90.0).translate((0.0 + L_TUBE * _xf - max(14.0, D_SHELL * 0.022), 0.0, 0.0))
+        if _v3_fl is None:
+            _v3_fl = _vr
+        else:
+            _v3_fl.uniteWith(_vr); _vr.erase()
+    _v3_fl.setColor(253)
+
     s.setPoint((x_t, 0.0, z_port), (0.0, 0.0, 1.0))
     s.setPoint((x_t, 0.0, -z_port), (0.0, 0.0, -1.0))
     s.setPoint((x_s1, 0.0, z_port), (0.0, 0.0, 1.0))

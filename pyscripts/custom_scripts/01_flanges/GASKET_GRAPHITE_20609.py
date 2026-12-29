@@ -63,6 +63,7 @@ def GASKET_GRAPHITE_20609(
     o_core.uniteWith(o_up)
     o_up.erase()
 
+    o_core.setColor(250)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((T_G, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_G', (0.0, 0.0, 0.0), (T_G, 0.0, 0.0))

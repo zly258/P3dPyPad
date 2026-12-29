@@ -117,6 +117,7 @@ def SPEC_LOADING_ARM(
     o_main.uniteWith(o_grip)
     o_grip.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_RISER', (0.0, 0.0, 0.0), (0.0, 0.0, H_RISER))
     s.setLinearDimension('L_ARM', (0.0, 0.0, H_RISER), (L_ARM, 0.0, H_RISER))

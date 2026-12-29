@@ -37,6 +37,7 @@ def FRP_GRUP_LAP_FLANGE(s, DN=50.0, H=150.0, T=10.0, OD_F=165.0, ID="FRP_GRUP_LA
     bore = CYLINDER(s, R=r_in, H=height + 0.4, O=0.0).translate((0.0, 0.0, -0.2))
     stub.subtractFrom(bore)
     bore.erase()
+    stub.setColor(97)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, height), (0.0, 0.0, 1.0))
     s.setLinearDimension("H", (r_fl, 0.0, 0.0), (r_fl, 0.0, height))

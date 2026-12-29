@@ -66,6 +66,7 @@ def EQ_FILTER_CONVEYOR_CRYSTAL(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(155)
     s.setPoint((x_in, 0.0, z_top), (0.0, 0.0, 1.0))
     s.setPoint((0.0, y_vac, z_mid), (0.0, -1.0, 0.0))
     s.setPoint((x_out, 0.0, z_out), (0.0, 0.0, -1.0))

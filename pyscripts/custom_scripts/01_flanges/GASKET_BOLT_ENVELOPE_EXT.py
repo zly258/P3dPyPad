@@ -47,6 +47,7 @@ def GASKET_BOLT_ENVELOPE_EXT(
             o_main.uniteWith(o_b)
             o_b.erase()
 
+    o_main.setColor(250)
     s.setPoint((-half_t, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_t, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_GSK', (-half_t, 0.0, 0.0), (half_t, 0.0, 0.0))

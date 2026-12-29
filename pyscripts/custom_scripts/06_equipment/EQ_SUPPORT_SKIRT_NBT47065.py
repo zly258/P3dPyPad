@@ -79,5 +79,6 @@ def EQ_SUPPORT_SKIRT_NBT47065(
     o_main.uniteWith(o_mh)
     o_mh.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, H_SKIRT), (0.0, 0.0, 1.0))
     s.setLinearDimension('H_SKIRT', (0.0, 0.0, 0.0), (0.0, 0.0, H_SKIRT))

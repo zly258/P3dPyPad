@@ -147,6 +147,7 @@ def EQ_STORAGE_TANK_ATM(
     ports.append(((-R * 0.35, 0.0, -120.0), (0.0, 0.0, -1.0)))
 
     for p, v in ports:
+        o_main.setColor(155)
         s.setPoint(p, v)
 
     s.setLinearDimension('D', (R, 0.0, T_BOT), (-R, 0.0, T_BOT))

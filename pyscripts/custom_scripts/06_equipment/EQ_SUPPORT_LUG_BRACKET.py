@@ -57,6 +57,7 @@ def EQ_SUPPORT_LUG_BRACKET(
         o_main.uniteWith(o_web)
         o_web.erase()
 
+    o_main.setColor(252)
     s.setPoint((0.0, 0.0, H_LUG * 0.5), (-1.0, 0.0, 0.0))
     s.setLinearDimension('L_OUT', (0.0, 0.0, 0.0), (L_OUT, 0.0, 0.0))
     s.setLinearDimension('W_BASE', (L_OUT * 0.5, -W_BASE / 2.0, 0.0), (L_OUT * 0.5, W_BASE / 2.0, 0.0))

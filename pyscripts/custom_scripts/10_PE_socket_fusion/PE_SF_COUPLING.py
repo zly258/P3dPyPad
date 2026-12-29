@@ -27,6 +27,7 @@ def PE_SF_COUPLING(s, DN=20.0, L=22.0, ID="PE_SF_COUPLING", **kw):
     stop_bore.erase()
     body.uniteWith(stop)
     stop.erase()
+    body.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L", (-length / 2.0, 0.0, r_out), (length / 2.0, 0.0, r_out))

@@ -106,6 +106,7 @@ def EQ_TOWER_COLLECTOR_REDISTRIBUTOR(
         o_main.uniteWith(o_bar)
         o_bar.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     s.setLinearDimension('D_TOWER', (-R, 0.0, 0.0), (R, 0.0, 0.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))

@@ -83,8 +83,8 @@ def VALVE_BALL_TOP_ENTRY_ORBIT(
         o_hw_grp.uniteWith(o_sp)
         o_sp.erase()
 
-    o_main.setColor(9)
-    o_hw_grp.setColor(12)
+    o_main.setColor(155)
+    o_hw_grp.setColor(14)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

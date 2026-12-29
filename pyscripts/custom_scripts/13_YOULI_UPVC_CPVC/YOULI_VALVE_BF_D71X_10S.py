@@ -82,5 +82,6 @@ def YOULI_VALVE_BF_D71X_10S(s, D1=50.0, D2=125.0, D3=165.0, H=243.0, H1=161.0, H
     trig = BOX(s, L=K * 0.55, W=6.0, H=max(neck_r * 0.65, 10.0)).translate((L / 2.0, K * 0.52, H1 - 22.0))
     o0.uniteWith(trig)
     trig.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

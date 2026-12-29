@@ -39,6 +39,7 @@ def PE_RK_BACKING_FLANGE(s, DO=160.0, DI=98.0, DB=125.0, THK=18.0, N_BOLT=4, D_B
             h.erase()
     disc.subtractFrom(holes)
     holes.erase()
+    disc.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, thk), (0.0, 0.0, 1.0))
     s.setLinearDimension("DO", (-ro, 0.0, thk), (ro, 0.0, thk))

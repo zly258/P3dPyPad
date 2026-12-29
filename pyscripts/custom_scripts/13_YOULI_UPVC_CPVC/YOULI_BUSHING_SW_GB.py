@@ -43,5 +43,6 @@ def YOULI_BUSHING_SW_GB(s, D=25.0, DN_OD=20.0, L=18.5, LS=16.0, **kw):
     sk.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

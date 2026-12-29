@@ -194,6 +194,19 @@ def EQ_HORIZONTAL_VESSEL(
     p_drn = _add_vert_nozzle(-half_l * 0.55, -1.0, N_DRN, NOZ_EXT * 0.85)
 
     # 5. 注册 5 个端口
+    o_main.setColor(155)
+
+    # v3 refinement: shell saddle wear bands & stiffening ring
+    _v3_hr = D * 0.5
+    _v3_band = None
+    for _xf in (-0.30, 0.0, 0.30):
+        _vr = CYLINDER(s, R=_v3_hr * 1.032, H=max(32.0, L_SHELL * 0.018), O=_v3_hr * 0.992).rotateY(90.0).translate((L_SHELL * _xf - max(16.0, L_SHELL * 0.009), 0.0, 0.0))
+        if _v3_band is None:
+            _v3_band = _vr
+        else:
+            _v3_band.uniteWith(_vr); _vr.erase()
+    _v3_band.setColor(252)
+
     s.setPoint(p_in, (0.0, 0.0, 1.0))
     s.setPoint(p_gas, (0.0, 0.0, 1.0))
     s.setPoint(p_mh, (0.0, 0.0, 1.0))

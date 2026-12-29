@@ -129,8 +129,8 @@ def ACTUATOR_ELECTRIC_MULTI(
 
     o_main.setColor(145)
     o_ctrl_grp.setColor(253)
-    o_hw_shaft.setColor(254)
-    o_hw_grp.setColor(12)
+    o_hw_shaft.setColor(253)
+    o_hw_grp.setColor(14)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('D_BASE', (-r_base, 0.0, 0.0), (r_base, 0.0, 0.0))
     s.setLinearDimension('H_STEM_TUBE', (0.0, 0.0, 0.0), (0.0, 0.0, H_STEM_TUBE))

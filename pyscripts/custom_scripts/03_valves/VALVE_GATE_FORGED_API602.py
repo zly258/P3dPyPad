@@ -124,8 +124,8 @@ def VALVE_GATE_FORGED_API602(
         o_sp.erase()
 
     o_main.setColor(155)
-    o_stem.setColor(254)
-    o_hw_grp.setColor(12)
+    o_stem.setColor(253)
+    o_hw_grp.setColor(14)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

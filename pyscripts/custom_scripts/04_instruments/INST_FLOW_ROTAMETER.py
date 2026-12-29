@@ -79,6 +79,7 @@ def INST_FLOW_ROTAMETER(
     o_main.uniteWith(o_gl)
     o_gl.erase()
 
+    o_main.setColor(145)
     s.setPoint((0.0, 0.0, -half_h), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, half_h), (0.0, 0.0, 1.0))
     s.setLinearDimension('H_FACE', (0.0, 0.0, -half_h), (0.0, 0.0, half_h))

@@ -140,10 +140,10 @@ def VALVE_DBB_DOUBLE_BLOCK(
     o_main.uniteWith(o_tbar)
     o_tbar.erase()
 
-    o_main.setColor(9)
-    o_st_grp.setColor(254)
+    o_main.setColor(155)
+    o_st_grp.setColor(253)
     o_arm_grp.setColor(253)
-    o_grip.setColor(12)
+    o_grip.setColor(14)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

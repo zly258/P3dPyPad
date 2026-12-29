@@ -80,6 +80,7 @@ def FLANGE_EQ_NBT47023(
     o_main.subtractFrom(o_bore)
     o_bore.erase()
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((H_TOT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0, 0.0, 0.0), (H_TOT, 0.0, 0.0))

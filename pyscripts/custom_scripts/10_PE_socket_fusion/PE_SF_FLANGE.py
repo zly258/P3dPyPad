@@ -31,6 +31,7 @@ def PE_SF_FLANGE(s, DN=50.0, L=30.0, H=20.0, ID="PE_SF_FLANGE", **kw):
     neck = CYLINDER(s, R=r_neck, H=h_sock + 0.1, O=r_in).translate((0.0, 0.0, t_fl - 0.1))
     disc.uniteWith(neck)
     neck.erase()
+    disc.setColor(252)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setPoint((0.0, 0.0, length), (0.0, 0.0, 1.0))
     s.setLinearDimension("L", (r_fl, 0.0, 0.0), (r_fl, 0.0, length))

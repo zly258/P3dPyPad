@@ -60,6 +60,7 @@ def GASKET_SPIRAL_HGT20610(
     o_main.uniteWith(o_out)
     o_out.erase()
 
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((T_WIND, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('T_WIND', (0.0, 0.0, 0.0), (T_WIND, 0.0, 0.0))

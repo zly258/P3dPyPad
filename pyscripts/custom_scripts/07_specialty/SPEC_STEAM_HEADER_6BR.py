@@ -125,6 +125,7 @@ def SPEC_STEAM_HEADER_6BR(
         o_bfl.erase()
 
     # 端口：Port1 主入口(-X)；Port2~Port(N+1) 顶部支路出口(+Z)
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     for bx in branch_xs:
         s.setPoint((bx, 0.0, BR_H), (0.0, 0.0, 1.0))

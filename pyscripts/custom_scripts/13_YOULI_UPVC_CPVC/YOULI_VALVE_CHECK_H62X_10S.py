@@ -60,5 +60,6 @@ def YOULI_VALVE_CHECK_H62X_10S(s, DN_OD=20.0, D=54.0, L=91.0, L1=23.0, L2=23.0, 
     s2.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

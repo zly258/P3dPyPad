@@ -50,5 +50,6 @@ def FLANGE_BL_HGT20592(
     else:
         o_main = CYLINDER(s, R=D_FL / 2.0, H=C_THK, O=0.0).rotateY(90.0)
 
+    o_main.setColor(155)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setLinearDimension('C_THK', (0.0, 0.0, 0.0), (C_THK, 0.0, 0.0))

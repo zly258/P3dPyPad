@@ -135,7 +135,7 @@ def VALVE_PRV_PILOT(
     o_t2.erase()
 
     o_main.setColor(155)
-    o_diap_grp.setColor(43)
+    o_diap_grp.setColor(47)
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

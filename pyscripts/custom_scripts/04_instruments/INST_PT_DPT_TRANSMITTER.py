@@ -116,6 +116,7 @@ def INST_PT_DPT_TRANSMITTER(
         o_main.uniteWith(o_gl)
         o_gl.erase()
 
+    o_main.setColor(145)
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     s.setLinearDimension('H_TOTAL', (0.0, 0.0, 0.0), (0.0, 0.0, H_TOTAL))
     s.setLinearDimension('W_MANIFOLD', (-W_MANIFOLD / 2.0, 0.0, z_mf_mid), (W_MANIFOLD / 2.0, 0.0, z_mf_mid))

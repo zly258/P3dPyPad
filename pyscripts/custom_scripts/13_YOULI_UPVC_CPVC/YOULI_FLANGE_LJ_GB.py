@@ -60,5 +60,6 @@ def YOULI_FLANGE_LJ_GB(s, DN_OD=20.0, D1=95.0, D2=65.0, LS=19.0, L=24.0, K=14.0,
     sk.erase()
     o0.subtractFrom(ib)
     ib.erase()
+    o0.setColor(8)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((L, 0.0, 0.0), (1.0, 0.0, 0.0))

@@ -46,6 +46,7 @@ def PE_RK_EF_RED_COUPLING(s, ID1=86.0, WT1=15.5, ID2=70.5, WT2=15.0, L=148.0, ID
     b2.erase()
     c1.subtractFrom(b1)
     b1.erase()
+    c1.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension("L", (-length / 2.0, 0.0, r1_out), (length / 2.0, 0.0, r1_out))

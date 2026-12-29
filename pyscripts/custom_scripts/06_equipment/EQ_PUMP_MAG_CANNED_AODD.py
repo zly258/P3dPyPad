@@ -75,6 +75,7 @@ def EQ_PUMP_MAG_CANNED_AODD(
     o_main.uniteWith(o_fl2)
     o_fl2.erase()
 
+    o_main.setColor(147)
     s.setPoint((x_suc, 0.0, H_CEN), (-1.0, 0.0, 0.0))
     s.setPoint((x_cas, 0.0, H_DIS), (0.0, 0.0, 1.0))
     s.setLinearDimension('L_BASE', (-L_BASE / 2.0, 0.0, 0.0), (L_BASE / 2.0, 0.0, 0.0))

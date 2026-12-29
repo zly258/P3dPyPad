@@ -171,6 +171,7 @@ def EQ_HEAT_EXCHANGER_BEU(
         o_f.erase()
 
     for p, v in ports:
+        o_main.setColor(155)
         s.setPoint(p, v)
 
     s.setLinearDimension('L_TUBE', (0.0, 0.0, 0.0), (L_TUBE, 0.0, 0.0))

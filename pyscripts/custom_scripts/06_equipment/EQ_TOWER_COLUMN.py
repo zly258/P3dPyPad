@@ -220,6 +220,7 @@ def EQ_TOWER_COLUMN(
     _add_side_nozzle(H_SHELL * 0.78, -90.0, 450.0, NOZ_EXT + 40.0, add_cover=True)
 
     # 7. 注册 6 个工艺端口
+    o_main.setColor(155)
     s.setPoint(p_top, (0.0, 0.0, 1.0))
     s.setPoint(p_ref, d_ref)
     s.setPoint(p_feed, d_feed)

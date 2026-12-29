@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
 import sys
-try:
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-except Exception:
-    pass
-
 from aqa.math import *
 from varmain.primitiv import *
 from varmain.var_basic import *
@@ -123,6 +117,7 @@ def SPEC_TRACING_MANIFOLD_6BR(
         boss.erase()
 
     # 端口：Port1 左侧主进法兰(-X)；Port2~Port(N+1) 各支路顶部出口(+Z)
+    body.setColor(155)
     s.setPoint((-l_tot * 0.5, 0.0, 0.0), (-1.0, 0.0, 0.0))
     for i in range(n_br):
         bx = x_center - 0.5 * (n_br - 1) * pitch + i * pitch

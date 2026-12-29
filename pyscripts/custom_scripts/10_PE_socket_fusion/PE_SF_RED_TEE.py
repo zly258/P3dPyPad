@@ -41,6 +41,7 @@ def PE_SF_RED_TEE(s, DN=25.0, DN1=20.0, L=60.0, H=34.0, ID="PE_SF_RED_TEE", **kw
     br_i.erase()
     main_o.subtractFrom(main_i)
     main_i.erase()
+    main_o.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, height), (0.0, 0.0, 1.0))

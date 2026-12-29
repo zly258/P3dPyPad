@@ -68,6 +68,7 @@ def GASKET_RTJ_OCTAGONAL(
     o_main.subtractFrom(o_cb)
     o_cb.erase()
 
+    o_main.setColor(34)
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((H_TOT, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('H_TOT', (0.0, 0.0, 0.0), (H_TOT, 0.0, 0.0))

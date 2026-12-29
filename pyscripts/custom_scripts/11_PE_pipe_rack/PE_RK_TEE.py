@@ -40,6 +40,7 @@ def PE_RK_TEE(s, DN=50.0, ID_D=50.0, WT=11.0, OD=71.5, L=300.0, H=150.0, ID="PE_
     br_i.erase()
     main_o.subtractFrom(main_i)
     main_i.erase()
+    main_o.setColor(252)
     s.setPoint((-length / 2.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((length / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, height), (0.0, 0.0, 1.0))
