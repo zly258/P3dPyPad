@@ -176,6 +176,8 @@ AutoCAD Plant 3D 原生布管 `PLANTPIPEADD` 对直段硬编码生成 `AcDbTube`
 
 如果这个工具帮你省下了建库和调试时间，欢迎自愿赞助支持持续维护（**不影响任何功能**）。
 
+[查看赞助鸣谢名单](./docs/SPONSORS.md)
+
 <p align="center">
   <img src="./docs/images/alipay_qr.png" width="150" alt="支付宝扫码赞助">
 </p>

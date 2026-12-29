@@ -176,6 +176,8 @@ Full command reference, environment variables, and scripting rules are in [docs/
 
 If this project saves you time building and debugging libraries, voluntary sponsorship is welcome (**does not affect any features**).
 
+[View sponsors and acknowledgments](./docs/SPONSORS.md)
+
 <p align="center">
   <img src="./docs/images/alipay_qr.png" width="150" alt="Alipay QR code">
 </p>
