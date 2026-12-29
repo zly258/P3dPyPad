@@ -9,10 +9,13 @@
     DescriptionChs="AutoCAD Plant 3D 参数化构件单件测试与批量测试插件"
     AppVersion="1.9.2"
     FriendlyVersion="1.9.2"
-    ProductCode="{B6E2A1C4-8F0D-4C3A-9E21-7A5D4C2B10E8}"
+    Icon="./app_icon.ico"
+    HelpFile="./Contents/Resources/user_manual.html"
+    SupportedLocales="Enu,Chs"
+    ProductCode="{989B7DBB-EA31-4B32-BA29-2AC6B887CA0D}"
     UpgradeCode="{A1D9E4B2-7C38-4F65-8E12-3B9C5D7A20F1}"
-    Author="P3dPyPad">
-  <CompanyDetails Name="P3dPyPad" Url="https://github.com/zly258" Email=" " Phone=" " />
+    Author="zly258">
+  <CompanyDetails Name="zly258" Url="https://zly258.github.io/P3dPyPad/" Email="zhangly1403@qq.com" Phone="N/A" />
   <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R23.0" />
 
   <!-- 针对 AutoCAD Plant 3D 2019-2024 (R23.0 ~ R24.3, .NET Framework) -->
@@ -22,7 +25,7 @@
         AppName="P3dPyPad"
         Version="1.9.2"
         ModuleName="./Contents/2019-2024/P3dPyPad.dll"
-        AppDescription="Plant 3D 参数化构件单件调试、批量测试与自动化出图工具"
+        AppDescription="AutoCAD Plant 3D parametric component testing, batch preview, deployment, and cable tray toolkit."
         LoadOnAutoCADStartup="True"
         LoadOnCommandInvocation="True">
       <Commands GroupName="P3DPYPAD_CMDS">
@@ -32,6 +35,12 @@
         <Command Local="PYBATCH_RUN" Global="PYBATCH_RUN" />
         <Command Local="PYDEPLOY" Global="PYDEPLOY" />
         <Command Local="PYROLLBACK" Global="PYROLLBACK" />
+        <Command Local="PYCHECK" Global="PYCHECK" />
+        <Command Local="PYCLEANCACHE" Global="PYCLEANCACHE" />
+        <Command Local="PYMANUAL" Global="PYMANUAL" />
+        <Command Local="PYPACKLOG" Global="PYPACKLOG" />
+        <Command Local="PYTRAYCONV" Global="PYTRAYCONV" />
+        <Command Local="PYTRAYFLIP" Global="PYTRAYFLIP" />
         <Command Local="PYLANG" Global="PYLANG" />
         <Command Local="PYABOUT" Global="PYABOUT" />
       </Commands>
@@ -48,7 +57,7 @@
         AppName="P3dPyPad"
         Version="1.9.2"
         ModuleName="./Contents/2025-2027/P3dPyPad.dll"
-        AppDescription="Plant 3D 参数化构件单件调试、批量测试与自动化出图工具"
+        AppDescription="AutoCAD Plant 3D parametric component testing, batch preview, deployment, and cable tray toolkit."
         LoadOnAutoCADStartup="True"
         LoadOnCommandInvocation="True">
       <Commands GroupName="P3DPYPAD_CMDS">
@@ -58,6 +67,12 @@
         <Command Local="PYBATCH_RUN" Global="PYBATCH_RUN" />
         <Command Local="PYDEPLOY" Global="PYDEPLOY" />
         <Command Local="PYROLLBACK" Global="PYROLLBACK" />
+        <Command Local="PYCHECK" Global="PYCHECK" />
+        <Command Local="PYCLEANCACHE" Global="PYCLEANCACHE" />
+        <Command Local="PYMANUAL" Global="PYMANUAL" />
+        <Command Local="PYPACKLOG" Global="PYPACKLOG" />
+        <Command Local="PYTRAYCONV" Global="PYTRAYCONV" />
+        <Command Local="PYTRAYFLIP" Global="PYTRAYFLIP" />
         <Command Local="PYLANG" Global="PYLANG" />
         <Command Local="PYABOUT" Global="PYABOUT" />
       </Commands>

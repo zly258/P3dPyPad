@@ -941,9 +941,16 @@ namespace P3dPyPad
 
             var candidates = new[]
             {
+#if APPSTORE_BUILD
+                // 商店版优先使用同包自带脚本，避免被旧版 %LOCALAPPDATA%\P3dPyPad\pyscripts 遮蔽。
+                bundleScripts2,
+                bundleScripts1,
+                localApp,
+#else
                 localApp,
                 bundleScripts1,
                 bundleScripts2,
+#endif
                 UserSettings.Get("ScriptsDir")
             };
 

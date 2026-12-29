@@ -25,8 +25,42 @@ namespace P3dPyPad
             };
             ApplyContent();
 
+#if APPSTORE_BUILD
+            ApplyStoreView();
+#endif
+
             try { StartupNotice.CenterWindowOnScreen(this); } catch { }
         }
+
+#if APPSTORE_BUILD
+        /// <summary>商店版隐藏外部下载/更新检查/二维码赞助弹窗，仅保留克制的自愿支持文字外链。</summary>
+        private void ApplyStoreView()
+        {
+            LblGitee.Visibility = Visibility.Collapsed;
+            ValGitee.Visibility = Visibility.Collapsed;
+            LblDownloads.Visibility = Visibility.Collapsed;
+            ValDownloads.Visibility = Visibility.Collapsed;
+
+            PrefDivider.Visibility = Visibility.Collapsed;
+            PrefHeadText.Visibility = Visibility.Collapsed;
+            ChkUpdate.Visibility = Visibility.Collapsed;
+            ChkSponsor.Visibility = Visibility.Collapsed;
+            CheckNowButton.Visibility = Visibility.Collapsed;
+            CheckStatusText.Visibility = Visibility.Collapsed;
+            PrefHintText.Visibility = Visibility.Collapsed;
+
+            SponsorDivider.Visibility = Visibility.Collapsed;
+            SponsorHeadText.Visibility = Visibility.Collapsed;
+            SponsorBodyText.Visibility = Visibility.Collapsed;
+            SponsorPanel.Visibility = Visibility.Collapsed;
+
+            bool zh = Zh;
+            StoreSupportText.Visibility = Visibility.Visible;
+            SetLinks(StoreSupportText,
+                (zh ? "全部功能免费使用；如觉得有帮助，可自愿支持：" : "All features are free. Optional voluntary support: ", null),
+                (zh ? "爱发电创作者主页" : "Afdian", StartupNotice.Config.CreatorUrl));
+        }
+#endif
 
         private static bool Zh { get { return LocalizationManager.IsChinese; } }
 
@@ -88,7 +122,9 @@ namespace P3dPyPad
             CopyrightText.Text = "© 2026 zly258 (zhangly1403) · " + email;
             CloseButton.Content = zh ? "关闭" : "Close";
 
+#if !APPSTORE_BUILD
             LoadQrImage();
+#endif
         }
 
         private void UpdateCheckStatus(string custom = null)

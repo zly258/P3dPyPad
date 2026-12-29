@@ -25,6 +25,9 @@ def build_targets(old, new):
         ("installer/Publish-AllRelease.ps1", [
             ("$Version = '%s'" % old, "$Version = '%s'" % new),
         ]),
+        ("installer/Build-AppStoreBundle.ps1", [
+            ("$Version = '%s'" % old, "$Version = '%s'" % new),
+        ]),
         ("installer/build_pad_exe.py", [
             ('APP_VERSION = "%s"' % old, 'APP_VERSION = "%s"' % new),
         ]),

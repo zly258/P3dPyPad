@@ -110,9 +110,14 @@ namespace P3dPyPad
             try
             {
                 doc.Editor.WriteMessage(
-                    "\nP3dPyPad 已加载。命令: PYPAD 单个测试 | PYBATCH 批量测试 | " +
-                    "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | PYTRAYCONV 管转桥架直段 | PYTRAYFLIP 翻转弯通 | " +
-                    "PYCLEANCACHE 清理缓存 | PYPACKLOG 打包日志 | PYLANG 切换语言 | PYABOUT 关于\n");
+                    LocalizationManager.IsChinese
+                        ? "\nP3dPyPad 已加载。命令: PYPAD 单个测试 | PYBATCH 批量测试 | " +
+                          "PYEQCREATE 创建设备 | PYDEPLOY 一键部署 | PYTRAYCONV 管转桥架直段 | PYTRAYFLIP 翻转弯通 | " +
+                          "PYCLEANCACHE 清理缓存 | PYPACKLOG 打包日志 | PYLANG 切换语言 | PYABOUT 关于\n"
+                        : "\nP3dPyPad loaded. Commands: PYPAD single test | PYBATCH batch test | " +
+                          "PYEQCREATE equipment | PYDEPLOY deploy | PYROLLBACK rollback | PYTRAYCONV tray convert | " +
+                          "PYTRAYFLIP flip tray elbow | PYCHECK check | PYCLEANCACHE clean cache | PYPACKLOG pack logs | " +
+                          "PYMANUAL manual | PYLANG language | PYABOUT about\n");
                 _bannerPrinted = true;
                 return true;
             }

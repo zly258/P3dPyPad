@@ -29,6 +29,11 @@ namespace P3dPyPad
         internal DeploySpecSelectWindow(OneClickDeployService.DeployScanContext scanCtx)
         {
             InitializeComponent();
+#if APPSTORE_BUILD
+            // 商店版默认不勾选追加至原厂库，避免误改 Autodesk 内置库；用户仍可主动勾选。
+            ChkAppendNative.IsChecked = false;
+            _prevAppendNative = false;
+#endif
             _zh = LocalizationManager.IsChinese;
             _allOptions = new List<OneClickDeployService.DeploySpecOption>();
             _visibleOptions = new ObservableCollection<OneClickDeployService.DeploySpecOption>();
@@ -50,6 +55,11 @@ namespace P3dPyPad
             string projectSpecDir)
         {
             InitializeComponent();
+#if APPSTORE_BUILD
+            // 商店版默认不勾选追加至原厂库，避免误改 Autodesk 内置库；用户仍可主动勾选。
+            ChkAppendNative.IsChecked = false;
+            _prevAppendNative = false;
+#endif
             _zh = LocalizationManager.IsChinese;
             _allOptions = options ?? new List<OneClickDeployService.DeploySpecOption>();
             _visibleOptions = new ObservableCollection<OneClickDeployService.DeploySpecOption>();

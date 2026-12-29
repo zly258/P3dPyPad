@@ -40,6 +40,10 @@ namespace P3dPyPad
         /// <summary>插件初始化时调用：在后台线程异步检查 GitHub Release 更新。</summary>
         public static void StartBackgroundCheckOnLoad()
         {
+#if APPSTORE_BUILD
+            // Autodesk App Store 版本：更新由商店统一分发，不启动外部更新检查与赞助提示。
+            return;
+#else
             if (Interlocked.Exchange(ref _started, 1) != 0) return;
 
             // 统一启动提示：GitHub Release 更新检查 + 每周赞助提示（同一窗口）
@@ -76,6 +80,7 @@ namespace P3dPyPad
             {
                 // 异常时静默忽略，绝不影响插件正常使用
             }
+#endif
         }
 
         /// <summary>插件卸载时清理可能挂起的空闲通知事件。</summary>

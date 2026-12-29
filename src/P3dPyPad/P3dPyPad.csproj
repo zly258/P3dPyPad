@@ -29,6 +29,15 @@
   </PropertyGroup>
 
   <!--
+    商店版（Autodesk App Store）：-p:AppStoreBuild=true 时定义 APPSTORE_BUILD，
+    禁用启动时 GitHub 自动更新检查并隐藏赞助/外链下载入口，
+    避免绕过商店更新渠道或被审核判定为站外支付/下载。
+  -->
+  <PropertyGroup Condition="'$(AppStoreBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);APPSTORE_BUILD</DefineConstants>
+  </PropertyGroup>
+
+  <!--
     发布构建不留本机路径：
     · DebugType=none 不再生成/内嵌 PDB（DLL 的 RSDS 调试目录也不会带绝对路径）；
     · PathMap 把工程目录映射成 ./，即使将来开 PDB 也不会写出本机工作区路径。

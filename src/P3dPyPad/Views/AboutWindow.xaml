@@ -198,7 +198,7 @@
                            Foreground="{StaticResource TextBody}" TextWrapping="Wrap" Margin="0,0,0,6"/>
             </Grid>
 
-            <Border Height="1" Background="#E5E7EB" Margin="0,6,0,10"/>
+            <Border x:Name="PrefDivider" Height="1" Background="#E5E7EB" Margin="0,6,0,10"/>
 
             <!-- 启动提示与更新 -->
             <TextBlock x:Name="PrefHeadText" Text="启动提示与更新" FontSize="13" FontWeight="SemiBold"
@@ -214,14 +214,14 @@
             <TextBlock x:Name="PrefHintText" Margin="0,6,0,0" FontSize="11"
                        Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
 
-            <Border Height="1" Background="#E5E7EB" Margin="0,12,0,10"/>
+            <Border x:Name="SponsorDivider" Height="1" Background="#E5E7EB" Margin="0,12,0,10"/>
 
             <!-- 赞助支持 -->
             <TextBlock x:Name="SponsorHeadText" Text="赞助支持" FontSize="13" FontWeight="SemiBold"
                        Foreground="{StaticResource TextPrimary}"/>
             <TextBlock x:Name="SponsorBodyText" Margin="0,4,0,0" FontSize="12"
                        Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
-            <Grid Margin="0,8,0,0">
+            <Grid x:Name="SponsorPanel" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -242,6 +242,10 @@
                     <TextBlock x:Name="CreatorText" Margin="0,5,0,0" FontSize="11"/>
                 </StackPanel>
             </Grid>
+
+            <!-- 商店版克制的纯文字自愿赞赏链接（仅 APPSTORE_BUILD 显示） -->
+            <TextBlock x:Name="StoreSupportText" Visibility="Collapsed" Margin="0,10,0,0"
+                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
 
             <!-- 底部 -->
             <Grid Margin="0,12,0,0">
