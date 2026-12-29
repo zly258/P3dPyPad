@@ -34,7 +34,7 @@ def ELBOW_45_TH_GBT14383(
     ID=u"ELBOW_45_TH_GBT14383",
     **kw
 ):
-    u"""锻钢内螺纹 45° 弯头 (中心在原点, Port 1 在 X=A_LEN 朝 +X, Port 2 在 45° 方向)。"""
+    u"""锻钢内螺纹 45° 弯头 (中心在原点, Port 1 在 X=A_LEN 朝 +X, Port 2 在 135° 方向，两臂夹角 135°)。"""
     D_HUB = max(20.0, float(D_HUB))
     D_TH = max(12.0, min(D_HUB - 4.0, float(D_TH)))
     D_IN = max(8.0, min(D_TH - 2.0, float(D_IN)))
@@ -53,7 +53,7 @@ def ELBOW_45_TH_GBT14383(
     o_h1 = CYLINDER(s, R=r_hub, H=A_LEN, O=0.0).rotateY(90.0)
     o_body.uniteWith(o_h1)
     o_h1.erase()
-    o_h2 = CYLINDER(s, R=r_hub, H=A_LEN, O=0.0).rotateY(90.0).rotateZ(45.0)
+    o_h2 = CYLINDER(s, R=r_hub, H=A_LEN, O=0.0).rotateY(90.0).rotateZ(135.0)
     o_body.uniteWith(o_h2)
     o_h2.erase()
 
@@ -62,7 +62,7 @@ def ELBOW_45_TH_GBT14383(
     o_b1 = CYLINDER(s, R=r_in, H=A_LEN + 2.0, O=0.0).rotateY(90.0)
     o_core.uniteWith(o_b1)
     o_b1.erase()
-    o_b2 = CYLINDER(s, R=r_in, H=A_LEN + 2.0, O=0.0).rotateY(90.0).rotateZ(45.0)
+    o_b2 = CYLINDER(s, R=r_in, H=A_LEN + 2.0, O=0.0).rotateY(90.0).rotateZ(135.0)
     o_core.uniteWith(o_b2)
     o_b2.erase()
 
@@ -70,7 +70,7 @@ def ELBOW_45_TH_GBT14383(
     o_core.uniteWith(o_th1)
     o_th1.erase()
     d_start = A_LEN - J_TH
-    o_th2 = CYLINDER(s, R=r_th, H=J_TH + 2.0, O=0.0).rotateY(90.0).rotateZ(45.0).translate((d_start * c45, d_start * s45, 0.0))
+    o_th2 = CYLINDER(s, R=r_th, H=J_TH + 2.0, O=0.0).rotateY(90.0).rotateZ(135.0).translate((-d_start * c45, d_start * s45, 0.0))
     o_core.uniteWith(o_th2)
     o_th2.erase()
 
@@ -78,5 +78,5 @@ def ELBOW_45_TH_GBT14383(
     o_core.erase()
 
     s.setPoint((A_LEN, 0.0, 0.0), (1.0, 0.0, 0.0))
-    s.setPoint((A_LEN * c45, A_LEN * s45, 0.0), (c45, s45, 0.0))
+    s.setPoint((-A_LEN * c45, A_LEN * s45, 0.0), (-c45, s45, 0.0))
     s.setLinearDimension('A_LEN', (0.0, 0.0, 0.0), (A_LEN, 0.0, 0.0))

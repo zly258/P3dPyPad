@@ -70,7 +70,7 @@
 | 11 | 90 deg Short-Radius Butt-Welding Elbow 1.0D (GB/T 12459) | [`ELBOW_90_SR_GBT12459.py`](./02_pipe_fittings/ELBOW_90_SR_GBT12459.py) | Elbow | 2 | 38 | Verified table: ASME B16.9/B36.10M(Wermac) |
 | 12 | 90 deg Segmented Miter Elbow | [`ELBOW_MITER_SEG.py`](./02_pipe_fittings/ELBOW_MITER_SEG.py) | Elbow | 2 | 5 | Engineering reference envelope (verify per vendor datasheet) |
 | 13 | 90 deg Butt-Welding Reducing Elbow | [`ELBOW_RED_90_BW.py`](./02_pipe_fittings/ELBOW_RED_90_BW.py) | Elbow | 2 | 5 | Engineering reference envelope (verify per vendor datasheet) |
-| 14 | PTFE/Rubber-Lined Flanged 90 deg Elbow | [`FITTING_LINED_PTFE_ELBOW.py`](./02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py) | Elbow | 2 | 19 | Verified table: HG/T 20592 PN16+ASME B16.9(lining thickness per engineering std) |
+| 14 | PTFE/Rubber-Lined Flanged 90 deg Elbow | [`FITTING_LINED_PTFE_ELBOW.py`](./02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py) | Elbow | 2 | 19 | Verified table: HG/T 2437-2006 Table 4 + GB/T 9113.1 PN16 |
 | 15 | Forged Steel Socket-Welding 90 deg Elbow (GB/T 14383) | [`FITTING_SW_GBT14383.py`](./02_pipe_fittings/FITTING_SW_GBT14383.py) | Elbow | 2 | 15 | Verified table: ASME B16.11(Wermac) |
 | 16 | Forged Steel Threaded Coupling (GB/T 14383) | [`FITTING_TH_GBT14383.py`](./02_pipe_fittings/FITTING_TH_GBT14383.py) | Pipe | 2 | 18 | Verified table: ASME B16.11(Wermac) |
 | 17 | Forged Butt-Welding Weldolet (GB/T 19326) | [`OLET_GBT19326.py`](./02_pipe_fittings/OLET_GBT19326.py) | Tee | 2 | 30 | Verified table: MSS SP-97(STD) |

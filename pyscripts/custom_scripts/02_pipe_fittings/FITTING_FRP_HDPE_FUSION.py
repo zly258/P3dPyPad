@@ -42,7 +42,8 @@ def FITTING_FRP_HDPE_FUSION(
 
     r_hub, r_bore, r_in = D_HUB / 2.0, D_BORE / 2.0, D_IN / 2.0
 
-    o_body = SPHERE(s, R=r_hub * 0.96)
+    # 中央过渡球与两端直肩等径，避免两臂交界处出现缩颈台阶（渲染上像穿模）
+    o_body = SPHERE(s, R=r_hub)
     o_h1 = CYLINDER(s, R=r_hub, H=A_LEN, O=0.0).rotateY(90.0)
     o_body.uniteWith(o_h1)
     o_h1.erase()

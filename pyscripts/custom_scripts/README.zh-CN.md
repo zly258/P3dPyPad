@@ -70,7 +70,7 @@
 | 11 | 90°短半径对焊弯头 1.0D (GB/T 12459) | [`ELBOW_90_SR_GBT12459.py`](./02_pipe_fittings/ELBOW_90_SR_GBT12459.py) | Elbow | 2 | 38 | 核实标准表:ASME B16.9/B36.10M(Wermac) |
 | 12 | 90°多节虾米腰弯头 (Miter Elbow) | [`ELBOW_MITER_SEG.py`](./02_pipe_fittings/ELBOW_MITER_SEG.py) | Elbow | 2 | 5 | 工程参考模板(需按项目图校核) |
 | 13 | 90°变径对焊弯头 (Reducing Elbow) | [`ELBOW_RED_90_BW.py`](./02_pipe_fittings/ELBOW_RED_90_BW.py) | Elbow | 2 | 5 | 工程参考模板(R按GB/T12459 1.5D) |
-| 14 | 衬氟/衬胶防腐 90°法兰弯头 | [`FITTING_LINED_PTFE_ELBOW.py`](./02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py) | Elbow | 2 | 19 | 核实标准表:HG/T 20592 PN16+ASME B16.9(衬里厚按工程标准) |
+| 14 | 衬氟/衬胶防腐 90°法兰弯头 | [`FITTING_LINED_PTFE_ELBOW.py`](./02_pipe_fittings/FITTING_LINED_PTFE_ELBOW.py) | Elbow | 2 | 19 | 核实标准表:HG/T 2437-2006 表4(A/f/最小壁厚)+GB/T 9113.1 PN16 |
 | 15 | 锻钢承插焊90°弯头 (GB/T 14383) | [`FITTING_SW_GBT14383.py`](./02_pipe_fittings/FITTING_SW_GBT14383.py) | Elbow | 2 | 15 | 核实标准表:ASME B16.11(Wermac) |
 | 16 | 锻钢内螺纹管箍 Coupling (GB/T 14383) | [`FITTING_TH_GBT14383.py`](./02_pipe_fittings/FITTING_TH_GBT14383.py) | Pipe | 2 | 18 | 核实标准表:ASME B16.11(Wermac) |
 | 17 | 锻制对焊支管台 Weldolet (GB/T 19326) | [`OLET_GBT19326.py`](./02_pipe_fittings/OLET_GBT19326.py) | Tee | 2 | 30 | 核实标准表:MSS SP-97(STD) |
