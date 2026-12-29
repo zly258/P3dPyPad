@@ -19,6 +19,7 @@
 
 2. **部署布局一致**
    - 2019、2026 以及发布目录的 CustomScripts 必须是同一布局：全部纯英文 ASCII 分类子目录（`p3d_flanges`/`p3d_fittings`/`p3d_valves`/`p3d_instruments`/`p3d_supports`/`p3d_equipment`/`p3d_specials`/`p3d_shxi_lok`/`p3d_cable_tray`/`p3d_pe_sf`/`p3d_pe_rk`/`p3d_frp`），每个脚本旁边放 `<stem>.xml` 和 `_32/_64/_200/_640.png`。禁止中文子目录名（Plant 3D 2026 Python 3 `dumpAll()` 在中文 Windows 下以 GBK 写 `variants.map` 会导致乱码）。
+   - **外部独立交付包**必须严格遵循 `10_catalog_and_spec_generation.md §1.2` 的 `CPak Common/` 直拷目录（`CPak Common/CustomScripts/<AsciiCategoryDir>/` + 根目录 `<Catalog>.pcat` + `<Catalog>/` + `<Spec>.pspc/.pspx`，文档/报告/manifest 放外侧，禁 `__pycache__/*.pyc`、禁自造 `CatalogAndSpecs/`/`libs/`/`scripts/`、禁预置覆盖注册表文件），用户合并覆盖到 `CPak Common\` 后执行 `PLANTREGISTERCUSTOMSCRIPTS` 并重启即可用。
    - 根目录必须有 ScriptGroup.xml、variants.map、variants.xml，三者都要覆盖**全部分类**里的可注册脚本，包括支吊架（supports 来源）和新增脚本。
    - 不允许留下根目录平铺副本或旧的 custom_scripts、supports 嵌套目录，否则同名脚本重复注册。清理前先备份，移出而不是直接删除。
    - variants.map 的官方格式由 PLANTREGISTERCUSTOMSCRIPTS（varmain.custom.dumpAll，用 os.walk 递归子目录）生成：根目录脚本写 STEM=STEM，子目录脚本写 STEM=分类\STEM。Repair() 补写时必须用同一格式。

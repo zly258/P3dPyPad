@@ -49,6 +49,39 @@ license: GPL-3.0
 
 通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
 
+#### 外部/独立交付包标准目录（强制：可直接复制到 `CPak Common` 后执行 `PLANTREGISTERCUSTOMSCRIPTS`）
+
+仓库内部库源头仍固定在 `pyscripts/_libs/`；但**凡对外交付或打包给用户的元件库/等级库目录或 ZIP**，**必须**采用以下与 AutoCAD Plant 3D 原生一致的 `CPak Common/` 直拷结构（**严禁**再自造 `CatalogAndSpecs/`、`Catalogs/`、`Specs/`、`libs/`、`scripts/` 等中间目录）：
+
+```text
+<PackageName>/
+├── CPak Common/                      # 唯一可部署目录：合并复制到 <Plant 3D Content>\CPak Common\ 后直接执行 PLANTREGISTERCUSTOMSCRIPTS
+│   ├── CustomScripts/
+│   │   └── <AsciiCategoryDir>/       # 纯英文 ASCII 子目录（如 p3d_rfx、p3d_fittings），禁中文/空格/重名脚本/__pycache__/*.pyc
+│   │       ├── NAME.py
+│   │       ├── NAME.csv
+│   │       ├── NAME_32.png
+│   │       ├── NAME_64.png
+│   │       ├── NAME_200.png
+│   │       └── NAME_640.png
+│   ├── <CatalogName>.pcat            # 直接置于 CPak Common 根目录（明确指定时可用 .acat）
+│   ├── <CatalogName>/                # 同名四档缩略图目录
+│   │   ├── 32/
+│   │   ├── 64/
+│   │   ├── 200/
+│   │   └── 640/
+│   ├── <SpecName>.pspc               # （如有等级库）直接置于 CPak Common 根目录；挂入项目时再复制到项目 Spec Sheets\
+│   ├── <SpecName>.pspx
+│   └── equipment/                    # （仅含 .peqx 设备模板时）
+├── README.md                         # 说明、来源、G0–G7 状态与安装步骤（不放进 CPak Common/）
+├── overview.png                      # （可选）构件总览图
+├── verification_report.json          # （可选）校验报告
+└── manifests/                        # （可选）*.manifest.json 与 CATALOG_INDEX.csv
+```
+
+- **用户极简安装路径（必须在交付 `README.md` 写明）**：将 `CPak Common/` 整个目录合并覆盖到 `C:\AutoCAD Plant 3D <年份> Content\CPak Common\`（无 `README.md`/清单/报告混入），在 Plant 3D 中执行 `PLANTREGISTERCUSTOMSCRIPTS` 并完全重启即可使用；若含等级库，再按需将对应 `<SpecName>.pspc/.pspx` 复制到目标项目的 `Spec Sheets\` 目录。
+- **交付前必查**：`CustomScripts/` 下**无 `__pycache__/`、无 `*.pyc`、无 `*.log`、无中文子目录、无重名脚本主名**；`.pcat` 与同名缩略图目录同级置于 `CPak Common/` 根目录；不预置旧版 `variants.map`/`ScriptGroup.xml`/`variants.xml`（避免覆盖用户已有注册表，交由 `PLANTREGISTERCUSTOMSCRIPTS` 统一生成）。
+
 ## 工作流程与 G0–G7 质量门禁
 
 | Gate | 强制检查项 | 不通过状态 |

@@ -26,6 +26,45 @@
   3. **命名与一致性约束**：库名 `<LibName>` 使用清晰规范的命名（禁用旧名 `ChemicalPlant170`、`P3dPyPadCustom`）；脚本主名 `NAME` 满足 `^[A-Za-z][A-Za-z0-9_]*$` 并与入口函数一致；禁用 `_iso.png`/`_hd.png` 或 `previews/` 子目录；仓库内新增脚本同步登记 `CATALOG_INDEX.csv`；
   4. **验收门禁**：交付前通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、全部 `<Class>_PNP` 视图存在性检查、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`，未通过项或缺失项必须如实报告。
 
+### 1.2 外部/独立交付包标准目录（可直接覆盖到 `CPak Common`）
+
+区别于本仓库内部唯一的 `pyscripts/_libs/` 源头，**对外交付给用户的整包目录或 ZIP** 必须直接按 Plant 3D 原生 `CPak Common` 层级组织，确保用户复制覆盖后直接执行 `PLANTREGISTERCUSTOMSCRIPTS` 即可使用：
+
+```text
+<PackageName>/
+├── CPak Common/                      # 与 <Plant 3D Content>\CPak Common\ 1:1 对应，全选合并覆盖即可
+│   ├── CustomScripts/
+│   │   └── <AsciiCategoryDir>/       # 纯英文 ASCII 子目录名（禁止中文/空格），含完整 6 件套
+│   │       ├── NAME.py
+│   │       ├── NAME.csv
+│   │       ├── NAME_32.png
+│   │       ├── NAME_64.png
+│   │       ├── NAME_200.png
+│   │       └── NAME_640.png
+│   ├── <CatalogName>.pcat            # 直接放根目录（指定时可用 .acat）
+│   ├── <CatalogName>/                # 同名缩略图目录：{32,64,200,640}/<image_prefix>_<GUID>_<size>.png
+│   ├── <SpecName>.pspc               # （可选）直接放根目录，方便项目挂接时再拷到 Spec Sheets\
+│   ├── <SpecName>.pspx
+│   └── equipment/                    # （可选）仅含 .peqx 设备模板时
+├── README.md                         # 说明、来源、G0–G7 状态与安装步骤
+├── overview.png                      # （可选）构件总览图
+├── verification_report.json          # （可选）G0–G7 验证报告
+└── manifests/                        # （可选）*.manifest.json 与 CATALOG_INDEX.csv
+```
+
+常见违规目录与修正对照：
+
+| 错误做法（严禁再出现） | 正确做法 |
+| :--- | :--- |
+| `CatalogAndSpecs/`、`Catalogs/`、`Specs/`、`libs/` 存放 `.pcat/.pspc/.pspx` | 直接放在 `CPak Common/` 根目录 |
+| `scripts/` 代替 `CustomScripts/<AsciiCategoryDir>/` | 固定为 `CPak Common/CustomScripts/<AsciiCategoryDir>/` |
+| `CustomScripts/` 内含 `__pycache__/`、`*.pyc`、`*.log` 或中文子目录 | 打包前清理缓存与日志，目录名仅用 ASCII 字母/数字/下划线 |
+| `README.md`、`verification_report.json`、`overview.png`、`*.manifest.json` 混在 `CPak Common/` 内 | 全部置于 `CPak Common/` 外侧（包根目录或 `manifests/`） |
+| 整包夹带预生成的 `variants.map` / `ScriptGroup.xml` / `variants.xml` | 禁止夹带，避免覆盖用户原有注册表；统一由用户在 Plant 3D 执行 `PLANTREGISTERCUSTOMSCRIPTS` 重新生成 |
+| 多个子目录存在同名 `NAME.py` | 全包及目标 `CustomScripts/` 内主名必须唯一 |
+
+注：对于带法兰的定长衬塑短节/管段（如固定端面距法兰管段），按实际管件属性建模；仅普通变长裸圆形直管走 Plant 3D 原生 `CPP` 模板。
+
 ---
 
 ## 2. SQLite 表与字段字典
