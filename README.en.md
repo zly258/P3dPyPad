@@ -13,6 +13,8 @@
 
 <p align="center"><a href="./docs/images/social-preview-en.png"><img src="./docs/images/social-preview-en.png" width="820" alt="P3dPyPad: actual script authoring UI, component previews and publishing interface"></a></p>
 
+<p align="center"><b><a href="./docs/QUICKSTART.en.md">10-minute quick start</a></b></p>
+
 **From a manufacturer's datasheet to a usable component catalog, without learning Python first.** Give a compatible AI agent a drawing, dimension table or plain-language requirement and the included Skills guide it to generate parametric Python scripts, size CSVs and four thumbnail sizes. Test in Plant 3D with F5 hot reload, check geometry and ports in the standalone Manifold workbench, and build and deploy `.pcat`/`.acat` catalogs and `.pspc` specs as needed. Focus on engineering dimensions and quality rather than manual coding, registration and asset maintenance. AI assists authoring; engineering data and native-host results still require review.
 
 ## Choose how to start
