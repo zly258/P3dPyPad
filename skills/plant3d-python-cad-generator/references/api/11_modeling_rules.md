@@ -1,5 +1,11 @@
 ## 三、防错铁律
 
+> **按主题速查索引**（注：铁律 24/25 位于 `12_deployment_checks.md`）：
+> - **几何/轴向/旋转/布尔**：铁律 1（`BOX` 轴向）、2（`.erase()`）、5/11（`CYLINDER` `O` 语义）、6/21（`ARC3D`）、7（先壳后芯）、8（`oTMP`）、10（先转后移）、20（等径/偏心锥）、22（`ELLIPSOIDHEAD` 只认 `H=`）、27（ACIS 退化与轴对齐根体）、30（禁自轴空转/错位盲区）
+> - **颜色/渲染/预览图**：铁律 31（**严禁透明/`RGBA`，强制 `RGB` 白底**；**`setColor` 置于全部布尔之后**；禁盲套偏移与共面装饰壳）
+> - **端口/命名/元数据/兼容**：铁律 3（装饰器）、4（禁 `__future__`）、9/19（端口法向）、12（CSV）、14（Py2.7/3）、15（`Ask4Dist`）、16（五件套）、17（`.peqx`）、26（XML 非法字符）、28（阀门型号命名）
+> - **库契约/部署/验收门禁**：铁律 13（1:1 核验）、18（`PartPort`/`_PNP`）、23（`IsoSymbol`/`SKEY`）、24/25（`BoltSet`/副本一致，见 `12_deployment_checks.md`）、29（最小几何合同）
+
 ### 铁律 1：`BOX` 轴向映射与 `CORNERBOX` 优先
 - 原生 `BOX(s,L,W,H)` 中心在原点，未旋转时 `H→X`、`L→Y`、`W→Z`（各 `[-/2,+/2]`）。
 - 要 `L→X, W→Y, H→+Z`：优先 `CORNERBOX(s, L=dx, W=dy, H=dz)`（角点在原点，内部已 `.rotateX(-90).rotateY(-90).translate((L/2,W/2,H/2))`）；或对原生 `BOX` 显式 `.rotateX(-90).rotateY(-90)`（中心仍在原点）。
@@ -201,3 +207,18 @@ if R <= (D / 2.0):
      - 仅当刻意做**圆周阵列公转**（如法兰螺栓孔、圆周支腿）时，才允许 `局部平移到节圆 → 绕中心轴旋转`，且必须在注释中标明公转半径与中心轴。
   3. **连接件与闭环检查**：任何支撑块/导链块/耳板必须与主体有实体交叠（如补齐后侧竖向安装板）；双垂链/U 型环底部须用精确裁切的半圆弧 `TORUS` 闭合，杜绝断头或悬空。
   4. **门禁补盲**：水密性与总 bbox 不足以发现错位实体；新建或精修含旋转阵列/辐条/导链/多子件装配的脚本，**必须目视核对 `NAME_200.png` 与 `NAME_640.png`（及真机轴测图）**，确认每个子件的质心、接触与对称关系符合真实结构。
+
+### 铁律 31：预览图强制 `RGB` 纯白底（严禁透明），`setColor` 置尾，禁盲套偏移与共面装饰壳（2026-12-29 299 件真机复盘）
+
+- **1. 严禁透明背景 / `RGBA` PNG**：
+  - 全部 4 档交付图（`NAME_32/64/200/640.png`）**必须**由项目渲染器生成（`plant3d_manifold.catalog.preview` 或 `scripts/standalone_manifold_preview.py`），**禁止**手写 `Image.new("RGBA", ...)`、`matplotlib` `savefig(..., transparent=True)`、Web `alpha: true` 透明截图或 `LA`/`P+transparency` 模式。
+  - 背景色固定纯白 `(255, 255, 255)`；交付前硬检查：`with Image.open(p) as im: assert im.mode == "RGB"`（否则 Spec Editor / 深色 CAD 界面 / PPT 会发黑或发灰）。
+- **2. `setColor()` 必须置于全部 `uniteWith` / `subtractFrom` 完成后（且不可漏设）**：
+  - 漏设色（如 `ELBOW_REDUCING_GBT12459`）或在后续 `uniteWith` 之前调用 `setColor()`（如 `VALVE_SAFETY_HG20592_PN16_B`），会导致 Plant 3D 2026 白底渲染为**纯黑**。
+  - 统一在实体布尔全部结束、`s.setPoint(...)` 之前调用 `o.setColor(ACI)`；多色总成按不同颜色分体保留、各自最后设色（参考克制工业色：钢蓝灰 `155`、银灰 `253`、铸铁灰 `252`、暗红手轮 `14`、铜 `40/47`）。
+- **3. 禁止跨脚本盲套偏移（`_xf`）与未求并共面装饰环/壳**：
+  - 不同设备的局部原点不同（有的壳体居中，有的从 `x=0` 起），盲贴 `_xf=-0.42` 曾导致 3 台换热器（`AEL`/`AEP`/`NEN`）在 `-X` 外悬空一条银环；盲贴 `L_FACE*0.46` 曾导致 `VALVE_CHECK_AXIAL` 装饰环伸出右法兰面 `10.16 mm`。
+  - 禁止在已有平面/筒面上叠加未求并的同面薄壳（`Z-fighting` 闪纹：`FLANGE_*` `_v3_rf`、`INST_LEVEL_DPT_DIAPHRAGM`、`EQUIPMENT_VERTICAL_VESSEL` 裙座环）；进出口法兰与风道端面须错开法兰厚度 `fl_t`（如 `EQ_BLOWER_FAN_ROOTS`）。
+  - 六角螺母必须用 3 个旋转 `CORNERBOX` 做 **`intersectWith`**，严禁用 `uniteWith`（会变成 12 角星且与圆底座重叠露边，如 `INST_PRESSURE_SYPHON`）。
+- **4. 批量验收必加全量自动图检 + 目视抽检**：
+  - 每次批量真机测试后，除了看 `success_count`/`fail_count`，必须自动扫描全部 `_iso.png`（空图/缺图、前景平均亮度 `fg_luma < 40` 的异常黑图）并对**所有改动件**目视核查真机截图。

@@ -33,8 +33,8 @@ license: GPL-3.0
 |---|---|
 | `NAME.py` | 可运行脚本，入口函数名与文件主名一致，参数名与默认规格和 CSV 一致；**阀门脚本必须直写标准型号**（见下方铁律 28，禁止泛化功能名如 `VALVE_BALL_3WAY`） |
 | `NAME.csv` | UTF-8 无 BOM 非空规格表；首列固定 `PartNumber`，必须含 `DataSource` 列，其余列名与 `@param` 一致 |
-| `NAME_32.png`、`NAME_64.png`、`NAME_200.png` | 对应像素正方形、RGB 无 alpha、白底、同一轴测方向、着色实体带轮廓线，按脚本 ACI `setColor` 着色（未设色用默认灰） |
-| `NAME_640.png` | 640×640、RGB 无 alpha、白底黑线 HLR 消隐图，含尺寸线、箭头和真实参数名，禁止用具体数值替代参数名 |
+| `NAME_32.png`、`NAME_64.png`、`NAME_200.png` | 对应像素正方形、**严格 3 通道 `RGB` 无 alpha（严禁 `RGBA`/透明背景）**、纯白底 `(255,255,255)`、同一轴测方向、着色实体带轮廓线，按脚本 ACI `setColor` 着色（未设色用默认灰） |
+| `NAME_640.png` | 640×640、**严格 3 通道 `RGB` 无 alpha（严禁 `RGBA`/透明背景）**、纯白底黑线 HLR 消隐图，含尺寸线、箭头和真实参数名，禁止用具体数值替代参数名 |
 
 先读 `references/api/07_manifold_offline_verification.md`。在项目根目录执行 `python skills/plant3d-python-cad-generator/scripts/deliver.py --reviewed-script 路径/NAME.py`。只用项目渲染器，禁止手绘、AI 代画、同图缩放冒充 HLR、漏图或用批测截图充数。打开 `NAME_200.png` 和 `NAME_640.png` 核对颜色、朝向、标注与遮挡。
 
@@ -66,7 +66,7 @@ license: GPL-3.0
 
 执行步骤：
 1. 从图纸和规格表确定坐标、尺寸、端口、单位与最小几何合同（见 `references/api/11_modeling_rules.md`），查下方对应分册和模板。不得编造厂家规格。
-2. 保留异色零件为独立实体，分别调用 `body.setColor(ACI整数)`。不要跨颜色做 `uniteWith`，不要吞掉上色异常；需要裁切时仅构造独立临时刀具并立即 `.erase()`，绝不用保留部件作刀具。未设色的实体使用默认灰色。HLR 保持线稿。
+2. 保留异色零件为独立实体，分别在**全部 `uniteWith`/`subtractFrom` 完成后**调用 `body.setColor(ACI整数)`（防 Plant 3D 2026 白底纯黑，见铁律 31）。不要跨颜色做 `uniteWith`，不要吞掉上色异常；需要裁切时仅构造独立临时刀具并立即 `.erase()`，绝不用保留部件作刀具。未设色的实体使用默认灰色。**全部预览图强制走项目渲染器输出 3 通道 `RGB` 纯白底，严禁透明/`RGBA`。** HLR 保持线稿。
 3. 弯头先验算 `ARC3D(s, D=外径/2, R=中心线半径, A=角度)`，常规圆弯要求 R > D 参数。原点是切线交点。核对两个切点与端口外法线，禁止以圆心为原点重复平移。桥架还要核对开口方向和端面宽高。
    - **导入与 ACIS 避坑**：`SPHERE` 等扩展函数位于 `varmain.var_basic` 而非 `varmain.primitiv`，用到时必须 `from varmain.var_basic import *`；禁止 `.scaleXYZ()`/`.clone()`/`.copy()`/`.scale()`、`ELLIPSOIDSEGMENT` 的 `RX<RY` 组合、`CYLINDER` 出现 `R<=0`、`O>=R` 或极薄空心圆柱（`O>0` 且 `H<=3.5`）、`tuple(o.pointAt(...))`（真机 `Point3d`/`Vector3d` 不可迭代）；多体 `uniteWith` 优先以轴对齐实体为根体；**禁止对 `CYLINDER`/`CONE` 调无意义的 `.rotateZ(...)` 空转，辐条/摆臂须先 `.translate` 居中到原点再旋转（铁律 30），水密性与总 bbox 不能代替目视位置核对**（详见 `01_primitives_and_transforms.md`、`02_csg_memory_and_introspection.md`、`11_modeling_rules.md`）。
 4. 运行 `python -m plant3d_manifold.catalog.validate 路径/NAME.py` 并回归 CSV 全量去重规格，核查实体、连通、功能角色、端口及握点，完成上面的六件交付；未完成真机 G4–G6 时只能标为 `OFFLINE_PASS`。
