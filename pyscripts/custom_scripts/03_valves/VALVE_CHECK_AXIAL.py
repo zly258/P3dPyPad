@@ -68,10 +68,6 @@ def VALVE_CHECK_AXIAL(
 
     o_main.setColor(155)
 
-    # v3 refinement: silver center body split band & bronze flow-arrow boss
-    _v3_cb = CYLINDER(s, R=D_BELLY * 0.515, H=max(14.0, L_FACE * 0.08), O=D * 0.51).rotateY(90.0).translate((L_FACE * 0.46, 0.0, 0.0))
-    _v3_cb.setColor(253)
-
     s.setPoint((-half_l, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((half_l, 0.0, 0.0), (1.0, 0.0, 0.0))
     s.setLinearDimension('L_FACE', (-half_l, 0.0, 0.0), (half_l, 0.0, 0.0))

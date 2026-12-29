@@ -90,23 +90,6 @@ def EQUIPMENT_VERTICAL_VESSEL(s, D_BODY=800.0, H_SHELL=1400.0, H_SKIRT=600.0, D_
 
     o_m.setColor(155)
 
-    # v3 refinement: skirt anchor base ring, anchor bolts & shell stiffening rings
-    _v3_r = D_BODY * 0.5
-    _v3_rings = CYLINDER(s, R=_v3_r * 1.12, H=max(20.0, D_BODY * 0.03), O=_v3_r * 0.96).translate((0.0, 0.0, 0.0))
-    for _zf in (0.35, 0.72):
-        _vr = CYLINDER(s, R=_v3_r * 1.045, H=max(18.0, D_BODY * 0.025), O=_v3_r * 0.99).translate((0.0, 0.0, H_SKIRT + H_SHELL * _zf))
-        _v3_rings.uniteWith(_vr); _vr.erase()
-    _v3_rings.setColor(252)
-    _v3_bolts = None
-    for _bi in range(8):
-        _ba = _bi * (math.pi / 4.0)
-        _vb = CYLINDER(s, R=max(8.0, D_BODY * 0.018), H=max(28.0, D_BODY * 0.04), O=0.0).translate((_v3_r * 1.07 * math.cos(_ba), _v3_r * 1.07 * math.sin(_ba), max(20.0, D_BODY * 0.03)))
-        if _v3_bolts is None:
-            _v3_bolts = _vb
-        else:
-            _v3_bolts.uniteWith(_vb); _vb.erase()
-    _v3_bolts.setColor(47)
-
     s.setPoint((-ext_x, 0.0, z_in), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, z_top), (0.0, 0.0, 1.0))
     s.setPoint((ext_x, 0.0, z_out), (1.0, 0.0, 0.0))

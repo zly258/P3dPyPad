@@ -368,8 +368,6 @@ def VALVE_SAFETY_HG20592_PN16_B(s,
             o_coil = TORUS(s, R1=R_sc, R2=r_wire).translate((0.0, 0.0, zc))
             if o_coil:
                 _safe_unite(o_main, o_coil, "spring_coil")
-    # 安全阀整体设为工业天蓝 (152)
-    o_main.setColor(155)
 
     # ---------- 9) 立柱与压盖 ----------
     col_h = (z_cap_bot + ov) - (z_mf_top - ov)
@@ -413,6 +411,9 @@ def VALVE_SAFETY_HG20592_PN16_B(s,
         o_rod = BOX(s, L=L_rod, W=w_flat, H=t_flat) \
             .rotateX(90.0).translate((x_rod, 0.0, z_rod_bot + L_rod / 2.0))
         _safe_unite(o_main, o_rod, "handle_flat")
+
+    # 安全阀整体设为钢蓝灰 (155)（必须在全部 uniteWith 完成后上色，防止 ACIS 重置为纯黑）
+    o_main.setColor(155)
 
     # ---------- 12) 端口与尺寸标注 ----------
     s.setPoint((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))              # Port 1：入口 -Z

@@ -68,12 +68,6 @@ def INST_LEVEL_DPT_DIAPHRAGM(
 
     o_main.setColor(145)
 
-    # v3 refinement: silver flange face rings & muted bronze cap bolts
-    _v3_d1 = CYLINDER(s, R=D_FL * 0.51, H=max(4.0, C_FL * 0.25), O=D_FL * 0.35).rotateY(90.0).translate((C_FL * 0.75, 0.0, 0.0))
-    _v3_d2 = CYLINDER(s, R=D_FL * 0.51, H=max(4.0, C_FL * 0.25), O=D_FL * 0.35).rotateY(90.0).translate((C_FL * 0.75, 0.0, H_SPAN))
-    _v3_d1.uniteWith(_v3_d2); _v3_d2.erase()
-    _v3_d1.setColor(253)
-
     s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))
     s.setPoint((0.0, 0.0, H_SPAN), (-1.0, 0.0, 0.0))
     s.setLinearDimension('H_SPAN', (0.0, 0.0, 0.0), (0.0, 0.0, H_SPAN))

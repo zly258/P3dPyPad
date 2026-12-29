@@ -89,6 +89,7 @@ def ELBOW_REDUCING_GBT12459(
             "ELBOW_REDUCING_GBT12459 invalid inner bore radii: r1_in=%.2f, r2_in=%.2f" % (r1_in, r2_in)
         )
 
+    o_main.setColor(155)
     s.setPoint(p1, v1)
     s.setPoint(p2, v2)
     s.setLinearDimension('R', (0.0, 0.0, 0.0), (0.0, R, 0.0))
