@@ -1181,7 +1181,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         try:
             csv_path, added_cols = self._ensure_csv_real_columns(py_path)
             if added_cols:
-                self._append_log(
+                self.log.appendPlainText(
                     f"已自动补齐真实 Plant 3D 列：{os.path.basename(csv_path)}（新增：{', '.join(added_cols)}）"
                 )
         except Exception as exc:
