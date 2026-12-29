@@ -46,7 +46,9 @@ def BEND_3D_5D_SHT3408(
 
     o_out = ARC3D(s, D=r_out, R=R_BEND, A=90.0)
     p0 = o_out.pointAt(0)
+    v0 = o_out.directionAt(0)
     p1 = o_out.pointAt(1)
+    v1 = o_out.directionAt(1)
 
     o_tan0 = CYLINDER(s, R=r_out, H=L_TAN, O=0.0).rotateY(90.0).translate((p0.x(), p0.y(), p0.z()))
     o_tan1 = CYLINDER(s, R=r_out, H=L_TAN, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y(), p1.z()))
@@ -56,8 +58,12 @@ def BEND_3D_5D_SHT3408(
     o_tan1.erase()
 
     o_in = ARC3D(s, D=r_in, R=R_BEND, A=90.0)
-    o_itan0 = CYLINDER(s, R=r_in, H=L_TAN + 6.0, O=0.0).rotateY(90.0).translate((p0.x() - 2.0, p0.y(), p0.z()))
-    o_itan1 = CYLINDER(s, R=r_in, H=L_TAN + 6.0, O=0.0).rotateX(-90.0).translate((p1.x(), p1.y() - 2.0, p1.z()))
+    o_itan0 = CYLINDER(s, R=r_in, H=L_TAN + 6.0, O=0.0).rotateY(90.0).translate(
+        (p0.x() - 2.0 * v0.x(), p0.y() - 2.0 * v0.y(), p0.z() - 2.0 * v0.z())
+    )
+    o_itan1 = CYLINDER(s, R=r_in, H=L_TAN + 6.0, O=0.0).rotateX(-90.0).translate(
+        (p1.x() - 2.0 * v1.x(), p1.y() - 2.0 * v1.y(), p1.z() - 2.0 * v1.z())
+    )
     o_in.uniteWith(o_itan0)
     o_itan0.erase()
     o_in.uniteWith(o_itan1)
@@ -66,9 +72,9 @@ def BEND_3D_5D_SHT3408(
     o_out.subtractFrom(o_in)
     o_in.erase()
 
-    pt0 = (p0.x() + L_TAN, p0.y(), p0.z())
-    pt1 = (p1.x(), p1.y() + L_TAN, p1.z())
-    s.setPoint(pt0, (1.0, 0.0, 0.0))
-    s.setPoint(pt1, (0.0, 1.0, 0.0))
+    pt0 = (p0.x() + L_TAN * v0.x(), p0.y() + L_TAN * v0.y(), p0.z() + L_TAN * v0.z())
+    pt1 = (p1.x() + L_TAN * v1.x(), p1.y() + L_TAN * v1.y(), p1.z() + L_TAN * v1.z())
+    s.setPoint(pt0, v0)
+    s.setPoint(pt1, v1)
     s.setLinearDimension('R_BEND', (0.0, 0.0, 0.0), (p0.x(), p0.y(), p0.z()))
     s.setLinearDimension('L_TAN', (p0.x(), p0.y(), p0.z()), pt0)
