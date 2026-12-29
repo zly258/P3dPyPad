@@ -157,6 +157,234 @@ def _find_unsupported_primitive_calls(path):
     return issues
 
 
+# 仍允许使用 Group="Pipe" 的非圆形截面脚本（如矩形电缆桥架直段）。
+_NON_CIRCULAR_PIPE_STEMS = ("CT_STRAIGHT", "CT_STRAIGHT_LONGSPAN")
+
+
+def _find_static_warnings(path):
+    """静态检查常见隐患（仅提示 warnings，避免误杀合法构件）：
+
+    1. `CYLINDER`/`CONE` 后紧跟 `.rotateZ(...)`：默认沿 +Z 轴生成，自轴旋转属空转（铁律 30）；
+    2. 同一函数作用域内先 `var.setColor(...)` 再 `var.uniteWith/subtractFrom(...)`：
+       Plant 3D 2026 白底渲染易变纯黑（铁律 31）；
+    3. 使用 `ARC3D`/`ARC3D2`/`ARC3DS` 且调用了 `.pointAt()` 却未调用 `.directionAt()`。
+    """
+    warnings = []
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as fp:
+            source = fp.read()
+        tree = ast.parse(source, filename=path)
+    except Exception:
+        return warnings
+
+    seen = set()
+
+    def _emit(key, msg):
+        if key not in seen:
+            seen.add(key)
+            warnings.append(msg)
+
+    has_arc3d = False
+    has_point_at = False
+    has_direction_at = False
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in ("ARC3D", "ARC3D2", "ARC3DS"):
+                has_arc3d = True
+            if isinstance(node.func, ast.Attribute):
+                if node.func.attr == "pointAt":
+                    has_point_at = True
+                elif node.func.attr == "directionAt":
+                    has_direction_at = True
+                elif node.func.attr == "rotateZ":
+                    val = node.func.value
+                    if (
+                        isinstance(val, ast.Call)
+                        and isinstance(val.func, ast.Name)
+                        and val.func.id in ("CYLINDER", "CONE")
+                    ):
+                        line = getattr(node, "lineno", 0)
+                        _emit(
+                            ("self_rotz", line),
+                            u"第 %d 行对 %s() 紧接调用了 .rotateZ()：默认沿 +Z 轴生成，自轴旋转无效果（铁律 30）"
+                            % (line, val.func.id),
+                        )
+
+    if has_arc3d and has_point_at and not has_direction_at:
+        _emit(
+            ("arc_nodir", 0),
+            u"脚本使用了 ARC3D/ARC3D2/ARC3DS 与 .pointAt() 但未调用 .directionAt()：建议同步读取 .directionAt() 绑定端口外法向与直段旋转方向，避免手写方向失配",
+        )
+
+    def _scan_expr_for_color_and_csg(expr, colored):
+        # 按源码顺序检查子节点，保证同一表达式内先 setColor 再布尔也能检出。
+        nodes = sorted(
+            ast.walk(expr),
+            key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)),
+        )
+        for n in nodes:
+            if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)):
+                continue
+            if not isinstance(n.func.value, ast.Name):
+                continue
+            var = n.func.value.id
+            attr = n.func.attr
+            line = getattr(n, "lineno", 0)
+            if attr in ("uniteWith", "subtractFrom") and var in colored:
+                _emit(
+                    ("color_csg", var, line),
+                    u"第 %d 行对已 setColor()（第 %d 行）的变量 %s 执行了 .%s()：Plant 3D 2026 白底渲染中布尔前着色易变纯黑，请将 setColor() 移到全部布尔运算之后（铁律 31）"
+                    % (line, colored[var], var, attr),
+                )
+            elif attr == "setColor":
+                colored[var] = line
+
+    def _is_self_chained(target_name, value):
+        cur = value
+        while isinstance(cur, ast.Call) and isinstance(cur.func, ast.Attribute):
+            cur = cur.func.value
+        return isinstance(cur, ast.Name) and cur.id == target_name
+
+    def _scan_stmts(stmts, colored):
+        for st in stmts:
+            # 跳过嵌套函数/类定义，避免底部辅助函数被误判为“setColor 之后执行布尔”。
+            if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            if isinstance(st, ast.If):
+                _scan_expr_for_color_and_csg(st.test, colored)
+                b_col = dict(colored)
+                e_col = dict(colored)
+                _scan_stmts(st.body, b_col)
+                _scan_stmts(st.orelse, e_col)
+                colored.clear()
+                colored.update(b_col)
+                for k, v in e_col.items():
+                    if k not in colored:
+                        colored[k] = v
+                continue
+            if isinstance(st, (ast.For, ast.AsyncFor, ast.While)):
+                if isinstance(st, ast.While):
+                    _scan_expr_for_color_and_csg(st.test, colored)
+                else:
+                    _scan_expr_for_color_and_csg(st.iter, colored)
+                loop_col = dict(colored)
+                _scan_stmts(st.body, loop_col)
+                _scan_stmts(st.orelse, dict(colored))
+                continue
+            if isinstance(st, ast.Try):
+                try_col = dict(colored)
+                _scan_stmts(st.body, try_col)
+                for h in st.handlers:
+                    _scan_stmts(h.body, dict(colored))
+                _scan_stmts(st.orelse, dict(try_col))
+                _scan_stmts(st.finalbody, try_col)
+                colored.clear()
+                colored.update(try_col)
+                continue
+            if isinstance(st, ast.Assign):
+                _scan_expr_for_color_and_csg(st.value, colored)
+                for tgt in st.targets:
+                    if isinstance(tgt, ast.Name) and tgt.id in colored and not _is_self_chained(tgt.id, st.value):
+                        colored.pop(tgt.id, None)
+                continue
+            _scan_expr_for_color_and_csg(st, colored)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            _scan_stmts(node.body, {})
+
+    return warnings
+
+
+def _transform_arc_endpoints(body):
+    """把 ARC3D/ARC3D2/ARC3DS 记录的局部端面点与外法向变换到当前 ECS 坐标系。"""
+    raw = getattr(body, "_arc_local_endpoints", None)
+    mat = getattr(body, "_mat", None)
+    if not raw or mat is None:
+        return []
+    rot = mat[:3, :3]
+    out = []
+    for pt, d in raw:
+        px = float(mat[0, 0] * pt[0] + mat[0, 1] * pt[1] + mat[0, 2] * pt[2] + mat[0, 3])
+        py = float(mat[1, 0] * pt[0] + mat[1, 1] * pt[1] + mat[1, 2] * pt[2] + mat[1, 3])
+        pz = float(mat[2, 0] * pt[0] + mat[2, 1] * pt[1] + mat[2, 2] * pt[2] + mat[2, 3])
+        dx = float(rot[0, 0] * d[0] + rot[0, 1] * d[1] + rot[0, 2] * d[2])
+        dy = float(rot[1, 0] * d[0] + rot[1, 1] * d[1] + rot[1, 2] * d[2])
+        dz = float(rot[2, 0] * d[0] + rot[2, 1] * d[1] + rot[2, 2] * d[2])
+        dn = (dx * dx + dy * dy + dz * dz) ** 0.5
+        if dn > 1e-12:
+            dx, dy, dz = dx / dn, dy / dn, dz / dn
+        out.append(((px, py, pz), (dx, dy, dz)))
+    return out
+
+
+def _check_arc3d_port_alignment(session, ports, is_support):
+    """校验 ARC3D/ARC3D2/ARC3DS 实际端面/外法向与 s.setPoint 注册端口是否一致。"""
+    issues = []
+    warnings = []
+    if is_support or not ports:
+        return issues, warnings
+
+    arc_bodies = [
+        b for b in (getattr(session, "bodies", None) or [])
+        if not getattr(b, "erased", False) and getattr(b, "_arc_local_endpoints", None)
+    ]
+    if not arc_bodies:
+        return issues, warnings
+
+    arc_endpoints = []
+    for b in arc_bodies:
+        arc_endpoints.extend(_transform_arc_endpoints(b))
+    if not arc_endpoints:
+        return issues, warnings
+
+    for index, port in enumerate(ports):
+        pt = port.get("point") if isinstance(port, dict) else None
+        dr = port.get("dir") if isinstance(port, dict) else None
+        if pt is None or dr is None:
+            continue
+        dn = (dr[0] * dr[0] + dr[1] * dr[1] + dr[2] * dr[2]) ** 0.5
+        if dn < 1e-6:
+            continue
+        udr = (dr[0] / dn, dr[1] / dn, dr[2] / dn)
+
+        best = None
+        for ep, ed in arc_endpoints:
+            dot = udr[0] * ed[0] + udr[1] * ed[1] + udr[2] * ed[2]
+            vx, vy, vz = pt[0] - ep[0], pt[1] - ep[1], pt[2] - ep[2]
+            t = vx * ed[0] + vy * ed[1] + vz * ed[2]
+            rx = vx - t * ed[0]
+            ry = vy - t * ed[1]
+            rz = vz - t * ed[2]
+            perp = (rx * rx + ry * ry + rz * rz) ** 0.5
+            cand = (perp, -dot, t, dot, ep, ed)
+            if best is None or (cand[0] <= PORT_TOLERANCE and best[0] > PORT_TOLERANCE) or (
+                (cand[0] <= PORT_TOLERANCE) == (best[0] <= PORT_TOLERANCE)
+                and (cand[1] < best[1] - 1e-6 or (abs(cand[1] - best[1]) <= 1e-6 and cand[0] < best[0]))
+            ):
+                best = cand
+
+        if best is None:
+            continue
+        perp, _neg_dot, t, dot, ep, ed = best
+        if dot < 0.99 or perp > PORT_TOLERANCE or t < -PORT_TOLERANCE:
+            issues.append(
+                u"端口 %d (%s, 法向 %s) 与 ARC3D 实际端面 (%s, 外法向 %s) 不一致（法向点积 %.3f，偏离轴线 %.2f mm，沿法向偏移 %.2f mm）"
+                % (
+                    index + 1,
+                    tuple(round(v, 2) for v in pt),
+                    tuple(round(v, 3) for v in udr),
+                    tuple(round(v, 2) for v in ep),
+                    tuple(round(v, 3) for v in ed),
+                    dot,
+                    perp,
+                    t,
+                )
+            )
+    return issues, warnings
+
+
 def validate_script(path, params=None, lib=None):
     """返回 dict(ok, script, issues, warnings, solids, ports, bbox)。"""
     result = {"script": os.path.abspath(path), "ok": False, "issues": [], "warnings": [],
@@ -171,10 +399,20 @@ def validate_script(path, params=None, lib=None):
         result["issues"].extend(api_issues)
         return result
 
+    result["warnings"].extend(_find_static_warnings(path))
+
     try:
         from .model import inspect_script
         job = inspect_script(path)
         result["entry"] = job.get("stem", "")
+        if (
+            job.get("group") == "Pipe"
+            and result["entry"] not in _NON_CIRCULAR_PIPE_STEMS
+            and not str(result["entry"]).startswith("CT_")
+        ):
+            result["warnings"].append(
+                u"脚本声明 Group=\"Pipe\"：普通圆形直管在 Plant 3D 中走原生 CPP（D=<MatchingPipeOd>,L=-1,OF=-1），无需自定义 Python 脚本；仅矩形/非圆截面直段（如桥架）才需保留"
+            )
         # 没有同名 CSV 时自动生成默认预设表（按脚本默认值推导），校验不再挡路
         if job.get("skip_reason") == "没有同名 CSV":
             try:
@@ -328,6 +566,14 @@ def validate_script(path, params=None, lib=None):
 
     for index, port in enumerate(ports):
         point = port.get("point") if isinstance(port, dict) else None
+        direction = port.get("dir") if isinstance(port, dict) else None
+        if direction is not None:
+            dnorm = (direction[0] ** 2 + direction[1] ** 2 + direction[2] ** 2) ** 0.5
+            if dnorm < 1e-6 or abs(dnorm - 1.0) > 0.05:
+                result["issues"].append(
+                    u"端口 %d 外法向 %s 不是有效单位向量（模长 %.4f）"
+                    % (index + 1, tuple(round(v, 3) for v in direction), dnorm)
+                )
         if point is None:
             continue
         px, py, pz = point
@@ -346,6 +592,10 @@ def validate_script(path, params=None, lib=None):
                 % (index + 1, round(px, 1), round(py, 1), round(pz, 1),
                    round(xmin, 1), round(xmax, 1), round(ymin, 1), round(ymax, 1),
                    round(zmin, 1), round(zmax, 1)))
+
+    arc_issues, arc_warnings = _check_arc3d_port_alignment(session, ports, is_support)
+    result["issues"].extend(arc_issues)
+    result["warnings"].extend(arc_warnings)
 
     result["ok"] = not result["issues"]
     return result

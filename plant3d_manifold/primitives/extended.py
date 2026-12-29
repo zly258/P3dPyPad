@@ -138,6 +138,7 @@ def ARC3D2(s, D=25.0, D2=0.0, R=100.0, A=90.0, **kw):
         cx, cy, R, r2, r1, start_ang, rad, n_seg=0
     )
     body = ManifoldBody(s, shape, params={"D": r1, "D2": r2, "R": R, "A": A})
+    body._arc_local_endpoints = ((p0, d0), (p1, d1))
     body.addPoint(p0, d0)
     body.addPoint(p1, d1)
     return body
@@ -162,11 +163,17 @@ def ARC3DS(s, D=25.0, D2=0.0, R=100.0, A=90.0, S=3, **kw):
         cx, cy, R, r2, r1, start_ang, rad, n_seg=n_seg
     )
     body = ManifoldBody(s, shape, params={"D": r1, "D2": r2, "R": R, "A": A, "S": n_seg})
-    body.addPoint((mX, 0.0, 0.0), (1.0, 0.0, 0.0))
+    p0 = (mX, 0.0, 0.0)
+    d0 = (1.0, 0.0, 0.0)
     if abs(A - 180.0) < 1e-4:
-        body.addPoint((R, 2.0 * R, 0.0), (1.0, 0.0, 0.0))
+        p1 = (R, 2.0 * R, 0.0)
+        d1 = (1.0, 0.0, 0.0)
     else:
-        body.addPoint((-mX * math.cos(rad), mX * math.sin(rad), 0.0), (-math.cos(rad), math.sin(rad), 0.0))
+        p1 = (-mX * math.cos(rad), mX * math.sin(rad), 0.0)
+        d1 = (-math.cos(rad), math.sin(rad), 0.0)
+    body._arc_local_endpoints = ((p0, d0), (p1, d1))
+    body.addPoint(p0, d0)
+    body.addPoint(p1, d1)
     return body
 
 

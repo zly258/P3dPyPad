@@ -55,6 +55,8 @@ def deliver(path, *, reviewed_script=False):
                 mode = "HLR" if size == 640 else "ShadedWithEdges"
                 if img.format != "PNG" or img.size != (size, size) or img.info.get("RenderMode") != mode:
                     raise ValueError(f"Wrong render mode or size: {size}")
+                if img.mode != "RGB":
+                    raise ValueError(f"Expected 3-channel RGB PNG without alpha: {size} ({img.mode})")
                 if img.convert("L").getextrema()[0] >= 245:
                     raise ValueError(f"Blank preview: {size}")
                 if size == 640 and int(img.info.get("DimensionCount", 0)) < 1:
