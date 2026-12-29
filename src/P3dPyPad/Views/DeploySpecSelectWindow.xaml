@@ -60,6 +60,15 @@
                 Margin="0,0,0,8"
                 Style="{StaticResource Panel.ToolStrip}">
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkScriptsOnly"
+                          IsChecked="False"
+                          Margin="0,0,24,0"
+                          VerticalAlignment="Center"
+                          FontWeight="SemiBold"
+                          Content="仅更新脚本和预览图（修复错位 · 不改库数据）"
+                          ToolTip="只同步 .py 脚本与四档预览图 (_32/_64/_200/_640.png) 并重新执行 PLANTREGISTERCUSTOMSCRIPTS，不改动任何 .pcat/.acat/.pspc/.pspx、Piping.dcf、.peqx 或原厂库数据。"
+                          Checked="ScriptsOnly_Changed"
+                          Unchecked="ScriptsOnly_Changed" />
                 <CheckBox x:Name="ChkSyncScripts"
                           IsChecked="True"
                           Margin="0,0,24,0"

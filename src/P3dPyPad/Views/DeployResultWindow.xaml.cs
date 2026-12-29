@@ -67,10 +67,21 @@ namespace P3dPyPad
             if (res != null)
             {
                 ValKpiScripts.Text = string.Format("{0:N0}", res.ScriptsCopied);
-                ValKpiEquip.Text = string.Format("{0:N0}", res.EquipmentRegistered);
-                ValKpiCats.Text = string.Format("{0} / {1:N0}", res.CatalogsCopied, res.CatalogThumbFilesCopied);
-                ValKpiSpecs.Text = string.Format("{0} / {1}", res.CpakSpecsCopied, res.SpecsCopied);
-                ValKpiAppend.Text = _zh ? string.Format("{0} 项", res.NativeAppendLogs.Count) : string.Format("{0}", res.NativeAppendLogs.Count);
+                if (res.ScriptsAndPreviewsOnly)
+                {
+                    var skipped = _zh ? "已跳过" : "Skipped";
+                    ValKpiEquip.Text = skipped;
+                    ValKpiCats.Text = skipped;
+                    ValKpiSpecs.Text = skipped;
+                    ValKpiAppend.Text = skipped;
+                }
+                else
+                {
+                    ValKpiEquip.Text = string.Format("{0:N0}", res.EquipmentRegistered);
+                    ValKpiCats.Text = string.Format("{0} / {1:N0}", res.CatalogsCopied, res.CatalogThumbFilesCopied);
+                    ValKpiSpecs.Text = string.Format("{0} / {1}", res.CpakSpecsCopied, res.SpecsCopied);
+                    ValKpiAppend.Text = _zh ? string.Format("{0} 项", res.NativeAppendLogs.Count) : string.Format("{0}", res.NativeAppendLogs.Count);
+                }
             }
             if (!_zh)
             {

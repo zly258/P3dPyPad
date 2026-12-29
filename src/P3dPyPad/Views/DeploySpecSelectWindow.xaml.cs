@@ -18,10 +18,13 @@ namespace P3dPyPad
         private readonly ObservableCollection<OneClickDeployService.DeploySpecOption> _visibleOptions;
         private readonly bool _zh;
         private bool _isLoading;
+        private bool _prevSyncScripts = true;
+        private bool _prevAppendNative = true;
 
         public HashSet<string> SelectedSpecStems { get; private set; }
+        public bool ScriptsAndPreviewsOnly { get { return ChkScriptsOnly.IsChecked == true; } }
         public bool SyncScriptsAndEquipment { get { return ChkSyncScripts.IsChecked == true; } }
-        public bool AppendToNativeLibraries { get { return ChkAppendNative.IsChecked == true; } }
+        public bool AppendToNativeLibraries { get { return !ScriptsAndPreviewsOnly && ChkAppendNative.IsChecked == true; } }
 
         internal DeploySpecSelectWindow(OneClickDeployService.DeployScanContext scanCtx)
         {
@@ -68,18 +71,23 @@ namespace P3dPyPad
         private void SetLoadingState(bool loading)
         {
             _isLoading = loading;
-            LoadingOverlay.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
-            BtnDeploy.IsEnabled = !loading && (_allOptions.Any(o => o.IsSelected) || SyncScriptsAndEquipment);
-            BtnSelectAll.IsEnabled = !loading;
-            BtnSelectNone.IsEnabled = !loading;
-            BtnSelectMissing.IsEnabled = !loading;
-            BtnInvert.IsEnabled = !loading;
-            CategoryCombo.IsEnabled = !loading;
-            SearchBox.IsEnabled = !loading;
+            LoadingOverlay.Visibility = loading && !ScriptsAndPreviewsOnly ? Visibility.Visible : Visibility.Collapsed;
+            var specInteractive = !loading && !ScriptsAndPreviewsOnly;
+            BtnDeploy.IsEnabled = ScriptsAndPreviewsOnly || (!loading && (_allOptions.Any(o => o.IsSelected) || SyncScriptsAndEquipment));
+            BtnSelectAll.IsEnabled = specInteractive;
+            BtnSelectNone.IsEnabled = specInteractive;
+            BtnSelectMissing.IsEnabled = specInteractive;
+            BtnInvert.IsEnabled = specInteractive;
+            CategoryCombo.IsEnabled = specInteractive;
+            SearchBox.IsEnabled = specInteractive;
+            SpecGrid.IsEnabled = specInteractive;
             if (loading)
             {
                 TxtBadgeTotal.Text = _zh ? "扫描中…" : "Scanning…";
-                TxtSummary.Text = _zh ? "正在读取内置等级库信息…" : "Loading built-in specs…";
+                if (!ScriptsAndPreviewsOnly)
+                {
+                    TxtSummary.Text = _zh ? "正在读取内置等级库信息…" : "Loading built-in specs…";
+                }
                 TxtLoading.Text = _zh ? "正在扫描内置等级库与项目状态…" : "Scanning built-in specs & project…";
             }
         }
@@ -148,6 +156,12 @@ namespace P3dPyPad
             BtnSelectNone.Content = _zh ? "全不选" : "None";
             BtnSelectMissing.Content = _zh ? "仅未部署" : "Not deployed";
             BtnInvert.Content = _zh ? "反选" : "Invert";
+            ChkScriptsOnly.Content = _zh
+                ? "仅更新脚本和预览图（修复错位 · 不改库数据）"
+                : "Update scripts & previews only (no catalog/spec changes)";
+            ChkScriptsOnly.ToolTip = _zh
+                ? "只同步 .py 脚本与四档预览图 (_32/_64/_200/_640.png) 并重新执行 PLANTREGISTERCUSTOMSCRIPTS，不改动任何 .pcat/.acat/.pspc/.pspx、Piping.dcf、.peqx 或原厂库数据。"
+                : "Only sync .py scripts and 4-size thumbnails and re-run PLANTREGISTERCUSTOMSCRIPTS; leaves all .pcat/.acat/.pspc/.pspx, Piping.dcf, .peqx, and native catalogs untouched.";
             ChkSyncScripts.Content = _zh
                 ? "同步脚本与设备模板 (.py / 缩略图 / .peqx)"
                 : "Sync scripts & equipment (.py / thumbnails / .peqx)";
@@ -230,6 +244,20 @@ namespace P3dPyPad
 
         private void UpdateSummary()
         {
+            if (ScriptsAndPreviewsOnly)
+            {
+                BtnDeploy.IsEnabled = true;
+                BtnDeploy.Content = _zh ? "仅更新脚本" : "Update Scripts";
+                TxtSummary.Text = _zh
+                    ? "仅同步 .py 脚本与四档预览图并重新注册，不改动任何元件库 / 等级库 / 原厂库 / 项目挂载数据。"
+                    : "Syncs .py scripts and thumbnails and re-registers only; no catalog/spec/native DB changes.";
+                TxtSummary.ToolTip = _zh
+                    ? "适合修复脚本错位、更新模型几何与预览图。"
+                    : "Ideal for fixing script misalignment and refreshing previews.";
+                return;
+            }
+
+            BtnDeploy.Content = _zh ? "开始部署" : "Deploy";
             var selected = _allOptions.Where(o => o.IsSelected).ToList();
             var catalogCount = selected
                 .SelectMany(o => o.ReferencedCatalogStems ?? new List<string>())
@@ -301,6 +329,30 @@ namespace P3dPyPad
             UpdateSummary();
         }
 
+        private void ScriptsOnly_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            if (ScriptsAndPreviewsOnly)
+            {
+                // 记住用户先前勾选状态，取消“仅更新脚本”时自动恢复
+                _prevSyncScripts = ChkSyncScripts.IsChecked == true;
+                _prevAppendNative = ChkAppendNative.IsChecked == true;
+                ChkSyncScripts.IsChecked = true;
+                ChkSyncScripts.IsEnabled = false;
+                ChkAppendNative.IsChecked = false;
+                ChkAppendNative.IsEnabled = false;
+            }
+            else
+            {
+                ChkSyncScripts.IsEnabled = true;
+                ChkSyncScripts.IsChecked = _prevSyncScripts;
+                ChkAppendNative.IsEnabled = true;
+                ChkAppendNative.IsChecked = _prevAppendNative;
+            }
+            SetLoadingState(_isLoading);
+            UpdateSummary();
+        }
+
         private void Option_Changed(object sender, RoutedEventArgs e)
         {
             if (!IsLoaded) return;
@@ -333,6 +385,26 @@ namespace P3dPyPad
 
         private void Deploy_Click(object sender, RoutedEventArgs e)
         {
+            if (ScriptsAndPreviewsOnly)
+            {
+                var scriptsMsg = _zh
+                    ? "本次将仅更新 CustomScripts 目录下的 .py 脚本与四档预览图（_32/_64/_200/_640.png），清理错位副本并重新执行 PLANTREGISTERCUSTOMSCRIPTS。\n\n"
+                      + "• 不会修改任何元件库 (.pcat/.acat)、等级库 (.pspc/.pspx)、项目 Piping.dcf、设备模板 (.peqx) 或原厂库数据。\n"
+                      + "• 完成后完全重启 AutoCAD Plant 3D 即可生效。\n\n确认继续更新吗？"
+                    : "This will only update .py scripts and 4-size thumbnails in CustomScripts, clean up misplaced duplicates, and re-run PLANTREGISTERCUSTOMSCRIPTS.\n\n"
+                      + "• No .pcat/.acat, .pspc/.pspx, Piping.dcf, .peqx, or native catalog data will be modified.\n"
+                      + "• Restart AutoCAD Plant 3D afterward to refresh.\n\nContinue?";
+                var scriptsTitle = _zh ? "仅更新脚本和预览图 - P3dPyPad" : "Update Scripts & Previews Only - P3dPyPad";
+                if (MessageBox.Show(this, scriptsMsg, scriptsTitle, MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.OK) != MessageBoxResult.OK)
+                {
+                    return;
+                }
+                SelectedSpecStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                DialogResult = true;
+                Close();
+                return;
+            }
+
             // 部署前明确提示用户手动备份关键数据，并说明程序自动备份的范围与位置（不堆积到主界面小字中）
             var appendNoteZh = AppendToNativeLibraries
                 ? "本次将追加支吊架/管嘴至原厂库（按模板幂等替换，写入前自动全量备份目标 .acat / .pspc）。"

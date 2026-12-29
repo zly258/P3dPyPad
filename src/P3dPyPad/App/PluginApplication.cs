@@ -1204,6 +1204,7 @@ namespace P3dPyPad
             var selectedSpecStems = selector.SelectedSpecStems;
             var syncScriptsAndEquipment = selector.SyncScriptsAndEquipment;
             var appendToNativeLibraries = selector.AppendToNativeLibraries;
+            var scriptsAndPreviewsOnly = selector.ScriptsAndPreviewsOnly;
 
             OneClickDeployService.DeployResult res;
             string logPath;
@@ -1212,9 +1213,11 @@ namespace P3dPyPad
                 logPath = ui.LogPath;
                 try
                 {
-                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment, appendToNativeLibraries);
+                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment, appendToNativeLibraries, scriptsAndPreviewsOnly);
                     ui.Report(100, res.Success
-                        ? $"部署完成：元件库 {res.CatalogsCopied}，缩略图 {res.CatalogThumbDirsCopied} 目录/{res.CatalogThumbFilesCopied} 张，CPak 等级库 {res.CpakSpecsCopied}，项目等级库 {res.SpecsCopied}（新挂载 {res.SpecsAttached}）"
+                        ? (res.ScriptsAndPreviewsOnly
+                            ? $"脚本与预览图更新完成：已同步 {res.ScriptsCopied} 个文件（未改动任何库数据）"
+                            : $"部署完成：元件库 {res.CatalogsCopied}，缩略图 {res.CatalogThumbDirsCopied} 目录/{res.CatalogThumbFilesCopied} 张，CPak 等级库 {res.CpakSpecsCopied}，项目等级库 {res.SpecsCopied}（新挂载 {res.SpecsAttached}）")
                         : res.ErrorMessage);
                 }
                 catch (Exception ex)
@@ -1234,6 +1237,15 @@ namespace P3dPyPad
             sb.AppendLine("Log: " + logPath);
             if (LocalizationManager.IsChinese)
             {
+                if (res.ScriptsAndPreviewsOnly)
+                {
+                    sb.AppendLine("脚本与预览图更新已完成（未修改任何库数据）：");
+                    sb.AppendLine($"• 已按分类更新脚本与缩略图（.py 与四档 PNG）：{res.ScriptsCopied} 个");
+                    sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
+                    sb.AppendLine("• 已跳过设备模板 (.peqx)、元件库 (.pcat/.acat)、等级库 (.pspc/.pspx)、项目挂载 (Piping.dcf) 与原厂库。");
+                }
+                else
+                {
                 sb.AppendLine("一键部署已完成：");
                 sb.AppendLine($"• 已按分类拷贝脚本与缩略图（.py 与四档 PNG）：{res.ScriptsCopied} 个");
                 sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
@@ -1260,6 +1272,7 @@ namespace P3dPyPad
                         sb.AppendLine("  - " + line);
                     }
                 }
+                }
                 if (res.Warnings.Count > 0)
                 {
                     sb.AppendLine($"• 注意（{res.Warnings.Count} 项告警）：");
@@ -1285,6 +1298,15 @@ namespace P3dPyPad
             }
             else
             {
+                if (res.ScriptsAndPreviewsOnly)
+                {
+                    sb.AppendLine("Scripts & Previews Update Completed (no catalog/spec data changed):");
+                    sb.AppendLine($"• Updated categorized scripts & thumbnails (.py / 4-size PNG): {res.ScriptsCopied}");
+                    sb.AppendLine($"  Target: {res.TargetCpakDir}\\CustomScripts");
+                    sb.AppendLine("• Skipped equipment (.peqx), catalogs (.pcat/.acat), specs (.pspc/.pspx), Piping.dcf attach, and native catalogs.");
+                }
+                else
+                {
                 sb.AppendLine("One-Click Deployment Completed:");
                 sb.AppendLine($"• Copied categorized scripts & thumbnails (.py / _200.png): {res.ScriptsCopied}");
                 sb.AppendLine($"  Target: {res.TargetCpakDir}\\CustomScripts");
@@ -1310,6 +1332,7 @@ namespace P3dPyPad
                     {
                         sb.AppendLine("  - " + line);
                     }
+                }
                 }
                 if (res.Warnings.Count > 0)
                 {

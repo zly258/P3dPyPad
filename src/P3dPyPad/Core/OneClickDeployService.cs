@@ -56,6 +56,7 @@ namespace P3dPyPad
             public int SpecsAttached { get; set; }
             public bool RegisterCommandSent { get; set; }
             public bool RegisterVerified { get; set; }
+            public bool ScriptsAndPreviewsOnly { get; set; }
             public string RegistryMessage { get; set; }
             public int RegistryIssueCount { get; set; }
             public List<string> NativeAppendLogs { get; } = new List<string>();
@@ -515,10 +516,17 @@ namespace P3dPyPad
             Action<int, string> progress = null,
             ICollection<string> selectedSpecStems = null,
             bool syncScriptsAndEquipment = true,
-            bool appendToNativeLibraries = false)
+            bool appendToNativeLibraries = false,
+            bool scriptsAndPreviewsOnly = false)
         {
             progress?.Invoke(1, "检查脚本目录与 Plant 3D 内容目录");
             var result = new DeployResult();
+            if (scriptsAndPreviewsOnly)
+            {
+                result.ScriptsAndPreviewsOnly = true;
+                syncScriptsAndEquipment = true;
+                appendToNativeLibraries = false;
+            }
             var srcScripts = ResolveSourceScriptsDir();
             if (string.IsNullOrEmpty(srcScripts) || !Directory.Exists(srcScripts))
             {
@@ -579,17 +587,31 @@ namespace P3dPyPad
                     progress?.Invoke(35, "重置旧脚本注册表缓存");
                     CustomScriptRegistry.ResetGeneratedRegistries(targetCustomScripts, snapshot);
 
-                    // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx
-                    var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
-                    snapshot.EnsureDirectory(targetEquipmentDir);
-                    progress?.Invoke(37, "处理设备模板 (.peqx)");
-                    result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot, progress);
+                    // 2. 自动注册设备 -> <CPak Common>\equipment\*.peqx（仅更新脚本与预览图模式跳过）
+                    if (!scriptsAndPreviewsOnly)
+                    {
+                        var targetEquipmentDir = Path.Combine(targetCpak, "equipment");
+                        snapshot.EnsureDirectory(targetEquipmentDir);
+                        progress?.Invoke(37, "处理设备模板 (.peqx)");
+                        result.EquipmentRegistered = RegisterEquipmentPeqx(srcScripts, targetEquipmentDir, targetCustomScripts, snapshot, progress);
+                    }
+                    else
+                    {
+                        progress?.Invoke(37, "已跳过设备模板 (.peqx)，仅更新脚本与四档预览图");
+                    }
                 }
                 else
                 {
                     progress?.Invoke(37, "已跳过脚本与设备同步，仅部署所选等级库");
                 }
 
+                if (scriptsAndPreviewsOnly)
+                {
+                    // 仅更新脚本与四档预览图模式：跳过全部元件库/等级库/项目挂载/原厂库操作
+                    progress?.Invoke(76, "仅更新脚本与预览图模式：已跳过元件库、等级库、项目挂载与原厂库");
+                }
+                else
+                {
                 // 3. 拷贝元件库 (.pcat/.acat) 及同名缩略图目录（含空格目录名） -> <CPak Common>\
                 var overrideBackupRoot = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -743,6 +765,7 @@ namespace P3dPyPad
                         // 兜底保护：原厂库被占用或版本差异异常时绝不中断整体部署流程
                         result.Warnings.Add("追加至原厂库时出现异常（已跳过，不影响独立库部署）：" + ex.GetBaseException().Message);
                     }
+                }
                 }
             }
             finally
