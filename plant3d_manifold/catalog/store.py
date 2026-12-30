@@ -205,6 +205,7 @@ _FALLBACK_TABLE_SQL = {
     "Elbow": 'CREATE TABLE "Elbow"("PnPID" integer, "Angle" double, "Radius" double, Primary key ("PnPID"))',
     "Pipe": 'CREATE TABLE "Pipe"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "SingleBranchFitting": 'CREATE TABLE "SingleBranchFitting"("PnPID" integer, "BranchAngle1" double, Primary key ("PnPID"))',
+    "Olet": 'CREATE TABLE "Olet"("PnPID" integer, "PartSubType" VarChar(255), "Length" double, "CurveRadius" double, Primary key ("PnPID"))',
     "Tee": 'CREATE TABLE "Tee"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Reducer": 'CREATE TABLE "Reducer"("PnPID" integer, "Length" double, Primary key ("PnPID"))',
     "Cross": 'CREATE TABLE "Cross"("PnPID" integer, "Length" double, "BranchAngle1" double, Primary key ("PnPID"))',

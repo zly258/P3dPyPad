@@ -229,6 +229,15 @@ _GROUPS = {
         "iso": "TYPE=TEE,SKEY=TEBW",
         "category": "Fittings",
     },
+    "Olet": {
+        "domain": "piping",
+        "pnp_class": "Olet",
+        "image": "Olet",
+        "chain": ["PipeRunComponent", "SingleBranchFitting", "Olet"],
+        "end": "Universal_ET",
+        "iso": "TYPE=OLET,SKEY=SOSW",
+        "category": "Olet",
+    },
     "Reducer": {
         "domain": "piping",
         "pnp_class": "Reducer",

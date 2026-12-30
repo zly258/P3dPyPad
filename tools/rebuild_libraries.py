@@ -599,6 +599,16 @@ def _generate_catalog_thumbnails(
                     if cand.is_file():
                         src = cand
                         break
+            if src is None and str(stem or "").upper() == "CPP":
+                # 原生 CPP 直管无 .py 源文件，回退复用项目主库同尺寸 Pipe_*.png 缩略图
+                fallback_root = REPO_ROOT / "pyscripts" / "_libs" / PIPES_CATALOG_NAME
+                for cand_sz in (sz, 200, 640, 64, 32):
+                    cdir = fallback_root / str(cand_sz)
+                    if cdir.is_dir():
+                        matches = sorted(cdir.glob(f"Pipe_*_{cand_sz}.png"))
+                        if matches:
+                            src = matches[0]
+                            break
             if src is not None:
                 shutil.copy2(src, dst)
                 copied += 1
@@ -761,6 +771,90 @@ def _write_cabletray_pspx_priorities(pspx_path: Path, pspc_path: Path) -> None:
     tmp_zip.replace(pspx_path)
 
 
+# 上海佑利 CPVC / UPVC 原生内置 CPP 直管规格表（ND, OD, WallThickness, Weight_CPVC, Weight_UPVC）
+_YOULI_CPP_PIPES = (
+    (15.0, 20.0, 2.0, 0.701, 0.633),
+    (20.0, 25.0, 2.2, 0.977, 0.882),
+    (25.0, 32.0, 2.4, 1.384, 1.25),
+    (32.0, 40.0, 3.0, 2.162, 1.953),
+    (40.0, 50.0, 3.7, 3.336, 3.013),
+    (50.0, 63.0, 4.7, 5.336, 4.82),
+    (65.0, 75.0, 5.6, 7.569, 6.836),
+    (80.0, 90.0, 6.7, 10.869, 9.817),
+    (100.0, 110.0, 8.1, 16.075, 14.519),
+    (125.0, 140.0, 10.3, 26.018, 23.5),
+    (150.0, 160.0, 11.8, 34.059, 30.763),
+    (200.0, 225.0, 16.6, 67.378, 60.858),
+    (250.0, 280.0, 20.6, 104.078, 94.006),
+    (300.0, 315.0, 23.2, 131.855, 119.095),
+)
+
+
+def _make_youli_cpp_pipe_job(variant: str) -> dict:
+    """构造上海佑利原生内置 CPP 直管族（变长 Length=0, UseFixedLength=0），确保重建后直管不丢失。"""
+    is_cpvc = variant.upper() == "CPVC"
+    mat_code = "CPVC" if is_cpvc else "UPVC"
+    mat_name = "CPVC 工业级氯化聚氯乙烯" if is_cpvc else "UPVC 工业级硬聚氯乙烯"
+    std = "GB/T 18998" if is_cpvc else "GB/T 4219"
+    pfld = f"上海佑利 工业直管(PN1.6) ({mat_code}, {std})"
+    sizes = []
+    for nd, od, wt, w_cpvc, w_upvc in _YOULI_CPP_PIPES:
+        dn_txt = f"{nd:g}"
+        od_txt = f"{od:g}"
+        preset = f"YL_PIPE_DN{dn_txt}_{mat_code}"
+        sizes.append({
+            "preset": preset,
+            "call": {"D": od, "L": -1.0, "OF": -1.0},
+            "param_def": f"D={od_txt},L=-1,OF=-1",
+            "nominals": [nd, nd],
+            "ods": [od, od],
+            "ends": ["PL", "PL"],
+            "short": "佑利工业直管(PN1.6)",
+            "long": f"上海佑利 工业直管(PN1.6) DN{dn_txt} PN16 {mat_code}",
+            "iso": "TYPE=PIPE",
+            "weight": w_cpvc if is_cpvc else w_upvc,
+            "weight_unit": "kg",
+            "standard": std,
+            "design_std": "上海佑利2024样册",
+            "design_pressure_factor": None,
+            "material": mat_name,
+            "material_code": mat_code,
+            "manufacturer": "上海佑利积水管业有限公司",
+            "gasket_std": "",
+            "flange_thickness": None,
+            "flange_std": "",
+            "wall_thickness": wt,
+            "pressure": "PN16",
+            "facing": "",
+            "schedule": "",
+            "item_code": preset,
+            "subtype": None,
+            "engagement_length": 0.0,
+            "component_designation": None,
+            "pipe_length": 0.0,
+            "use_fixed_length": 0,
+        })
+    return {
+        "stem": "CPP",
+        "path": "",
+        "csv_path": "",
+        "group": "Pipe",
+        "domain": "piping",
+        "pnp_class": "Pipe",
+        "image": "Pipe",
+        "chain": ["PipeRunComponent", "Pipe"],
+        "category": "Pipe",
+        "first_port_endtypes": "PL",
+        "ports": 2,
+        "params": [],
+        "tooltip": pfld,
+        "tooltip_short": "佑利工业直管(PN1.6)",
+        "tooltip_long": pfld,
+        "sizes": sizes,
+        "warnings": [],
+    }
+
+
 def build_plan(groups: dict, only: set | None = None) -> dict:
     """Compute expected target counts for all managed libraries."""
     plan = {}
@@ -828,22 +922,27 @@ def build_plan(groups: dict, only: set | None = None) -> dict:
             else:
                 cat_rows += n * 2
                 cat_fams += 2
+        # 包含原生 CPP 直管（CPVC/UPVC 各 14 条，共享元件库合计 28 条）
+        cpp_n = len(_YOULI_CPP_PIPES)
+        cat_rows += cpp_n * 2
+        cat_fams += 2
+        spec_rows += cpp_n
         plan["P3dPyPadYLPVC.pcat"] = {
             "group": "youli",
-            "templates": len(groups["youli"]),
+            "templates": len(groups["youli"]) + 1,
             "families": cat_fams,
             "rows": cat_rows,
         }
         plan["P3dPyPadYLCPVC.pspc"] = {
             "group": "youli",
-            "templates": len(groups["youli"]),
-            "families": len(groups["youli"]),
+            "templates": len(groups["youli"]) + 1,
+            "families": len(groups["youli"]) + 1,
             "rows": spec_rows,
         }
         plan["P3dPyPadYLUPVC.pspc"] = {
             "group": "youli",
-            "templates": len(groups["youli"]),
-            "families": len(groups["youli"]),
+            "templates": len(groups["youli"]) + 1,
+            "families": len(groups["youli"]) + 1,
             "rows": spec_rows,
         }
 
@@ -1138,6 +1237,36 @@ def rebuild_libraries(
                         "id_namespace": f"spec:{upvc_spec_name}:UPVC",
                     })
 
+            # 注入上海佑利原生内置 CPP 直管（CPVC/UPVC 各 14 条，确保重建后 PLANTPIPEADD 可用）
+            c_pipe_job = _make_youli_cpp_pipe_job("CPVC")
+            u_pipe_job = _make_youli_cpp_pipe_job("UPVC")
+            cat_fam_cp = stable_uuid(f"catalog:{youli_cat_name}:CPVC:CPP")
+            cat_fam_up = stable_uuid(f"catalog:{youli_cat_name}:UPVC:CPP")
+            cat_entries.append({
+                "job": c_pipe_job,
+                "family_uuid": cat_fam_cp,
+                "id_namespace": f"cat:{youli_cat_name}:CPVC:CPP",
+            })
+            cat_entries.append({
+                "job": u_pipe_job,
+                "family_uuid": cat_fam_up,
+                "id_namespace": f"cat:{youli_cat_name}:UPVC:CPP",
+            })
+            cpvc_entries.append({
+                "job": c_pipe_job,
+                "family_uuid": stable_uuid(f"spec:{cpvc_spec_name}:CPVC:CPP"),
+                "catalog_family_uuid": cat_fam_cp,
+                "catalog_id": youli_cat_name,
+                "id_namespace": f"spec:{cpvc_spec_name}:CPVC:CPP",
+            })
+            upvc_entries.append({
+                "job": u_pipe_job,
+                "family_uuid": stable_uuid(f"spec:{upvc_spec_name}:UPVC:CPP"),
+                "catalog_family_uuid": cat_fam_up,
+                "catalog_id": youli_cat_name,
+                "id_namespace": f"spec:{upvc_spec_name}:UPVC:CPP",
+            })
+
             youli_pcat = stage / f"{youli_cat_name}.pcat"
             cpvc_pspc = stage / f"{cpvc_spec_name}.pspc"
             cpvc_pspx = stage / f"{cpvc_spec_name}.pspx"
@@ -1155,6 +1284,8 @@ def rebuild_libraries(
                 cpvc_spec_name, "上海佑利 GB 工业用 CPVC 管道等级库 (GB/T 18998, PN16/PN10)", True, cpvc_entries,
             )
             _write_opc_pspx(cpvc_pspx, donors["pspx_donor"], cpvc_pspc.name)
+            from plant3d_manifold.catalog.branchtable import update_pspx_branchtable
+            update_pspx_branchtable(str(cpvc_pspc), str(cpvc_pspx))
             cpvc_stat["thumbnails"] = 0
 
             upvc_stat = _write_entries_to_db(
@@ -1162,6 +1293,7 @@ def rebuild_libraries(
                 upvc_spec_name, "上海佑利 GB 工业用 UPVC 管道等级库 (GB/T 4219, PN16/PN10)", True, upvc_entries,
             )
             _write_opc_pspx(upvc_pspx, donors["pspx_donor"], upvc_pspc.name)
+            update_pspx_branchtable(str(upvc_pspc), str(upvc_pspx))
             upvc_stat["thumbnails"] = 0
 
             staged_files.extend([youli_pcat, cpvc_pspc, cpvc_pspx, upvc_pspc, upvc_pspx])

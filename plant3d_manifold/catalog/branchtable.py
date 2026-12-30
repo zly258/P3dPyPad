@@ -60,19 +60,26 @@ def _collect_spec_branch_parts(pspc_path: str) -> Dict[str, object]:
         except Exception:
             has_p1 = False
 
-        # 如果有 Port 表，读取每个 PnPID 的端口口径集合以区分等径/异径
+        # 通过 PartPort 关联 Part.PnPID 读取每个构件的全部端口公称直径（含 S2+），准确区分等径/异径三通与支管座
         port_sizes_by_id: Dict[int, Set[float]] = {}
         if has_p1:
             try:
                 p_cols = {r[1].lower(): r[1] for r in con.execute("PRAGMA table_info(Port)").fetchall()}
+                pp_cols = {r[1].lower(): r[1] for r in con.execute("PRAGMA table_info(PartPort)").fetchall()}
                 p_nd = p_cols.get("nominaldiameter")
                 p_id = p_cols.get("pnpid")
-                if p_nd and p_id:
-                    for pid, nd in con.execute(f'SELECT "{p_id}", "{p_nd}" FROM Port WHERE "{p_nd}" IS NOT NULL'):
+                pp_part = pp_cols.get("part")
+                pp_port = pp_cols.get("port")
+                if p_nd and p_id and pp_part and pp_port:
+                    for part_id, nd in con.execute(
+                        f'SELECT pp."{pp_part}", p."{p_nd}" '
+                        f'FROM PartPort pp JOIN Port p ON p."{p_id}" = pp."{pp_port}" '
+                        f'WHERE p."{p_nd}" IS NOT NULL'
+                    ):
                         try:
                             v = float(nd)
                             if v > 0:
-                                port_sizes_by_id.setdefault(int(pid), set()).add(round(v, 3))
+                                port_sizes_by_id.setdefault(int(part_id), set()).add(round(v, 3))
                         except (TypeError, ValueError):
                             pass
             except Exception:
@@ -114,7 +121,9 @@ def _collect_spec_branch_parts(pspc_path: str) -> Dict[str, object]:
         if not fid or not fname:
             continue
         tag = f"{cat or ''} {short_desc or ''} {fname}".lower()
-        p_nds = sorted(port_sizes_by_id.get(int(pid), {nd}), reverse=True) if pid is not None else [nd]
+        p_nds_set = set(port_sizes_by_id.get(int(pid), set())) if pid is not None else set()
+        p_nds_set.add(nd)
+        p_nds = sorted(p_nds_set, reverse=True)
         hdr = p_nds[0]
         br = p_nds[-1]
         key = (fid, fname)
@@ -129,7 +138,7 @@ def _collect_spec_branch_parts(pspc_path: str) -> Dict[str, object]:
             "red" in tag or "异径" in tag or "reduziert" in tag
             or (len(p_nds) >= 2 and hdr > br + 1e-3)
         )
-        is_olet = "olet" in tag or "支管座" in tag or "支管台" in tag or "anbohrschelle" in tag or "sattel" in tag
+        is_olet = "olet" in tag or "支管座" in tag or "支管台" in tag or "马鞍" in tag or "anbohrschelle" in tag or "sattel" in tag
         is_red = ("reducer" in tag or "异径管" in tag or "大小头" in tag or "reduktion" in tag) and not is_tee
 
         if is_red_tee:

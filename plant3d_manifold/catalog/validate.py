@@ -385,6 +385,112 @@ def _check_arc3d_port_alignment(session, ports, is_support):
     return issues, warnings
 
 
+def _find_decorator_and_import_checks(path):
+    """检查 @activate 注册硬规则（返回 (errors, warnings)）：
+
+    errors:
+      1. 使用 @activate 但未导入 `from varmain.custom import *`（会被 varmain.primitiv.activate 接管并报 TypeError）；
+      2. `from varmain.custom import *` 写在 `from varmain.primitiv import *` 之前（同样被后者遮蔽）；
+      3. `@activate` 不是函数的最顶层装饰器。
+    warnings:
+      4. `@activate(..., Ports=2)` 传了非字符串整型端口数（2019/2026 实测不阻断注册，建议统一改为字符串）；
+      5. `@group(...)` 写在 `@param(...)` 下方（与自下而上压栈逆序规则不符）；
+      6. `@activate` 与 `def` 之间存在空行或 `#` 注释；
+      7. 声明了保留参数名 `@param(ID=...)`；
+      8. TooltipShort/TooltipLong 含未转义 `<`、`>`、`&`。
+    """
+    errors = []
+    warnings = []
+    try:
+        with open(path, "r", encoding="utf-8-sig", errors="ignore") as fp:
+            source = fp.read()
+        tree = ast.parse(source, filename=path)
+    except Exception:
+        return errors, warnings
+
+    has_activate = False
+    custom_line = None
+    prim_line = None
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            names = [a.name for a in node.names]
+            if mod == "varmain.custom" and ("*" in names or "activate" in names):
+                custom_line = getattr(node, "lineno", 0)
+            elif mod == "varmain.primitiv" and "*" in names:
+                prim_line = getattr(node, "lineno", 0)
+
+    src_lines = source.splitlines()
+    for node in tree.body:
+        if not isinstance(node, ast.FunctionDef) or not node.decorator_list:
+            continue
+        dec_names = []
+        for dec in node.decorator_list:
+            if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Name):
+                dec_names.append(dec.func.id)
+                if dec.func.id == "activate":
+                    has_activate = True
+                    for kw in dec.keywords:
+                        if kw.arg == "Ports":
+                            if isinstance(kw.value, ast.Constant) and not isinstance(kw.value.value, str):
+                                warnings.append(
+                                    u"第 %d 行 @activate 的 Ports=%r 不是字符串（2019/2026 实测不阻断注册，建议改为 Ports=\"%s\"）"
+                                    % (getattr(dec, "lineno", 0), kw.value.value, kw.value.value)
+                                )
+                if dec.func.id == "param":
+                    for kw in dec.keywords:
+                        if kw.arg == "ID":
+                            warnings.append(
+                                u"第 %d 行声明了保留参数名 @param(ID=...)：与 PnP3dACPAdapter.arx 内部保留名冲突，入库/放置可能失败（若 ID 表示内径且已绑定库表，需同步改库后再重命名）"
+                                % getattr(dec, "lineno", 0)
+                            )
+                if dec.func.id in ("activate", "group", "param", "enum"):
+                    for kw in dec.keywords:
+                        if kw.arg in ("TooltipShort", "TooltipLong") and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                            if any(ch in kw.value.value for ch in ("&", "<", ">")):
+                                warnings.append(
+                                    u"第 %d 行 @%s %s 含未转义 XML 特殊字符（< > &），可能导致 variants.xml 解析失败"
+                                    % (getattr(dec, "lineno", 0), dec.func.id, kw.arg)
+                                )
+            elif isinstance(dec, ast.Name):
+                dec_names.append(dec.id)
+                if dec.id == "activate":
+                    has_activate = True
+        if "activate" in dec_names:
+            if dec_names[0] != "activate":
+                errors.append(
+                    u"第 %d 行函数 %s 的 @activate 不是最顶层装饰器（必须在最上方，否则 @param 默认值丢失）"
+                    % (node.lineno, node.name)
+                )
+            if "group" in dec_names and "param" in dec_names and dec_names.index("group") > dec_names.index("param"):
+                warnings.append(
+                    u"第 %d 行函数 %s 的 @group 写在 @param 下方：建议按 @activate -> @group -> @param 顺序排列"
+                    % (node.lineno, node.name)
+                )
+            start = node.decorator_list[0].lineno
+            end = node.lineno
+            for idx in range(start, end):
+                stripped = src_lines[idx - 1].strip() if 0 <= idx - 1 < len(src_lines) else ""
+                if not stripped or stripped.startswith("#"):
+                    warnings.append(
+                        u"第 %d 行：@activate 与 def %s 之间存在空行或注释，可能中断部分版本装饰器解析链"
+                        % (idx, node.name)
+                    )
+                    break
+
+    if has_activate:
+        if custom_line is None:
+            errors.append(
+                u"脚本使用了 @activate 装饰器但缺少 `from varmain.custom import *`：注册时会被 varmain.primitiv.activate 接管并报 TypeError: activate()() takes at least 1 argument (0 given)"
+            )
+        elif prim_line is not None and custom_line < prim_line:
+            errors.append(
+                u"`from varmain.custom import *`（第 %d 行）位于 `from varmain.primitiv import *`（第 %d 行）之前，activate 会被后者遮蔽并报 TypeError"
+                % (custom_line, prim_line)
+            )
+    return errors, warnings
+
+
 def validate_script(path, params=None, lib=None):
     """返回 dict(ok, script, issues, warnings, solids, ports, bbox)。"""
     result = {"script": os.path.abspath(path), "ok": False, "issues": [], "warnings": [],
@@ -397,6 +503,12 @@ def validate_script(path, params=None, lib=None):
     api_issues = _find_unsupported_primitive_calls(path)
     if api_issues:
         result["issues"].extend(api_issues)
+        return result
+
+    dec_errors, dec_warnings = _find_decorator_and_import_checks(path)
+    result["warnings"].extend(dec_warnings)
+    if dec_errors:
+        result["issues"].extend(dec_errors)
         return result
 
     result["warnings"].extend(_find_static_warnings(path))
@@ -585,6 +697,9 @@ def validate_script(path, params=None, lib=None):
             if nearest ** 0.5 > diagonal:
                 result["warnings"].append(
                     u"端口 %d 离实体太远（超过包围盒对角线），确认端口点是否写错" % (index + 1))
+            continue
+        # Olet/马鞍支管座遵循 Plant 3D 原厂 CPNS 约定：S1(index==0) 位于被接主管轴线上，自然落在马鞍弧体包围盒之外
+        if index == 0 and str(job.get("group") or "").lower() == "olet":
             continue
         if not inside:
             result["issues"].append(
