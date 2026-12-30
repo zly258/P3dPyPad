@@ -4,7 +4,7 @@
     "funcName": "VALVE_Y_STRAINER",
     "group": "Strainer",
     "tooltipShort": "法兰 Y 型过滤器",
-    "tooltipLong": "Flanged Y-Strainer with 45-deg Screen Chamber, Blind Cap & Drain Plug",
+    "tooltipLong": "Flanged Y-Strainer with 45-deg Screen Chamber, Blind Cap and Drain Plug",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

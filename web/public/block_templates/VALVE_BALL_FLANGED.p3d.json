@@ -4,7 +4,7 @@
     "funcName": "VALVE_BALL_FLANGED",
     "group": "Valve",
     "tooltipShort": "法兰球阀",
-    "tooltipLong": "Flanged Ball Valve with Body, Sphere Housing, Bore, Stem & Lever Handle",
+    "tooltipLong": "Flanged Ball Valve with Body, Sphere Housing, Bore, Stem and Lever Handle",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

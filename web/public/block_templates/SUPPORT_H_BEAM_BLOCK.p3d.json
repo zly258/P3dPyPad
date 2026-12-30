@@ -45,7 +45,7 @@
       "default": 10,
       "group": "MainDimensions",
       "tooltipShort": "腹板/翼缘厚",
-      "tooltipLong": "Web & Flange Thickness",
+      "tooltipLong": "Web and Flange Thickness",
       "ask4Dist": false
     }
   ],

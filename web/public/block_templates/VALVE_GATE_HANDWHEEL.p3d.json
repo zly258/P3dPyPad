@@ -4,7 +4,7 @@
     "funcName": "VALVE_GATE_HANDWHEEL",
     "group": "Valve",
     "tooltipShort": "带手轮法兰闸阀",
-    "tooltipLong": "Flanged Gate Valve with Bonnet, Rising Stem, Torus Handwheel & Spokes",
+    "tooltipLong": "Flanged Gate Valve with Bonnet, Rising Stem, Torus Handwheel and Spokes",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

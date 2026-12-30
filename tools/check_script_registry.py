@@ -16,6 +16,7 @@ u"""自定义脚本注册表体检（与插件 PYCHECK 同一套判定，离线�
 """
 from __future__ import print_function
 
+import ast
 import json
 import os
 import re
@@ -154,6 +155,72 @@ def _has_thumb(root, py_path, stem):
     return False
 
 
+def _check_script_decorators(cat_entries):
+    """静态检查可注册脚本的 @activate 导入遮蔽、Ports 类型、装饰器顺序、保留参数与 XML 转义隐患。"""
+    stats = {
+        "missing_custom_import": [],
+        "shadowed_custom_import": [],
+        "activate_not_top": [],
+        "non_str_ports": [],
+        "group_after_param": [],
+        "reserved_id_param": [],
+        "xml_unsafe_tooltip": [],
+    }
+    for py_path, stem in cat_entries:
+        try:
+            src = open(py_path, "r", encoding="utf-8-sig", errors="ignore").read()
+            tree = ast.parse(src, filename=py_path)
+        except Exception:
+            continue
+        custom_line = None
+        prim_line = None
+        for node in tree.body:
+            if isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                names = [a.name for a in node.names]
+                if mod == "varmain.custom" and ("*" in names or "activate" in names):
+                    custom_line = getattr(node, "lineno", 0)
+                elif mod == "varmain.primitiv" and "*" in names:
+                    prim_line = getattr(node, "lineno", 0)
+        has_activate = False
+        for node in tree.body:
+            if not isinstance(node, ast.FunctionDef) or not node.decorator_list:
+                continue
+            dec_names = []
+            for dec in node.decorator_list:
+                if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Name):
+                    dec_names.append(dec.func.id)
+                    if dec.func.id == "activate":
+                        has_activate = True
+                        for kw in dec.keywords:
+                            if kw.arg == "Ports" and isinstance(kw.value, ast.Constant) and not isinstance(kw.value.value, str):
+                                stats["non_str_ports"].append(stem)
+                    elif dec.func.id == "param":
+                        for kw in dec.keywords:
+                            if kw.arg == "ID":
+                                stats["reserved_id_param"].append(stem)
+                    if dec.func.id in ("activate", "group", "param", "enum"):
+                        for kw in dec.keywords:
+                            if kw.arg in ("TooltipShort", "TooltipLong") and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                                if any(ch in kw.value.value for ch in ("&", "<", ">")):
+                                    stats["xml_unsafe_tooltip"].append(stem)
+                elif isinstance(dec, ast.Name):
+                    dec_names.append(dec.id)
+                    if dec.id == "activate":
+                        has_activate = True
+            if "activate" in dec_names:
+                if dec_names[0] != "activate":
+                    stats["activate_not_top"].append(stem)
+                if "group" in dec_names and "param" in dec_names and dec_names.index("group") > dec_names.index("param"):
+                    stats["group_after_param"].append(stem)
+        if has_activate:
+            if custom_line is None:
+                stats["missing_custom_import"].append(stem)
+            elif prim_line is not None and custom_line < prim_line:
+                stats["shadowed_custom_import"].append(stem)
+    return {k: sorted(set(v)) for k, v in stats.items()}
+
+
 def analyze(root):
     stamps = _stems(root)
     cat_entries = _catalog_entries(root)
@@ -236,6 +303,37 @@ def analyze(root):
     rep["stale_pyc"] = _count_stale_pyc(root)
     if rep["stale_pyc"]:
         add("warn", "STALE_PYC", "存在 %d 个早于 .py 的陈旧 __pycache__ .pyc 缓存" % rep["stale_pyc"])
+
+    dec_stats = _check_script_decorators(cat_entries)
+    rep["decorator_checks"] = dec_stats
+    if dec_stats["missing_custom_import"]:
+        add("error", "MISSING_CUSTOM_IMPORT",
+            "有 %d 个脚本使用 @activate 但缺少 `from varmain.custom import *`（注册将报 TypeError）：%s"
+            % (len(dec_stats["missing_custom_import"]), ", ".join(dec_stats["missing_custom_import"][:5])))
+    if dec_stats["shadowed_custom_import"]:
+        add("error", "SHADOWED_CUSTOM_IMPORT",
+            "有 %d 个脚本把 `from varmain.custom import *` 写在 `from varmain.primitiv import *` 之前（activate 被遮蔽）：%s"
+            % (len(dec_stats["shadowed_custom_import"]), ", ".join(dec_stats["shadowed_custom_import"][:5])))
+    if dec_stats["activate_not_top"]:
+        add("error", "ACTIVATE_NOT_TOP",
+            "有 %d 个脚本的 @activate 不是最顶层装饰器：%s"
+            % (len(dec_stats["activate_not_top"]), ", ".join(dec_stats["activate_not_top"][:5])))
+    if dec_stats["non_str_ports"]:
+        add("warn", "NON_STR_PORTS",
+            "有 %d 个脚本的 @activate Ports 不是字符串（2019/2026 实测不阻断注册，建议统一写字符串如 Ports=\"1\"）：%s"
+            % (len(dec_stats["non_str_ports"]), ", ".join(dec_stats["non_str_ports"][:5])))
+    if dec_stats["group_after_param"]:
+        add("warn", "GROUP_AFTER_PARAM",
+            "有 %d 个脚本的 @group 写在 @param 下方：%s"
+            % (len(dec_stats["group_after_param"]), ", ".join(dec_stats["group_after_param"][:5])))
+    if dec_stats["reserved_id_param"]:
+        add("warn", "RESERVED_ID_PARAM",
+            "有 %d 个脚本声明了保留参数名 @param(ID=...)：%s"
+            % (len(dec_stats["reserved_id_param"]), ", ".join(dec_stats["reserved_id_param"][:5])))
+    if dec_stats["xml_unsafe_tooltip"]:
+        add("warn", "XML_UNSAFE_TOOLTIP",
+            "有 %d 个脚本的 Tooltip 含未转义 < > & 字符：%s"
+            % (len(dec_stats["xml_unsafe_tooltip"]), ", ".join(dec_stats["xml_unsafe_tooltip"][:5])))
 
     rep["error_count"] = sum(1 for i in issues if i["severity"] == "error")
     rep["ok"] = rep["error_count"] == 0

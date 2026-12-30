@@ -4,7 +4,7 @@
     "funcName": "REDUCER_ECC_FLANGED",
     "group": "Reducer",
     "tooltipShort": "双法兰偏心异径管",
-    "tooltipLong": "Eccentric Reducer Spool with Large & Small End Flanges",
+    "tooltipLong": "Eccentric Reducer Spool with Large and Small End Flanges",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

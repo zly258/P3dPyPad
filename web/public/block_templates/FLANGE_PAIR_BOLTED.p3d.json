@@ -4,7 +4,7 @@
     "funcName": "FLANGE_PAIR_BOLTED",
     "group": "Flange",
     "tooltipShort": "螺栓紧固法兰副",
-    "tooltipLong": "Mating Flange Pair Assembly with Ring Gasket, Center Bore & 4 Bolts",
+    "tooltipLong": "Mating Flange Pair Assembly with Ring Gasket, Center Bore and 4 Bolts",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

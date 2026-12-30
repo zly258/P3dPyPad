@@ -64,6 +64,19 @@ export function validateGraph(doc) {
   if (!isValidPyIdent(funcName)) {
     addDiag('error', 'META_FUNC_NAME', `构件函数名 "${funcName}" 不是合法的 Python 标识符`);
   }
+  const hasXmlUnsafe = (str) => /[&<>]/.test(String(str ?? ''));
+  if (doc.meta?.ports !== undefined && doc.meta?.ports !== null && String(doc.meta.ports).trim() !== '') {
+    const pNum = Number(doc.meta.ports);
+    if (!Number.isInteger(pNum) || pNum < 0 || pNum > 9) {
+      addDiag('error', 'META_PORTS_INVALID', `元信息端口数 "${doc.meta.ports}" 必须是 0~9 的整数`);
+    }
+  }
+  if (hasXmlUnsafe(doc.meta?.tooltipShort) || hasXmlUnsafe(doc.meta?.tooltipLong)) {
+    addDiag('warning', 'META_TOOLTIP_XML', '元信息 Tooltip 含未转义 XML 特殊字符（< > &），可能导致 variants.xml 注册解析失败');
+  }
+  if (doc.meta?.group === 'Support' && String(doc.meta?.firstPortEndtypes || '').trim() === 'FL') {
+    addDiag('warning', 'META_SUPPORT_ENDTYPE', '支吊架（Group="Support"）通常不应强制设置 FirstPortEndtypes="FL"，建议留空');
+  }
 
   // 2. 顶层参数校验与初始求值环境
   const env = {};
@@ -72,6 +85,9 @@ export function validateGraph(doc) {
     if (!isValidPyIdent(p.name)) {
       addDiag('error', 'PARAM_NAME', `顶层参数名 "${p.name}" 不是合法的 Python 标识符`);
       continue;
+    }
+    if (hasXmlUnsafe(p.tooltipShort) || hasXmlUnsafe(p.tooltipLong) || hasXmlUnsafe(p.groupTooltip)) {
+      addDiag('warning', 'PARAM_TOOLTIP_XML', `参数 "${p.name}" 的 Tooltip 含未转义 XML 特殊字符（< > &）`);
     }
     if (paramNames.has(p.name)) {
       addDiag('error', 'PARAM_DUP', `顶层参数名 "${p.name}" 重复`);

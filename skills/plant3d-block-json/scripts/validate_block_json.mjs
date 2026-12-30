@@ -145,7 +145,7 @@ async function main() {
       continue;
     }
 
-    // 2. Python 代码生成与禁用方法检查
+    // 2. Python 代码生成与禁用方法 / 注册硬规则检查
     const gen = generatePython(doc);
     const py = typeof gen === 'string' ? gen : gen.code;
     const hitForbidden = FORBIDDEN_METHODS.filter(m => py.includes(m));
@@ -153,6 +153,17 @@ async function main() {
       errors++;
       console.log(`FAIL ${label}: 生成代码含禁用方法 ${hitForbidden.join(', ')}`);
       continue;
+    }
+    const idxPrim = py.indexOf('from varmain.primitiv import *');
+    const idxCustom = py.indexOf('from varmain.custom import *');
+    if (py.includes('@activate(') && (idxCustom < 0 || (idxPrim >= 0 && idxCustom < idxPrim))) {
+      errors++;
+      console.log(`FAIL ${label}: 生成代码缺少或被遮蔽的 from varmain.custom import *`);
+      continue;
+    }
+    if (/@activate\([^)]*\bPorts\s*=\s*\d+/.test(py)) {
+      totalWarnings++;
+      console.log(`WARN ${label}: 生成代码 @activate Ports 建议写成字符串（2019/2026 实测整数不阻断注册）`);
     }
 
     // 3. 真实 Web Manifold 内核执行与几何统计

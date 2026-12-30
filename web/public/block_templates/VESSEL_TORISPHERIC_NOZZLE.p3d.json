@@ -4,7 +4,7 @@
     "funcName": "VESSEL_TORISPHERIC_NOZZLE",
     "group": "Equipment",
     "tooltipShort": "卧式碟形封头带接管容器",
-    "tooltipLong": "Horizontal Pressure Vessel with Twin Torispherical Heads, Top Nozzle & Flange",
+    "tooltipLong": "Horizontal Pressure Vessel with Twin Torispherical Heads, Top Nozzle and Flange",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

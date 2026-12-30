@@ -62,7 +62,11 @@ node skills/plant3d-block-json/scripts/validate_block_json.mjs 路径/到/目录
 ```
 
 关键字段规则：
-- `funcName` 与顶层参数 `name`、局部变量名均须符合 Python 标识符且避开关键字及 `s`、`ID`、`kw`。
+- `funcName` 与顶层参数 `name`、局部变量名均须符合 Python 标识符且避开关键字及 `s`、`ID`、`kw`（`@param(ID=...)` 与 `PnP3dACPAdapter.arx` 保留名冲突）。
+- `meta.ports` 必须为 `0~9` 整数（`codegen.js` 统一输出字符串 `Ports="N"` 对齐 XML 属性规范；注：Plant 3D 2019/2026 实测整数 `Ports=N` 本身不阻断注册）。
+- `meta.tooltipShort`、`meta.tooltipLong` 及各参数 tooltip **禁止含未转义 `<`、`>`、`&`**（防破坏 `variants.xml`）。
+- `meta.group === "Support"` 时 `firstPortEndtypes` 应留空 `""`，不要设为 `"FL"`。
+- `codegen.js` 必须把 `from varmain.custom import *` 写在 `from varmain.primitiv import *` 之后，且装饰器固定按 `@activate` → `@group` → `@param` 顺序输出（否则注册器报 `TypeError: activate()() takes at least 1 argument (0 given)` 或分组错位）。
 - `parameters[].type` 仅允许 `LENGTH`、`ANGLE`、`INT`、`STRING`；数值参数 `default` 必须为有限数。
 - `nodes[].type` 必须来自 `web/src/block/registry.js` 的 43 类节点（详见下节）。
 - `edges[]` 格式：`{ "id": "e1", "from": "<nodeId>", "fromPort": "out", "to": "<nodeId>", "toPort": "base" }`。

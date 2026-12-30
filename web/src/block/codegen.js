@@ -410,6 +410,9 @@ export function generatePython(doc, options = {}) {
   const meta = doc.meta || {};
   const funcName = meta.funcName || 'CUSTOM_PART';
   const portsCount = portNodes.length > 0 ? String(portNodes.length) : String(meta.ports || 1);
+  const firstPortEndtypes = (meta.firstPortEndtypes !== undefined && meta.firstPortEndtypes !== null && String(meta.firstPortEndtypes).trim() !== '')
+    ? String(meta.firstPortEndtypes)
+    : (meta.group === 'Support' ? '' : 'FL');
 
   const lines = [
     '# -*- coding: utf-8 -*-',
@@ -427,7 +430,7 @@ export function generatePython(doc, options = {}) {
     'from varmain.custom import *',
     ...(usesStructural ? ['from varmain.divsub.cste_001 import *'] : []),
     '',
-    `@activate(Group="${meta.group || 'Custom'}", TooltipShort=${pyUnicode(meta.tooltipShort || funcName)}, TooltipLong=${pyUnicode(meta.tooltipLong || funcName)}, LengthUnit="${meta.lengthUnit || 'mm'}", Ports="${portsCount}", FirstPortEndtypes="${meta.firstPortEndtypes || 'FL'}")`
+    `@activate(Group="${meta.group || 'Custom'}", TooltipShort=${pyUnicode(meta.tooltipShort || funcName)}, TooltipLong=${pyUnicode(meta.tooltipLong || funcName)}, LengthUnit="${meta.lengthUnit || 'mm'}", Ports="${portsCount}", FirstPortEndtypes="${firstPortEndtypes}")`
   ];
 
   // 按 group 聚合并输出 @group + @param

@@ -159,3 +159,18 @@ test('validator: local variable dependency ordering and cycle detection', () => 
   assert.equal(res.ok, false);
   assert.ok(res.errors.some(d => d.code === 'VAR_CYCLE'));
 });
+
+test('validator: meta ports, XML-unsafe tooltips, and Support endtype checks', () => {
+  const docBadPorts = createEmptyDoc('META_BAD');
+  docBadPorts.meta.ports = 'abc';
+  assert.ok(validateGraph(docBadPorts).errors.some(d => d.code === 'META_PORTS_INVALID'));
+
+  const docXml = createEmptyDoc('META_XML');
+  docXml.meta.tooltipShort = 'A & B <test>';
+  docXml.meta.group = 'Support';
+  docXml.meta.firstPortEndtypes = 'FL';
+  const r = validateGraph(docXml);
+  assert.equal(r.ok, true);
+  assert.ok(r.warnings.some(d => d.code === 'META_TOOLTIP_XML'));
+  assert.ok(r.warnings.some(d => d.code === 'META_SUPPORT_ENDTYPE'));
+});

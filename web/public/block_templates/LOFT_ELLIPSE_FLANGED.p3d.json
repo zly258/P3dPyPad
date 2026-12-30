@@ -4,7 +4,7 @@
     "funcName": "LOFT_ELLIPSE_FLANGED",
     "group": "Transition",
     "tooltipShort": "双椭圆放样带端法兰",
-    "tooltipLong": "Elliptical Loft Transition with Bottom & Top End Flanges",
+    "tooltipLong": "Elliptical Loft Transition with Bottom and Top End Flanges",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

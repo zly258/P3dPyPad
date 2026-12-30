@@ -4,7 +4,7 @@
     "funcName": "TEE_REDUCING_FLANGED",
     "group": "Tee",
     "tooltipShort": "三法兰异径三通",
-    "tooltipLong": "Flanged Reducing Tee with Run, Branch, 3 End Flanges & Bore",
+    "tooltipLong": "Flanged Reducing Tee with Run, Branch, 3 End Flanges and Bore",
     "lengthUnit": "mm",
     "ports": 3,
     "firstPortEndtypes": "FL",

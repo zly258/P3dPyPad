@@ -4,7 +4,7 @@
     "funcName": "VESSEL_SPHERE_HEAD_COMBO",
     "group": "Equipment",
     "tooltipShort": "椭球底+球顶立式储罐",
-    "tooltipLong": "Vertical Tank Combining Ellipsoidal Bottom, Half-Sphere Top Dome, Top Nozzle & Support Legs",
+    "tooltipLong": "Vertical Tank Combining Ellipsoidal Bottom, Half-Sphere Top Dome, Top Nozzle and Support Legs",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",

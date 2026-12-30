@@ -81,7 +81,7 @@ _typeStrings = [None, 'ANGLE', 'BOOL', 'ENUM', 'INT', 'LENGTH', 'LENGTH0', 'STRI
 | 属性名 | XML 映射属性 (`<Script>`) | 必填/可选 | 合法取值与工程含义 |
 | :--- | :--- | :--- | :--- |
 | **`Group`** | `ScriptGroup.xml -> <Group>` | **必填** | Plant 3D 元件等级库分类名（合法枚举值见下表 1.3） |
-| **`Ports`** | `ConnPortNum="..."` | **必填（字符串）** | 连接端口数量**必须是字符串**：`"0"`（纯设备）、`"1"`（支吊架/盲板/管帽/支管台/人孔）、`"2"`（直管/法兰/弯头/大小头/双通阀）、`"3"`（三通/三通阀/Y型过滤器）、`"4"`（四通/四通阀）。**严禁传整数 `Ports=1`**（Plant 3D 2026 `PLANTREGISTERCUSTOMSCRIPTS` 在 `HG21519_2005.py` 等 7 个脚本实测报 `TypeError: activate()() takes at least 1 argument (0 given)`） |
+| **`Ports`** | `ConnPortNum="..."` | **强烈建议（字符串）** | 连接端口数量：`"0"`（纯设备）、`"1"`（支吊架/盲板/管帽/支管台/人孔）、`"2"`（直管/法兰/弯头/大小头/双通阀）、`"3"`（三通/三通阀/Y型过滤器）、`"4"`（四通/四通阀）。**2019/2026 实测（含官方 `variants.zip` -> `varmain/custom.pyc` 与 216 个已注册 `HG_*`/`ZD_*` 支吊架）整数 `Ports=1` 不会阻断注册，XML 正常输出 `ConnPortNum="1"`**；但为对齐 XML 字符串属性及官方规范，新脚本仍统一推荐写字符串 `Ports="1"`。 |
 | **`TooltipShort`** | `variants.xml -> <ToolTipShortColl>` | **必填** | 组件简短显示名称（在 Spec Editor 与工具选项板中显示） |
 | **`TooltipLong`** | `variants.xml -> <ToolTipLongColl>` | **必填** | 组件详细功能描述 |
 | **`LengthUnit`** | `LengthUnit="..."` | **必填** | 脚本默认尺寸单位：`"mm"`（公制毫米）或 `"in"`（英制英寸） |
@@ -164,5 +164,26 @@ _typeStrings = [None, 'ANGLE', 'BOOL', 'ENUM', 'INT', 'LENGTH', 'LENGTH0', 'STRI
    - 例如文件名为 `CUSTOM_SHOE.py`，则主函数必须定义为 `def CUSTOM_SHOE(s, D=114.3, ..., ID=u'CUSTOM_SHOE', **kw):`。
 5. **函数签名必须以 `(s, ...)` 开头，以 `**kw` 结尾，且所有中间参数均赋予浮点数/整数默认值**：
    - Plant 3D 会在调用脚本时通过 `**kw` 传入诸如 `OD`（母管外径）、`OR`（母管弯曲半径）、`OO`（方向码）、`PartFamilyLongDesc` 等上下文参数，若缺少 `**kw` 会直接抛出 `TypeError: got an unexpected keyword argument`！
+
+---
+
+### 1.4 `PLANTREGISTERCUSTOMSCRIPTS` 注册报错与静态漏检复盘（2026-12-29 实测）
+
+`P3D_Five_Packages_CommonReady_v3`（`Kinglai_BioClean_DIN` 全部 35 个脚本）在 Plant 3D 2026 执行 `PLANTREGISTERCUSTOMSCRIPTS` 时于 `varmain\custom.pyc -> dumpFile` 崩溃：
+
+```text
+File "...\Kinglai_BioClean_DIN\KL_DIN_ADAPTER_FLAT.py", line 10, in <module>
+  @activate(Group=u"Unions_Clamps", ..., LengthUnit="mm", Ports="2")
+TypeError: activate()() takes at least 1 argument (0 given)
+```
+
+| 问题类别 | 触发原因 | 正确写法 / 修复方式 |
+| :--- | :--- | :--- |
+| **漏导或被遮蔽 `varmain.custom`（阻塞注册）** | 脚本只写 `from varmain.primitiv import *`（或把 `from varmain.custom import *` 写在 `primitiv` **之前**），或使用 `from varmain.divsub.xxx import *` / `from varmain.coupling import *` 等通配导入（Autodesk 官方论坛亦明确记录此问题），导致 `@activate(...)` 实际调用旧版 `varmain.primitiv.activate` 并直接报 `TypeError: activate()() takes at least 1 argument (0 given)` | **所有带 `@activate` 的脚本必须在 `from varmain.primitiv import *` 与 `from varmain.var_basic import *` 之后显式写入 `from varmain.custom import *`；辅助子脚本禁止通配导入 `import *`，改用显式导入（如 `from varmain.divsub.cnut6_001 import CNUT6_001`）** |
+| **非字符串 `Ports=<int>`（规范建议，非阻断）** | 2026-12-28 曾误将 `HG21519_2005.py` 等报 `TypeError` 归因于 `Ports=1`；2026-12-29 实测 Plant 3D 2019（658 脚本）与 2026（`variants.zip` -> `varmain/custom.pyc` 及 216 个已注册 `HG_*`/`ZD_*` 支吊架）均确认整数 `Ports=1` **正常生成 `ConnPortNum="1"` 且不报错** | 新脚本推荐统一写字符串 `Ports="1"`、`Ports="2"`；静态校验器仅发 `warn`，不阻断既有历史支吊架 |
+| **`@group` 写在 `@param` 下方** | 违背 Python 装饰器自下而上压栈、`activate.__call__` 再 `reverse()` 的机理，导致 XML 参数分组与顺序异常 | 严格按 `@activate` → `@group` → `@param`（→ `@enum`）紧邻书写 |
+| **非标准复数/自造 `Group` 名** | 如 `Unions_Clamps`、`Crosses`、`Filters`、`Reducers`、`Tees`、`Valves` | 统一使用 Plant 3D 标准单数分类：`Cross`、`Filter`、`Reducer`、`Tee`、`Valve`、`Coupling`、`Cap`、`Gasket`、`Support`、`Instrument` 等 |
+| **保留参数名 `@param(ID=...)`** | 与 `PnP3dACPAdapter.arx` 内部保留名冲突（如 `GBT36019_2018_Grooved` 20/20 脚本） | **标识符型** `ID=STRING`（未被 CSV/库引用）应移除 `@param(ID=...)`（函数签名可保留 `ID=u'...'`）；**尺寸型** `ID=LENGTH`（如内径）若已被 `.csv`/`.pcat`/`.pspc`/`_640.png` 绑定，**禁止单改 `.py`**，须全链路同步改名（推荐 `D_IN`） |
+| **交付前 `G1_static` 漏检盲区** | 仅跑 `ast.parse()` 语法检查无法发现漏导 `varmain.custom`、导入顺序遮蔽、非字符串 `Ports`、`@group` 倒序或 `@param(ID=...)` | 发布/交付前必须同时运行 `python tools/check_script_registry.py <CustomScripts>` 与 `python -m plant3d_manifold.catalog.validate <脚本或目录>`（均已内置上述 AST 检查） |
 
 ---

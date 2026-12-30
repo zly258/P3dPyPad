@@ -4,7 +4,7 @@
     "funcName": "TRANS_ROUNDRECT_SPOOLS",
     "group": "Transition",
     "tooltipShort": "天圆地方带上下短节法兰",
-    "tooltipLong": "Square-to-Round Transition Piece with Bottom Rectangular Collar & Top Round Spool Flange",
+    "tooltipLong": "Square-to-Round Transition Piece with Bottom Rectangular Collar and Top Round Spool Flange",
     "lengthUnit": "mm",
     "ports": 2,
     "firstPortEndtypes": "FL",
