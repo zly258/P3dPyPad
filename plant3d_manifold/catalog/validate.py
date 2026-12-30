@@ -160,6 +160,202 @@ def _find_unsupported_primitive_calls(path):
 # 仍允许使用 Group="Pipe" 的非圆形截面脚本（如矩形电缆桥架直段）。
 _NON_CIRCULAR_PIPE_STEMS = ("CT_STRAIGHT", "CT_STRAIGHT_LONGSPAN")
 
+# 定长法兰短节的特征参数（允许以 Group="Pipe" 建模的例外情形）
+_FLANGED_SPOOL_PARAMS = frozenset({"D_FL", "FL_OD", "K", "N_BOLT", "C_FL"})
+
+# 塑料/卡套/桥架等采用 OD 系列或自定义外径系列的目录
+_OD_SERIES_FOLDERS = frozenset({
+    "08_shxi_lok",
+    "09_cable_tray",
+    "10_PE_socket_fusion",
+    "11_PE_pipe_rack",
+    "12_FRP_HGT21633",
+    "13_YOULI_UPVC_CPVC",
+    "13_GF_Hershey",
+})
+
+# 按压力容器法兰/公称径口径特例，允许 DN 与接口外径参数相等
+_DN_EQ_OD_EXEMPT_STEMS = frozenset({"FLANGE_EQ_NBT47021_22"})
+
+
+def _check_group_port_contract(path, job):
+    """校验 @activate(Group=...) 合法性、常规圆管脚本禁令及 Group×Ports 契约。
+
+    返回 (errors, warnings)，错误消息统一带规则编号前缀。
+    """
+    errors = []
+    warnings = []
+    stem = str((job or {}).get("stem") or os.path.splitext(os.path.basename(path))[0])
+    group = str((job or {}).get("group") or "").strip()
+    ports = int((job or {}).get("ports") or 0)
+    params_set = {p[0] for p in ((job or {}).get("params") or ())}
+    is_flanged_spool = bool(params_set & _FLANGED_SPOOL_PARAMS)
+
+    try:
+        from .model import _GROUPS
+    except Exception:
+        _GROUPS = {}
+
+    if not group:
+        errors.append(
+            u"[INVALID_GROUP_PORT_CONTRACT] 缺少 @activate(Group=...) 声明"
+        )
+        return errors, warnings
+
+    if _GROUPS and group not in _GROUPS and group != "Equipment":
+        errors.append(
+            u"[INVALID_GROUP_PORT_CONTRACT] 非法 Group=%r（必须使用 Plant 3D 合法原厂枚举类）" % group
+        )
+        return errors, warnings
+
+    # 1. PIPE_REDUNDANT_SCRIPT：拦截常规圆形直管自定义脚本
+    if (
+        group == "Pipe"
+        and stem not in _NON_CIRCULAR_PIPE_STEMS
+        and not stem.startswith("CT_")
+        and not is_flanged_spool
+    ):
+        errors.append(
+            u"[PIPE_REDUNDANT_SCRIPT] 常规圆形直管禁止编写自定义脚本（请改用规格数据 + 原生内置 CPP 模板 D=<MatchingPipeOd>,L=-1,OF=-1）；仅非圆截面直段（如桥架）或定长法兰短节允许脚本"
+        )
+
+    # 2. INVALID_GROUP_PORT_CONTRACT：按类别强约束端口数量
+    stem_up = stem.upper()
+    if group == "Valve" and ports < 2:
+        errors.append(
+            u"[INVALID_GROUP_PORT_CONTRACT] Valve 必须声明 Ports >= 2（当前 Ports=%d；严禁单口 Valve 触发找不到符号，单口末端附件请改用 Group=\"Cap\"，独立执行机构归入 ValveActuator）"
+            % ports
+        )
+    elif group == "Support" and ports != 1:
+        errors.append(
+            u"[INVALID_GROUP_PORT_CONTRACT] Support 必须声明 Ports=\"1\"（当前 Ports=%d）" % ports
+        )
+    elif group == "Cap" and ports != 1:
+        if stem_up.startswith("STUB_END"):
+            warnings.append(
+                u"[INVALID_GROUP_PORT_CONTRACT] %s 使用 Cap + Ports=\"%d\"，待真机复核双端连接行为" % (stem, ports)
+            )
+        else:
+            errors.append(
+                u"[INVALID_GROUP_PORT_CONTRACT] Cap 必须声明 Ports=\"1\"（当前 Ports=%d）" % ports
+            )
+    elif group == "Blind":
+        if ports not in (1, 2):
+            errors.append(
+                u"[INVALID_GROUP_PORT_CONTRACT] Blind 必须声明 Ports=\"1\" 或 \"2\"（当前 Ports=%d）" % ports
+            )
+        elif ports == 2 and not any(k in stem_up for k in ("FIGURE8", "PADDLE", "SPECTACLE")):
+            errors.append(
+                u"[INVALID_GROUP_PORT_CONTRACT] 普通盲板 Blind 必须声明 Ports=\"1\"（仅 8 字/插板盲板允许 Ports=\"2\"，当前 %s）"
+                % stem
+            )
+    elif group == "Tee":
+        if ports == 2 and (stem_up.startswith("OLET_") or stem_up.startswith("BOSS_WELD_")):
+            pass
+        elif ports != 3:
+            errors.append(
+                u"[INVALID_GROUP_PORT_CONTRACT] Tee 必须声明 Ports=\"3\"（支管座 OLET_* / BOSS_WELD_* 允许 Ports=\"2\"，当前 %s Ports=%d）"
+                % (stem, ports)
+            )
+    elif group == "Cross" and ports != 4:
+        errors.append(
+            u"[INVALID_GROUP_PORT_CONTRACT] Cross 必须声明 Ports=\"4\"（当前 Ports=%d）" % ports
+        )
+    return errors, warnings
+
+
+def _check_csv_dn_contract(path, job):
+    """校验配套 CSV 的 DN / 分口口径完整性及 DN 与 MatchingPipeOd 是否混用。"""
+    import csv as _csv
+    import re as _re
+
+    errors = []
+    warnings = []
+    group = str((job or {}).get("group") or "").strip()
+    stem = str((job or {}).get("stem") or os.path.splitext(os.path.basename(path))[0])
+    folder = os.path.basename(os.path.dirname(os.path.abspath(path)))
+    if group in ("Support", "Equipment") or folder in ("05_supports", "06_equipment"):
+        return errors, warnings
+
+    csv_path = os.path.splitext(path)[0] + ".csv"
+    if not os.path.isfile(csv_path):
+        return errors, warnings
+
+    try:
+        with open(csv_path, "r", encoding="utf-8-sig", newline="") as fp:
+            rows = list(_csv.DictReader(fp))
+    except Exception as exc:
+        errors.append(u"[MISSING_OR_INVALID_DN] 读取配套 CSV 失败：%s" % exc)
+        return errors, warnings
+
+    if not rows:
+        errors.append(u"[MISSING_OR_INVALID_DN] 配套 CSV 为空：%s" % os.path.basename(csv_path))
+        return errors, warnings
+
+    header = [str(k or "").strip() for k in rows[0].keys()]
+    dn_col = next((c for c in ("NominalDiameter", "DN", "DN1", u"公称直径") if c in header), None)
+    if dn_col is None:
+        errors.append(
+            u"[MISSING_OR_INVALID_DN] 配套 CSV 缺少 DN / NominalDiameter 列（现有列：%s）"
+            % ", ".join(header[:10])
+        )
+        return errors, warnings
+
+    ports = int((job or {}).get("ports") or 1)
+    # 排除减压阀（VALVE_REDUCING_*），仅对异径管/异径法兰/异径三通要求分口口径列
+    is_reducer = (group == "Reducer" or ("RED" in stem.upper() and group != "Valve")) and ports >= 2
+    if is_reducer:
+        sec_cols = ("DN2", "NominalDiameter2", "D2", "D1", "DB", "OD2", "ID2", "DN1")
+        if not any(c in header for c in sec_cols):
+            errors.append(
+                u"[MISSING_OR_INVALID_DN] 异径多口件 %s CSV 缺少副口口径列（如 DN2/NominalDiameter2/D2）" % stem
+            )
+
+    def _parse_pos_num(raw):
+        txt = str(raw or "").strip()
+        if not txt:
+            return None
+        m = _re.match(r"^[+-]?\d+(?:\.\d+)?", txt)
+        if not m:
+            return None
+        return float(m.group(0))
+
+    has_explicit_od_col = "MatchingPipeOd" in header
+    is_od_folder = folder in _OD_SERIES_FOLDERS
+    distinct_dns = set()
+    bad_dn_rows = []
+    dn_eq_od_rows = []
+
+    for r_idx, row in enumerate(rows, 2):
+        dn_val = _parse_pos_num(row.get(dn_col))
+        if dn_val is None or dn_val <= 0:
+            bad_dn_rows.append(r_idx)
+            continue
+        distinct_dns.add(round(dn_val, 3))
+        if has_explicit_od_col and not is_od_folder and stem not in _DN_EQ_OD_EXEMPT_STEMS:
+            ds_txt = str(row.get("DataSource") or "")
+            if u"OD系列" not in ds_txt and u"OD 系列" not in ds_txt and u"外径系列" not in ds_txt:
+                od_val = _parse_pos_num(row.get("MatchingPipeOd"))
+                if od_val is not None and 15.0 <= dn_val <= 500.0 and abs(od_val - dn_val) < 0.05:
+                    dn_eq_od_rows.append((r_idx, dn_val, od_val))
+
+    if bad_dn_rows:
+        errors.append(
+            u"[MISSING_OR_INVALID_DN] 配套 CSV 有 %d 行 %s 为空或 <= 0（示例行号：%s）"
+            % (len(bad_dn_rows), dn_col, bad_dn_rows[:5])
+        )
+    if dn_eq_od_rows:
+        errors.append(
+            u"[MISSING_OR_INVALID_DN] 金属管道元件有 %d 行 DN 与 MatchingPipeOd 相等，疑似 DN/OD 混用（示例：%s）"
+            % (len(dn_eq_od_rows), dn_eq_od_rows[:3])
+        )
+    if len(rows) > 1 and len(distinct_dns) < 3 and not stem.upper().startswith("ACTUATOR_"):
+        warnings.append(
+            u"[MISSING_OR_INVALID_DN] %s 常用工程口径覆盖偏窄（共 %d 行，仅 %d 档 DN：%s）"
+            % (stem, len(rows), len(distinct_dns), sorted(distinct_dns))
+        )
+    return errors, warnings
+
 
 def _find_static_warnings(path):
     """静态检查常见隐患（仅提示 warnings，避免误杀合法构件）：
@@ -433,8 +629,8 @@ def _find_decorator_and_import_checks(path):
                     for kw in dec.keywords:
                         if kw.arg == "Ports":
                             if isinstance(kw.value, ast.Constant) and not isinstance(kw.value.value, str):
-                                warnings.append(
-                                    u"第 %d 行 @activate 的 Ports=%r 不是字符串（2019/2026 实测不阻断注册，建议改为 Ports=\"%s\"）"
+                                errors.append(
+                                    u"[PORT_COUNT_MISMATCH] 第 %d 行 @activate 的 Ports=%r 不是字符串（必须写为 Ports=\"%s\"）"
                                     % (getattr(dec, "lineno", 0), kw.value.value, kw.value.value)
                                 )
                 if dec.func.id == "param":
@@ -513,18 +709,11 @@ def validate_script(path, params=None, lib=None):
 
     result["warnings"].extend(_find_static_warnings(path))
 
+    csv_existed_before = os.path.isfile(os.path.splitext(path)[0] + ".csv")
     try:
         from .model import inspect_script
         job = inspect_script(path)
         result["entry"] = job.get("stem", "")
-        if (
-            job.get("group") == "Pipe"
-            and result["entry"] not in _NON_CIRCULAR_PIPE_STEMS
-            and not str(result["entry"]).startswith("CT_")
-        ):
-            result["warnings"].append(
-                u"脚本声明 Group=\"Pipe\"：普通圆形直管在 Plant 3D 中走原生 CPP（D=<MatchingPipeOd>,L=-1,OF=-1），无需自定义 Python 脚本；仅矩形/非圆截面直段（如桥架）才需保留"
-            )
         # 没有同名 CSV 时自动生成默认预设表（按脚本默认值推导），校验不再挡路
         if job.get("skip_reason") == "没有同名 CSV":
             try:
@@ -536,6 +725,17 @@ def validate_script(path, params=None, lib=None):
         if job.get("skip_reason"):
             result["issues"].append(u"不可发布：" + job["skip_reason"])
             return result
+        gp_errors, gp_warnings = _check_group_port_contract(path, job)
+        result["warnings"].extend(gp_warnings)
+        if gp_errors:
+            result["issues"].extend(gp_errors)
+            return result
+        if csv_existed_before:
+            dn_errors, dn_warnings = _check_csv_dn_contract(path, job)
+            result["warnings"].extend(dn_warnings)
+            if dn_errors:
+                result["issues"].extend(dn_errors)
+                return result
     except Exception as exc:                      # noqa: BLE001
         result["issues"].append(u"读取脚本失败：%s" % exc)
         return result
@@ -646,9 +846,11 @@ def validate_script(path, params=None, lib=None):
             expected_ports = 0
     result["expected_ports"] = expected_ports
     if expected_ports and len(ports) != expected_ports:
-        result["issues"].append("Declared ports %d, actual ports %d" % (expected_ports, len(ports)))
+        result["issues"].append(
+            "[PORT_COUNT_MISMATCH] Declared ports %d, actual ports %d" % (expected_ports, len(ports))
+        )
     if not ports:
-        result["issues"].append(u"没有注册端口（s.setPoint），Plant 3D 里接不上管道")
+        result["issues"].append(u"[PORT_COUNT_MISMATCH] 没有注册端口（s.setPoint），Plant 3D 里接不上管道")
 
     box = _bbox(shapes)
     if box is None:
@@ -683,7 +885,7 @@ def validate_script(path, params=None, lib=None):
             dnorm = (direction[0] ** 2 + direction[1] ** 2 + direction[2] ** 2) ** 0.5
             if dnorm < 1e-6 or abs(dnorm - 1.0) > 0.05:
                 result["issues"].append(
-                    u"端口 %d 外法向 %s 不是有效单位向量（模长 %.4f）"
+                    u"[PORT_COUNT_MISMATCH] 端口 %d 外法向 %s 不是有效单位向量（模长 %.4f）"
                     % (index + 1, tuple(round(v, 3) for v in direction), dnorm)
                 )
         if point is None:

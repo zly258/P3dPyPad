@@ -159,14 +159,34 @@ def verify_catalog(root_dir, strict_defaults=False):
             if et not in VALID_ENDCODES:
                 errors.append(f"[6-EndCode] {rel_posix}.py 使用非白名单端型编码: {et}")
 
-        # 7. 端口数与 setPoint 一致；setLinearDimension 必须有 Ask4Dist=True
+        # 7. 端口数与 setPoint 一致；setLinearDimension 必须有 Ask4Dist=True；类别×端口契约与冗余圆管禁令
         m_grp = re.search(r'Group\s*=\s*["\']([^"\']+)["\']', text)
-        m_ports = re.search(r'Ports\s*=\s*["\'](\d+)["\']', text)
+        m_ports_str = re.search(r'Ports\s*=\s*["\'](\d+)["\']', text)
+        m_ports_int = re.search(r'Ports\s*=\s*(\d+)(?=[,\s\)])', text)
+        m_ports = m_ports_str or m_ports_int
         ports_decl = int(m_ports.group(1)) if m_ports else 0
+        if m_ports_int and not m_ports_str:
+            errors.append(f"[7-Ports类型] {rel_posix}.py Ports={ports_decl} 必须为字符串 Ports=\"{ports_decl}\"")
         sp_calls = len(re.findall(r'\.setPoint\s*\(', text))
         has_loop_sp = ("for " in text and ".setPoint(" in text)
         if ports_decl != sp_calls and not has_loop_sp:
             errors.append(f"[7-端口数] {rel_posix}.py 声明 Ports={ports_decl}，实际 setPoint={sp_calls}")
+        grp_val = m_grp.group(1) if m_grp else ""
+        stem_up = stem.upper()
+        if grp_val == "Pipe" and not stem_up.startswith("CT_STRAIGHT") and not any(k in text for k in ("D_FL", "FL_OD", "N_BOLT", "C_FL")):
+            errors.append(f'[7-Pipe冗余脚本] {rel_posix}.py 常规圆形直管禁止声明 Group="Pipe"（请改用原生 CPP）')
+        elif grp_val == "Valve" and ports_decl < 2:
+            errors.append(f'[7-类别契约] {rel_posix}.py 单端口元件禁止声明 Group="Valve"（易触发找不到符号，请改用 Group="Cap"）')
+        elif grp_val == "Support" and ports_decl != 1:
+            errors.append(f'[7-类别契约] {rel_posix}.py Support 必须声明 Ports="1"（实际 {ports_decl}）')
+        elif grp_val == "Cap" and ports_decl != 1 and not stem_up.startswith("STUB_END"):
+            errors.append(f'[7-类别契约] {rel_posix}.py Cap 必须声明 Ports="1"（实际 {ports_decl}）')
+        elif grp_val == "Blind" and (ports_decl not in (1, 2) or (ports_decl == 2 and not any(k in stem_up for k in ("FIGURE8", "PADDLE", "SPECTACLE")))):
+            errors.append(f'[7-类别契约] {rel_posix}.py Blind 端口数不符合契约（实际 {ports_decl}）')
+        elif grp_val == "Tee" and ports_decl != 3 and not (ports_decl == 2 and (stem_up.startswith("OLET_") or stem_up.startswith("BOSS_WELD_"))):
+            errors.append(f'[7-类别契约] {rel_posix}.py Tee 必须声明 Ports="3"（实际 {ports_decl}）')
+        elif grp_val == "Cross" and ports_decl != 4:
+            errors.append(f'[7-类别契约] {rel_posix}.py Cross 必须声明 Ports="4"（实际 {ports_decl}）')
 
         ld_params = sorted(set(re.findall(r'setLinearDimension\s*\(\s*[\'"]([^\'"]+)[\'"]', text)))
         if ld_params and "Ask4Dist=True" not in text:
@@ -211,8 +231,21 @@ def verify_catalog(root_dir, strict_defaults=False):
                             if "工程参考（单规格）" not in ds_val:
                                 errors.append(f"[9-单行标注] {rel_posix}.csv DataSource 须包含 '工程参考（单规格）'，实际为: {ds_val}")
 
-                # 3. 尺寸合理性与同系列 DN 单调性
+                # 3. 尺寸合理性与同系列 DN 单调性 + 缺失 DN 阻断检查
                 col_idx = {h: i for i, h in enumerate(header)}
+                if cat not in ("05_supports", "06_equipment") and grp_val not in ("Support", "Equipment"):
+                    dn_hdr = next((c for c in ("NominalDiameter", "DN", "DN1") if c in col_idx), None)
+                    if dn_hdr is None:
+                        errors.append(f"[3-缺失DN] {rel_posix}.csv 缺少 DN / NominalDiameter 列")
+                    else:
+                        bad_dn_cnt = 0
+                        for r in data_rows:
+                            raw_dn = r[col_idx[dn_hdr]].strip() if col_idx[dn_hdr] < len(r) else ""
+                            m_num = re.match(r"^[+-]?\d+(?:\.\d+)?", raw_dn)
+                            if not m_num or float(m_num.group(0)) <= 0:
+                                bad_dn_cnt += 1
+                        if bad_dn_cnt:
+                            errors.append(f"[3-缺失DN] {rel_posix}.csv 有 {bad_dn_cnt} 行 {dn_hdr} 为空或 <= 0")
                 prev_dn_by_series = {}
                 for rnum, r in enumerate(data_rows, 2):
                     def get_f(cname):

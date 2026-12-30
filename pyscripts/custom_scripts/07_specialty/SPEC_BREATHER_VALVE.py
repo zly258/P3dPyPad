@@ -11,7 +11,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Valve",
+@activate(Group="Cap",
           TooltipShort=u"储罐阻火呼吸阀 (SY/T 0511)",
           TooltipLong=u"SY/T 0511 储罐顶用阻火呼吸阀，含底部单法兰、阻火盘与双侧正负压呼吸阀罩壳",
           LengthUnit="mm",

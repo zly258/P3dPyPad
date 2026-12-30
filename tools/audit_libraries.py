@@ -135,8 +135,8 @@ GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})
 
 # Expected template coverage for standard project libraries when present
 EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
-    "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 149, "exact_templates": 149, "exact_rows": 1719},
-    "P3dPyPad Valves Catalog.pcat": {"min_templates": 76, "exact_templates": 76, "exact_rows": 610},
+    "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 156, "exact_templates": 156, "exact_rows": 1749},
+    "P3dPyPad Valves Catalog.pcat": {"min_templates": 69, "exact_templates": 69, "exact_rows": 580},
     "P3dPyPadCustom.pspc": {"min_templates": 225, "exact_templates": 225, "exact_rows": 2329},
     "P3dPyPadSHXI.pcat": {"min_templates": 15, "exact_templates": 15, "exact_rows": 381},
     "P3dPyPadSHXI.pspc": {"min_templates": 15, "exact_templates": 15, "exact_rows": 381},
@@ -227,6 +227,8 @@ def _check_sqlite_db(
         "content_type": "",
         "family_ids": set(),
         "family_classes": {},
+        "base_guids": set(),
+        "pp_guids": set(),
         "spec_catalog_links": [],  # list of (CatalogId, CatalogPartFamilyId, template)
         "errors": errors,
         "warnings": warnings,
@@ -532,8 +534,8 @@ def _check_sqlite_db(
             if cat_id_str in LEGACY_CATALOG_IDS:
                 legacy_cat_hits.add(cat_id_str)
 
-            # 等级库自动补齐的 Fasteners（Gasket/BoltSet）不强制要求在元件库有对应行
-            if kind == "pspc" and not (is_seeded_fastener and not cat_id_str):
+            # 等级库自动补齐的 Fasteners（Gasket/BoltSet）已填 CatalogId 对齐原厂库，但不强制要求在元件库有对应 CatalogPartFamilyId
+            if kind == "pspc" and not is_seeded_fastener:
                 spec_links.append((cat_id_str, _norm_guid(cat_fid), tpl_str))
 
             # Param definition parse check
@@ -605,7 +607,7 @@ def _check_sqlite_db(
                 f"{bad_param_defs} rows have unparseable ContentGeometryParamDefinition "
                 f"(samples: {bad_param_samples})"
             )
-        # Extra strict checks: Valve dimensions, illegal EndType, and spec fastener coverage
+        # Extra strict checks: Valve dimensions, single-port Valve ban, PartPort parity, illegal EndType, and spec fastener coverage
         if "Valve" in tables:
             v_cols = {r[1] for r in cur.execute("PRAGMA table_info(Valve)").fetchall()}
             req_v = [c for c in ("Length", "ActuatorHeight", "ActuatorWidth") if c in v_cols]
@@ -617,7 +619,54 @@ def _check_sqlite_db(
                         f"{bad_v} Valve row(s) missing positive {req_v}"
                     )
 
-        illegal_ets = ("BW", "EF", "PE", "THD", "CL")
+        # 禁止单端口 Valve（违反 Plant 3D 在线/角型多口阀门契约，易触发「找不到表示指定元件的符号」）
+        if "ConnectionPortCount" in ei_cols:
+            single_port_valves = cur.execute(
+                "SELECT DISTINCT COALESCE(ei.ContentGeometryTemplate,'?') "
+                "FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                "WHERE b.PnPClassName = 'Valve' AND COALESCE(ei.ConnectionPortCount, 0) <= 1"
+            ).fetchall()
+            if single_port_valves:
+                errors.append(
+                    f"Single-port Valve contract violation (must be >=2 ports or use Cap): "
+                    f"{sorted(r[0] for r in single_port_valves)}"
+                )
+
+            # 校验多端口非紧固件记录的 PartPort 数量与 ConnectionPortCount - 1 一致（S1 存主表，S2..SN 存 PartPort）
+            if not is_support_lib and {"Port", "PartPort"} <= tables:
+                cat_filter = "AND COALESCE(ei.PartCategory,'') != 'Fasteners'" if "PartCategory" in ei_cols else ""
+                port_mismatch = cur.execute(
+                    f"SELECT ei.ContentGeometryTemplate, ei.ConnectionPortCount, COUNT(pp.PnPID) AS pp_cnt "
+                    f"FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                    f"LEFT JOIN PartPort pp ON pp.Part = ei.PnPID "
+                    f"WHERE COALESCE(ei.ConnectionPortCount, 0) > 1 {cat_filter} "
+                    f"GROUP BY ei.PnPID "
+                    f"HAVING pp_cnt != ei.ConnectionPortCount - 1"
+                ).fetchall()
+                if port_mismatch:
+                    samples = [(r[0], r[1], r[2]) for r in port_mismatch[:5]]
+                    errors.append(
+                        f"{len(port_mismatch)} multi-port row(s) have PartPort count != ConnectionPortCount - 1 "
+                        f"(samples [template, CPC, PartPort]: {samples})"
+                    )
+
+        # 收集 PnPBase.PnPGuid 与 PartPort.PnPGuid 供跨库零冲突校验（防止 Spec Editor 同时打开假死）
+        if "PnPBase" in tables and "PnPGuid" in pnpbase_cols:
+            result["base_guids"] = {
+                bytes(r[0]) for r in cur.execute(
+                    "SELECT PnPGuid FROM PnPBase WHERE PnPGuid IS NOT NULL AND PnPClassName != 'RepositoryDescriptor'"
+                ).fetchall()
+                if r[0]
+            }
+        if "PartPort" in tables:
+            pp_cols_g = {r[1] for r in cur.execute("PRAGMA table_info(PartPort)").fetchall()}
+            if "PnPGuid" in pp_cols_g:
+                result["pp_guids"] = {
+                    bytes(r[0]) for r in cur.execute("SELECT PnPGuid FROM PartPort WHERE PnPGuid IS NOT NULL").fetchall()
+                    if r[0]
+                }
+
+        illegal_ets = ("BW", "EF", "PE", "THD", "CL", "GR")
         et_marks = ",".join("?" for _ in illegal_ets)
         bad_et_ei = []
         if "EndType" in ei_cols:
@@ -640,6 +689,111 @@ def _check_sqlite_db(
             errors.append(
                 f"Illegal EndType(s) not in DefaultConnectorsConfig.xml: {bad_et_set}"
             )
+
+        # 禁止描述字段残留多余的 "(Native CPP)" 标记
+        desc_cols = [c for c in ("PartFamilyLongDesc", "PartSizeLongDesc", "ShortDescription") if c in ei_cols]
+        if desc_cols:
+            like_cond = " OR ".join(f"LOWER(COALESCE({c},'')) LIKE '%native cpp%'" for c in desc_cols)
+            ncpp_cnt = cur.execute(f"SELECT COUNT(*) FROM EngineeringItems WHERE {like_cond}").fetchone()[0]
+            if ncpp_cnt:
+                errors.append(f"{ncpp_cnt} row(s) contain unwanted '(Native CPP)' text in description")
+
+        # 直管（Pipe / CPP）严格契约门禁：禁非 CPP 冗余圆管模板、禁 EndType=SW、禁 SKEY=PL、禁变长 CPP 写固定长度或 NULL、禁同族重复规格
+        if "PnPBase" in tables and "EngineeringItems" in tables:
+            if "ContentGeometryTemplate" in ei_cols:
+                p_join = "LEFT JOIN Pipe p ON p.PnPID = ei.PnPID" if "Pipe" in tables else ""
+                p_fixed_expr = "0"
+                if "Pipe" in tables:
+                    p_cols_t = {r[1] for r in cur.execute("PRAGMA table_info(Pipe)").fetchall()}
+                    if "UseFixedLength" in p_cols_t:
+                        p_fixed_expr = "COALESCE(p.UseFixedLength, 0)"
+                et_expr = "UPPER(COALESCE(ei.EndType,''))" if "EndType" in ei_cols else "''"
+                bad_pipe_tpls = cur.execute(
+                    f"SELECT DISTINCT COALESCE(ei.ContentGeometryTemplate,'<empty>') "
+                    f"FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID {p_join} "
+                    f"WHERE b.PnPClassName = 'Pipe' "
+                    f"AND UPPER(COALESCE(ei.ContentGeometryTemplate,'')) != 'CPP' "
+                    f"AND UPPER(COALESCE(ei.ContentGeometryTemplate,'')) NOT LIKE 'CT_STRAIGHT%' "
+                    f"AND NOT ({et_expr} = 'FL' AND {p_fixed_expr} = 1)"
+                ).fetchall()
+                if bad_pipe_tpls:
+                    errors.append(
+                        f"[PIPE_REDUNDANT_SCRIPT] Pipe row(s) use redundant custom template instead of native CPP: "
+                        f"{sorted(r[0] for r in bad_pipe_tpls)}"
+                    )
+            if "MatchingPipeOd" in ei_cols and not is_gf_or_hershey:
+                bad_ei_od = cur.execute(
+                    "SELECT COUNT(*) FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                    "WHERE b.PnPClassName NOT IN ('Support','BoltSet','Gasket') "
+                    "AND (ei.MatchingPipeOd IS NULL OR ei.MatchingPipeOd <= 0)"
+                ).fetchone()[0]
+                if bad_ei_od:
+                    errors.append(
+                        f"[MISSING_OR_INVALID_DN] {bad_ei_od} non-support EngineeringItems row(s) have NULL/<=0 MatchingPipeOd"
+                    )
+            if "Port" in tables and "PartPort" in tables and "MatchingPipeOd" in port_cols and not is_gf_or_hershey:
+                bad_port_od = cur.execute(
+                    "SELECT COUNT(*) FROM Port p JOIN PartPort pp ON pp.Port = p.PnPID "
+                    "JOIN PnPBase b ON b.PnPID = pp.Part "
+                    "WHERE b.PnPClassName NOT IN ('Support','BoltSet','Gasket') "
+                    "AND (p.MatchingPipeOd IS NULL OR p.MatchingPipeOd <= 0)"
+                ).fetchone()[0]
+                if bad_port_od:
+                    errors.append(
+                        f"[MISSING_OR_INVALID_DN] {bad_port_od} non-support Port row(s) have NULL/<=0 MatchingPipeOd"
+                    )
+            if "EndType" in ei_cols:
+                sw_pipe_cnt = cur.execute(
+                    "SELECT COUNT(*) FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                    "WHERE b.PnPClassName = 'Pipe' AND UPPER(COALESCE(ei.EndType,'')) = 'SW'"
+                ).fetchone()[0]
+                if sw_pipe_cnt:
+                    errors.append(
+                        f"{sw_pipe_cnt} Pipe row(s) use illegal EndType='SW' (straight pipe must be PL/BV/GRV/FL)"
+                    )
+            if "ContentIsoSymbolDefinition" in ei_cols:
+                bad_pipe_iso = cur.execute(
+                    "SELECT COUNT(*) FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                    "WHERE b.PnPClassName = 'Pipe' AND UPPER(COALESCE(ei.ContentIsoSymbolDefinition,'')) LIKE '%SKEY=PL%'"
+                ).fetchone()[0]
+                if bad_pipe_iso:
+                    errors.append(
+                        f"{bad_pipe_iso} Pipe row(s) have illegal SKEY=PL (must be TYPE=PIPE)"
+                    )
+            if "Pipe" in tables and "ContentGeometryTemplate" in ei_cols:
+                p_cols_chk = {r[1] for r in cur.execute("PRAGMA table_info(Pipe)").fetchall()}
+                if {"Length", "UseFixedLength"} <= p_cols_chk:
+                    bad_cpp_len = cur.execute(
+                        "SELECT COUNT(*) FROM EngineeringItems ei JOIN Pipe p ON p.PnPID = ei.PnPID "
+                        "WHERE UPPER(COALESCE(ei.ContentGeometryTemplate,'')) = 'CPP' "
+                        "AND (p.UseFixedLength IS NULL OR p.UseFixedLength != 0 OR COALESCE(p.Length, 0) > 0)"
+                    ).fetchone()[0]
+                    if bad_cpp_len:
+                        errors.append(
+                            f"{bad_cpp_len} CPP Pipe row(s) have non-variable Length/UseFixedLength (must be Length=0, UseFixedLength=0)"
+                        )
+            if {"PartFamilyId", "NominalDiameter"} <= ei_cols:
+                pc_expr = "COALESCE(ei.PressureClass,'')" if "PressureClass" in ei_cols else "''"
+                sch_expr = "COALESCE(ei.Schedule,'')" if "Schedule" in ei_cols else "''"
+                dup_pipe_fam = cur.execute(
+                    f"SELECT ei.ContentGeometryTemplate, ei.NominalDiameter, {pc_expr}, {sch_expr}, COUNT(*) AS cnt "
+                    f"FROM EngineeringItems ei JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                    f"WHERE b.PnPClassName = 'Pipe' "
+                    f"GROUP BY ei.PartFamilyId, ei.NominalDiameter, {pc_expr}, {sch_expr} "
+                    f"HAVING cnt > 1"
+                ).fetchall()
+                if dup_pipe_fam:
+                    errors.append(
+                        f"Duplicate (ND, PressureClass, Schedule) inside same Pipe PartFamilyId: {dup_pipe_fam[:5]}"
+                    )
+
+        # 等级库全部行（含 Fasteners）必须具备非空 CatalogId
+        if kind == "pspc" and "CatalogId" in ei_cols:
+            null_cid_all = cur.execute(
+                "SELECT COUNT(*) FROM EngineeringItems WHERE CatalogId IS NULL OR TRIM(CatalogId) = ''"
+            ).fetchone()[0]
+            if null_cid_all:
+                errors.append(f"{null_cid_all} spec row(s) (including Fasteners) have NULL/empty CatalogId")
 
         if kind == "pspc" and {"Fasteners", "Gasket", "BoltSet"} <= tables:
             fl_combos = set(cur.execute(
@@ -1109,6 +1263,20 @@ def audit_libraries(
         rep["pspx_valid"] = len(pspx_errs) == 0
         rep["errors"].extend(pspx_errs)
 
+        # 跨库 PnPGuid 零冲突校验（防止 Spec Editor 同时打开等级库与关联元件库时假死）
+        linked_cat_names = sorted({cat_id for cat_id, _, _ in rep["spec_catalog_links"] if cat_id})
+        for cat_id in linked_cat_names:
+            target_cat = catalogs_by_repo_name.get(cat_id)
+            if target_cat is None:
+                continue
+            ov_base = len(rep.get("base_guids", set()) & target_cat.get("base_guids", set()))
+            ov_pp = len(rep.get("pp_guids", set()) & target_cat.get("pp_guids", set()))
+            if ov_base or ov_pp:
+                rep["errors"].append(
+                    f"Cross-DB PnPGuid collision with '{target_cat['file']}': "
+                    f"PnPBase={ov_base}, PartPort={ov_pp} (causes Spec Editor freeze)"
+                )
+
         # Coverage check if standard project spec (按主元件口径核对，排除自动补齐的 Fasteners)
         if strict_coverage and pspc.name in EXPECTED_LIBRARY_SPECS:
             exp = EXPECTED_LIBRARY_SPECS[pspc.name]
@@ -1154,12 +1322,16 @@ def audit_libraries(
         total_warnings += len(rep["warnings"])
         rep.pop("family_ids", None)
         rep.pop("family_classes", None)
+        rep.pop("base_guids", None)
+        rep.pop("pp_guids", None)
         rep.pop("spec_catalog_links", None)
     for name, rep in spec_reports.items():
         total_errors += len(rep["errors"])
         total_warnings += len(rep["warnings"])
         rep.pop("family_ids", None)
         rep.pop("family_classes", None)
+        rep.pop("base_guids", None)
+        rep.pop("pp_guids", None)
         rep.pop("spec_catalog_links", None)
     for stem, t_rep in thumb_reports.items():
         total_errors += len(t_rep["errors"])

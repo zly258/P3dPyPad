@@ -110,6 +110,7 @@ def check_static_ast(path, *, allow_pipe_group=False):
     # 3. 装饰器顺序、合法 Group、禁 @param(ID=...)、禁非豁免裸圆管 Pipe
     dec_names = []
     group_val = None
+    ports_val = None
     for dec in entry_fn.decorator_list:
         if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Name):
             dec_name = dec.func.id
@@ -118,10 +119,19 @@ def check_static_ast(path, *, allow_pipe_group=False):
                 for kw in dec.keywords:
                     if kw.arg == "Group" and isinstance(kw.value, ast.Constant):
                         group_val = str(kw.value.value)
+                    elif kw.arg == "Ports" and isinstance(kw.value, ast.Constant):
+                        try:
+                            ports_val = int(str(kw.value.value).strip())
+                        except ValueError:
+                            ports_val = None
             elif dec_name == "param":
                 for kw in dec.keywords:
                     if kw.arg == "ID":
                         errors.append(f"L{dec.lineno} 禁止使用保留参数 @param(ID=...)")
+    if group_val == "Valve" and (ports_val is None or ports_val <= 1):
+        errors.append(
+            f'单端口元件禁止声明 Group="Valve"（Ports={ports_val}，违反 Plant 3D 阀门多口契约易报找不到符号，请改用 Group="Cap"）'
+        )
     if "activate" not in dec_names:
         errors.append(f"入口函数 {stem} 缺少 @activate 装饰器")
     else:

@@ -75,6 +75,7 @@ _ENDTYPE_NORMALIZE = {
     "PE": "PL",
     "THD": "THDF",
     "CL": "TC",
+    "GR": "GRV",
 }
 
 # 用于缺少显式 DN/OD 时的参数名兜底提取顺序
@@ -440,6 +441,14 @@ def _normalize_size_row(
                     pass
         if pipe_len is not None:
             sz["pipe_length"] = pipe_len
+        # 定长衬塑/法兰直管段若 CSV 未显式填 WallThickness，从参数 T 提取壁厚
+        if not sz.get("wall_thickness") and "T" in call:
+            try:
+                tv = float(call["T"])
+                if tv > 0:
+                    sz["wall_thickness"] = tv
+            except (TypeError, ValueError):
+                pass
     elif override.get("variable_length_pipe") and pnp_class == "Pipe":
         sz["use_fixed_length"] = 0
         sz["pipe_length"] = 0.0
@@ -451,87 +460,176 @@ def _normalize_size_row(
     return sz
 
 
-def _make_cpp_pipe_job(
+_NATIVE_CPP_TAG_RE = re.compile(r"\s*\(Native\s+CPP\)", re.IGNORECASE)
+_WT_FROM_CODE_RE = re.compile(r"[xX×](\d+(?:\.\d+)?)\s*$")
+
+
+def _strip_native_cpp_tag(text: Any) -> str:
+    """移除描述文本中多余的 (Native CPP) 标记。"""
+    return _NATIVE_CPP_TAG_RE.sub("", str(text or "")).strip()
+
+
+def _make_cpp_pipe_jobs(
     cpp_cfg: dict[str, Any],
     old_pipe_rows: list[dict[str, Any]],
-) -> dict[str, Any] | None:
-    """将旧库中已移除脚本的变长裸管记录转换为 Plant 3D 原生内置 CPP 直管族。"""
-    templates = set(cpp_cfg.get("from_old_templates") or ())
-    matched = [
-        r for r in old_pipe_rows
-        if (not templates or r.get("stem") in templates)
-        and float(r.get("matching_pipe_od") or r.get("nominal_diameter") or 0) > 0
-    ]
-    if not matched:
-        return None
-
+) -> list[dict[str, Any]]:
+    """生成 Plant 3D 原生内置 CPP 直管族（支持旧库迁移、显式规格列表与按系列拆分家族）。"""
     end_type = _normalize_end_type(cpp_cfg.get("end_type") or "BV")
     pressure = str(cpp_cfg.get("pressure") or "PN16").strip()
-    iso_skey = str(cpp_cfg.get("iso_skey") or "PL").strip()
     default_mat = str(cpp_cfg.get("material") or "").strip()
     default_std = str(cpp_cfg.get("standard") or "").strip()
-    fam_desc = str(cpp_cfg.get("family_long_desc") or "Seamless / Standard Pipe (Native CPP)")
+    default_fam_desc = _strip_native_cpp_tag(cpp_cfg.get("family_long_desc") or "Seamless / Standard Pipe")
+    explicit_sizes = cpp_cfg.get("explicit_sizes") or []
 
-    sizes: list[dict[str, Any]] = []
-    seen_keys: set[tuple[str, float, float]] = set()
-    for r in matched:
-        pn = str(r.get("part_number") or "").strip()
-        nd = float(r.get("nominal_diameter") or r.get("matching_pipe_od") or 0)
-        od = float(r.get("matching_pipe_od") or nd)
-        wt = float(r["wall_thickness"]) if r.get("wall_thickness") else None
-        key = (pn, round(nd, 3), round(od, 3))
-        if key in seen_keys:
-            continue
-        seen_keys.add(key)
-        sizes.append({
-            "preset": pn or f"PIPE_DN{nd:g}_OD{od:g}",
-            "call": {"D": od},
-            "param_def": f"D={od:g},L=-1,OF=-1",
-            "nominals": [nd, nd],
-            "ods": [od, od],
-            "ends": [end_type, end_type],
-            "short": str(r.get("short_desc") or fam_desc)[:255],
-            "long": str(r.get("long_desc") or f"{fam_desc} DN{nd:g} OD{od:g}")[:255],
-            "item_code": (pn or f"CPP_DN{nd:g}")[:255],
-            "material": str(r.get("material") or default_mat)[:255],
-            "material_code": str(r.get("material_code") or "").strip(),
-            "standard": str(r.get("standard") or default_std)[:255],
-            "design_std": "",
-            "design_pressure_factor": None,
-            "flange_std": "",
-            "gasket_std": "",
-            "manufacturer": "",
-            "iso": f"TYPE=PIPE,SKEY={iso_skey}",
-            "subtype": "",
-            "pressure": str(r.get("pressure_class") or pressure).strip(),
-            "facing": str(r.get("facing") or "").strip(),
-            "schedule": "",
-            "weight": None,
-            "weight_unit": "",
-            "flange_thickness": None,
-            "wall_thickness": wt,
-            "engagement_length": 0.0,
-            "component_designation": None,
-            "pipe_length": 0.0,
-            "use_fixed_length": 0,
-        })
+    # 1. 构造原始记录列表：优先 explicit_sizes，否则从旧库 Pipe 记录按模板筛选
+    source_rows: list[dict[str, Any]] = []
+    if explicit_sizes:
+        prefix = str(cpp_cfg.get("item_code_prefix") or "PIPE").strip()
+        for item in explicit_sizes:
+            if isinstance(item, dict):
+                nd = float(item["nd"])
+                od = float(item.get("od", nd))
+                wt = float(item["wt"]) if item.get("wt") is not None else None
+                pn = str(item.get("item_code") or f"{prefix}_DN{nd:g}").strip()
+                sch = str(item.get("schedule") or "").strip()
+                pc = str(item.get("pressure") or pressure).strip()
+            else:
+                nd = float(item[0])
+                od = float(item[1]) if len(item) > 1 else nd
+                wt = float(item[2]) if len(item) > 2 and item[2] is not None else None
+                pn = f"{prefix}_DN{nd:g}"
+                sch = ""
+                pc = pressure
+            source_rows.append({
+                "stem": "CPP",
+                "part_number": pn,
+                "nominal_diameter": nd,
+                "matching_pipe_od": od,
+                "wall_thickness": wt,
+                "pressure_class": pc,
+                "schedule": sch,
+                "facing": "",
+                "material": default_mat,
+                "material_code": str(cpp_cfg.get("material_code") or "").strip(),
+                "standard": default_std,
+                "short_desc": default_fam_desc,
+                "long_desc": f"{default_fam_desc} DN{nd:g} OD{od:g}" + (f"x{wt:g}" if wt else ""),
+            })
+    else:
+        templates = set(cpp_cfg.get("from_old_templates") or ())
+        source_rows = [
+            r for r in old_pipe_rows
+            if (not templates or r.get("stem") in templates)
+            and float(r.get("matching_pipe_od") or r.get("nominal_diameter") or 0) > 0
+        ]
 
-    if not sizes:
-        return None
-    return {
-        "stem": "CPP",
-        "group": "Pipe",
-        "pnp_class": "Pipe",
-        "chain": ["PipeRunComponent", "Pipe"],
-        "category": "Pipe",
-        "ports": 2,
-        "params": [],
-        "tooltip": fam_desc[:255],
-        "tooltip_short": fam_desc[:255],
-        "tooltip_long": fam_desc[:255],
-        "sizes": sizes,
-        "is_cpp_pipe": True,
-    }
+    if not source_rows:
+        return []
+
+    # 2. 支持 series_groups 将多壁厚/多系列直管拆为独立 PartFamilyId（消除同族重复 DN）
+    series_groups = cpp_cfg.get("series_groups") or []
+    grouped: list[tuple[str, str, str, list[dict[str, Any]]]] = []
+    if series_groups:
+        buckets: list[list[dict[str, Any]]] = [[] for _ in series_groups]
+        unmatched: list[dict[str, Any]] = []
+        for r in source_rows:
+            pn = str(r.get("part_number") or "")
+            old_st = str(r.get("stem") or "")
+            placed = False
+            for idx, sg in enumerate(series_groups):
+                token = str(sg.get("match") or "")
+                regex = sg.get("match_regex")
+                if (regex and re.search(regex, pn)) or (token and (token in pn or token in old_st)):
+                    buckets[idx].append(r)
+                    placed = True
+                    break
+            if not placed:
+                unmatched.append(r)
+        for sg, b_rows in zip(series_groups, buckets):
+            if b_rows:
+                tag = str(sg.get("schedule") or sg.get("match") or "DEFAULT").strip()
+                sch = str(sg.get("schedule") or "").strip()
+                fdesc = _strip_native_cpp_tag(sg.get("family_long_desc") or f"{default_fam_desc} {tag}")
+                grouped.append((tag, sch, fdesc, b_rows))
+        if unmatched:
+            grouped.append(("DEFAULT", "", default_fam_desc, unmatched))
+    else:
+        grouped.append(("", str(cpp_cfg.get("schedule") or "").strip(), default_fam_desc, source_rows))
+
+    jobs: list[dict[str, Any]] = []
+    for series_tag, sch, fam_desc, bucket_rows in grouped:
+        sizes: list[dict[str, Any]] = []
+        seen_keys: set[tuple[str, float, float]] = set()
+        for r in bucket_rows:
+            pn = str(r.get("part_number") or "").strip()
+            nd = float(r.get("nominal_diameter") or r.get("matching_pipe_od") or 0)
+            od = float(r.get("matching_pipe_od") or nd)
+            wt = float(r["wall_thickness"]) if r.get("wall_thickness") else None
+            # 旧库缺少 WallThickness 时，从 ItemCode 末尾 x壁厚（如 PP-R-S2.5-20x3.4）自动提取
+            if wt is None and pn:
+                m_wt = _WT_FROM_CODE_RE.search(pn)
+                if m_wt:
+                    wt_val = float(m_wt.group(1))
+                    if 0 < wt_val < od * 0.5:
+                        wt = wt_val
+            key = (pn, round(nd, 3), round(od, 3))
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            short_clean = _strip_native_cpp_tag(r.get("short_desc") or fam_desc)
+            if not short_clean or short_clean == default_fam_desc:
+                short_clean = fam_desc
+            long_clean = _strip_native_cpp_tag(r.get("long_desc") or f"{fam_desc} DN{nd:g} OD{od:g}")
+            sizes.append({
+                "preset": pn or f"PIPE_DN{nd:g}_OD{od:g}",
+                "call": {"D": od},
+                "param_def": f"D={od:g},L=-1,OF=-1",
+                "nominals": [nd, nd],
+                "ods": [od, od],
+                "ends": [end_type, end_type],
+                "short": short_clean[:255],
+                "long": long_clean[:255],
+                "item_code": (pn or f"CPP_DN{nd:g}")[:255],
+                "material": str(r.get("material") or default_mat)[:255],
+                "material_code": str(r.get("material_code") or "").strip(),
+                "standard": str(r.get("standard") or default_std)[:255],
+                "design_std": "",
+                "design_pressure_factor": None,
+                "flange_std": "",
+                "gasket_std": "",
+                "manufacturer": "",
+                # 直管 IsoSymbol 统一固定为 TYPE=PIPE（禁止误写 SKEY=PL）
+                "iso": "TYPE=PIPE",
+                "subtype": "",
+                "pressure": str(r.get("pressure_class") or pressure).strip(),
+                "facing": str(r.get("facing") or "").strip(),
+                "schedule": str(r.get("schedule") or sch).strip(),
+                "weight": None,
+                "weight_unit": "",
+                "flange_thickness": None,
+                "wall_thickness": wt,
+                "engagement_length": 0.0,
+                "component_designation": None,
+                "pipe_length": 0.0,
+                "use_fixed_length": 0,
+            })
+        if sizes:
+            jobs.append({
+                "stem": "CPP",
+                "family_key": f"CPP:{series_tag}" if series_tag else "CPP",
+                "group": "Pipe",
+                "pnp_class": "Pipe",
+                "chain": ["PipeRunComponent", "Pipe"],
+                "category": "Pipe",
+                "ports": 2,
+                "params": [],
+                "tooltip": fam_desc[:255],
+                "tooltip_short": fam_desc[:255],
+                "tooltip_long": fam_desc[:255],
+                "sizes": sizes,
+                "is_cpp_pipe": True,
+            })
+    return jobs
 
 
 def _load_job_with_overrides(
@@ -909,28 +1007,31 @@ def _rebuild_single_library(
         jobs.append(job)
         script_path_by_stem[job["stem"]] = py_path
 
-    # 可选：将已移除脚本的裸管记录转为原生 CPP 直管族
-    cpp_cfg = lib_cfg.get("cpp_pipe")
-    if isinstance(cpp_cfg, dict) and old_pipe_rows:
-        cpp_job = _make_cpp_pipe_job(cpp_cfg, old_pipe_rows)
-        if cpp_job:
-            jobs.append(cpp_job)
+    # 可选：生成原生 CPP 直管族（支持 cpp_pipe 单字典或 cpp_pipes 列表，支持按系列拆分家族）
+    cpp_cfgs: list[dict[str, Any]] = []
+    if isinstance(lib_cfg.get("cpp_pipe"), dict):
+        cpp_cfgs.append(lib_cfg["cpp_pipe"])
+    if isinstance(lib_cfg.get("cpp_pipes"), list):
+        cpp_cfgs.extend(c for c in lib_cfg["cpp_pipes"] if isinstance(c, dict))
+    for c_cfg in cpp_cfgs:
+        jobs.extend(_make_cpp_pipe_jobs(c_cfg, old_pipe_rows))
 
     if not jobs:
         raise RuntimeError(f"目录 {script_dir} 未发现任何可用脚本")
 
-    # 构建元件库条目并记录家族 UUID 映射
+    # 构建元件库条目并记录家族 UUID 映射（使用 family_key 区分同为 CPP 的多个直管系列）
     cat_entries: list[dict[str, Any]] = []
-    cat_fam_by_stem: dict[str, uuid.UUID] = {}
+    cat_fam_by_key: dict[str, uuid.UUID] = {}
     for job in jobs:
-        fam_uuid = stable_uuid(f"catalog:{cat_name}:{job['stem']}")
-        cat_fam_by_stem[job["stem"]] = fam_uuid
+        fkey = str(job.get("family_key") or job["stem"])
+        fam_uuid = stable_uuid(f"catalog:{cat_name}:{fkey}")
+        cat_fam_by_key[fkey] = fam_uuid
         cat_entries.append({
             "job": job,
             "family_uuid": fam_uuid,
             "catalog_family_uuid": None,
             "catalog_id": cat_name,
-            "id_namespace": f"cat:{cat_name}",
+            "id_namespace": f"cat:{cat_name}:{fkey}" if fkey != job["stem"] else f"cat:{cat_name}",
         })
 
     pcat_path = cpak_dir / f"{cat_name}.pcat"
@@ -968,13 +1069,14 @@ def _rebuild_single_library(
             fjob = _filter_job_for_spec(job, spec_cfg)
             if not fjob:
                 continue
-            spec_fam_uuid = stable_uuid(f"spec:{spec_name}:{fjob['stem']}")
+            fkey = str(fjob.get("family_key") or fjob["stem"])
+            spec_fam_uuid = stable_uuid(f"spec:{spec_name}:{fkey}")
             spec_entries.append({
                 "job": fjob,
                 "family_uuid": spec_fam_uuid,
-                "catalog_family_uuid": cat_fam_by_stem[fjob["stem"]],
+                "catalog_family_uuid": cat_fam_by_key[fkey],
                 "catalog_id": cat_name,
-                "id_namespace": f"spec:{spec_name}",
+                "id_namespace": f"spec:{spec_name}:{fkey}" if fkey != fjob["stem"] else f"spec:{spec_name}",
             })
         if not spec_entries:
             raise RuntimeError(f"等级库 {spec_name} 筛选后为空")

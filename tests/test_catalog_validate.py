@@ -39,7 +39,7 @@ SPLIT_SCRIPT = '''# -*- coding: utf-8 -*-
 from varmain.primitiv import *
 from varmain.custom import *
 
-@activate(Group="Support", TooltipShort="断开测试", LengthUnit="mm", Ports=1)
+@activate(Group="Support", TooltipShort="断开测试", LengthUnit="mm", Ports="1")
 @param(D=LENGTH, TooltipShort="外径")
 def SPLIT_BODY(s, D=100.0, **kw):
     a = BOX(s, L=50.0, W=50.0, H=50.0).translate((0.0, 0.0, -500.0))
@@ -54,7 +54,7 @@ PORT_FAR_SCRIPT = '''# -*- coding: utf-8 -*-
 from varmain.primitiv import *
 from varmain.custom import *
 
-@activate(Group="Valve", TooltipShort="端口跑偏测试", LengthUnit="mm", Ports=2)
+@activate(Group="Valve", TooltipShort="端口跑偏测试", LengthUnit="mm", Ports="2")
 @param(D=LENGTH, TooltipShort="外径")
 def PORT_FAR(s, D=100.0, **kw):
     b = CYLINDER(s, R=D / 2.0, H=200.0, O=0.0).rotateY(90.0)
@@ -63,12 +63,13 @@ def PORT_FAR(s, D=100.0, **kw):
 '''
 
 
-def write_script(folder, name, source):
+def write_script(folder, name, source, csv_text=None):
     """写一份测试脚本 + 同名预设表（进元件库要求两者齐全）。"""
     script = os.path.join(folder, name + ".py")
     io.open(script, "w", encoding="utf-8").write(source)
-    io.open(os.path.join(folder, name + ".csv"), "w", encoding="utf-8").write(
-        u"规格名,D\nrow1,100.0\n")
+    if csv_text is None:
+        csv_text = u"PartNumber,DN,D,DataSource\nrow1,80,100.0,UnitTest\n"
+    io.open(os.path.join(folder, name + ".csv"), "w", encoding="utf-8").write(csv_text)
     return script
 
 
@@ -120,7 +121,7 @@ class TestValidation(unittest.TestCase):
                 u"# -*- coding: utf-8 -*-\n"
                 u"from varmain.primitiv import *\n"
                 u"from varmain.custom import *\n\n"
-                u"@activate(Group=\"Support\", TooltipShort=\"bench\", LengthUnit=\"mm\", Ports=1)\n"
+                u"@activate(Group=\"Support\", TooltipShort=\"bench\", LengthUnit=\"mm\", Ports=\"1\")\n"
                 u"def P3D_BENCH(s, **kw):\n"
                 u"    BOX(s, L=100.0, W=100.0, H=100.0)\n"
                 u"    s.setPoint((0.0, 0.0, 0.0), (-1.0, 0.0, 0.0))\n")
@@ -138,7 +139,7 @@ class TestValidation(unittest.TestCase):
                 u"# -*- coding: utf-8 -*-\n"
                 u"from varmain.primitiv import *\n"
                 u"from varmain.custom import *\n\n"
-                u"@activate(Group=\"Support\", TooltipShort=\"clone测试\", LengthUnit=\"mm\", Ports=1)\n"
+                u"@activate(Group=\"Support\", TooltipShort=\"clone测试\", LengthUnit=\"mm\", Ports=\"1\")\n"
                 u"@param(D=LENGTH, TooltipShort=\"外径\")\n"
                 u"def CLONE_PART(s, D=100.0, **kw):\n"
                 u"    a = BOX(s, L=50.0, W=50.0, H=50.0)\n"
@@ -151,6 +152,131 @@ class TestValidation(unittest.TestCase):
             result = validate.validate_script(path)
             self.assertFalse(result["ok"])
             self.assertTrue(any(".clone()" in issue for issue in result["issues"]), result["issues"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_four_contract_gates_negative_and_positive(self):
+        """覆盖四类高频缺陷门禁的正反例：PIPE_REDUNDANT_SCRIPT / INVALID_GROUP_PORT_CONTRACT / PORT_COUNT_MISMATCH / MISSING_OR_INVALID_DN。"""
+        tmp = tempfile.mkdtemp(prefix="gates4_")
+        try:
+            # 1. PIPE_REDUNDANT_SCRIPT：拦截常规圆管脚本，放行 CT_STRAIGHT* 桥架直段
+            pipe_src = (
+                u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                u'@activate(Group="Pipe", TooltipShort="圆管", LengthUnit="mm", Ports="2")\n'
+                u'@param(D=LENGTH, TooltipShort="D")\n'
+                u"def MY_ROUND_PIPE(s, D=60.3, **kw):\n"
+                u"    CYLINDER(s, R=D/2.0, H=100.0, O=0.0).rotateY(90.0)\n"
+                u"    s.setPoint((0,0,0),(-1,0,0))\n    s.setPoint((100,0,0),(1,0,0))\n"
+            )
+            res = validate.validate_script(write_script(tmp, "MY_ROUND_PIPE", pipe_src))
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("PIPE_REDUNDANT_SCRIPT" in i for i in res["issues"]), res["issues"])
+
+            ct_src = pipe_src.replace("def MY_ROUND_PIPE", "def CT_STRAIGHT_DEMO")
+            res_ct = validate.validate_script(write_script(tmp, "CT_STRAIGHT_DEMO", ct_src))
+            self.assertTrue(res_ct["ok"], res_ct["issues"])
+
+            # 2. INVALID_GROUP_PORT_CONTRACT：拦截单口 Valve / 双口 Support / 双口 Cap / 非 Olet 双口 Tee / 三口 Cross
+            bad_cases = [
+                ("ONE_PORT_VALVE", "Valve", "1"),
+                ("TWO_PORT_SUPPORT", "Support", "2"),
+                ("TWO_PORT_CAP", "Cap", "2"),
+                ("TWO_PORT_TEE", "Tee", "2"),
+                ("THREE_PORT_CROSS", "Cross", "3"),
+            ]
+            for name, grp, prt in bad_cases:
+                sp_lines = "".join(
+                    "    s.setPoint((0,0,0),(-1,0,0))\n" for _ in range(int(prt))
+                )
+                src = (
+                    u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                    u'@activate(Group="%s", TooltipShort="t", LengthUnit="mm", Ports="%s")\n'
+                    u'@param(D=LENGTH, TooltipShort="D")\n'
+                    u"def %s(s, D=60.3, **kw):\n"
+                    u"    BOX(s, L=100, W=100, H=100)\n%s" % (grp, prt, name, sp_lines)
+                )
+                r = validate.validate_script(write_script(tmp, name, src))
+                self.assertFalse(r["ok"], name)
+                self.assertTrue(any("INVALID_GROUP_PORT_CONTRACT" in i for i in r["issues"]), (name, r["issues"]))
+
+            # 正例：1 口 Cap 与 2 口 BLIND_FIGURE8_DEMO 放行
+            ok_cap = (
+                u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                u'@activate(Group="Cap", TooltipShort="cap", LengthUnit="mm", Ports="1")\n'
+                u'@param(D=LENGTH, TooltipShort="D")\n'
+                u"def OK_ONE_CAP(s, D=60.3, **kw):\n"
+                u"    CYLINDER(s, R=D/2.0, H=50.0, O=0.0)\n"
+                u"    s.setPoint((0,0,0),(0,0,-1))\n"
+            )
+            self.assertTrue(validate.validate_script(write_script(tmp, "OK_ONE_CAP", ok_cap))["ok"])
+
+            # 3. PORT_COUNT_MISMATCH：拦截整型 Ports / 数量不符 / 零方向向量
+            int_ports = (
+                u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                u'@activate(Group="Valve", TooltipShort="v", LengthUnit="mm", Ports=2)\n'
+                u'@param(D=LENGTH, TooltipShort="D")\n'
+                u"def INT_PORT_VALVE(s, D=60.3, **kw):\n"
+                u"    CYLINDER(s, R=D/2.0, H=100.0, O=0.0).rotateY(90.0)\n"
+                u"    s.setPoint((0,0,0),(-1,0,0))\n    s.setPoint((100,0,0),(1,0,0))\n"
+            )
+            r_int = validate.validate_script(write_script(tmp, "INT_PORT_VALVE", int_ports))
+            self.assertFalse(r_int["ok"])
+            self.assertTrue(any("PORT_COUNT_MISMATCH" in i for i in r_int["issues"]), r_int["issues"])
+
+            bad_cnt = (
+                u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                u'@activate(Group="Valve", TooltipShort="v", LengthUnit="mm", Ports="2")\n'
+                u'@param(D=LENGTH, TooltipShort="D")\n'
+                u"def CNT_MISMATCH_VALVE(s, D=60.3, **kw):\n"
+                u"    CYLINDER(s, R=D/2.0, H=100.0, O=0.0).rotateY(90.0)\n"
+                u"    s.setPoint((0,0,0),(-1,0,0))\n"
+            )
+            r_cnt = validate.validate_script(write_script(tmp, "CNT_MISMATCH_VALVE", bad_cnt))
+            self.assertFalse(r_cnt["ok"])
+            self.assertTrue(any("PORT_COUNT_MISMATCH" in i for i in r_cnt["issues"]), r_cnt["issues"])
+
+            zero_dir = (
+                u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                u'@activate(Group="Valve", TooltipShort="v", LengthUnit="mm", Ports="2")\n'
+                u'@param(D=LENGTH, TooltipShort="D")\n'
+                u"def ZERO_DIR_VALVE(s, D=60.3, **kw):\n"
+                u"    CYLINDER(s, R=D/2.0, H=100.0, O=0.0).rotateY(90.0)\n"
+                u"    s.setPoint((0,0,0),(0,0,0))\n    s.setPoint((100,0,0),(1,0,0))\n"
+            )
+            r_zd = validate.validate_script(write_script(tmp, "ZERO_DIR_VALVE", zero_dir))
+            self.assertFalse(r_zd["ok"])
+            self.assertTrue(any("PORT_COUNT_MISMATCH" in i for i in r_zd["issues"]), r_zd["issues"])
+
+            # 4. MISSING_OR_INVALID_DN：拦截缺 DN 列、DN<=0、金属 DN==MatchingPipeOd；放行有效金属件与 OD 系列标注
+            valid_valve_src = (
+                u"from varmain.primitiv import *\nfrom varmain.custom import *\n"
+                u'@activate(Group="Valve", TooltipShort="v", LengthUnit="mm", Ports="2")\n'
+                u'@param(D=LENGTH, TooltipShort="D")\n'
+                u"def DN_TEST_VALVE(s, D=60.3, **kw):\n"
+                u"    CYLINDER(s, R=D/2.0, H=100.0, O=0.0).rotateY(90.0)\n"
+                u"    s.setPoint((0,0,0),(-1,0,0))\n    s.setPoint((100,0,0),(1,0,0))\n"
+            )
+            r_nodn = validate.validate_script(
+                write_script(tmp, "DN_TEST_VALVE", valid_valve_src, u"PartNumber,D,DataSource\nV1,60.3,Test\n")
+            )
+            self.assertFalse(r_nodn["ok"])
+            self.assertTrue(any("MISSING_OR_INVALID_DN" in i for i in r_nodn["issues"]), r_nodn["issues"])
+
+            r_eqod = validate.validate_script(
+                write_script(tmp, "DN_TEST_VALVE", valid_valve_src, u"PartNumber,DN,MatchingPipeOd,D,DataSource\nV1,50,50,50,GB\n")
+            )
+            self.assertFalse(r_eqod["ok"])
+            self.assertTrue(any("DN/OD" in i for i in r_eqod["issues"]), r_eqod["issues"])
+
+            r_ok_metal = validate.validate_script(
+                write_script(tmp, "DN_TEST_VALVE", valid_valve_src, u"PartNumber,DN,MatchingPipeOd,D,DataSource\nV1,50,60.3,60.3,GB\n")
+            )
+            self.assertTrue(r_ok_metal["ok"], r_ok_metal["issues"])
+
+            r_ok_od = validate.validate_script(
+                write_script(tmp, "DN_TEST_VALVE", valid_valve_src, u"PartNumber,DN,MatchingPipeOd,D,DataSource\nV1,50,50,50,OD系列塑料管\n")
+            )
+            self.assertTrue(r_ok_od["ok"], r_ok_od["issues"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

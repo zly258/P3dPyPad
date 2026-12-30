@@ -177,7 +177,7 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
             """
         )
         cur.execute("CREATE TABLE PipeRunComponent (PnPID INTEGER PRIMARY KEY)")
-        cur.execute("CREATE TABLE Pipe (PnPID INTEGER PRIMARY KEY)")
+        cur.execute("CREATE TABLE Pipe (PnPID INTEGER PRIMARY KEY, Length DOUBLE, UseFixedLength INTEGER)")
         cur.execute("CREATE TABLE Elbow (PnPID INTEGER PRIMARY KEY)")
         cur.execute("CREATE TABLE Flange (PnPID INTEGER PRIMARY KEY)")
         cur.execute("CREATE TABLE Gasket (PnPID INTEGER PRIMARY KEY)")
@@ -445,13 +445,21 @@ def test_apply_rebuild_and_audit_end_to_end(tmp_path: Path) -> None:
     for pspx in libs.glob("*.pspx"):
         assert zipfile.is_zipfile(pspx), f"{pspx.name} must be a valid OPC ZIP"
 
-    # Verify PE_RK_BACKING_FLANGE has positive NominalDiameter and Port 2 inherited S1
+    # Verify PE_RK_BACKING_FLANGE has positive NominalDiameter and Port 2 inherited S1,
+    # and verify injected CPP pipe rows are variable-length (Length=0, UseFixedLength=0) with TYPE=PIPE
     con = sqlite3.connect(str(libs / "P3dPyPadPERK.pcat"))
     try:
-        nds = [r[0] for r in con.execute("SELECT NominalDiameter FROM EngineeringItems").fetchall()]
+        nds = [r[0] for r in con.execute(
+            "SELECT NominalDiameter FROM EngineeringItems WHERE ContentGeometryTemplate = 'PE_RK_BACKING_FLANGE'"
+        ).fetchall()]
         assert len(nds) == 1 and nds[0] > 0
         port_nds = [r[0] for r in con.execute("SELECT NominalDiameter FROM Port").fetchall()]
         assert all(v > 0 for v in port_nds)
+        cpp_bad = con.execute(
+            "SELECT COUNT(*) FROM EngineeringItems e JOIN Pipe p ON p.PnPID = e.PnPID "
+            "WHERE e.ContentGeometryTemplate = 'CPP' AND (p.UseFixedLength != 0 OR p.Length != 0 OR e.ContentIsoSymbolDefinition != 'TYPE=PIPE')"
+        ).fetchone()[0]
+        assert cpp_bad == 0
     finally:
         con.close()
 
@@ -625,3 +633,240 @@ def test_audit_rejects_handcrafted_fake_sqlite_and_pspx(tmp_path: Path) -> None:
     assert "must not embed .pspc" in pspc_errs
     assert "missing Plant/Specification/Data" in pspc_errs
     assert "missing required XML part" in pspc_errs
+
+
+def test_audit_rejects_single_port_valve_and_partport_mismatch(tmp_path: Path) -> None:
+    """回归测试：审计器必须拒绝单端口 Valve 与多端口 PartPort 数量不一致。"""
+    donor_dir = tmp_path / "donors"
+    donor_dir.mkdir(parents=True, exist_ok=True)
+    cat_donor = donor_dir / "DonorCatalog.pcat"
+    _create_minimal_donor_db(cat_donor, is_spec=False)
+
+    fake_libs = tmp_path / "fake_libs"
+    fake_libs.mkdir(parents=True, exist_ok=True)
+    db_path = fake_libs / "BadPorts.pcat"
+    db_path.write_bytes(cat_donor.read_bytes())
+
+    con = sqlite3.connect(str(db_path))
+    try:
+        guid_1 = bytes.fromhex("11111111222233334444555555555551")
+        guid_2 = bytes.fromhex("11111111222233334444555555555552")
+        guid_f1 = bytes.fromhex("aaaa1111222233334444555555555551")
+        guid_f2 = bytes.fromhex("aaaa1111222233334444555555555552")
+        # PnPID 2: 单端口 Valve（违背多口阀门契约）
+        con.execute("INSERT INTO PnPBase VALUES (2, 'Valve', 0, 0, ?, 0)", (guid_1,))
+        con.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, SizeRecordId, ConnectionPortCount, NominalDiameter, "
+            "MatchingPipeOd, EndType, ContentDomain, ContentGeometryTemplate, ContentGeometryParamDefinition, LengthUnit) "
+            "VALUES (2, ?, ?, 1, 50, 60.3, 'FL', 'P3D', 'BAD_ONE_PORT_VALVE', 'D=60.3', 'mm')",
+            (guid_f1, guid_1),
+        )
+        con.execute("INSERT INTO Valve (PnPID, Length, ActuatorHeight, ActuatorWidth) VALUES (2, 200, 100, 100)")
+        # PnPID 3: 声明 5 口但无 PartPort 行（模拟被截断或漏写端口）
+        con.execute("INSERT INTO PnPBase VALUES (3, 'Valve', 0, 0, ?, 0)", (guid_2,))
+        con.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, SizeRecordId, ConnectionPortCount, NominalDiameter, "
+            "MatchingPipeOd, EndType, ContentDomain, ContentGeometryTemplate, ContentGeometryParamDefinition, LengthUnit) "
+            "VALUES (3, ?, ?, 5, 150, 168.3, 'FL', 'P3D', 'BAD_MULTI_PORT_VALVE', 'D_HDR=168.3', 'mm')",
+            (guid_f2, guid_2),
+        )
+        con.execute("INSERT INTO Valve (PnPID, Length, ActuatorHeight, ActuatorWidth) VALUES (3, 1200, 300, 200)")
+        con.commit()
+    finally:
+        con.close()
+
+    rep = audit_libraries.audit_libraries(
+        repo_root=tmp_path,
+        libs_dir=fake_libs,
+        strict_coverage=False,
+        skip_script_check=True,
+    )
+    assert not rep["ok"]
+    cat_errs = " | ".join(rep["catalogs"]["BadPorts.pcat"]["errors"])
+    assert "Single-port Valve contract violation" in cat_errs
+    assert "BAD_ONE_PORT_VALVE" in cat_errs
+    assert "PartPort count != ConnectionPortCount - 1" in cat_errs
+    assert "BAD_MULTI_PORT_VALVE" in cat_errs
+
+
+def test_inspect_script_preserves_multiport_and_branch_dims(tmp_path: Path) -> None:
+    """回归测试：Ports>4 不被截断，且支管端口 S2..SN 正确解析 BR_DN / BR_D。"""
+    from plant3d_manifold.catalog.model import inspect_script
+
+    folder = tmp_path / "07_specialty"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    # 9 口蒸汽集管（BR_DN 反查标准外径）
+    hdr_py = folder / "MOCK_HEADER_8BR.py"
+    hdr_py.write_text(
+        "from varmain.primitiv import *\n"
+        "from varmain.custom import *\n"
+        '@activate(Group="Valve", TooltipShort="Header", LengthUnit="mm", Ports="9")\n'
+        '@group("MainDimensions")\n'
+        '@param(D_HDR=LENGTH, TooltipShort="D_HDR")\n'
+        '@param(BR_DN=LENGTH, TooltipShort="BR_DN")\n'
+        "def MOCK_HEADER_8BR(s, D_HDR=457.0, BR_DN=100.0, **kw):\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+    (folder / "MOCK_HEADER_8BR.csv").write_text(
+        "PartNumber,DN,D_HDR,BR_DN,EndType,DataSource\n"
+        "HDR-DN450,450,457.0,100.0,FL,Test\n",
+        encoding="utf-8",
+    )
+    hdr_job = inspect_script(str(hdr_py), auto_generate_sizes=False)
+    assert hdr_job["ports"] == 9
+    hdr_sz = hdr_job["sizes"][0]
+    assert len(hdr_sz["nominals"]) == 9
+    assert len(hdr_sz["ods"]) == 9
+    assert hdr_sz["nominals"][0] == pytest.approx(450.0)
+    assert hdr_sz["ods"][0] == pytest.approx(457.0)
+    assert all(n == pytest.approx(100.0) for n in hdr_sz["nominals"][1:])
+    assert all(o == pytest.approx(114.3) for o in hdr_sz["ods"][1:])
+
+    # 13 口伴热分配站（BR_D 反查公称直径）
+    mf_py = folder / "MOCK_MANIFOLD_12BR.py"
+    mf_py.write_text(
+        "from varmain.primitiv import *\n"
+        "from varmain.custom import *\n"
+        '@activate(Group="Valve", TooltipShort="Manifold", LengthUnit="mm", Ports="13")\n'
+        '@group("MainDimensions")\n'
+        '@param(D=LENGTH, TooltipShort="D")\n'
+        '@param(BR_D=LENGTH, TooltipShort="BR_D")\n'
+        "def MOCK_MANIFOLD_12BR(s, D=88.9, BR_D=26.9, **kw):\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+    (folder / "MOCK_MANIFOLD_12BR.csv").write_text(
+        "PartNumber,DN,D,BR_D,EndType,DataSource\n"
+        "MF-DN80-12W,80,88.9,26.9,FL,Test\n",
+        encoding="utf-8",
+    )
+    mf_job = inspect_script(str(mf_py), auto_generate_sizes=False)
+    assert mf_job["ports"] == 13
+    mf_sz = mf_job["sizes"][0]
+    assert len(mf_sz["nominals"]) == 13
+    assert len(mf_sz["ods"]) == 13
+    assert mf_sz["nominals"][0] == pytest.approx(80.0)
+    assert mf_sz["ods"][0] == pytest.approx(88.9)
+    assert all(n == pytest.approx(20.0) for n in mf_sz["nominals"][1:])
+    assert all(o == pytest.approx(26.9) for o in mf_sz["ods"][1:])
+
+
+def test_audit_rejects_pipe_contract_and_cross_db_pnpguid_collisions(tmp_path: Path) -> None:
+    """回归测试：审计器必须拒绝跨库 PnPGuid 冲突、Native CPP 文本、SW/SKEY=PL/定长 CPP、GR 端型及 NULL CatalogId。"""
+    donor_dir = tmp_path / "donors"
+    donor_dir.mkdir(parents=True, exist_ok=True)
+    cat_donor = donor_dir / "Cat.pcat"
+    spec_donor = donor_dir / "Spec.pspc"
+    _create_minimal_donor_db(cat_donor, is_spec=False)
+    _create_minimal_donor_db(spec_donor, is_spec=True)
+
+    fake_libs = tmp_path / "fake_libs"
+    fake_libs.mkdir(parents=True, exist_ok=True)
+    pcat = fake_libs / "BadPipeCat.pcat"
+    pspc = fake_libs / "BadPipeSpec.pspc"
+    pcat.write_bytes(cat_donor.read_bytes())
+    pspc.write_bytes(spec_donor.read_bytes())
+
+    shared_guid = bytes.fromhex("22222222333344445555666666666601")
+    fam_guid = bytes.fromhex("aaaa2222333344445555666666666601")
+
+    # 写入含违规 Pipe 的元件库
+    c1 = sqlite3.connect(str(pcat))
+    try:
+        c1.execute("UPDATE RepositoryDescriptor SET Name = 'BadPipeCat'")
+        c1.execute("INSERT INTO PnPBase VALUES (2, 'Pipe', 0, 0, ?, 0)", (shared_guid,))
+        c1.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, SizeRecordId, PartFamilyLongDesc, "
+            "ConnectionPortCount, NominalDiameter, MatchingPipeOd, EndType, ContentDomain, "
+            "ContentIsoSymbolDefinition, ContentGeometryTemplate, ContentGeometryParamDefinition, LengthUnit) "
+            "VALUES (2, ?, ?, 'Demo Pipe (Native CPP)', 2, 20, 20, 'SW', 'P3D', "
+            "'TYPE=PIPE,SKEY=PL', 'CPP', 'D=20,L=-1,OF=-1', 'mm')",
+            (fam_guid, shared_guid),
+        )
+        c1.execute("INSERT INTO Pipe (PnPID, Length, UseFixedLength) VALUES (2, 4000, NULL)")
+        # 再写一条 GR 端型弯头
+        g_elb = bytes.fromhex("22222222333344445555666666666602")
+        f_elb = bytes.fromhex("aaaa2222333344445555666666666602")
+        c1.execute("INSERT INTO PnPBase VALUES (3, 'Elbow', 0, 0, ?, 0)", (g_elb,))
+        c1.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, SizeRecordId, PartFamilyLongDesc, "
+            "ConnectionPortCount, NominalDiameter, MatchingPipeOd, EndType, ContentDomain, "
+            "ContentIsoSymbolDefinition, ContentGeometryTemplate, ContentGeometryParamDefinition, LengthUnit) "
+            "VALUES (3, ?, ?, 'Grooved Elbow', 2, 50, 60.3, 'GR', 'P3D', "
+            "'TYPE=ELBOW,SKEY=ELBW', 'TEST_GR_ELB', 'D=60.3', 'mm')",
+            (f_elb, g_elb),
+        )
+        c1.execute("INSERT INTO Elbow (PnPID) VALUES (3)")
+        c1.commit()
+    finally:
+        c1.close()
+
+    # 写入与元件库共享相同 PnPGuid 且含 NULL CatalogId 的等级库
+    c2 = sqlite3.connect(str(pspc))
+    try:
+        c2.execute("UPDATE RepositoryDescriptor SET Name = 'BadPipeSpec'")
+        c2.execute("INSERT INTO PnPBase VALUES (2, 'Pipe', 0, 0, ?, 0)", (shared_guid,))
+        c2.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, CatalogPartFamilyId, SizeRecordId, "
+            "ConnectionPortCount, NominalDiameter, MatchingPipeOd, EndType, ContentDomain, "
+            "ContentGeometryTemplate, ContentGeometryParamDefinition, LengthUnit, CatalogId) "
+            "VALUES (2, ?, ?, ?, 2, 20, 20, 'PL', 'P3D', 'CPP', 'D=20,L=-1,OF=-1', 'mm', 'BadPipeCat')",
+            (fam_guid, fam_guid, bytes.fromhex("33332222333344445555666666666601")),
+        )
+        c2.execute("INSERT INTO Pipe (PnPID) VALUES (2)")
+        # 含 NULL CatalogId 的螺栓行
+        g_blt = bytes.fromhex("22222222333344445555666666666609")
+        c2.execute("INSERT INTO PnPBase VALUES (3, 'BoltSet', 0, 0, ?, 0)", (g_blt,))
+        c2.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, SizeRecordId, PartCategory, "
+            "NominalDiameter, ContentDomain, LengthUnit, CatalogId) "
+            "VALUES (3, ?, ?, 'Fasteners', 20, 'P3D', 'mm', NULL)",
+            (bytes.fromhex("aaaa2222333344445555666666666609"), g_blt),
+        )
+        c2.commit()
+    finally:
+        c2.close()
+
+    rep = audit_libraries.audit_libraries(
+        repo_root=tmp_path,
+        libs_dir=fake_libs,
+        strict_coverage=False,
+        skip_script_check=True,
+    )
+    assert not rep["ok"]
+    cat_errs = " | ".join(rep["catalogs"]["BadPipeCat.pcat"]["errors"])
+    assert "Native CPP" in cat_errs
+    assert "illegal EndType='SW'" in cat_errs
+    assert "illegal SKEY=PL" in cat_errs
+    assert "non-variable Length/UseFixedLength" in cat_errs
+    assert "GR" in cat_errs
+    spec_errs = " | ".join(rep["specs"]["BadPipeSpec.pspc"]["errors"])
+    assert "Cross-DB PnPGuid collision" in spec_errs
+    assert "NULL/empty CatalogId" in spec_errs
+
+    # 额外验证：冗余自定义 Pipe 模板与 MatchingPipeOd <= 0 / NULL
+    extra_cat = fake_libs / "BadOdCat.pcat"
+    extra_cat.write_bytes(cat_donor.read_bytes())
+    c3 = sqlite3.connect(str(extra_cat))
+    try:
+        c3.execute("UPDATE RepositoryDescriptor SET Name = 'BadOdCat'")
+        c3.execute("INSERT INTO PnPBase VALUES (2, 'Pipe', 0, 0, ?, 0)", (bytes.fromhex("44442222333344445555666666666601"),))
+        c3.execute(
+            "INSERT INTO EngineeringItems (PnPID, PartFamilyId, SizeRecordId, ConnectionPortCount, "
+            "NominalDiameter, MatchingPipeOd, EndType, ContentDomain, ContentGeometryTemplate, "
+            "ContentGeometryParamDefinition, LengthUnit) "
+            "VALUES (2, ?, ?, 2, 50, 0, 'BV', 'P3D', 'MY_CUSTOM_PIPE', 'D=60.3', 'mm')",
+            (bytes.fromhex("bbbb2222333344445555666666666601"), bytes.fromhex("55552222333344445555666666666601")),
+        )
+        c3.execute("INSERT INTO Pipe (PnPID, Length, UseFixedLength) VALUES (2, 0, 0)")
+        c3.commit()
+    finally:
+        c3.close()
+    rep2 = audit_libraries.audit_libraries(
+        repo_root=tmp_path, libs_dir=fake_libs, strict_coverage=False, skip_script_check=True
+    )
+    od_errs = " | ".join(rep2["catalogs"]["BadOdCat.pcat"]["errors"])
+    assert "PIPE_REDUNDANT_SCRIPT" in od_errs
+    assert "MatchingPipeOd" in od_errs

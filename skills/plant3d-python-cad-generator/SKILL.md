@@ -47,7 +47,7 @@ license: GPL-3.0
 | 元件库（Catalog） | `<LibName>.pcat`（明确指定时可用 `.acat`）、同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`、`<LibName>.manifest.json` | 仓库内统一置于 `pyscripts/_libs/`；**严禁从零手写 SQLite `CREATE TABLE` 拼伪库**，必须克隆目标版本原厂母本并经 `skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py` 构建；`RepositoryDescriptor.Type` 为标准 `PipePartCatalog`，`ContentType` 按域取原厂值（管件/阀门 `Standard`，支吊架 `Pipe Supports`，管嘴 `Equipment`） |
 | 等级库（Spec） | `<LibName>.pspc`、标准 OPC ZIP `<LibName>.pspx`、`<LibName>.manifest.json`（及所引用的配套 `<CatalogName>.pcat` 与脚本 6 件套） | 同样**严禁手写 SQLite/XML**；`.pspc` 为克隆原厂母本的 `SQLite format 3\0`、`.pspx` 为 `PK\x03\x04` 标准 OPC ZIP（禁止内嵌 `.pspc`，`_rels/.rels` 含 5 条原厂关系且 `PlantSpecContent` 设为 `TargetMode="External"`）；`CatalogId` 严格等于对应 `.pcat` 的 `RepositoryDescriptor.Name` 且 `CatalogPartFamilyId` 全量命中；`PnPBase` 全部类具备 `<Class>_PNP` 视图 |
 
-通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py --audit-only "<Package>/CPak Common"`（**硬门禁**：同时强校验 `CPak Common/` 布局卫生、全量 6 件套与 RGB 无透明 PNG、全脚本 G0 CSV/G1 AST、原生 `PnPDatabase` 13+ 系统表、非空 `PnPProperties`、`BLOB(16)` GUID、`_PNP` 视图与 OPC `.pspx` 5 条关系/根节点，任何错误即返回退出码 1）、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
+通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py --audit-only "<Package>/CPak Common"`（**硬门禁**：同时强校验 `CPak Common/` 布局卫生、全量 6 件套与 RGB 无透明 PNG、全脚本 G0 CSV/G1 AST、单端口 `Group="Valve"` 禁令、原生 `PnPDatabase` 13+ 系统表、非空 `PnPProperties`、`BLOB(16)` GUID、`_PNP` 视图、跨库 `PnPGuid` 零冲突、`CatalogId` 全量非空、`CPP` 直管契约〔禁 `EndType=SW`/`SKEY=PL`/`(Native CPP)`/固定长度 `UseFixedLength!=0`/同族重复 DN〕、端型白名单〔沟槽必用 `GRV` 禁 `GR`〕与 OPC `.pspx` 5 条关系/根节点，任何错误即返回退出码 1）、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
 
 #### 外部/独立交付包标准目录（强制：可直接复制到 `CPak Common` 后执行 `PLANTREGISTERCUSTOMSCRIPTS`）
 
@@ -86,14 +86,14 @@ license: GPL-3.0
 
 | Gate | 强制检查项 | 不通过状态 |
 |---|---|---|
-| **G0 数据** | 厂家型号与样本参数、CSV 对齐、单位、默认值及 `DataSource` 溯源 | `DATA_FAIL` |
-| **G1 静态** | AST 扫描导入（`@activate` 脚本必须含 `from varmain.custom import *` 且位于 `from varmain.primitiv import *` **之后**，禁子脚本通配 `import *`）/禁用 API（API001–API008）、生命周期（禁止 FINAL 零件作 tool、use-after-erase）、装饰器顺序（`@activate → @group → @param`）、建议字符串 `Ports`（`warn`）、标准单数 `Group`、无保留 `@param(ID=...)`、XML 安全 Tooltip 与命名（仅 `ast.parse()` 不算通过） | `STATIC_FAIL` |
+| **G0 数据** | 厂家型号与样本参数、CSV 对齐、单位、默认值及 `DataSource` 溯源；**`MISSING_OR_INVALID_DN`**：非 `Support`/`Equipment` CSV 必含有效 `DN`（异径件含分口列）、每行 `> 0`、严禁金属件 `DN` 与 `MatchingPipeOd` 混用，口径覆盖过窄须告警 | `DATA_FAIL` |
+| **G1 静态** | AST 扫描导入（`@activate` 脚本必须含 `from varmain.custom import *` 且位于 `from varmain.primitiv import *` **之后**，禁子脚本通配 `import *`）/禁用 API（API001–API008）、生命周期（禁止 FINAL 零件作 tool、use-after-erase）、装饰器顺序（`@activate → @group → @param`）、无保留 `@param(ID=...)`、XML 安全 Tooltip 与命名；**`PIPE_REDUNDANT_SCRIPT`**（常规圆管禁写自定义 `.py`，统一原生 `CPP`）、**`INVALID_GROUP_PORT_CONTRACT`**（`Valve >= 2` 禁单口、`Support/Cap == 1`、`Blind ∈ {1,2}`、`Tee == 3`〔`Olet` 允许 `2`〕、`Cross == 4`；独立执行机构归 `ValveActuator`/`Actuator Catalog.acat`）、**`PORT_COUNT_MISMATCH`**（`Ports` 须为字符串且严格等于 `s.setPoint()` 次数、外法向非零） | `STATIC_FAIL` |
 | **G2 原语** | 原生最小探针矩阵（P01–P08：轴向、体积、布尔存活、椭球半轴、分色、块内实测）按 Plant 3D 版本缓存证据 | `API_FAIL` / `NATIVE_UNTESTED` |
 | **G3 Manifold** | 全量去重规格 + 默认 + 分支严格模式检查（体积、六向实际 bbox、功能角色、端口、孔洞、接触、禁止静默吞错/保留旧体） | `OFFLINE_GEOMETRY_FAIL` |
 | **G4 原生执行** | 默认规格 + 最小/最大/极值 + 压力等级/连接类型/分支代表规格在真实 Plant 3D 中执行 | `NATIVE_RUNTIME_FAIL` / `NATIVE_UNTESTED` |
 | **G5 原生几何** | 递归遍历嵌套 `BlockTableRecord` 应用累计变换提取真实 `Solid3d`（实际体积/六向 bbox/壳体数/端口/截面），禁止用顶层 `CreatedIds.Count` 或顶层 bbox 替代 | `NATIVE_GEOMETRY_FAIL` / `NATIVE_GEOMETRY_UNVERIFIED` |
 | **G6 视觉** | 真机轴测 + 正交视图/关键截面与离线同参数及源手册对照，检查主阀体/端口/悬空/形态异常 | `VISUAL_FAIL` / `REVIEW_REQUIRED` |
-| **G7 发布** | 6 件套真实出图、数据哈希、分级状态报告；明确要求库时核查 `ActuatorWidth`（非 `ActuatorWidht`）/PCAT 导入放置 | `DELIVERY_FAIL` / `CATALOG_UNVERIFIED` |
+| **G7 发布** | 6 件套真实出图、数据哈希、分级状态报告；明确要求库时核查 `ActuatorWidth`（非 `ActuatorWidht`）、`PartPort == ConnectionPortCount - 1`、`Valve.ConnectionPortCount >= 2`、`NominalDiameter`/`MatchingPipeOd > 0`、`Pipe` 统一 `CPP` 且跨库 `PnPGuid` 零冲突 | `DELIVERY_FAIL` / `CATALOG_UNVERIFIED` |
 
 > G0–G7 必须**分开输出状态**，禁止只用统一 `success=true`。仅当适用门禁与声称范围全部通过时才标 `RELEASE_PASS`。
 

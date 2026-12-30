@@ -1518,6 +1518,14 @@ def seed_flange_fasteners(con, spec_name, is_spec=True):
     gaskets_added = 0
     boltsets_added = 0
     has_port_tables = _table_exists(con, "Port") and _table_exists(con, "PartPort")
+    ei_cols = _columns(con, "EngineeringItems")
+    primary_catalog_id = None
+    if is_spec and "CatalogId" in ei_cols:
+        cid_row = con.execute(
+            "SELECT CatalogId FROM EngineeringItems "
+            "WHERE CatalogId IS NOT NULL AND TRIM(CatalogId) != '' LIMIT 1"
+        ).fetchone()
+        primary_catalog_id = (cid_row[0] if cid_row and cid_row[0] else spec_name)
     now = _ticks()
 
     for (nd, pc, facing) in sorted(combo_meta, key=lambda k: (k[0], str(k[1] or ""), str(k[2] or ""))):
@@ -1578,6 +1586,7 @@ def seed_flange_fasteners(con, spec_name, is_spec=True):
                 "ContentGeometryParamDefinition": f"D1={d1:.2f},D2={d2:.2f},L=2.00",
                 "ContentIsoSymbolDefinition": "TYPE=GASKET",
                 "ContentGeometryTemplate": "CPMGP",
+                "CatalogId": primary_catalog_id if primary_catalog_id is not None else None,
                 "PartVersion": "4_0",
                 "PressureClass": pc,
                 "Facing": facing,
@@ -1673,6 +1682,7 @@ def seed_flange_fasteners(con, spec_name, is_spec=True):
                 "PartCategory": "Fasteners",
                 "ContentDomain": "P3D",
                 "ContentIsoSymbolDefinition": "TYPE=BOLT",
+                "CatalogId": primary_catalog_id if primary_catalog_id is not None else None,
                 "PartVersion": "4_0",
                 "PressureClass": pc,
                 "Facing": facing,
@@ -1763,7 +1773,8 @@ def _elbow_geometry_fields(job, call):
 
 def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family, is_spec, catalog_name):
     now = _ticks()
-    part_guid = stable_uuid("pnp:%s:%s" % (job["stem"], size["preset"] if not is_spec else "spec:" + size["preset"]))
+    # 基于已含库命名空间（cat:/spec:）的 size_uuid 派生 PnPGuid，确保同包 .pcat/.pspc 零 GUID 冲突
+    part_guid = stable_uuid("pnp:%s" % size_uuid)
     _insert(con, "PnPBase", {
         "PnPID": part_id,
         "PnPClassName": job["pnp_class"],
@@ -1876,12 +1887,13 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
 
 def _insert_port(con, job, size, part_id, port_id, rel_id, index, port_uuid):
     now = _ticks()
+    # 基于已含库命名空间（cat:/spec:）的 port_uuid 派生 Port.PnPGuid，防止 Spec Editor 同时打开库与等级库假死
     _insert(con, "PnPBase", {
         "PnPID": port_id,
         "PnPClassName": "Port",
         "PnPStatus": 0,
         "PnPRevision": 0,
-        "PnPGuid": guid_blob(stable_uuid("pnpport:%s:%s:S%d" % (job["stem"], size["preset"], index))),
+        "PnPGuid": guid_blob(stable_uuid("pnpport:%s" % port_uuid)),
         "PnPTimestamp": now,
     })
     port_end = size["ends"][index - 1]
@@ -1906,7 +1918,7 @@ def _insert_port(con, job, size, part_id, port_id, rel_id, index, port_uuid):
     })
     _insert(con, "PartPort", {
         "PnPID": rel_id,
-        "PnPGuid": guid_blob(stable_uuid("rel:%s:%s:S%d" % (job["stem"], size["preset"], index))),
+        "PnPGuid": guid_blob(stable_uuid("rel:%s" % port_uuid)),
         "PnPTimestamp": now,
         "Part": part_id,
         "Port": port_id,

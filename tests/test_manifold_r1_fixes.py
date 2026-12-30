@@ -15,7 +15,7 @@ _ACTIVATE_HDR = (
     "from aqa.math import *\n"
     "from varmain.primitiv import *\n"
     "from varmain.custom import *\n"
-    '@activate(Group="Pipe", TooltipShort="Test", TooltipLong="Test", LengthUnit="mm")\n'
+    '@activate(Group="Cap", TooltipShort="Test", TooltipLong="Test", LengthUnit="mm", Ports="1")\n'
     '@group("MainDimensions")\n'
 )
 

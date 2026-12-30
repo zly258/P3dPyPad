@@ -771,6 +771,245 @@ def _write_cabletray_pspx_priorities(pspx_path: Path, pspc_path: Path) -> None:
     tmp_zip.replace(pspx_path)
 
 
+# 独立专业库原生内置 CPP 直管规格表（确保重建后不丢失直管，且统一变长 Length=0, UseFixedLength=0）
+_STANDALONE_CPP_PIPES = {
+    "frp": {
+        "end_type": "BV",
+        "pressure": "PN10",
+        "material": "纤维缠绕玻璃钢 FRP",
+        "standard": "HG/T 21633",
+        "family_desc": "玻璃钢直管 (HG/T 21633)",
+        "short": "玻璃钢直管",
+        "rows": (
+            ("FRP_PIPE_25", 25.0, 25.0, 4.0), ("FRP_PIPE_32", 32.0, 32.0, 4.0),
+            ("FRP_PIPE_40", 40.0, 40.0, 4.0), ("FRP_PIPE_50", 50.0, 50.0, 4.2),
+            ("FRP_PIPE_65", 65.0, 65.0, 4.6), ("FRP_PIPE_80", 80.0, 80.0, 5.0),
+            ("FRP_PIPE_100", 100.0, 100.0, 5.5), ("FRP_PIPE_125", 125.0, 125.0, 6.1),
+            ("FRP_PIPE_150", 150.0, 150.0, 6.8), ("FRP_PIPE_200", 200.0, 200.0, 8.0),
+            ("FRP_PIPE_250", 250.0, 250.0, 9.2), ("FRP_PIPE_300", 300.0, 300.0, 10.5),
+            ("FRP_PIPE_350", 350.0, 350.0, 11.8), ("FRP_PIPE_400", 400.0, 400.0, 13.0),
+            ("FRP_PIPE_450", 450.0, 450.0, 14.2), ("FRP_PIPE_500", 500.0, 500.0, 15.5),
+            ("FRP_PIPE_600", 600.0, 600.0, 18.0), ("FRP_PIPE_700", 700.0, 700.0, 20.5),
+            ("FRP_PIPE_800", 800.0, 800.0, 23.0), ("FRP_PIPE_900", 900.0, 900.0, 25.5),
+            ("FRP_PIPE_1000", 1000.0, 1000.0, 28.0), ("FRP_PIPE_1200", 1200.0, 1200.0, 33.0),
+            ("FRP_PIPE_1400", 1400.0, 1400.0, 38.0), ("FRP_PIPE_1600", 1600.0, 1600.0, 43.0),
+            ("FRP_PIPE_1800", 1800.0, 1800.0, 48.0), ("FRP_PIPE_2000", 2000.0, 2000.0, 53.0),
+            ("FRP_PIPE_2200", 2200.0, 2200.0, 58.0), ("FRP_PIPE_2400", 2400.0, 2400.0, 63.0),
+            ("FRP_PIPE_2600", 2600.0, 2600.0, 68.0), ("FRP_PIPE_2800", 2800.0, 2800.0, 73.0),
+            ("FRP_PIPE_3000", 3000.0, 3000.0, 78.0), ("FRP_PIPE_3200", 3200.0, 3200.0, 83.0),
+            ("FRP_PIPE_3400", 3400.0, 3400.0, 88.0), ("FRP_PIPE_3600", 3600.0, 3600.0, 93.0),
+            ("FRP_PIPE_3800", 3800.0, 3800.0, 98.0), ("FRP_PIPE_4000", 4000.0, 4000.0, 103.0),
+        ),
+    },
+    "perk": {
+        "end_type": "BV",
+        "pressure": "PN16",
+        "material": "钢丝网骨架PE复合管",
+        "standard": "CJ/T 189",
+        "family_desc": "PE管骨架复合直管",
+        "short": "PE复合直管",
+        "rows": (
+            ("PE_RK_PIPE_50", 50.0, 50.0, 5.0), ("PE_RK_PIPE_65", 65.0, 65.0, 5.0),
+            ("PE_RK_PIPE_80", 80.0, 80.0, 5.4), ("PE_RK_PIPE_96", 96.0, 96.0, 6.5),
+            ("PE_RK_PIPE_100", 100.0, 100.0, 6.8), ("PE_RK_PIPE_112", 112.0, 112.0, 7.6),
+            ("PE_RK_PIPE_125", 125.0, 125.0, 8.5), ("PE_RK_PIPE_128", 128.0, 128.0, 8.7),
+            ("PE_RK_PIPE_150", 150.0, 150.0, 10.2), ("PE_RK_PIPE_152", 152.0, 152.0, 10.3),
+            ("PE_RK_PIPE_175", 175.0, 175.0, 11.9), ("PE_RK_PIPE_200", 200.0, 200.0, 13.6),
+            ("PE_RK_PIPE_204", 204.0, 204.0, 13.9), ("PE_RK_PIPE_250", 250.0, 250.0, 17.0),
+            ("PE_RK_PIPE_253", 253.0, 253.0, 17.2), ("PE_RK_PIPE_300", 300.0, 300.0, 20.4),
+            ("PE_RK_PIPE_350", 350.0, 350.0, 23.8), ("PE_RK_PIPE_400", 400.0, 400.0, 27.2),
+            ("PE_RK_PIPE_450", 450.0, 450.0, 30.6), ("PE_RK_PIPE_500", 500.0, 500.0, 34.0),
+            ("PE_RK_PIPE_600", 600.0, 600.0, 40.8),
+        ),
+    },
+    "pesf": {
+        "end_type": "PL",
+        "pressure": "PN16",
+        "material": "PE100 聚乙烯",
+        "standard": "GB/T 13663.2",
+        "family_desc": "PE承插热熔直管",
+        "short": "PE直管",
+        "rows": (
+            ("PE_SF_PIPE_20", 20.0, 20.0, 2.0), ("PE_SF_PIPE_25", 25.0, 25.0, 2.3),
+            ("PE_SF_PIPE_32", 32.0, 32.0, 2.9), ("PE_SF_PIPE_40", 40.0, 40.0, 3.6),
+            ("PE_SF_PIPE_50", 50.0, 50.0, 4.5), ("PE_SF_PIPE_63", 63.0, 63.0, 5.7),
+            ("PE_SF_PIPE_75", 75.0, 75.0, 6.8), ("PE_SF_PIPE_90", 90.0, 90.0, 8.2),
+            ("PE_SF_PIPE_110", 110.0, 110.0, 10.0),
+        ),
+    },
+    "shxi": {
+        "end_type": "PL",
+        "pressure": "PN40",
+        "material": "316L 不锈钢",
+        "standard": "ASTM A269 / GB/T 14976",
+        "family_desc": "SHXI-LOK 仪表不锈钢导管",
+        "short": "仪表导管",
+        "rows": (
+            ("SHXI_TUBE_3", 3.0, 3.0, 0.8), ("SHXI_TUBE_3.18", 3.18, 3.18, 0.8),
+            ("SHXI_TUBE_4", 4.0, 4.0, 0.8), ("SHXI_TUBE_6", 6.0, 6.0, 0.8),
+            ("SHXI_TUBE_6.35", 6.35, 6.35, 0.8), ("SHXI_TUBE_8", 8.0, 8.0, 1.0),
+            ("SHXI_TUBE_9.52", 9.52, 9.52, 1.0), ("SHXI_TUBE_10", 10.0, 10.0, 1.0),
+            ("SHXI_TUBE_12", 12.0, 12.0, 1.5), ("SHXI_TUBE_12.7", 12.7, 12.7, 1.5),
+            ("SHXI_TUBE_13.72", 13.72, 13.72, 1.5), ("SHXI_TUBE_14", 14.0, 14.0, 1.5),
+            ("SHXI_TUBE_15", 15.0, 15.0, 1.5), ("SHXI_TUBE_15.88", 15.88, 15.88, 1.5),
+            ("SHXI_TUBE_16", 16.0, 16.0, 1.5), ("SHXI_TUBE_17.15", 17.15, 17.15, 1.5),
+            ("SHXI_TUBE_18", 18.0, 18.0, 1.5), ("SHXI_TUBE_19.05", 19.05, 19.05, 2.0),
+            ("SHXI_TUBE_20", 20.0, 20.0, 2.0), ("SHXI_TUBE_21.34", 21.34, 21.34, 2.0),
+            ("SHXI_TUBE_22", 22.0, 22.0, 2.0), ("SHXI_TUBE_25", 25.0, 25.0, 2.0),
+            ("SHXI_TUBE_25.4", 25.4, 25.4, 2.0),
+        ),
+    },
+}
+
+
+def _make_standalone_cpp_pipe_job(key: str) -> dict | None:
+    """构造独立专业库的原生内置 CPP 直管族（变长 Length=0, UseFixedLength=0）。"""
+    cfg = _STANDALONE_CPP_PIPES.get(key)
+    if not cfg:
+        return None
+    sizes = []
+    for item_code, nd, od, wt in cfg["rows"]:
+        od_txt = f"{od:g}"
+        wt_txt = f"{wt:g}"
+        sizes.append({
+            "preset": item_code,
+            "call": {"D": od, "L": -1.0, "OF": -1.0},
+            "param_def": f"D={od_txt},L=-1,OF=-1",
+            "nominals": [nd, nd],
+            "ods": [od, od],
+            "ends": [cfg["end_type"], cfg["end_type"]],
+            "short": cfg["short"],
+            "long": f"{cfg['short']} OD{od_txt}x{wt_txt} {cfg['pressure']}",
+            "iso": "TYPE=PIPE",
+            "weight": None,
+            "weight_unit": "",
+            "standard": cfg["standard"],
+            "design_std": cfg["standard"],
+            "design_pressure_factor": None,
+            "material": cfg["material"],
+            "material_code": "",
+            "manufacturer": "",
+            "gasket_std": "",
+            "flange_thickness": None,
+            "flange_std": "",
+            "wall_thickness": wt,
+            "pressure": cfg["pressure"],
+            "facing": "",
+            "schedule": "",
+            "item_code": item_code,
+            "subtype": None,
+            "engagement_length": 0.0,
+            "component_designation": None,
+            "pipe_length": 0.0,
+            "use_fixed_length": 0,
+        })
+    return {
+        "stem": "CPP",
+        "path": "",
+        "csv_path": "",
+        "group": "Pipe",
+        "domain": "piping",
+        "pnp_class": "Pipe",
+        "image": "Pipe",
+        "chain": ["PipeRunComponent", "Pipe"],
+        "category": "Pipe",
+        "first_port_endtypes": cfg["end_type"],
+        "ports": 2,
+        "params": [],
+        "tooltip": cfg["family_desc"],
+        "tooltip_short": cfg["short"],
+        "tooltip_long": cfg["family_desc"],
+        "sizes": sizes,
+        "warnings": [],
+    }
+
+
+# 通用项目库原生内置 CPP 无缝钢管规格表（ND, OD, WallThickness, Weight）
+_CUSTOM_CPP_PIPES = (
+    (15.0, 21.3, 2.5, 6.95),
+    (20.0, 26.9, 2.8, 9.99),
+    (25.0, 33.7, 3.2, 14.44),
+    (32.0, 42.4, 3.5, 20.15),
+    (40.0, 48.3, 3.5, 23.21),
+    (50.0, 60.3, 4.0, 33.32),
+    (65.0, 76.1, 4.0, 42.67),
+    (80.0, 88.9, 4.5, 56.18),
+    (100.0, 114.3, 6.0, 96.15),
+    (125.0, 139.7, 6.0, 118.7),
+    (150.0, 168.3, 7.0, 167.01),
+    (200.0, 219.1, 8.0, 249.88),
+    (250.0, 273.0, 9.0, 351.49),
+    (300.0, 323.9, 10.0, 464.51),
+    (350.0, 355.6, 10.0, 511.42),
+    (400.0, 406.4, 10.0, 586.58),
+    (450.0, 457.0, 10.0, 661.45),
+    (500.0, 508.0, 10.0, 736.91),
+    (600.0, 610.0, 12.0, 1061.96),
+)
+
+
+def _make_custom_cpp_pipe_job() -> dict:
+    """构造通用项目库原生内置 CPP 无缝钢管族（GB/T 8163-2018，变长 Length=0, UseFixedLength=0），确保重建后直管与 AutoFlange 不丢失。"""
+    pfld = "无缝钢管 (GB/T 8163)"
+    sizes = []
+    for nd, od, wt, weight in _CUSTOM_CPP_PIPES:
+        dn_txt = f"{nd:g}"
+        od_txt = f"{od:g}"
+        wt_txt = f"{wt:g}"
+        preset = f"PIPE_GBT8163_DN{dn_txt}"
+        sizes.append({
+            "preset": preset,
+            "call": {"D": od, "L": -1.0, "OF": -1.0},
+            "param_def": f"D={od_txt},L=-1,OF=-1",
+            "nominals": [nd, nd],
+            "ods": [od, od],
+            "ends": ["BV", "BV"],
+            "short": "无缝钢管",
+            "long": f"无缝钢管 DN{dn_txt} {od_txt}x{wt_txt} 20# GB/T 8163",
+            "iso": "TYPE=PIPE",
+            "weight": weight,
+            "weight_unit": "kg",
+            "standard": "GB/T 8163-2018",
+            "design_std": "GB/T 8163-2018",
+            "design_pressure_factor": None,
+            "material": "20# 优质碳素结构钢",
+            "material_code": "20#",
+            "manufacturer": "通用标准件",
+            "gasket_std": "",
+            "flange_thickness": None,
+            "flange_std": "",
+            "wall_thickness": wt,
+            "pressure": "SCH40",
+            "facing": "",
+            "schedule": "",
+            "item_code": preset,
+            "subtype": None,
+            "engagement_length": 0.0,
+            "component_designation": None,
+            "pipe_length": 0.0,
+            "use_fixed_length": 0,
+        })
+    return {
+        "stem": "CPP",
+        "path": "",
+        "csv_path": "",
+        "group": "Pipe",
+        "domain": "piping",
+        "pnp_class": "Pipe",
+        "image": "Pipe",
+        "chain": ["PipeRunComponent", "Pipe"],
+        "category": "Pipe",
+        "first_port_endtypes": "BV",
+        "ports": 2,
+        "params": [],
+        "tooltip": pfld,
+        "tooltip_short": "无缝钢管",
+        "tooltip_long": pfld,
+        "sizes": sizes,
+        "warnings": [],
+    }
+
+
 # 上海佑利 CPVC / UPVC 原生内置 CPP 直管规格表（ND, OD, WallThickness, Weight_CPVC, Weight_UPVC）
 _YOULI_CPP_PIPES = (
     (15.0, 20.0, 2.0, 0.701, 0.633),
@@ -863,12 +1102,14 @@ def build_plan(groups: dict, only: set | None = None) -> dict:
         return not only or key in only
 
     if want("custom"):
-        pipes_rows = sum(len(j["sizes"]) for j in groups["custom_pipes"])
+        cpp_n = len(_CUSTOM_CPP_PIPES)
+        pipes_rows = sum(len(j["sizes"]) for j in groups["custom_pipes"]) + cpp_n
         valves_rows = sum(len(j["sizes"]) for j in groups["custom_valves"])
+        pipes_tmpls = len(groups["custom_pipes"]) + 1
         plan[f"{PIPES_CATALOG_NAME}.pcat"] = {
             "group": "custom",
-            "templates": len(groups["custom_pipes"]),
-            "families": len(groups["custom_pipes"]),
+            "templates": pipes_tmpls,
+            "families": pipes_tmpls,
             "rows": pipes_rows,
         }
         plan[f"{VALVES_CATALOG_NAME}.pcat"] = {
@@ -879,8 +1120,8 @@ def build_plan(groups: dict, only: set | None = None) -> dict:
         }
         plan[f"{CUSTOM_SPEC_NAME}.pspc"] = {
             "group": "custom",
-            "templates": len(groups["custom_pipes"]) + len(groups["custom_valves"]),
-            "families": len(groups["custom_pipes"]) + len(groups["custom_valves"]),
+            "templates": pipes_tmpls + len(groups["custom_valves"]),
+            "families": pipes_tmpls + len(groups["custom_valves"]),
             "rows": pipes_rows + valves_rows,
         }
 
@@ -890,20 +1131,25 @@ def build_plan(groups: dict, only: set | None = None) -> dict:
         jobs = groups[cfg["key"]]
         rows = sum(len(j["sizes"]) for j in jobs)
         fams = len(jobs)
+        tmpls = len(jobs)
         if cfg["key"] == "cabletray":
             straight = next((j for j in jobs if j["stem"] == "CT_STRAIGHT"), None)
             if straight is not None:
                 rows += len(straight["sizes"])
                 fams += 1
+        elif cfg["key"] in _STANDALONE_CPP_PIPES:
+            rows += len(_STANDALONE_CPP_PIPES[cfg["key"]]["rows"])
+            fams += 1
+            tmpls += 1
         plan[f"{cfg['catalog']}.pcat"] = {
             "group": cfg["key"],
-            "templates": len(jobs),
+            "templates": tmpls,
             "families": fams,
             "rows": rows,
         }
         plan[f"{cfg['spec']}.pspc"] = {
             "group": cfg["key"],
-            "templates": len(jobs),
+            "templates": tmpls,
             "families": fams,
             "rows": rows,
         }
@@ -1062,6 +1308,23 @@ def rebuild_libraries(
                     "id_namespace": f"spec:{CUSTOM_SPEC_NAME}",
                 })
 
+            # 注入通用项目库原生内置 CPP 无缝钢管（GB/T 8163-2018，19 条规格），确保重建后直管与 AutoFlange 不丢失
+            custom_cpp_job = _make_custom_cpp_pipe_job()
+            cpp_cat_fam = stable_uuid(f"catalog:{PIPES_CATALOG_NAME}:CPP")
+            cpp_spec_fam = stable_uuid(f"spec:{CUSTOM_SPEC_NAME}:CPP")
+            pipe_entries_cat.append({
+                "job": custom_cpp_job,
+                "family_uuid": cpp_cat_fam,
+                "id_namespace": f"cat:{PIPES_CATALOG_NAME}:CPP",
+            })
+            custom_entries_spec.append({
+                "job": custom_cpp_job,
+                "family_uuid": cpp_spec_fam,
+                "catalog_family_uuid": cpp_cat_fam,
+                "catalog_id": PIPES_CATALOG_NAME,
+                "id_namespace": f"spec:{CUSTOM_SPEC_NAME}:CPP",
+            })
+
             pipes_pcat = stage / f"{PIPES_CATALOG_NAME}.pcat"
             valves_pcat = stage / f"{VALVES_CATALOG_NAME}.pcat"
             custom_pspc = stage / f"{CUSTOM_SPEC_NAME}.pspc"
@@ -1142,6 +1405,24 @@ def rebuild_libraries(
                         "catalog_id": cat_name,
                         "id_namespace": f"spec:{spec_name}:PIPE",
                     })
+
+            # 注入独立专业库原生内置 CPP 直管（变长 Length=0, UseFixedLength=0），确保重建后直管不丢失
+            cpp_job = _make_standalone_cpp_pipe_job(cfg["key"])
+            if cpp_job is not None:
+                cpp_cat_fam = stable_uuid(f"catalog:{cat_name}:CPP")
+                cpp_spec_fam = stable_uuid(f"spec:{spec_name}:CPP")
+                cat_entries.append({
+                    "job": cpp_job,
+                    "family_uuid": cpp_cat_fam,
+                    "id_namespace": f"cat:{cat_name}:CPP",
+                })
+                spec_entries.append({
+                    "job": cpp_job,
+                    "family_uuid": cpp_spec_fam,
+                    "catalog_family_uuid": cpp_cat_fam,
+                    "catalog_id": cat_name,
+                    "id_namespace": f"spec:{spec_name}:CPP",
+                })
 
             pcat_path = stage / f"{cat_name}.pcat"
             pspc_path = stage / f"{spec_name}.pspc"

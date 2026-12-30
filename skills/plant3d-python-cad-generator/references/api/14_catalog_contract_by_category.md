@@ -23,9 +23,14 @@
 ## 2. 七大类别专属契约
 
 ### 2.1 直管、短管、弯头、弯管、异径管、接头
-- **常规圆形直管（`Pipe`）一般不需要编写自定义 Python `.py` 脚本**，只需在元件库/等级库中录入真实规格数据（`NominalDiameter`、`MatchingPipeOd`、`WallThickness`、`LinearWeight`、`Material`、`EndType` 等），并绑定 Plant 3D 原生内置 `CPP` 模板：
+- **常规圆形直管（`Pipe`）一般不需要编写自定义 Python `.py` 脚本**，只需在元件库/等级库中录入真实规格数据（`NominalDiameter`、`MatchingPipeOd`、`WallThickness`、`LinearWeight`、`Material`、`EndType`、`Schedule` 等），并绑定 Plant 3D 原生内置 `CPP` 模板：
   - `ContentGeometryTemplate = 'CPP'`
   - `ContentGeometryParamDefinition = 'D=<MatchingPipeOd>,L=-1,OF=-1'`（`D` 为真实外径 mm，`-1` 表示自动长度/偏移哨兵值）
+  - `ContentIsoSymbolDefinition = 'TYPE=PIPE'`（**严禁写 `SKEY=PL`**，那是丝堵符号）
+  - `Pipe.Length = 0.0`、`Pipe.UseFixedLength = 0`（变长直管，**严禁填 `4000`/`6000` 或 `NULL`**）
+  - **`EndType` 严格遵循 `DefaultConnectorsConfig.xml`**：承插/热熔/溶剂粘接/卡套管（如 PP-R/PE/UPVC/导管）直管必须用 **`PL`**（`Socketweld: PL <-> SW`），**严禁把直管标为 `SW`**；对焊直管用 `BV`；沟槽直管与管件统一用 **`GRV`**（**严禁 `GR`**）
+  - **禁止多余 `(Native CPP)` 标记**：`PartFamilyLongDesc`/`PartSizeLongDesc`/`ShortDescription` 不得写入 `(Native CPP)` 文本
+  - **多壁厚/多系列分族**：如 `S2.5/S3.2/S4/S5` 或 `S1/S2` 必须拆分为独立 `PartFamilyId` 并填 `Schedule` 与 `WallThickness`，严禁同一 `Pipe` 族内出现重复 `(NominalDiameter, PressureClass, Schedule)`
   - 仅**非圆形特殊截面**（如槽式电缆桥架矩形直段 `CT_STRAIGHT`）才需要自定义直段脚本。
 - 常规通流为双端口；区分 `DN`、`OD`、壁厚与长度（不同原厂脚本中 `D` 含义可能不同）。
 - 弯头核对角度、弯曲半径、端部直段与壁厚（部分原厂 `R=0` 表示自动计算）。
@@ -48,7 +53,7 @@
 ### 2.4 阀门、控制阀、执行机构
 - 手动、蜗轮、气动、电动等不得混用同一型号记录；独立执行机构应与整体建模阀门区分，防止重复生成或符号缺失。
 - **`Valve` 表专用字段**：必须填全 `ActuatorHeight`、`ActuatorWidth`（注意非脚本参数 `H`/`W`，亦非拼写错误的 `ActuatorWidht`）、`ActuatorType`、`ValveBodyType`、`OperatorType` 及 `Length`（2026 起 Spec Editor 中覆写执行机构高/宽行为有变化，详见官方说明）。
-- 二/三/四通阀门分别验证端口数量、方向与顺序；角式阀 `ValveAlignment='Angle'`。
+- 二/三/四通阀门分别验证端口数量、方向与顺序；角式阀 `ValveAlignment='Angle'`；**严禁单端口元件声明 `Group="Valve", Ports="1"`**（会写成单口 `Inline` 阀门触发找不到符号，单口附件须改用 `Group="Cap", Ports="1"`）。
 
 ### 2.5 设备管嘴（Nozzle）
 - **直管嘴（`StraightNozzle`）**：官方示例 `Group="StraightNozzle,Nozzle"`、`Ports="2"`；
@@ -78,7 +83,7 @@
   - 管道/阀门/管件/桥架/塑料库：`Standard`（`.pcat`/`.pspc`）
   - 支吊架库：`Pipe Supports`（`.pcat`/`.acat`）、`Supports`（`.pspc`）
   - 设备管嘴库：`Equipment`（`NOZZLE Catalog.acat`）
-- **关联与唯一性**：`PartFamilyId`、`CatalogPartFamilyId`、`CatalogId`、`SizeRecordId`、`PartPort`、`PnPRowRelations` 完整唯一，不残留原厂模板失效 ID；不可随意丢弃 UI 不可见但数据库存在的字段。
+- **关联、零冲突 GUID 与优先级**：`PartFamilyId`、`CatalogPartFamilyId`、`CatalogId`（**含 `Fasteners` 在内全量非空**）、`SizeRecordId`、`PartPort`、`PnPRowRelations` 完整唯一；**同包 `.pspc` 与关联 `.pcat` 的 `PnPBase.PnPGuid` 及 `PartPort.PnPGuid` 必须零重叠**（否则 Spec Editor 同时打开等级库与元件库会假死）；`.pspx` 内 `content/PartUsePriorities.xml` 应为同口径多族组合写入 `IsResolved="true"`；不残留原厂模板失效 ID，不可随意丢弃 UI 不可见但数据库存在的字段。
 - **配对同步**：`.pspc` 与 `.pspx` 须成对同步并在 Spec Editor 打开保存复核。
 
 ---
@@ -92,15 +97,15 @@
 5. **真实元件库 + 等级库真机插入**（覆盖每类最小、最大与特殊规格，尽可能批测全量）。
 6. **端到端联动**：连接、改参、保存重开、重新生成、等轴测图、BOM。
 
-**出现 `Can't find symbol for specified part` 时的 8 因排查矩阵**（禁止直接归咎缺 PNG）：
-1. 脚本注册/查找失败（`variants.map` / `variants.xml` / `ScriptGroup.xml` / `<stem>.xml` / `CustomScripts` 路径）
-2. 实际规格参数无效（类型不符、保留参数 `ID`、零/负值非法）
-3. 类别契约不符（如 `Support` 误用双端口、`Nozzle` 放进普通 `.pcat`）
-4. 端口数量/方向/顺序不一致
-5. 关联缺失（`CatalogId` / `CatalogPartFamilyId` / `<Class>_PNP` 视图）
-6. 内容目录错误（版本混用或部署多副本不一致）
+**出现 `Can't find symbol for specified part` 时的 8 因排查矩阵**（禁止直接归咎缺 PNG，括号内为对应自动门禁编号）：
+1. 脚本注册/查找失败（`variants.map` / `variants.xml` / `ScriptGroup.xml` / `<stem>.xml` / `CustomScripts` 路径；历史案例：非商店版 `OneClickDeployService` 优先读取旧版 `%LOCALAPPDATA%` 导致脚本与库错配）
+2. 实际规格参数无效（类型不符、保留参数 `ID`、零/负值非法、缺 `DN` 或 `DN/OD` 混用 → `MISSING_OR_INVALID_DN`）
+3. 类别契约不符（如 `Support` 误用双端口、`Nozzle` 放进普通 `.pcat`、**Plant 3D 2025 实测：`SPEC_TRAP_AIR_ELIMINATOR` 等 5 个单口末端附件与 2 个 `ACTUATOR_*` 误写 `Group="Valve", Ports="1"` 入库成无 `S2` 的 `Inline` 阀门** → `INVALID_GROUP_PORT_CONTRACT`）
+4. 端口数量/方向/顺序不一致（`Ports` 非字符串、与 `s.setPoint()` 不一致、零法向向量、4 端口截断导致 `PartPort != ConnectionPortCount - 1` → `PORT_COUNT_MISMATCH`）
+5. 关联缺失与冗余直管脚本（`CatalogId` / `CatalogPartFamilyId` / `<Class>_PNP` 视图缺失；常规圆管误写自定义脚本而非原生 `CPP` → `PIPE_REDUNDANT_SCRIPT`）
+6. 内容目录错误（版本混用或部署多副本不一致；2025/2026 共存时默认命中最高年份）
 7. 缓存过旧（未重启 Plant 3D / 旧 `.pyc`）
-8. 项目连接规则不匹配（`EndType`、`PressureClass`、`Facing`、`BoltSet.IsLugSet`）
+8. 项目连接规则不匹配（`EndType`、`PressureClass`、`Facing`、`BoltSet.IsLugSet`；沟槽必须用 `GRV` 禁 `GR`，承插直管用 `PL` 禁 `SW`）
 
 ---
 
@@ -111,13 +116,15 @@
 | 字段名 | 所属表/层级 | 数据类型 | 必填 | 默认值 | 特殊值含义 | 关联字段 | 脚本参数来源 | 原厂样本证据 | 状态（2026） |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ContentType` | `RepositoryDescriptor` | TEXT | 是 | 按域 | `Standard` / `Pipe Supports` / `Supports` / `Equipment` | `Type` | — | `SUPPORTS Catalog metric.acat` / `NOZZLE Catalog.acat` | **已确认** |
-| `Ports` | `@activate` | STRING | 是 | 按类 | `Support`/`ManHandWay` 为 `"1"`；`StraightNozzle`/常规管件为 `"2"` | `ConnectionPortCount` | `s.setPoint` | `CMANHOLE` / `SUPPORTS` | **已确认** |
+| `Ports` | `@activate` | STRING | 是 | 按类 | `Support`/`Cap`/`ManHandWay` 为 `"1"`；`Valve >= "2"`（禁单口 `Valve`）；`Tee="3"`（`Olet="2"`）；`Cross="4"`；`Blind="1"`（8 字/插板 `"2"`） | `ConnectionPortCount` / `PartPort` | `s.setPoint` | `CMANHOLE` / `SUPPORTS` / `audit_libraries.py` | **已确认(2026)** |
+| `NominalDiameter` / `MatchingPipeOd` | `EngineeringItems` / `Port` | double | 是(非支架) | `> 0` | 金属件严禁 `DN == MatchingPipeOd` 混用；塑料/卡套 OD 系列须显式标注；异径件须含 `DN2`/`NominalDiameter2` 等分口列 | `EndType` | CSV 规格表 | `validate.py` (`MISSING_OR_INVALID_DN`) / `audit_libraries.py` | **已确认(2026)** |
 | `Valve` 列集 | `Valve` 表 | SQLite | 是 | 23 列(2026) | 按目标版本 `PnPProperties` 读取，禁写死 17 列 | `ActuatorHeight`/`ActuatorWidth` | 独立/整体执行机构 | `CustomParts Metric Catalog.pcat` (2026) | **已确认(2026)** |
 | `ActuatorHeight`/`Width` | `Valve` 表 | double | 是(阀) | 依包络 | 2026 起 Spec Editor 覆写行为变化 | `ActuatorType` | `D_HW`/`L_LEVER`/`H_TOP` 等 | Autodesk 2026 KB | **已确认(2026)** |
 | `L` vs `L1` | `@param` (Nozzle) | LENGTH | 视类 | — | `L` 可在设备 UI 覆写长度；`L1` 由元件库锁定 | `Nozzle.Length` | 脚本参数 | Autodesk 官方博文 | **待按版本实测** |
 | `ComponentDesignation` | `EngineeringItems` | TEXT | 否 | `NULL` | `Custom` 影响部分管嘴/管件编辑与 `PLANTPIPEADD` 过滤 | — | — | 旧版示例 / `Pipe` 禁 `Custom` | **版本相关/待验证** |
 | `IsLugSet` | `BoltSet` 表 | bit/int | 是(螺栓) | `0`/`1` | `FL=0`，`WF`/`LUG=1` | `EndType`/`Facing` | — | `P3dPyPadCustom.pspc` 实测 | **已确认** |
-| 常规直管 `CPP` | `EngineeringItems` (`Pipe`) | TEXT | 是(圆管) | `CPP` | `D=<MatchingPipeOd>,L=-1,OF=-1`；一般无需自定义 `.py`（仅桥架等非圆截面例外） | `MatchingPipeOd` | 原生内置 | `100HC01.pspc` / `CustomParts Metric Catalog.pcat` (2026) | **已确认** |
+| 常规直管 `CPP` | `EngineeringItems` (`Pipe`) | TEXT | 是(圆管) | `CPP` | `D=<MatchingPipeOd>,L=-1,OF=-1`；`EndType` 必为 `PL`/`BV`/`GRV`/`FL`（**禁 `SW`/`GR`**）；`TYPE=PIPE`（**禁 `SKEY=PL`**）；`Length=0, UseFixedLength=0`；禁 `(Native CPP)` 文本；多系列拆族 | `MatchingPipeOd` / `Schedule` | 原生内置 | `10HC01.pspc` / `DefaultConnectorsConfig.xml` | **已确认(2026)** |
+| 跨库 `PnPGuid` | `PnPBase` / `PartPort` | BLOB(16) | 是 | 命名空间派生 | 同包 `.pspc` 与 `.pcat` 必须 **零重叠**，防 Spec Editor 同时打开假死 | `CatalogId` | `store.py` | `audit_libraries.py` + `10HC01.pspc` | **已确认(2026)** |
 | 支吊架库 `Pipe` 类别 | `PnPBase` | — | **否(支吊架)** | 无 `Pipe` | 支吊架库不含 `Pipe`（仅常规管道库需 `Pipe` 供 `PLANTPIPEADD`）；绘图放置时仍需先画管道吸附 | `NominalDiameter` | — | 2019 & 2026 原厂 `PipeSupportsSpec.pspc` 实测 | **已确认** |
 
 ---

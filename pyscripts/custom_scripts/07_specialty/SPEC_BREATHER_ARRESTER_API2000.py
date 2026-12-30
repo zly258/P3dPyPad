@@ -13,7 +13,7 @@ from varmain.var_basic import *
 from varmain.custom import *
 
 @activate(
-    Group="Valve",
+    Group="Cap",
     TooltipShort=u"API 2000 / 2210 储罐顶阻火呼吸阀总成",
     TooltipLong=u"API 2000 / API 2210 储罐顶部组合式阻火呼吸阀总成，含底部法兰(Z=0 朝+Z)、带拉杆螺栓的阻火芯组件、分流三通及双侧正负压呼吸阀罩壳（外形按厂商样本工程包络建模）",
     LengthUnit="mm",

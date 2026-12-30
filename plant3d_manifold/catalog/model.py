@@ -780,8 +780,9 @@ def _parse_activate(text):
     count = int(ports.group(1)) if ports else 1
     if count < 1:
         count = 1
-    if count > 4:
-        count = 4
+    # 支持多支管分配站/集管（5~13 口）与多管嘴设备（5~6 口），避免端口数被硬截断为 4
+    if count > 32:
+        count = 32
     return {
         "group": group.group(1) if group else "",
         "ports": count,
@@ -919,7 +920,7 @@ def _build_size(job, spec, row, preset):
             continue
         parts.append(name + "=" + _format_param(typ, value))
 
-    primary_od = _first_float(call, ("D", "D1", "OD", "D_CASE", "D_CONN"))
+    primary_od = _first_float(call, ("D", "D1", "OD", "D_HDR", "D_CASE", "D_CONN"))
     csv_od = _optional_float(row.get("MatchingPipeOd"))
     if csv_od is not None and csv_od <= 0.0:
         csv_od = None
@@ -940,6 +941,10 @@ def _build_size(job, spec, row, preset):
         port_csv_od = csv_od if index == 1 else _optional_float(row.get("MatchingPipeOd" + str(index)))
         if port_csv_od is not None and port_csv_od > 0.0:
             od = port_csv_od
+        elif index > 1 and explicit is not None and not has_param_od:
+            # 支管端口通过 BR_DN/DN2 显式给出公称直径但未给外径时，反查标准外径避免继承主集管外径
+            mapped_od = _od_for_dn(explicit)
+            od = mapped_od if mapped_od is not None else explicit
         elif index > 1 and (od is None or od <= 0.0):
             # 多端口未显式指定端口外径时，回退至本端口公称径或主端口外径，防止出现 0
             od = explicit if (explicit is not None and explicit > 0.0) else (csv_od or primary_od)
@@ -1145,7 +1150,11 @@ def normalize_iso_symbol(pnp_class, iso, skey="", stem="", end_type=""):
         if m:
             raw_sk = m.group(1).strip().upper()
 
-    # 0. 管嘴/人孔（原厂 NOZZLE Catalog.acat 中 ManHandWay 无 IsoSymbol）
+    # 0. 直管统一使用原生 TYPE=PIPE（禁止误写 SKEY=PL 导致 ISO 识别成丝堵）
+    if cls == "Pipe":
+        return "TYPE=PIPE"
+
+    # 0.1 管嘴/人孔（原厂 NOZZLE Catalog.acat 中 ManHandWay 无 IsoSymbol）
     if cls == "Nozzle":
         return ""
 
@@ -1319,8 +1328,8 @@ def _cell(row, key):
 
 def _explicit_dn(row, index):
     # NominalDiameter 为元件库标准元数据列，优先于脚本几何参数 DN（如蝶阀中 DN 可能是阀体外径）
-    # S2+ 端口同步支持 NominalDiameter2/3...（如桥架异径、佑利异径管），避免误用高度或外径作为端口公称径
-    keys = ("NominalDiameter", "DN", "DN1", "公称直径") if index == 1 else ("NominalDiameter" + str(index), "DN" + str(index))
+    # S2+ 端口同步支持 NominalDiameter2/3... 与 BR_DN（蒸汽分配集管支管口径），避免误用高度或外径作为端口公称径
+    keys = ("NominalDiameter", "DN", "DN1", "公称直径") if index == 1 else ("NominalDiameter" + str(index), "DN" + str(index), "BR_DN")
     for key in keys:
         if key in row and str(row[key]).strip():
             return float(_clean_num(row[key]))
@@ -1331,7 +1340,7 @@ def _has_distinct_port_od(call, index, is_flange_family=False):
     """判断脚本几何参数中是否显式给出了第 index 个端口（S2+）的独立外径/支管径。"""
     if index <= 1 or not isinstance(call, dict) or is_flange_family:
         return False
-    cand_keys = ("D2", "OD2", "DB") if index == 2 else ("DB", "D" + str(index), "OD" + str(index))
+    cand_keys = ("D2", "OD2", "DB", "BR_D") if index == 2 else ("DB", "BR_D", "D" + str(index), "OD" + str(index))
     for key in cand_keys:
         if key in call:
             try:
@@ -1346,7 +1355,7 @@ def _port_od(call, index, primary, is_flange_family=False):
     if index == 1 or is_flange_family:
         return primary
     if index == 2:
-        cand_keys = ("D2", "OD2", "DB")
+        cand_keys = ("D2", "OD2", "DB", "BR_D")
         for key in cand_keys:
             if key in call:
                 try:
@@ -1356,7 +1365,7 @@ def _port_od(call, index, primary, is_flange_family=False):
                 except (TypeError, ValueError):
                     pass
     if index >= 3:
-        for key in ("DB", "OD" + str(index), "D" + str(index)):
+        for key in ("DB", "BR_D", "OD" + str(index), "D" + str(index)):
             if key in call:
                 try:
                     val = float(call[key])
@@ -1394,15 +1403,25 @@ def _dn_for_od(od):
     return None
 
 
+def _od_for_dn(dn):
+    """按公称直径反查标准外径（存在多系列时取末尾项，对应 ISO/ASME 标准外径如 114.3/168.3）。"""
+    matched = None
+    for known_od, known_dn in _OD_TO_DN:
+        if abs(float(dn) - known_dn) <= 0.5:
+            matched = float(known_od)
+    return matched
+
+
 _END_TYPE_ALIASES = {
     "WAF": "WF",
     "WAFER": "WF",
-    # Plant 3D 原生 DefaultConnectorsConfig.xml 不含 BW/EF/PE/THD/CL，归一化到标准可连接端型
+    # Plant 3D 原生 DefaultConnectorsConfig.xml 不含 BW/EF/PE/THD/CL/GR，归一化到标准可连接端型
     "BW": "BV",
     "EF": "BV",
     "PE": "PL",
     "THD": "THDF",
     "CL": "TC",
+    "GR": "GRV",
 }
 
 

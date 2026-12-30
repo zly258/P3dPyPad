@@ -12,7 +12,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Valve",
+@activate(Group="Cap",
           TooltipShort=u"罐顶真空破坏阀",
           TooltipLong=u"化工储罐顶用真空破坏阀，含底部HG/T 20592 PN16法兰、阀座、四柱导向罩与配重阀盖",
           LengthUnit="mm",

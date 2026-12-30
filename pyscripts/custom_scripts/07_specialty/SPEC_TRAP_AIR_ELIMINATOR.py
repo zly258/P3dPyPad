@@ -11,7 +11,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Valve",
+@activate(Group="Cap",
           TooltipShort=u"自动排气阀 / 空气消除器",
           TooltipLong=u"化工管道自动排气阀（空气消除器），含底部HG/T 20592 PN16法兰、立式浮筒腔体、螺栓顶盖与顶部排气帽",
           LengthUnit="mm",

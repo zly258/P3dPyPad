@@ -941,16 +941,11 @@ namespace P3dPyPad
 
             var candidates = new[]
             {
-#if APPSTORE_BUILD
-                // 商店版优先使用同包自带脚本，避免被旧版 %LOCALAPPDATA%\P3dPyPad\pyscripts 遮蔽。
+                // 统一优先使用同包自带脚本（与 ResolveCatalogSourceDir / ResolveSpecSourceDir 一致），
+                // 避免升级后被旧版 %LOCALAPPDATA%\P3dPyPad\pyscripts 遮蔽导致脚本与库/等级库错配。
                 bundleScripts2,
                 bundleScripts1,
                 localApp,
-#else
-                localApp,
-                bundleScripts1,
-                bundleScripts2,
-#endif
                 UserSettings.Get("ScriptsDir")
             };
 
@@ -997,7 +992,20 @@ namespace P3dPyPad
             }
 
             var sysDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
-            foreach (var year in new[] { "2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019" })
+            var fallbackYears = new List<string> { "2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019" };
+            // 多版本共存时优先匹配当前宿主 AutoCAD/Plant 3D 进程所在年份，避免误投放到高版本目录
+            var baseDir = AppDomain.CurrentDomain.BaseDirectory ?? string.Empty;
+            for (var i = 0; i < fallbackYears.Count; i++)
+            {
+                if (baseDir.IndexOf(fallbackYears[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    var activeYear = fallbackYears[i];
+                    fallbackYears.RemoveAt(i);
+                    fallbackYears.Insert(0, activeYear);
+                    break;
+                }
+            }
+            foreach (var year in fallbackYears)
             {
                 var cand = Path.Combine(sysDrive, $"AutoCAD Plant 3D {year} Content", "CPak Common");
                 if (Directory.Exists(cand))

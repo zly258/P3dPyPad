@@ -11,7 +11,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Valve",
+@activate(Group="Cap",
           TooltipShort=u"紧急泄压呼吸人孔 (SY/T 0511)",
           TooltipLong=u"SY/T 0511 储罐顶紧急泄压呼吸人孔，含大直径筒节、安装底法兰、密封法兰与加厚铰接配重盖",
           LengthUnit="mm",

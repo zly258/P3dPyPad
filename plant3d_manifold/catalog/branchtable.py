@@ -281,24 +281,154 @@ def build_branchtable_xml(pspc_path: str) -> Tuple[str, int, int]:
     return "\r\n".join(lines), len(symbols), len(branch_items)
 
 
-def update_pspx_branchtable(pspc_path: str, pspx_path: str) -> Tuple[int, int]:
-    """根据 pspc 内容生成支管表 XML，并原子替换写入 pspx 包内 content/branchtable.xml。"""
-    xml_text, sym_cnt, item_cnt = build_branchtable_xml(pspc_path)
-    xml_bytes = xml_text.encode("utf-8")
+def build_part_priorities_xml(pspc_path: str) -> Tuple[str, int]:
+    """根据 .pspc 实际内容生成原生 SpecificationPartUsePriorities XML。
 
+    对同一 (PartType, NominalDiameter) 下存在 2 个及以上零件族的组合写入显式优先级并标
+    IsResolved=true，避免 Spec Editor 出现大量未解决优先级告警与布管选型歧义。
+    """
+    con = sqlite3.connect(f"file:{pspc_path.replace(os.sep, '/')}?mode=ro", uri=True, timeout=10)
+    try:
+        ei_cols = {r[1].lower(): r[1] for r in con.execute("PRAGMA table_info(EngineeringItems)").fetchall()}
+        col_fam_id = ei_cols.get("partfamilyid")
+        col_fam_name = ei_cols.get("partfamilylongdesc") or ei_cols.get("shortdescription")
+        col_nd = ei_cols.get("nominaldiameter")
+        col_unit = ei_cols.get("nominalunit")
+        col_cat = ei_cols.get("partcategory")
+        if not (col_fam_id and col_fam_name and col_nd):
+            return (
+                '<?xml version="1.0" encoding="utf-8"?>\r\n'
+                '<SpecificationPartUsePriorities xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+                ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\r\n'
+                "  <PartUsePriorites />\r\n"
+                "</SpecificationPartUsePriorities>",
+                0,
+            )
+        cat_filter = f'AND COALESCE(e."{col_cat}", \'\') != \'Fasteners\'' if col_cat else ""
+        unit_expr = f'e."{col_unit}"' if col_unit else "'mm'"
+        rows = con.execute(
+            f'SELECT b.PnPClassName, e."{col_nd}", {unit_expr}, e."{col_fam_id}", e."{col_fam_name}" '
+            f'FROM EngineeringItems e JOIN PnPBase b ON b.PnPID = e.PnPID '
+            f'WHERE e."{col_nd}" IS NOT NULL AND e."{col_nd}" > 0 '
+            f'AND b.PnPClassName NOT IN (\'Gasket\', \'BoltSet\', \'Port\', \'RepositoryDescriptor\') '
+            f'{cat_filter}'
+        ).fetchall()
+    finally:
+        con.close()
+
+    # 按 (PartType, ND, Unit) 归集有序去重零件族列表
+    groups: Dict[Tuple[str, float, str], List[Tuple[str, str]]] = {}
+    seen: Dict[Tuple[str, float, str], Set[str]] = {}
+    for ptype, nd_raw, unit_raw, fam_id_raw, fam_name_raw in rows:
+        try:
+            nd = round(float(nd_raw), 3)
+        except (TypeError, ValueError):
+            continue
+        if nd <= 0 or not ptype:
+            continue
+        fid = _normalize_uuid(fam_id_raw)
+        fname = str(fam_name_raw or "").strip()
+        if not fid or not fname:
+            continue
+        unit = str(unit_raw or "mm").strip().lower()
+        if unit not in ("mm", "in"):
+            unit = "mm"
+        gkey = (str(ptype), nd, unit)
+        if fid in seen.setdefault(gkey, set()):
+            continue
+        seen[gkey].add(fid)
+        groups.setdefault(gkey, []).append((fid, fname))
+
+    # 仅输出存在多个候选族的重叠规格（对齐原厂 Spec Editor PartUsePriorities.xml 结构）
+    overlap_keys = sorted(
+        (k for k, fams in groups.items() if len(fams) >= 2),
+        key=lambda k: (k[0], k[1], k[2]),
+    )
+    if not overlap_keys:
+        return (
+            '<?xml version="1.0" encoding="utf-8"?>\r\n'
+            '<SpecificationPartUsePriorities xmlns:xsd="http://www.w3.org/2001/XMLSchema"'
+            ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\r\n'
+            "  <PartUsePriorites />\r\n"
+            "</SpecificationPartUsePriorities>",
+            0,
+        )
+
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<SpecificationPartUsePriorities xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+        "  <PartUsePriorites>",
+    ]
+    for ptype, nd, unit in overlap_keys:
+        lines.append("    <PartTypeUsePriority>")
+        lines.append(f"      <PartType>{_esc(ptype)}</PartType>")
+        lines.append(f'      <ND Units="{_esc(unit)}" Value="{_fmt_num(nd)}" />')
+        lines.append("      <IsResolved>true</IsResolved>")
+        lines.append("      <PartFamilyUseOrder>")
+        for fid, fname in sorted(groups[(ptype, nd, unit)], key=lambda x: (x[1], x[0])):
+            lines.append(
+                f'        <PartFamilyName PartType="{_esc(ptype)}" '
+                f'PartFamilyName="{_esc(fname)}" PartFamilyId="{_esc(fid)}" />'
+            )
+        lines.append("      </PartFamilyUseOrder>")
+        lines.append("    </PartTypeUsePriority>")
+    lines.append("  </PartUsePriorites>")
+    lines.append("</SpecificationPartUsePriorities>")
+    return "\r\n".join(lines), len(overlap_keys)
+
+
+def update_pspx_part_priorities(pspc_path: str, pspx_path: str) -> int:
+    """将基于 .pspc 生成的 PartUsePriorities.xml 原子写入 .pspx 包内。"""
+    xml_text, count = build_part_priorities_xml(pspc_path)
+    xml_bytes = xml_text.encode("utf-8")
     fd, tmp_path = tempfile.mkstemp(suffix=".pspx", dir=os.path.dirname(os.path.abspath(pspx_path)))
     os.close(fd)
     try:
         with zipfile.ZipFile(pspx_path, "r") as zin, zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
             wrote = False
             for item in zin.infolist():
-                if item.filename.replace("\\", "/").lower() == "content/branchtable.xml":
+                if item.filename.replace("\\", "/").lower() == "content/partusepriorities.xml":
                     zout.writestr(item, xml_bytes)
                     wrote = True
                 else:
                     zout.writestr(item, zin.read(item.filename))
             if not wrote:
+                zout.writestr("content/PartUsePriorities.xml", xml_bytes)
+        os.replace(tmp_path, pspx_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
+    return count
+
+
+def update_pspx_branchtable(pspc_path: str, pspx_path: str) -> Tuple[int, int]:
+    """根据 pspc 内容生成支管表 XML 与零件使用优先级 XML，并原子替换写入 pspx 包内。"""
+    xml_text, sym_cnt, item_cnt = build_branchtable_xml(pspc_path)
+    xml_bytes = xml_text.encode("utf-8")
+    prio_text, _ = build_part_priorities_xml(pspc_path)
+    prio_bytes = prio_text.encode("utf-8")
+
+    fd, tmp_path = tempfile.mkstemp(suffix=".pspx", dir=os.path.dirname(os.path.abspath(pspx_path)))
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(pspx_path, "r") as zin, zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+            wrote_bt = False
+            wrote_prio = False
+            for item in zin.infolist():
+                norm_name = item.filename.replace("\\", "/").lower()
+                if norm_name == "content/branchtable.xml":
+                    zout.writestr(item, xml_bytes)
+                    wrote_bt = True
+                elif norm_name == "content/partusepriorities.xml":
+                    zout.writestr(item, prio_bytes)
+                    wrote_prio = True
+                else:
+                    zout.writestr(item, zin.read(item.filename))
+            if not wrote_bt:
                 zout.writestr("content/branchtable.xml", xml_bytes)
+            if not wrote_prio:
+                zout.writestr("content/PartUsePriorities.xml", prio_bytes)
         os.replace(tmp_path, pspx_path)
     except Exception:
         if os.path.exists(tmp_path):

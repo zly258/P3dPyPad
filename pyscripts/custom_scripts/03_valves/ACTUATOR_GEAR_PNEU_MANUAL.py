@@ -12,7 +12,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Valve",
+@activate(Group="Cap",
           TooltipShort=u"独立执行机构与操作附件 (齿轮箱/气动/气液/链轮/加长柱)",
           TooltipLong=u"ISO 5211 / GB/T 12222 阀门独立执行机构家族，包含蜗轮/伞齿轮箱、拨叉/齿轮齿条气动执行器、气液联动执行器、链轮操作器及地井加长操作柱",
           LengthUnit="mm",
