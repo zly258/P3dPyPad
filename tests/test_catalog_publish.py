@@ -495,6 +495,33 @@ class TestMultiCatalogMembershipAndRemoval(unittest.TestCase):
                 st = os.path.splitext(os.path.basename(p))[0].upper()
                 self.assertIn(cat["catalog_file"], [c["catalog_file"] for c in idx.get(st, [])])
 
+    def test_inspect_script_supports_dn1_od_and_bleedring_spacerdisk(self):
+        """验证 model.py 支持 DN1/OD 列自动识别无警告，并原生支持 BleedRing/SpacerDisk。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            for stem, grp, expected_cls in (
+                ("TEST_BR_DEMO", "BleedRing", "BleedRing"),
+                ("TEST_SD_DEMO", "SpacerDisk", "SpacerDisk"),
+            ):
+                py = os.path.join(tmp, f"{stem}.py")
+                csv_p = os.path.join(tmp, f"{stem}.csv")
+                with open(py, "w", encoding="utf-8") as fp:
+                    fp.write(
+                        "from varmain.primitiv import *\n"
+                        "from varmain.custom import *\n"
+                        f'@activate(Group="{grp}", Ports="2", LengthUnit="mm")\n'
+                        '@group("MainDimensions")\n'
+                        '@param(OD=LENGTH)\n@param(L=LENGTH)\n'
+                        f"def {stem}(s, OD=52.0, L=20.0, **kw):\n"
+                        "    pass\n"
+                    )
+                with open(csv_p, "w", encoding="utf-8") as fp:
+                    fp.write("PartNumber,DN1,OD,L,DataSource\nP1,50,52.0,20.0,UnitTest\n")
+                job = inspect_script(py, auto_generate_sizes=False)
+                self.assertEqual(job["pnp_class"], expected_cls)
+                self.assertEqual(job["warnings"], [])
+                self.assertEqual(job["sizes"][0]["nominals"][0], 50.0)
+                self.assertEqual(job["sizes"][0]["ods"][0], 52.0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -61,6 +61,6 @@
    - 每个分类的每个脚本都要有 _32/_64/_200/_640.png，支吊架也不能例外。部署时四档都要复制到分类目录。
 
 9. **验收清单**
-   - 离线可验证：全部 .py 执行 py_compile；离线 Manifold 跑全部部署脚本；按库参数逐行跑库中引用的脚本；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
+   - 离线可验证（**全部必须退出码 0**）：新建/修改单构件必跑 `python skills/plant3d-python-cad-generator/scripts/deliver.py --reviewed-script <NAME.py>`（强校验 G0 CSV/无 BOM/`DN`+`MatchingPipeOd`/合法端型、G1 AST 导入顺序/禁用 API/合法 `Group`/禁 `@param(ID=...)`/铁律 30&31、G3 离线几何与 4 档 3 通道 RGB PNG）；交付任意外部 `CPak Common/` 包前，必跑 `python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py --audit-only "<Package>/CPak Common"` 且 `Errors: 0`（同时强校验布局卫生、全量 6 件套与 RGB PNG、全脚本 G0/G1、原生 `PnPDatabase` 13+ 系统表、非空 `PnPProperties`、`BLOB(16)` GUID、`_PNP` 基础视图、OPC `.pspx` 5 条关系与 XML 根节点、四档缩略图完整性）；tools/check_script_registry.py <CustomScripts> 和注册表逐分类核对（map / ScriptGroup / _L / xml / _200.png）；逐库 pragma integrity_check、阀门字段空值计数、模板引用与参数核对；各副本 SHA256 比对；tools/verify_catalog.py --strict；dotnet build；pytest。
    - 只能在 Plant 3D 界面验证：「创建新元件 → Plant 3D 参数化图形」是否列出全部自定义脚本及缩略图、放置到管线后的外形、Spec Editor 能否编辑、等级库插入、2019 的注册命令。离线通过不能写成这些项已通过。
 

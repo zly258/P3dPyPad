@@ -144,10 +144,57 @@ WHERE p.PnPClassName NOT IN ('RepositoryDescriptor')
 
 ### 2.6 `.pspx` 规格包（OPC/ZIP）
 
-- 必须是 ZIP：`PK\x03\x04` 头，内部固定含 `_rels/.rels`、`[Content_Types].xml`、`content/branchtable.xml`、`content/PartUsePriorities.xml`、`content/SpecNotes.xml`、`content/SpecSheetSettings.xml`。
-- `_rels/.rels` 中 `PlantSpecContent` 关系必须指向同名 `.pspc`：
-  `<Relationship Type="Plant/Specification/Data" Target="<name>.pspc" TargetMode="External" Id="PlantSpecContent" />`
+- 必须是 ZIP：`PK\x03\x04` 头，**禁止把 `.pspc` 文件嵌入 ZIP 内部**。
+- `_rels/.rels` 必须包含全部 **5 条原厂关系**：
+  1. `Type="Plant/Specification/Data" Target="<name>.pspc" TargetMode="External" Id="PlantSpecContent"`（**严禁**写成 `http://schemas.autodesk.com/...`）
+  2. `Type="Plant/Specification/BranchTable" Target="/content/branchtable.xml" Id="PlantBranchTable"`
+  3. `Type="Plant/Specification/PartPriorities" Target="/content/PartUsePriorities.xml" Id="PlantPartPriorities"`
+  4. `Type="Plant/Specification/SpecNotes" Target="/content/SpecNotes.xml" Id="PlantSpecNotes"`
+  5. `Type="Plant/Specification/SpecSheetSettings" Target="/content/SpecSheetSettings.xml" Id="PlantSpecSheetSettings"`
+- 4 个 `content/*.xml` 的根节点必须严格匹配原厂序列化结构：
+  - `content/branchtable.xml` → `<SpecificationBranchTable>`
+  - `content/PartUsePriorities.xml` → `<SpecificationPartUsePriorities>`
+  - `content/SpecNotes.xml` → `<SpecificaitonNotes>`（原厂拼写如此）或 `<SpecificationNotes>`
+  - `content/SpecSheetSettings.xml` → `<SpecSheetSettings>`
 - **不要用 SQLite 文件头规则去校验 `.pspx`**；插件优先读取 `.pspx`，仅在全部目录都没有可用 `.pspx` 时才回退 `.pspc`。
+
+### 2.7 原厂 Donor 克隆铁律与原生 `PnPDatabase` 8 项必检门禁（2026-12-30 新增）
+
+> **严禁从零手写 SQLite `CREATE TABLE` 或自造 XML 拼接 `.pcat/.pspc/.pspx`。**  
+> 即使 `PLANTREGISTERCUSTOMSCRIPTS` 注册通过、SQLite `PRAGMA integrity_check = ok`，缺失底层 `PnPDatabase` 元数据系统的“伪库”在 Plant 3D / Spec Editor 中打开仍会完全空白。
+
+所有新建/重建库必须克隆目标版本原厂母本（如 `CPak Common\CustomParts Metric Catalog.pcat`、`CustomPartsSpecs\CustomParts Metric.pspc/.pspx`），并通过以下 8 项强制门禁（已集成进 `tools/audit_libraries.py`）：
+
+1. **13+ 张原生 `PnP*` 系统表齐全**：`PnPDatabase`、`PnPTables`、`PnPProperties`、`PnPRowRelations`、`PnPRelationshipTypes`、`PnPRoleTypes`、`PnPTableAttributes`、`PnPColumnAttributes`、`PnPIndexes`、`PnPIndexColumns`、`PnPTombstone`、`PnPSys_PnPBase_PnPID`、`PnPSys_RelationshipSystem_PnPID`（禁止错拼 `PnPSystem_RelationshipSystem_PnPID`）。
+2. **`PnPDatabase` 元数据行有效**：非空，`DBID` 为 16 字节 `BLOB`，`Version >= 2`。
+3. **`PnPProperties` 非空**：包含 `TableName`/`PropertyName`/`PropertyType` 列且行数 `> 0`。
+4. **`PnPRowRelations` 固定 3 列**：`ROWID`、`RELID`、`RelationshipTypeName`（禁止 `SourcePnPID`/`Role1RowId`/`LeftPnPID` 等自造列）。
+5. **`PnPBase` 完整 6 列 + 基础视图**：`PnPID`、`PnPClassName`、`PnPStatus`、`PnPRevision`、`PnPGuid`、`PnPTimestamp`；除所有 `<Class>_PNP` 外，必须具备 `PnPBase_PNP`、`RepositoryDescriptor_PNP`、`EngineeringItems_PNP`（含端口表时还须具备 `Port_PNP`、`PartPort_PNP`）。
+6. **`GUID` 强制 16 字节 little-endian `BLOB`**：`EngineeringItems.PartFamilyId`、`SizeRecordId`、`CatalogPartFamilyId`（非空时）、`PnPBase.PnPGuid`、`Port.SizeRecordId` 全部必须为 `typeof = 'blob' AND length = 16`，严禁 `TEXT` 字符串 GUID。
+7. **`EngineeringItems` 核心列与 `PartStatus` 类型**：必含 `SizeRecordId`、`ContentGeometryTemplate`、`ContentGeometryParamDefinition`、`ContentIsoSymbolDefinition`、`ContentDomain`、`LengthUnit`；`PartStatus` 严禁存 `'New'` 等文本（原厂为 `NULL` 或 `INT`）；`RepositoryDescriptor.Version` 必存在且非空（如 `'5_0'`）。
+8. **规范 OPC `.pspx`**：满足 §2.6 的外部引用、5 条 `.rels` 关系与 4 个原厂 XML 根节点。
+
+#### 统一构建与审计 CLI（`skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py`）
+
+```bash
+# 仅审计任意外部 CPak Common/ 包（0 错误才退出 0）
+python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py \
+    --audit-only "<Package>/CPak Common"
+
+# 单子目录快速克隆构建标准元件库 + 等级库（自动执行审计）
+python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py \
+    --rebuild-package "<Package>/CPak Common" \
+    --plant "C:/AutoCAD Plant 3D 2026 Content" \
+    --from-folder my_fittings --catalog MyFittingsCatalog --spec MyFittingsSpec
+
+# 多库包配置化重建（支持从旧库备份只读迁移工程元数据并清除残缺 Schema）
+python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py \
+    --rebuild-package "<Package>/CPak Common" \
+    --plant "C:/AutoCAD Plant 3D 2026 Content" \
+    --config "<config.json>" --backup-dir "<backup_dir>" \
+    --manifests-dir "<Package>/manifests" \
+    --verification-report "<Package>/verification_report.json"
+```
 
 ---
 
@@ -158,7 +205,9 @@ WHERE p.PnPClassName NOT IN ('RepositoryDescriptor')
 - **UTF-8 无 BOM**（`EF BB BF` 会被判错）
 - **首列固定 `PartNumber`**（旧写法 `预设名` 已废弃；`model.py`/`PresetReader` 仍兼容读取，但门禁按新规范）
 - **必须存在 `DataSource` 列**（每行有非空值；单行白名单表需含 `工程参考（单规格）`）
+- **必须显式提供 `DN`（或 `NominalDiameter`）与 `MatchingPipeOd` 及合法 `EndType`**（禁止出现 `BW`/`EF`/`PE`/`THD`/`CL`；否则 GUI「发布元件」会逐行报 `"没有 DN 也没有外径 D"` 或退回用外径暂代公称径）；多口异径件补齐 `DN2`/`MatchingPipeOd2` 及异端 `EndType2..4`。
 - 其余列名与 `@param` 参数名逐一对应；`DN` 递增、`D > 0`、无 `D_FL < D` 倒挂、首行与 `def` 默认值一致
+- **脚本强制校验**：`deliver.py` 与 `build_catalog_spec.py --audit-only` 已内置 G0 CSV 门禁（UTF-8 无 BOM、首列 `PartNumber`、每行 `DataSource` 非空、禁非法端型、`inspect_script` 零跳过且零 `"没有 DN"` 警告、非 `Support` 类全端口正值 `NominalDiameter`/`MatchingPipeOd`）与 G1 AST 门禁（合法单数 `Group`、禁 `Group="Special"`、禁 `@param(ID=...)`、禁非豁免 `Group="Pipe"`、导入顺序、`setColor` 置尾）及 `CPak Common/` 布局卫生门禁，未通过即退出码 1。
 - 新增库（SHXI、电缆桥架、PE/FRP）也必须遵守同一规范；根 `CATALOG_INDEX.csv` 必须逐脚本登记（`ScriptFile/CatalogCSV/Plant3DGroup/Ports/SpecRows` 全部与磁盘一致）
 
 ---
@@ -185,6 +234,7 @@ python -m pytest -q                                           # 全量回归
 
 | 症状 | 根因 | 正确写法 |
 | :--- | :--- | :--- |
+| 脚本 `PLANTREGISTERCUSTOMSCRIPTS` 注册通过，但 `.pcat/.pspc/.pspx` 在 Spec Editor 中打开完全空白 | 从零手写 SQLite `CREATE TABLE` 拼接伪库：缺失 `PnPDatabase` 等 10 张系统表、`PnPProperties` 为空、`PnPRowRelations` 列名自造、`GUID` 存为 `TEXT`、`PartStatus` 存 `'New'`、缺 `PnPBase_PNP`/`RepositoryDescriptor_PNP` 视图，且 `.pspx` 内嵌 `.pspc` 或缺 5 条原厂关系与规范 XML 根节点 | 严禁手写建表；必须克隆目标版本原厂母本并调用 `skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py` 构建，再以 `--audit-only`（§2.7 8 项门禁）通过 `Errors: 0` |
 | `PYTRAYCONV` 报未找到 Nipple（表里明明有 30 行） | 缺 `Nipple_PNP`（及 `Coupling_PNP`）视图，`SelectParts` 静默返回空 | §2.5 全类补齐 `<Class>_PNP` 并跑检查 SQL |
 | 打开 `.pspx` 报 `PartRepositoryException: 储存库不存在` | 把 `.pspx` 当 SQLite 校验/跳过，回退去开 `.pspc` | `.pspx` 按 ZIP 头校验并优先打开；`.pspc` 才按 SQLite 头校验 |
 | 等级库查到 0 字节文件、命令报类别空 | 多副本同步中断或旧残留覆盖 | 同步后核对文件大小/头；`IsUsableSpecFile` 跳过 0 字节与坏头 |

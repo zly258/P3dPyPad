@@ -164,6 +164,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if not root_dir or root_dir == self._scripts_root:
             return
         self._scripts_root = root_dir
+        self._checked_stems.clear()
         if hasattr(self, "txt_scripts_dir"):
             self.txt_scripts_dir.setText(root_dir)
         if self._loaded:
@@ -215,6 +216,15 @@ class ComponentPublishPage(QtWidgets.QWidget):
         self.btn_add_scripts.setToolTip("从任意位置选择单个或多个 .py 构件脚本加入发布列表")
         self.btn_add_scripts.clicked.connect(self._add_extra_scripts)
         src_row.addWidget(self.btn_add_scripts)
+
+        self.chk_only_scripts_dir = QtWidgets.QCheckBox("仅显示当前目录脚本", self)
+        self.chk_only_scripts_dir.setChecked(True)
+        self.chk_only_scripts_dir.setToolTip(
+            "仅显示上方「构件脚本目录」（及手动添加脚本）中的构件，"
+            "隐藏 CPak Common 其他元件库的无关构件；取消勾选可查看全部已部署构件"
+        )
+        self.chk_only_scripts_dir.toggled.connect(self._on_only_scripts_dir_toggled)
+        src_row.addWidget(self.chk_only_scripts_dir)
         box.addLayout(src_row)
 
         # 2. 检索范围 + 目标元件库 + 新建元件库（不再包含等级库）
@@ -469,6 +479,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
         folder = self.txt_scripts_dir.text().strip()
         if folder and os.path.isdir(folder) and folder != self._scripts_root:
             self._scripts_root = folder
+            self._checked_stems.clear()
             self.reload_scripts()
 
     def _browse_scripts_dir(self):
@@ -477,7 +488,28 @@ class ComponentPublishPage(QtWidgets.QWidget):
         if folder:
             self.txt_scripts_dir.setText(folder)
             self._scripts_root = folder
+            self._checked_stems.clear()
             self.reload_scripts()
+
+    def _on_only_scripts_dir_toggled(self, _checked: bool):
+        if self._loaded:
+            self._rebuild_filter_tree()
+            self._fill_table()
+
+    def _items_for_current_view(self, scope=None, filter_key=None) -> List[dict]:
+        """按「仅显示当前目录脚本」开关裁剪基础条目集，避免混入其他元件库的无关构件。"""
+        if not self._items:
+            return []
+        only_dir = hasattr(self, "chk_only_scripts_dir") and self.chk_only_scripts_dir.isChecked()
+        has_dir = bool((self._scripts_root or "").strip() or self._extra_script_paths)
+        if not only_dir or not has_dir:
+            return list(self._items)
+        # 用户显式按某个具体元件库查看（含「已加入当前目标元件库」或点击左侧某库节点）时不遮蔽该库成员
+        if scope == "__IN_TARGET__" or (scope and not str(scope).startswith("__")):
+            return list(self._items)
+        if filter_key == "catalog":
+            return list(self._items)
+        return [it for it in self._items if it.get("source") == "workspace"]
 
     def _add_extra_scripts(self):
         files, _ = QtWidgets.QFileDialog.getOpenFileNames(
@@ -638,7 +670,8 @@ class ComponentPublishPage(QtWidgets.QWidget):
 
     def _rebuild_filter_tree(self):
         content = self._content_dir()
-        items = self._items
+        all_items = self._items
+        items = self._items_for_current_view()
         cats_count = {}
         for it in items:
             g = (it.get("group") or "Other").strip() or "Other"
@@ -647,9 +680,9 @@ class ComponentPublishPage(QtWidgets.QWidget):
             {"key": "category", "value": g, "label": group_label(g), "count": cats_count[g]}
             for g in sorted(cats_count, key=lambda x: x.upper())
         ]
-        # 元件库归属计数
+        # 元件库归属计数基于完整库存统计，点击某具体库时会自动放开视图
         lib_count = {}
-        for it in items:
+        for it in all_items:
             for c in self._catalog_index.get(it["stem"].upper()) or []:
                 p = c.get("catalog_path") or ""
                 if p:
@@ -868,9 +901,10 @@ class ComponentPublishPage(QtWidgets.QWidget):
         target_path = self.combo_catalog.currentData() or ""
         filter_key, filter_value = self._active_filter
 
+        base_items = self._items_for_current_view(scope=scope, filter_key=filter_key)
         visible = []
         in_catalog_cnt = 0
-        for item in self._items:
+        for item in base_items:
             if not self._matches_type(item, wanted_type):
                 continue
             su = item["stem"].upper()
@@ -945,7 +979,7 @@ class ComponentPublishPage(QtWidgets.QWidget):
             self.detail_panel.clear()
 
         self.lbl_count.setText(
-            f"显示 {len(visible)} / 共 {len(self._items)} 项 · 已入库 {in_catalog_cnt}"
+            f"显示 {len(visible)} / 共 {len(base_items)} 项 · 已入库 {in_catalog_cnt}"
         )
         self._update_checked_label()
 

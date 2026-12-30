@@ -36,7 +36,7 @@ license: GPL-3.0
 | `NAME_32.png`、`NAME_64.png`、`NAME_200.png` | 对应像素正方形、**严格 3 通道 `RGB` 无 alpha（严禁 `RGBA`/透明背景）**、纯白底 `(255,255,255)`、同一轴测方向、着色实体带轮廓线，按脚本 ACI `setColor` 着色（未设色用默认灰） |
 | `NAME_640.png` | 640×640、**严格 3 通道 `RGB` 无 alpha（严禁 `RGBA`/透明背景）**、纯白底黑线 HLR 消隐图，含尺寸线、箭头和真实参数名，禁止用具体数值替代参数名 |
 
-先读 `references/api/07_manifold_offline_verification.md`。在项目根目录执行 `python skills/plant3d-python-cad-generator/scripts/deliver.py --reviewed-script 路径/NAME.py`。只用项目渲染器，禁止手绘、AI 代画、同图缩放冒充 HLR、漏图或用批测截图充数。打开 `NAME_200.png` 和 `NAME_640.png` 核对颜色、朝向、标注与遮挡。
+先读 `references/api/07_manifold_offline_verification.md`。在项目根目录执行 `python skills/plant3d-python-cad-generator/scripts/deliver.py --reviewed-script 路径/NAME.py`（已内置 G0 CSV/无 BOM/`DN`+`MatchingPipeOd`/无非法端型、G1 AST 导入顺序/禁用 API/合法 `Group`/禁 `@param(ID=...)`/禁非豁免 `Pipe`/铁律 30&31 与 G3 离线几何**强制阻断门禁**，任何违规直接报错退出非 0，不得跳过）。只用项目渲染器，禁止手绘、AI 代画、同图缩放冒充 HLR、漏图或用批测截图充数。打开 `NAME_200.png` 和 `NAME_640.png` 核对颜色、朝向、标注与遮挡。
 
 ### 2. 按需必交产物（仅当用户明确要求交付元件库或等级库时）
 
@@ -44,10 +44,10 @@ license: GPL-3.0
 
 | 交付类型 | 必须交付的文件与规范命名 | 必须满足 |
 |---|---|---|
-| 元件库（Catalog） | `<LibName>.pcat`（明确指定时可用 `.acat`）、同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`、`<LibName>.manifest.json` | 仓库内统一置于 `pyscripts/_libs/`；`LibName` 规范命名（ASCII、禁止旧名 `ChemicalPlant170`/`P3dPyPadCustom`）；缩略图覆盖全部 `PartFamilyId` 且零孤立图；`RepositoryDescriptor.Type` 为标准 `PipePartCatalog`，`ContentType` 按域取原厂值（管件/阀门 `Standard`，支吊架 `Pipe Supports`，管嘴 `Equipment`） |
-| 等级库（Spec） | `<LibName>.pspc`、标准 OPC ZIP `<LibName>.pspx`、`<LibName>.manifest.json`（及所引用的配套 `<CatalogName>.pcat` 与脚本 6 件套） | `.pspc` 为 `SQLite format 3\0`、`.pspx` 为 `PK\x03\x04` ZIP 且 `_rels/.rels` 中 `PlantSpecContent` 指向同名 `<LibName>.pspc`；`CatalogId` 严格等于对应 `.pcat` 的 `RepositoryDescriptor.Name` 且 `CatalogPartFamilyId` 全量命中；`PnPBase` 全部类具备 `<Class>_PNP` 视图 |
+| 元件库（Catalog） | `<LibName>.pcat`（明确指定时可用 `.acat`）、同名四档缩略图目录 `<LibName>/{32,64,200,640}/<image_prefix>_<family_guid>_<size>.png`、`<LibName>.manifest.json` | 仓库内统一置于 `pyscripts/_libs/`；**严禁从零手写 SQLite `CREATE TABLE` 拼伪库**，必须克隆目标版本原厂母本并经 `skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py` 构建；`RepositoryDescriptor.Type` 为标准 `PipePartCatalog`，`ContentType` 按域取原厂值（管件/阀门 `Standard`，支吊架 `Pipe Supports`，管嘴 `Equipment`） |
+| 等级库（Spec） | `<LibName>.pspc`、标准 OPC ZIP `<LibName>.pspx`、`<LibName>.manifest.json`（及所引用的配套 `<CatalogName>.pcat` 与脚本 6 件套） | 同样**严禁手写 SQLite/XML**；`.pspc` 为克隆原厂母本的 `SQLite format 3\0`、`.pspx` 为 `PK\x03\x04` 标准 OPC ZIP（禁止内嵌 `.pspc`，`_rels/.rels` 含 5 条原厂关系且 `PlantSpecContent` 设为 `TargetMode="External"`）；`CatalogId` 严格等于对应 `.pcat` 的 `RepositoryDescriptor.Name` 且 `CatalogPartFamilyId` 全量命中；`PnPBase` 全部类具备 `<Class>_PNP` 视图 |
 
-通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
+通用验收与汇报：库产物交付前须通过 `PRAGMA integrity_check = ok`、`validate_spec_catalog_links()`、`python skills/plant3d-python-cad-generator/scripts/build_catalog_spec.py --audit-only "<Package>/CPak Common"`（**硬门禁**：同时强校验 `CPak Common/` 布局卫生、全量 6 件套与 RGB 无透明 PNG、全脚本 G0 CSV/G1 AST、原生 `PnPDatabase` 13+ 系统表、非空 `PnPProperties`、`BLOB(16)` GUID、`_PNP` 视图与 OPC `.pspx` 5 条关系/根节点，任何错误即返回退出码 1）、`python tools/audit_libraries.py --repo .` 与 `python tools/verify_catalog.py --strict --strict-defaults`（仓库内新增脚本同步登记 `CATALOG_INDEX.csv`）。最终回复逐一列出实际交付的六个文件（以及用户明确要求的元件库/等级库全部文件）或提供完整压缩包。缺少依赖、参数资料、任何一件文件或任一门禁未通过时明确报告缺项，不能宣称完成。
 
 #### 外部/独立交付包标准目录（强制：可直接复制到 `CPak Common` 后执行 `PLANTREGISTERCUSTOMSCRIPTS`）
 
@@ -87,7 +87,7 @@ license: GPL-3.0
 | Gate | 强制检查项 | 不通过状态 |
 |---|---|---|
 | **G0 数据** | 厂家型号与样本参数、CSV 对齐、单位、默认值及 `DataSource` 溯源 | `DATA_FAIL` |
-| **G1 静态** | AST 扫描导入/禁用 API（API001–API008）、生命周期（禁止 FINAL 零件作 tool、use-after-erase）、`@activate`/`@param`/端口与命名 | `STATIC_FAIL` |
+| **G1 静态** | AST 扫描导入（`@activate` 脚本必须含 `from varmain.custom import *` 且位于 `from varmain.primitiv import *` **之后**，禁子脚本通配 `import *`）/禁用 API（API001–API008）、生命周期（禁止 FINAL 零件作 tool、use-after-erase）、装饰器顺序（`@activate → @group → @param`）、建议字符串 `Ports`（`warn`）、标准单数 `Group`、无保留 `@param(ID=...)`、XML 安全 Tooltip 与命名（仅 `ast.parse()` 不算通过） | `STATIC_FAIL` |
 | **G2 原语** | 原生最小探针矩阵（P01–P08：轴向、体积、布尔存活、椭球半轴、分色、块内实测）按 Plant 3D 版本缓存证据 | `API_FAIL` / `NATIVE_UNTESTED` |
 | **G3 Manifold** | 全量去重规格 + 默认 + 分支严格模式检查（体积、六向实际 bbox、功能角色、端口、孔洞、接触、禁止静默吞错/保留旧体） | `OFFLINE_GEOMETRY_FAIL` |
 | **G4 原生执行** | 默认规格 + 最小/最大/极值 + 压力等级/连接类型/分支代表规格在真实 Plant 3D 中执行 | `NATIVE_RUNTIME_FAIL` / `NATIVE_UNTESTED` |

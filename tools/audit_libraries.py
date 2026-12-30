@@ -56,6 +56,56 @@ VALID_PSPC_TYPE = "Autodesk.ProcessPower.PartsRepository.Specification.PipePartS
 VALID_PCAT_CONTENT_TYPES = ("Standard", "Pipe Supports", "Equipment")
 VALID_PSPC_CONTENT_TYPES = ("Standard", "Supports")
 
+ALLOWED_CPAK_SUBDIRS = frozenset({"CustomScripts", "equipment"})
+
+REQUIRED_PNP_SYSTEM_TABLES = frozenset({
+    "PnPDatabase",
+    "PnPTables",
+    "PnPProperties",
+    "PnPRowRelations",
+    "PnPRelationshipTypes",
+    "PnPRoleTypes",
+    "PnPTableAttributes",
+    "PnPColumnAttributes",
+    "PnPIndexes",
+    "PnPIndexColumns",
+    "PnPTombstone",
+    "PnPSys_PnPBase_PnPID",
+    "PnPSys_RelationshipSystem_PnPID",
+})
+
+REQUIRED_PNPBASE_COLS = frozenset({
+    "PnPID",
+    "PnPClassName",
+    "PnPStatus",
+    "PnPRevision",
+    "PnPGuid",
+    "PnPTimestamp",
+})
+
+REQUIRED_EI_COLS = frozenset({
+    "SizeRecordId",
+    "ContentGeometryTemplate",
+    "ContentGeometryParamDefinition",
+    "ContentIsoSymbolDefinition",
+    "ContentDomain",
+    "LengthUnit",
+})
+
+REQUIRED_PSPX_RELS = {
+    "Plant/Specification/BranchTable": "content/branchtable.xml",
+    "Plant/Specification/PartPriorities": "content/PartUsePriorities.xml",
+    "Plant/Specification/SpecNotes": "content/SpecNotes.xml",
+    "Plant/Specification/SpecSheetSettings": "content/SpecSheetSettings.xml",
+}
+
+EXPECTED_PSPX_XML_ROOTS = {
+    "content/branchtable.xml": frozenset({"SpecificationBranchTable"}),
+    "content/PartUsePriorities.xml": frozenset({"SpecificationPartUsePriorities"}),
+    "content/SpecNotes.xml": frozenset({"SpecificaitonNotes", "SpecificationNotes"}),
+    "content/SpecSheetSettings.xml": frozenset({"SpecSheetSettings"}),
+}
+
 LEGACY_CATALOG_IDS = frozenset({
     "ChemicalPlant170",
     "P3dPyPadCustom",
@@ -220,31 +270,91 @@ def _check_sqlite_db(
             errors.append(f"Missing required tables: {missing_tables}")
             return result
 
-        # 2. PnPBase classes -> <Class>_PNP views
+        # 原生 Plant 3D PnPDatabase 底层系统表校验（封死手写残缺 SQLite 伪库）
+        missing_sys_tables = sorted(REQUIRED_PNP_SYSTEM_TABLES - tables)
+        if missing_sys_tables:
+            errors.append(
+                f"Missing native PnP* system tables ({len(missing_sys_tables)}): {missing_sys_tables}"
+            )
+        if "PnPSystem_RelationshipSystem_PnPID" in tables:
+            errors.append(
+                "Misspelled system table PnPSystem_RelationshipSystem_PnPID found "
+                "(expected PnPSys_RelationshipSystem_PnPID)"
+            )
+        if "PnPDatabase" in tables:
+            pnp_db_rows = cur.execute("SELECT * FROM PnPDatabase").fetchall()
+            if not pnp_db_rows:
+                errors.append("PnPDatabase table is empty")
+            else:
+                pnp_db_cols = [r[1] for r in cur.execute("PRAGMA table_info(PnPDatabase)").fetchall()]
+                dbid_idx = next((i for i, c in enumerate(pnp_db_cols) if c.lower() == "dbid"), 0)
+                ver_idx = next((i for i, c in enumerate(pnp_db_cols) if c.lower() == "version"), -1)
+                dbid_val = pnp_db_rows[0][dbid_idx]
+                if not isinstance(dbid_val, (bytes, bytearray, memoryview)) or len(bytes(dbid_val)) != 16:
+                    errors.append("PnPDatabase.DBID must be a 16-byte BLOB GUID")
+                if ver_idx >= 0:
+                    try:
+                        if int(pnp_db_rows[0][ver_idx] or 0) < 2:
+                            errors.append(f"PnPDatabase.Version must be >= 2 (got {pnp_db_rows[0][ver_idx]!r})")
+                    except (TypeError, ValueError):
+                        errors.append(f"PnPDatabase.Version invalid: {pnp_db_rows[0][ver_idx]!r}")
+        if "PnPProperties" in tables:
+            pp_cols = {r[1] for r in cur.execute("PRAGMA table_info(PnPProperties)").fetchall()}
+            missing_pp_cols = sorted({"TableName", "PropertyName", "PropertyType"} - pp_cols)
+            if missing_pp_cols:
+                errors.append(f"PnPProperties missing required columns: {missing_pp_cols}")
+            pp_count = cur.execute("SELECT COUNT(*) FROM PnPProperties").fetchone()[0]
+            if pp_count <= 0:
+                errors.append("PnPProperties table is empty (expected native property metadata)")
+        if "PnPRowRelations" in tables:
+            rr_cols_lower = {r[1].lower() for r in cur.execute("PRAGMA table_info(PnPRowRelations)").fetchall()}
+            missing_rr_cols = sorted({"rowid", "relid", "relationshiptypename"} - rr_cols_lower)
+            if missing_rr_cols:
+                errors.append(
+                    f"PnPRowRelations has non-native schema (missing {missing_rr_cols}, "
+                    f"got {sorted(rr_cols_lower)})"
+                )
+
+        # PnPBase 完整 6 列校验
+        pnpbase_cols = {r[1] for r in cur.execute("PRAGMA table_info(PnPBase)").fetchall()}
+        missing_base_cols = sorted(REQUIRED_PNPBASE_COLS - pnpbase_cols)
+        if missing_base_cols:
+            errors.append(f"PnPBase missing native columns: {missing_base_cols}")
+
+        # 2. PnPBase classes -> <Class>_PNP 视图 + 必备基础视图
         pnp_classes = [
             row[0]
             for row in cur.execute(
                 "SELECT DISTINCT PnPClassName FROM PnPBase WHERE PnPClassName IS NOT NULL AND TRIM(PnPClassName) != ''"
             ).fetchall()
         ]
+        required_base_views = ["EngineeringItems_PNP", "PnPBase_PNP", "RepositoryDescriptor_PNP"]
+        if "Port" in tables:
+            required_base_views.append("Port_PNP")
+        if "PartPort" in tables:
+            required_base_views.append("PartPort_PNP")
         missing_views: list[str] = []
-        for cls in sorted(pnp_classes):
+        for cls in sorted(set(pnp_classes)):
             expected_view = f"{cls}_PNP"
             if expected_view not in views and expected_view.lower() not in views_lower:
                 missing_views.append(expected_view)
-        if "EngineeringItems_PNP" not in views and "engineeringitems_pnp" not in views_lower:
-            missing_views.append("EngineeringItems_PNP")
+        for base_view in required_base_views:
+            if base_view not in views and base_view.lower() not in views_lower and base_view not in missing_views:
+                missing_views.append(base_view)
         if missing_views:
             errors.append(f"Missing _PNP views: {missing_views}")
 
         # 3. RepositoryDescriptor
+        rd_cols_set = {r[1] for r in cur.execute("PRAGMA table_info(RepositoryDescriptor)").fetchall()}
+        has_rd_version = "Version" in rd_cols_set
+        rd_ver_sel = "Version" if has_rd_version else "NULL"
         rd_rows = cur.execute(
-            "SELECT Name, Type, ContentType FROM RepositoryDescriptor"
+            f"SELECT Name, Type, ContentType, {rd_ver_sel} FROM RepositoryDescriptor"
         ).fetchall()
         if not rd_rows:
             errors.append("RepositoryDescriptor is empty")
         else:
-            r_name, r_type, r_ctype = rd_rows[0]
+            r_name, r_type, r_ctype, r_ver = rd_rows[0]
             result["repo_name"] = str(r_name or "")
             result["repo_type"] = str(r_type or "")
             result["content_type"] = str(r_ctype or "")
@@ -258,9 +368,14 @@ def _check_sqlite_db(
                 errors.append(
                     f"Invalid RepositoryDescriptor.ContentType={r_ctype!r} (expected one of {expected_ctypes!r})"
                 )
+            if not has_rd_version or not str(r_ver or "").strip():
+                errors.append("RepositoryDescriptor.Version column is missing or empty")
 
         # Inspect EngineeringItems columns
         ei_cols = {r[1] for r in cur.execute("PRAGMA table_info(EngineeringItems)").fetchall()}
+        missing_ei_cols = sorted(REQUIRED_EI_COLS - ei_cols)
+        if missing_ei_cols:
+            errors.append(f"EngineeringItems missing native columns: {missing_ei_cols}")
         has_catalog_id = "CatalogId" in ei_cols
         has_cat_family_id = "CatalogPartFamilyId" in ei_cols
         has_nd = "NominalDiameter" in ei_cols
@@ -270,11 +385,48 @@ def _check_sqlite_db(
         if kind == "pspc" and not has_cat_family_id:
             errors.append("Spec EngineeringItems table is missing required CatalogPartFamilyId column")
 
+        # GUID 16 字节二进制 BLOB 强校验
+        for tbl_name, col_name, non_null_only in (
+            ("EngineeringItems", "PartFamilyId", False),
+            ("EngineeringItems", "SizeRecordId", False),
+            ("EngineeringItems", "CatalogPartFamilyId", True),
+            ("PnPBase", "PnPGuid", False),
+            ("Port", "SizeRecordId", False),
+        ):
+            if tbl_name not in tables:
+                continue
+            tbl_cols = {r[1] for r in cur.execute(f'PRAGMA table_info("{tbl_name}")').fetchall()}
+            if col_name not in tbl_cols:
+                continue
+            if kind != "pspc" and col_name == "CatalogPartFamilyId":
+                continue
+            cond = (
+                f'"{col_name}" IS NOT NULL AND NOT (typeof("{col_name}")=\'blob\' AND length("{col_name}")=16)'
+                if non_null_only
+                else f'"{col_name}" IS NULL OR typeof("{col_name}")!=\'blob\' OR length("{col_name}")!=16'
+            )
+            bad_guid_cnt = cur.execute(f'SELECT COUNT(*) FROM "{tbl_name}" WHERE {cond}').fetchone()[0]
+            if bad_guid_cnt:
+                errors.append(
+                    f"{tbl_name}.{col_name} has {bad_guid_cnt} non-BLOB(16) GUID value(s) "
+                    "(Plant 3D requires 16-byte little-endian binary BLOB)"
+                )
+
+        # PartStatus 不允许存储文本（原厂为 NULL 或 INT）
+        if "PartStatus" in ei_cols:
+            bad_status_cnt = cur.execute(
+                "SELECT COUNT(*) FROM EngineeringItems WHERE typeof(PartStatus) = 'text'"
+            ).fetchone()[0]
+            if bad_status_cnt:
+                errors.append(
+                    f"EngineeringItems.PartStatus has {bad_status_cnt} text value(s) (expected NULL or INT)"
+                )
+
         select_cols = [
             "ei.PnPID",
             "ei.PartFamilyId",
-            "ei.ContentGeometryTemplate",
-            "ei.ContentGeometryParamDefinition",
+            "ei.ContentGeometryTemplate" if "ContentGeometryTemplate" in ei_cols else "NULL AS ContentGeometryTemplate",
+            "ei.ContentGeometryParamDefinition" if "ContentGeometryParamDefinition" in ei_cols else "NULL AS ContentGeometryParamDefinition",
             "b.PnPClassName",
             "ei.CatalogId" if has_catalog_id else "NULL AS CatalogId",
             "ei.CatalogPartFamilyId" if has_cat_family_id else "NULL AS CatalogPartFamilyId",
@@ -402,7 +554,7 @@ def _check_sqlite_db(
                 except (TypeError, ValueError):
                     nd_val = 0.0
                 if nd_val <= 0:
-                    if tpl_str in ALLOWED_ZERO_DN_TEMPLATES or (is_support_lib and str(pnp_cls or "") == "Support"):
+                    if tpl_str in ALLOWED_ZERO_DN_TEMPLATES or str(pnp_cls or "") == "Support":
                         zero_dn_exempt[tpl_str] += 1
                     elif not is_gf_or_hershey:
                         zero_dn_bad[tpl_str or "<empty>"] += 1
@@ -467,15 +619,17 @@ def _check_sqlite_db(
 
         illegal_ets = ("BW", "EF", "PE", "THD", "CL")
         et_marks = ",".join("?" for _ in illegal_ets)
-        bad_et_ei = cur.execute(
-            f"SELECT DISTINCT ei.EndType FROM EngineeringItems ei "
-            f"LEFT JOIN PnPBase b ON b.PnPID = ei.PnPID "
-            f"WHERE UPPER(COALESCE(ei.EndType,'')) IN ({et_marks}) "
-            f"AND COALESCE(b.PnPClassName,'') NOT IN ('Support','BoltSet','Gasket')",
-            illegal_ets,
-        ).fetchall()
+        bad_et_ei = []
+        if "EndType" in ei_cols:
+            bad_et_ei = cur.execute(
+                f"SELECT DISTINCT ei.EndType FROM EngineeringItems ei "
+                f"LEFT JOIN PnPBase b ON b.PnPID = ei.PnPID "
+                f"WHERE UPPER(COALESCE(ei.EndType,'')) IN ({et_marks}) "
+                f"AND COALESCE(b.PnPClassName,'') NOT IN ('Support','BoltSet','Gasket')",
+                illegal_ets,
+            ).fetchall()
         bad_et_port = []
-        if "Port" in tables:
+        if "Port" in tables and "EndType" in port_cols:
             bad_et_port = cur.execute(
                 f"SELECT DISTINCT p.EndType FROM Port p "
                 f"WHERE UPPER(COALESCE(p.EndType,'')) IN ({et_marks})",
@@ -592,44 +746,99 @@ def _check_sqlite_db(
 
 
 def _check_pspx(pspx_path: Path, expected_pspc_name: str) -> list[str]:
-    """Verify ``.pspx`` is a valid OPC ZIP with ``_rels/.rels`` pointing to ``expected_pspc_name``."""
+    """校验 `.pspx` 为标准原厂 OPC ZIP：外部 `.pspc` 引用、5 条 `.rels` 关系与 4 个规范 XML 根节点。"""
     errors: list[str] = []
     if not pspx_path.is_file():
         return [f"Missing companion .pspx: {pspx_path.name}"]
     if not zipfile.is_zipfile(pspx_path):
         return [f"{pspx_path.name} is not a valid OPC ZIP (likely legacy plain XML)"]
 
+    xml_payloads: dict[str, bytes] = {}
     try:
         with zipfile.ZipFile(pspx_path, "r") as zf:
-            names = set(zf.namelist())
-            if "_rels/.rels" not in names:
+            names = zf.namelist()
+            names_lower = {n.lower(): n for n in names}
+            # 禁止把 .pspc 直接打包进 .pspx ZIP 内部
+            embedded_pspc = [n for n in names if n.lower().endswith(".pspc")]
+            if embedded_pspc:
+                errors.append(
+                    f"{pspx_path.name} must not embed .pspc inside ZIP: {embedded_pspc}"
+                )
+            if "_rels/.rels" not in names_lower:
                 errors.append(f"{pspx_path.name} missing _rels/.rels")
                 return errors
-            rels_xml = zf.read("_rels/.rels").decode("utf-8", errors="replace")
+            rels_bytes = zf.read(names_lower["_rels/.rels"])
+            for rel_path in EXPECTED_PSPX_XML_ROOTS:
+                if rel_path.lower() not in names_lower:
+                    errors.append(f"{pspx_path.name} missing required XML part: {rel_path}")
+                else:
+                    xml_payloads[rel_path] = zf.read(names_lower[rel_path.lower()])
     except Exception as exc:
         return [f"Cannot read OPC ZIP {pspx_path.name}: {exc}"]
 
+    # 解析 _rels/.rels（兼容带 UTF-8 BOM 的原厂文件）
     try:
+        rels_xml = rels_bytes.decode("utf-8-sig", errors="replace")
         root = ET.fromstring(rels_xml)
     except ET.ParseError as exc:
         return [f"{pspx_path.name} _rels/.rels XML parse error: {exc}"]
 
-    targets: list[str] = []
+    rels_by_type: dict[str, tuple[str, str]] = {}
     for elem in root.iter():
         if elem.tag.endswith("Relationship"):
-            t = elem.attrib.get("Target", "")
-            if t:
-                targets.append(t)
+            r_type = elem.attrib.get("Type", "")
+            r_target = elem.attrib.get("Target", "")
+            r_mode = elem.attrib.get("TargetMode", "")
+            if r_type:
+                rels_by_type[r_type] = (r_target, r_mode)
 
-    norm_expected = expected_pspc_name.lower()
-    matched = any(
-        Path(t.lstrip("/")).name.lower() == norm_expected
-        for t in targets
-    )
-    if not matched:
+    # 校验 Plant/Specification/Data 外部指向同名 .pspc
+    data_rel = rels_by_type.get("Plant/Specification/Data")
+    if data_rel is None:
         errors.append(
-            f"{pspx_path.name} _rels/.rels does not point to {expected_pspc_name} (targets={targets})"
+            f"{pspx_path.name} _rels/.rels missing Plant/Specification/Data relationship "
+            f"(found types={sorted(rels_by_type)})"
         )
+    else:
+        data_target, data_mode = data_rel
+        if Path(data_target.lstrip("/")).name.lower() != expected_pspc_name.lower():
+            errors.append(
+                f"{pspx_path.name} Plant/Specification/Data Target={data_target!r} "
+                f"does not match {expected_pspc_name!r}"
+            )
+        if data_mode.lower() != "external":
+            errors.append(
+                f"{pspx_path.name} Plant/Specification/Data must set TargetMode='External' "
+                f"(got {data_mode!r})"
+            )
+
+    # 校验其余 4 条原厂内容关系
+    for rel_type, expected_target in REQUIRED_PSPX_RELS.items():
+        found = rels_by_type.get(rel_type)
+        if found is None:
+            errors.append(f"{pspx_path.name} _rels/.rels missing relationship Type={rel_type!r}")
+        elif found[0].lstrip("/").replace("\\", "/").lower() != expected_target.lower():
+            errors.append(
+                f"{pspx_path.name} relationship {rel_type!r} Target={found[0]!r} "
+                f"(expected '/{expected_target}')"
+            )
+
+    # 校验 4 个 content/*.xml 根节点是否符合原厂 Schema
+    for rel_path, allowed_roots in EXPECTED_PSPX_XML_ROOTS.items():
+        raw = xml_payloads.get(rel_path)
+        if raw is None:
+            continue
+        try:
+            xml_root = ET.fromstring(raw.decode("utf-8-sig", errors="replace"))
+            tag = xml_root.tag.split("}", 1)[-1]
+            if tag not in allowed_roots:
+                errors.append(
+                    f"{pspx_path.name} {rel_path} has non-native root <{tag}> "
+                    f"(expected one of {sorted(allowed_roots)})"
+                )
+        except ET.ParseError as exc:
+            errors.append(f"{pspx_path.name} {rel_path} XML parse error: {exc}")
+
     return errors
 
 
@@ -925,10 +1134,10 @@ def audit_libraries(
         t_rep = _check_thumbnails(libs_dir, pcat.stem, cat_rep["family_ids"])
         thumb_reports[pcat.stem] = t_rep
 
-    # Check for orphan thumbnail directories (dirs in _libs not matching any .pcat stem)
+    # 检查是否存在无匹配 .pcat 的孤立目录（允许 CPak Common 标准子目录 CustomScripts/equipment）
     for child in sorted(libs_dir.iterdir()):
         if child.is_dir() and not child.name.startswith("."):
-            if child.name not in catalog_stems:
+            if child.name not in catalog_stems and child.name not in ALLOWED_CPAK_SUBDIRS:
                 global_errors.append(
                     f"Orphan directory in _libs with no matching .pcat: {child.name}/"
                 )

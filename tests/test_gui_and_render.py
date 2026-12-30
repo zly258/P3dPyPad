@@ -629,8 +629,40 @@ class TestMergedPublishCatalogPage(unittest.TestCase):
             self.assertTrue(hasattr(page, "btn_run"))
             self.assertTrue(hasattr(page, "btn_remove_selected"))
             self.assertTrue(hasattr(page, "btn_remove_all"))
+            self.assertTrue(hasattr(page, "chk_only_scripts_dir"))
+            self.assertTrue(page.chk_only_scripts_dir.isChecked())
         finally:
             win.close()
+            app.processEvents()
+
+    def test_only_scripts_dir_filter_hides_unrelated_catalog_items(self):
+        """勾选「仅显示当前目录脚本」时隐藏其他元件库的无关构件，取消勾选后显示全部。"""
+        from PySide6 import QtWidgets
+        from plant3d_manifold.gui.component_publish_page import ComponentPublishPage
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        page = ComponentPublishPage(scripts_root=r"C:\fake\dir", lazy_load=True)
+        try:
+            page._loaded = True
+            page._items = [
+                {"stem": "LOCAL_ELBOW", "group": "Elbow", "source": "workspace", "script_sizes": 2},
+                {"stem": "OTHER_LIB_VALVE", "group": "Valve", "source": "custom_scripts", "script_sizes": 5},
+            ]
+            page._catalog_index = {
+                "OTHER_LIB_VALVE": [{"catalog_file": "Other.pcat", "catalog_path": r"C:\other\Other.pcat", "size_count": 5}],
+            }
+            page._rebuild_filter_tree()
+            page._fill_table()
+            self.assertEqual([it["stem"] for it in page._visible_items], ["LOCAL_ELBOW"])
+
+            page.chk_only_scripts_dir.setChecked(False)
+            app.processEvents()
+            self.assertEqual(
+                sorted(it["stem"] for it in page._visible_items),
+                ["LOCAL_ELBOW", "OTHER_LIB_VALVE"],
+            )
+        finally:
+            page.close()
             app.processEvents()
 
 

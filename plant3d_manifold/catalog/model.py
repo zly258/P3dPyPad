@@ -359,6 +359,24 @@ _GROUPS = {
         "iso": "TYPE=GASKET,SKEY=GASK",
         "category": "Flanges",
     },
+    "BleedRing": {
+        "domain": "piping",
+        "pnp_class": "BleedRing",
+        "image": "BleedRing",
+        "chain": ["PipeRunComponent", "BleedRing"],
+        "end": "FL",
+        "iso": "TYPE=MISC-COMPONENT,SKEY=DRRG",
+        "category": "Fittings",
+    },
+    "SpacerDisk": {
+        "domain": "piping",
+        "pnp_class": "SpacerDisk",
+        "image": "SpacerDisk",
+        "chain": ["PipeRunComponent", "SpacerDisk"],
+        "end": "WF",
+        "iso": "TYPE=SPACER,SKEY=SPCR",
+        "category": "Fittings",
+    },
     "Valve": {
         "domain": "piping",
         "pnp_class": "Valve",
@@ -901,7 +919,7 @@ def _build_size(job, spec, row, preset):
             continue
         parts.append(name + "=" + _format_param(typ, value))
 
-    primary_od = _first_float(call, ("D", "D1", "D_CASE", "D_CONN"))
+    primary_od = _first_float(call, ("D", "D1", "OD", "D_CASE", "D_CONN"))
     csv_od = _optional_float(row.get("MatchingPipeOd"))
     if csv_od is not None and csv_od <= 0.0:
         csv_od = None
@@ -1302,7 +1320,7 @@ def _cell(row, key):
 def _explicit_dn(row, index):
     # NominalDiameter 为元件库标准元数据列，优先于脚本几何参数 DN（如蝶阀中 DN 可能是阀体外径）
     # S2+ 端口同步支持 NominalDiameter2/3...（如桥架异径、佑利异径管），避免误用高度或外径作为端口公称径
-    keys = ("NominalDiameter", "DN", "公称直径") if index == 1 else ("NominalDiameter" + str(index), "DN" + str(index))
+    keys = ("NominalDiameter", "DN", "DN1", "公称直径") if index == 1 else ("NominalDiameter" + str(index), "DN" + str(index))
     for key in keys:
         if key in row and str(row[key]).strip():
             return float(_clean_num(row[key]))
@@ -1313,7 +1331,7 @@ def _has_distinct_port_od(call, index, is_flange_family=False):
     """判断脚本几何参数中是否显式给出了第 index 个端口（S2+）的独立外径/支管径。"""
     if index <= 1 or not isinstance(call, dict) or is_flange_family:
         return False
-    cand_keys = ("D2", "DB") if index == 2 else ("DB", "D" + str(index))
+    cand_keys = ("D2", "OD2", "DB") if index == 2 else ("DB", "D" + str(index), "OD" + str(index))
     for key in cand_keys:
         if key in call:
             try:
@@ -1328,7 +1346,7 @@ def _port_od(call, index, primary, is_flange_family=False):
     if index == 1 or is_flange_family:
         return primary
     if index == 2:
-        cand_keys = ("D2", "DB")
+        cand_keys = ("D2", "OD2", "DB")
         for key in cand_keys:
             if key in call:
                 try:
@@ -1337,13 +1355,16 @@ def _port_od(call, index, primary, is_flange_family=False):
                         return val
                 except (TypeError, ValueError):
                     pass
-    if index >= 3 and "DB" in call:
-        try:
-            val = float(call["DB"])
-            if val > 0.0:
-                return val
-        except (TypeError, ValueError):
-            pass
+    if index >= 3:
+        for key in ("DB", "OD" + str(index), "D" + str(index)):
+            if key in call:
+                try:
+                    val = float(call[key])
+                    if val > 0.0:
+                        return val
+                except (TypeError, ValueError):
+                    pass
+        return primary
     key = "D" + str(index)
     if key in call:
         try:

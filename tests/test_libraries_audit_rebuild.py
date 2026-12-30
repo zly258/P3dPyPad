@@ -68,6 +68,23 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
                 RELID INTEGER,
                 RelationshipTypeName VARCHAR(100)
             );
+            CREATE TABLE PnPDatabase (
+                DBID BLOB,
+                DBType VARCHAR(32),
+                Version INTEGER,
+                MetadataRevision INTEGER,
+                DataRevision INTEGER
+            );
+            CREATE TABLE PnPRelationshipTypes (RelationshipTypeName VARCHAR(100));
+            CREATE TABLE PnPRoleTypes (RoleTypeName VARCHAR(100));
+            CREATE TABLE PnPRelationshipProperties (RelationshipTypeName VARCHAR(100), PropertyName VARCHAR(100));
+            CREATE TABLE PnPTableAttributes (TableName VARCHAR(100), AttributeName VARCHAR(100), AttributeValue VARCHAR(255));
+            CREATE TABLE PnPColumnAttributes (TableName VARCHAR(100), ColumnName VARCHAR(100), AttributeName VARCHAR(100), AttributeValue VARCHAR(255));
+            CREATE TABLE PnPIndexes (IndexName VARCHAR(100), TableName VARCHAR(100));
+            CREATE TABLE PnPIndexColumns (IndexName VARCHAR(100), ColumnName VARCHAR(100));
+            CREATE TABLE PnPTombstone (PnPID INTEGER, PnPGuid BLOB);
+            CREATE TABLE PnPSys_PnPBase_PnPID (cnt INTEGER);
+            CREATE TABLE PnPSys_RelationshipSystem_PnPID (cnt INTEGER);
             CREATE TABLE PnPProperties (
                 TableName VARCHAR(100),
                 PropertyName VARCHAR(100),
@@ -125,6 +142,7 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
                 PartType VARCHAR(64),
                 PartSubType VARCHAR(64),
                 PortName VARCHAR(32),
+                ConnectionPortCount INTEGER,
                 NominalDiameter DOUBLE,
                 NominalUnit VARCHAR(16),
                 MatchingPipeOd DOUBLE,
@@ -150,9 +168,10 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
                 IsoSymbolType VARCHAR(64),
                 IsoSymbolSKEY VARCHAR(64),
                 ContentDomain VARCHAR(64),
+                ContentIsoSymbolDefinition TEXT,
                 ContentGeometryParamDefinition TEXT,
                 ContentGeometryTemplate VARCHAR(128),
-                LinearUnit VARCHAR(16)
+                LengthUnit VARCHAR(16)
                 {spec_extra}
             )
             """
@@ -176,6 +195,16 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
             "INSERT INTO RepositoryDescriptor VALUES (1, ?, '{00000000-0000-0000-0000-000000000001}', 'Donor', ?, 'Standard', '5_0', '5_0')",
             ("DonorSpec" if is_spec else "DonorCatalog", rd_type),
         )
+        # 初始化 PnPDatabase 元数据行与计数表、基础属性行
+        cur.execute(
+            "INSERT INTO PnPDatabase VALUES (?, 'Regular', 2, 2, 0)",
+            (bytes(range(16)),),
+        )
+        cur.execute("INSERT INTO PnPSys_PnPBase_PnPID VALUES (2)")
+        cur.execute("INSERT INTO PnPSys_RelationshipSystem_PnPID VALUES (1)")
+        cur.execute(
+            "INSERT INTO PnPProperties VALUES ('EngineeringItems', 'PartFamilyId', 'GUID', NULL)"
+        )
         # Seed PnPBase + EngineeringItems_PNP view
         cur.execute(
             "INSERT INTO PnPBase VALUES (1, 'RepositoryDescriptor', 0, 0, X'01000000000000000000000000000000', 0)"
@@ -196,6 +225,9 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
         ]:
             cur.execute("INSERT INTO PnPTables VALUES (?, ?)", (child_tbl, parent_tbl))
         cur.execute(
+            "CREATE VIEW PnPBase_PNP AS SELECT * FROM PnPBase"
+        )
+        cur.execute(
             "CREATE VIEW EngineeringItems_PNP AS "
             "SELECT b.PnPClassName, b.PnPGuid, ei.* FROM EngineeringItems ei "
             "JOIN PnPBase b ON b.PnPID = ei.PnPID"
@@ -204,6 +236,9 @@ def _create_minimal_donor_db(db_path: Path, is_spec: bool) -> None:
             "CREATE VIEW Port_PNP AS "
             "SELECT b.PnPClassName, b.PnPGuid, p.* FROM Port p "
             "JOIN PnPBase b ON b.PnPID = p.PnPID"
+        )
+        cur.execute(
+            "CREATE VIEW PartPort_PNP AS SELECT * FROM PartPort"
         )
         cur.execute(
             "CREATE VIEW RepositoryDescriptor_PNP AS "
@@ -475,3 +510,118 @@ def test_audit_catches_broken_pspx_orphans_legacy_ids_and_bad_links(tmp_path: Pa
 
     global_errs = " ".join(rep["global_errors"])
     assert "stale.manifest.json" in global_errs
+
+
+def test_audit_rejects_handcrafted_fake_sqlite_and_pspx(tmp_path: Path) -> None:
+    """确保审计器能拦截手写残缺 SQLite 伪库与不合规内嵌 .pspc 的伪 .pspx。"""
+    fake_libs = tmp_path / "fake_cpak"
+    fake_libs.mkdir(parents=True)
+
+    # 构造缺失 PnPDatabase、文本 GUID、自造 PnPRowRelations 列、缺基础视图的伪元件库
+    fake_pcat = fake_libs / "FakeCat.pcat"
+    con = sqlite3.connect(str(fake_pcat))
+    try:
+        con.executescript(
+            """
+            CREATE TABLE RepositoryDescriptor (
+                PnPID INTEGER PRIMARY KEY, Name TEXT, Type TEXT, ContentType TEXT, Description TEXT
+            );
+            INSERT INTO RepositoryDescriptor VALUES (
+                1, 'FakeCat', 'Autodesk.ProcessPower.PartsRepository.Catalog.PipePartCatalog',
+                'Standard', 'Fake'
+            );
+            CREATE TABLE PnPBase (PnPID INTEGER PRIMARY KEY, PnPClassName TEXT, PnPStatus INTEGER);
+            INSERT INTO PnPBase VALUES (1, 'RepositoryDescriptor', 0);
+            INSERT INTO PnPBase VALUES (2, 'Elbow', 0);
+            CREATE TABLE PnPRowRelations (PnPID INTEGER, SourcePnPID INTEGER, TargetPnPID INTEGER);
+            CREATE TABLE PnPProperties (TableName TEXT, PropertyName TEXT, PropertyType TEXT);
+            CREATE TABLE PnPSystem_RelationshipSystem_PnPID (Value INTEGER);
+            CREATE TABLE Port (PnPID INTEGER PRIMARY KEY, NominalDiameter REAL, SizeRecordId TEXT);
+            CREATE TABLE EngineeringItems (
+                PnPID INTEGER PRIMARY KEY,
+                PartFamilyId TEXT,
+                PartStatus TEXT,
+                ContentGeometryTemplate TEXT,
+                ContentGeometryParamDefinition TEXT,
+                NominalDiameter REAL
+            );
+            INSERT INTO EngineeringItems VALUES (
+                2, '11111111-2222-3333-4444-555555555555', 'New', 'FAKE_ELBOW', 'D=50', 50
+            );
+            """
+        )
+        con.commit()
+    finally:
+        con.close()
+
+    # 同构伪等级库
+    fake_pspc = fake_libs / "FakeSpec.pspc"
+    con = sqlite3.connect(str(fake_pspc))
+    try:
+        con.executescript(
+            """
+            CREATE TABLE RepositoryDescriptor (
+                PnPID INTEGER PRIMARY KEY, Name TEXT, Type TEXT, ContentType TEXT, Description TEXT
+            );
+            INSERT INTO RepositoryDescriptor VALUES (
+                1, 'FakeSpec', 'Autodesk.ProcessPower.PartsRepository.Specification.PipePartSpecification',
+                'Standard', 'Fake'
+            );
+            CREATE TABLE PnPBase (PnPID INTEGER PRIMARY KEY, PnPClassName TEXT, PnPStatus INTEGER);
+            INSERT INTO PnPBase VALUES (1, 'RepositoryDescriptor', 0);
+            INSERT INTO PnPBase VALUES (2, 'Elbow', 0);
+            CREATE TABLE Port (PnPID INTEGER PRIMARY KEY, NominalDiameter REAL);
+            CREATE TABLE EngineeringItems (
+                PnPID INTEGER PRIMARY KEY,
+                PartFamilyId TEXT,
+                CatalogId TEXT,
+                CatalogPartFamilyId TEXT,
+                ContentGeometryTemplate TEXT,
+                ContentGeometryParamDefinition TEXT,
+                NominalDiameter REAL
+            );
+            INSERT INTO EngineeringItems VALUES (
+                2, '11111111-2222-3333-4444-555555555555', 'FakeCat',
+                '11111111-2222-3333-4444-555555555555', 'FAKE_ELBOW', 'D=50', 50
+            );
+            """
+        )
+        con.commit()
+    finally:
+        con.close()
+
+    # 伪 .pspx：内嵌 .pspc + 非原厂关系 Type + 缺失 content/*.xml
+    fake_pspx = fake_libs / "FakeSpec.pspx"
+    with zipfile.ZipFile(fake_pspx, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(
+            "_rels/.rels",
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Type="http://schemas.autodesk.com/plant3d/relationships/PlantSpecContent" '
+            'Target="/FakeSpec.pspc" Id="rId1"/></Relationships>',
+        )
+        zf.writestr("FakeSpec.pspc", fake_pspc.read_bytes())
+
+    rep = audit_libraries.audit_libraries(
+        repo_root=tmp_path,
+        libs_dir=fake_libs,
+        strict_coverage=False,
+        skip_script_check=True,
+    )
+    assert not rep["ok"]
+
+    pcat_errs = " | ".join(rep["catalogs"]["FakeCat.pcat"]["errors"])
+    assert "Missing native PnP* system tables" in pcat_errs
+    assert "PnPSystem_RelationshipSystem_PnPID" in pcat_errs
+    assert "PnPProperties table is empty" in pcat_errs
+    assert "PnPRowRelations has non-native schema" in pcat_errs
+    assert "PnPBase missing native columns" in pcat_errs
+    assert "PnPBase_PNP" in pcat_errs
+    assert "EngineeringItems.PartFamilyId has 1 non-BLOB(16)" in pcat_errs
+    assert "EngineeringItems.PartStatus has 1 text value" in pcat_errs
+    assert "RepositoryDescriptor.Version" in pcat_errs
+
+    pspc_errs = " | ".join(rep["specs"]["FakeSpec.pspc"]["errors"])
+    assert "must not embed .pspc" in pspc_errs
+    assert "missing Plant/Specification/Data" in pspc_errs
+    assert "missing required XML part" in pspc_errs
