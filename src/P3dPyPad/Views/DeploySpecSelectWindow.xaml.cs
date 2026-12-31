@@ -20,11 +20,13 @@ namespace P3dPyPad
         private bool _isLoading;
         private bool _prevSyncScripts = true;
         private bool _prevAppendNative = true;
+        private bool _prevArchiveObsolete = false;
 
         public HashSet<string> SelectedSpecStems { get; private set; }
         public bool ScriptsAndPreviewsOnly { get { return ChkScriptsOnly.IsChecked == true; } }
         public bool SyncScriptsAndEquipment { get { return ChkSyncScripts.IsChecked == true; } }
         public bool AppendToNativeLibraries { get { return !ScriptsAndPreviewsOnly && ChkAppendNative.IsChecked == true; } }
+        public bool ArchiveObsoleteLibraries { get { return !ScriptsAndPreviewsOnly && ChkArchiveObsolete.IsChecked == true; } }
 
         internal DeploySpecSelectWindow(OneClickDeployService.DeployScanContext scanCtx)
         {
@@ -181,6 +183,12 @@ namespace P3dPyPad
             ChkAppendNative.ToolTip = _zh
                 ? "按模板幂等追加至 SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog，自动备份，绝不覆盖原厂其他零件。"
                 : "Idempotently append by template to SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog with backup.";
+            ChkArchiveObsolete.Content = _zh
+                ? "归档废弃旧库到备份目录（默认不删）"
+                : "Archive obsolete legacy libs to backup folder";
+            ChkArchiveObsolete.ToolTip = _zh
+                ? "将当前项目 Spec Sheets 与 CPak Common 中已废弃的旧库（P3dPyPadCustom / HGT21629 / PESF / PERK / SHXI 及旧合集元件库）安全移至 %LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\obsolete_libs\\，不永久删除。"
+                : "Moves obsolete legacy libs (P3dPyPadCustom / HGT21629 / PESF / PERK / SHXI and legacy combined catalogs) into %LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\obsolete_libs\\ without deleting them.";
             DetailGroupBox.Header = _zh ? "等级库详情" : "Spec Details";
             BtnCancel.Content = _zh ? "取消" : "Cancel";
             BtnDeploy.Content = _zh ? "开始部署" : "Deploy";
@@ -347,10 +355,13 @@ namespace P3dPyPad
                 // 记住用户先前勾选状态，取消“仅更新脚本”时自动恢复
                 _prevSyncScripts = ChkSyncScripts.IsChecked == true;
                 _prevAppendNative = ChkAppendNative.IsChecked == true;
+                _prevArchiveObsolete = ChkArchiveObsolete.IsChecked == true;
                 ChkSyncScripts.IsChecked = true;
                 ChkSyncScripts.IsEnabled = false;
                 ChkAppendNative.IsChecked = false;
                 ChkAppendNative.IsEnabled = false;
+                ChkArchiveObsolete.IsChecked = false;
+                ChkArchiveObsolete.IsEnabled = false;
             }
             else
             {
@@ -358,6 +369,8 @@ namespace P3dPyPad
                 ChkSyncScripts.IsChecked = _prevSyncScripts;
                 ChkAppendNative.IsEnabled = true;
                 ChkAppendNative.IsChecked = _prevAppendNative;
+                ChkArchiveObsolete.IsEnabled = true;
+                ChkArchiveObsolete.IsChecked = _prevArchiveObsolete;
             }
             SetLoadingState(_isLoading);
             UpdateSummary();
@@ -422,23 +435,33 @@ namespace P3dPyPad
             var appendNoteEn = AppendToNativeLibraries
                 ? "Supports/nozzles will be appended to native catalogs (idempotent by template; full pre-write backup of target .acat/.pspc)."
                 : "Native .acat/.pspc catalogs will not be modified.";
+            var archiveNoteZh = ArchiveObsoleteLibraries
+                ? "\n• 已勾选【归档废弃旧库】：将已知废弃旧库（P3dPyPadCustom / HGT21629 / PESF / PERK / SHXI 及旧合集元件库）安全移至 deploy_backup\\obsolete_libs\\<时间>\\（不永久删除）。"
+                : string.Empty;
+            var archiveNoteEn = ArchiveObsoleteLibraries
+                ? "\n• [Archive Obsolete Libs] enabled: known legacy libs will be moved to deploy_backup\\obsolete_libs\\<timestamp>\\ (not permanently deleted)."
+                : string.Empty;
             var promptMsg = _zh
-                ? "开始部署前，建议您先手动备份重要数据（当前项目的 Piping.dcf、Spec Sheets 以及自定义过的 CPak Common 原厂库）。\n\n"
-                  + "程序也会自动执行保护备份（按文件/按库备份，非整目录全量）：\n"
+                ? "⚠ 重要提示（v1.9.4 库全面梳理重构）：\n"
+                  + "本版本已对元件库与等级库进行了全面梳理与重构（拆分/合并并调整了部分库名与结构，如 GB/ASME 分压库、SHXI 公英制、PE 承插/电熔、Supports 合并等）。\n"
+                  + "虽然程序会自动备份被覆盖的文件，但仍可能影响旧项目引用或自定义修改，请务必提前自行备份关键数据（当前项目的 Piping.dcf、Spec Sheets 以及自定义过的 CPak Common 原厂库）并留意风险。\n\n"
+                  + "程序自动保护备份范围（按文件/按库备份，非整目录全量）：\n"
                   + "• 首次修改的共享配置/注册表 → deploy_backup\\originals\\\n"
                   + "• 被覆盖的 P3dPyPad 库文件及挂载前的 Piping.dcf → deploy_backup\\lib_overrides\\<时间>\\\n"
                   + "• 追加写入前的原厂库 → deploy_backup\\native_append\\<时间>\\\n"
                   + "备份目录：%LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\\n\n"
-                  + appendNoteZh + "\n\n确认继续部署吗？"
-                : "Before deploying, please manually back up critical data (project Piping.dcf, Spec Sheets, and customized CPak Common native catalogs).\n\n"
+                  + appendNoteZh + archiveNoteZh + "\n\n确认已了解风险并继续部署吗？"
+                : "⚠ Important Notice (v1.9.4 Catalog & Spec Restructuring):\n"
+                  + "This release thoroughly reorganized and restructured the catalogs and specs (split/merged and renamed several libraries such as GB/ASME, SHXI Metric/Inch, PE SW/EF, and Supports).\n"
+                  + "Although automatic backups are created before overwriting files, legacy project references or custom edits may still be affected. Please manually back up critical data (project Piping.dcf, Spec Sheets, and customized CPak Common native catalogs) and proceed with caution.\n\n"
                   + "Automatic protection backups (per-file/per-DB, not full folder clone):\n"
                   + "• First-time modified configs/registries -> deploy_backup\\originals\\\n"
                   + "• Overwritten P3dPyPad DBs & pre-mount Piping.dcf -> deploy_backup\\lib_overrides\\<timestamp>\\\n"
                   + "• Native catalogs before append -> deploy_backup\\native_append\\<timestamp>\\\n"
                   + "Backup root: %LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\\n\n"
-                  + appendNoteEn + "\n\nContinue with deployment?";
-            var promptTitle = _zh ? "部署前备份提醒 - P3dPyPad" : "Pre-Deploy Backup Reminder - P3dPyPad";
-            if (MessageBox.Show(this, promptMsg, promptTitle, MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.OK) != MessageBoxResult.OK)
+                  + appendNoteEn + archiveNoteEn + "\n\nI understand the risks. Continue with deployment?";
+            var promptTitle = _zh ? "部署前风险与备份提醒 - P3dPyPad" : "Pre-Deploy Risk & Backup Notice - P3dPyPad";
+            if (MessageBox.Show(this, promptMsg, promptTitle, MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK)
             {
                 return;
             }

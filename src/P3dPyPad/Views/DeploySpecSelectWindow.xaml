@@ -78,9 +78,17 @@
                           Unchecked="Option_Changed" />
                 <CheckBox x:Name="ChkAppendNative"
                           IsChecked="True"
+                          Margin="0,0,24,0"
                           VerticalAlignment="Center"
                           Content="追加支吊架/管嘴至原厂库（自动备份 · 零重复）"
                           ToolTip="按模板幂等追加至 SUPPORTS Catalog metric / PipeSupportsSpec / NOZZLE Catalog，自动备份，绝不覆盖原厂其他零件。"
+                          Checked="Option_Changed"
+                          Unchecked="Option_Changed" />
+                <CheckBox x:Name="ChkArchiveObsolete"
+                          IsChecked="False"
+                          VerticalAlignment="Center"
+                          Content="归档废弃旧库到备份目录（默认不删）"
+                          ToolTip="将当前项目 Spec Sheets 与 CPak Common 中已废弃的旧库（P3dPyPadCustom / HGT21629 / PESF / PERK / SHXI 及旧合集元件库）安全移至 %LOCALAPPDATA%\P3dPyPad\deploy_backup\obsolete_libs\，不永久删除。"
                           Checked="Option_Changed"
                           Unchecked="Option_Changed" />
             </WrapPanel>

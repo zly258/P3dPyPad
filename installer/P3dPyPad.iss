@@ -291,6 +291,20 @@ end;
 function InitializeSetup: Boolean;
 begin
   Result := True;
+  if not WizardSilent then
+  begin
+    if MsgBox(
+      '重要提示：P3dPyPad v{#MyAppVersion} 已对元件库与等级库进行了全面梳理与重构' + #13#10 +
+      '（拆分/合并并调整了部分库名与结构）。' + #13#10#13#10 +
+      '虽然安装与一键部署会自动备份将被覆盖的文件，但仍可能影响旧项目引用或自定义修改。' + #13#10 +
+      '请务必提前自行备份现有项目、Piping.dcf、Spec Sheets 及自定义脚本后再继续。' + #13#10#13#10 +
+      '是否已了解风险并继续安装？',
+      mbConfirmation, MB_YESNO) = IDNO then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
   if (not WizardSilent) and IsAutoCadRunning then
   begin
     if MsgBox(

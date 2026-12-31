@@ -59,6 +59,8 @@ namespace P3dPyPad
             public bool ScriptsAndPreviewsOnly { get; set; }
             public string RegistryMessage { get; set; }
             public int RegistryIssueCount { get; set; }
+            public int ObsoleteArchivedCount { get; set; }
+            public string ObsoleteBackupDir { get; set; }
             public List<string> NativeAppendLogs { get; } = new List<string>();
             public List<string> Warnings { get; } = new List<string>();
         }
@@ -524,7 +526,8 @@ namespace P3dPyPad
             ICollection<string> selectedSpecStems = null,
             bool syncScriptsAndEquipment = true,
             bool appendToNativeLibraries = false,
-            bool scriptsAndPreviewsOnly = false)
+            bool scriptsAndPreviewsOnly = false,
+            bool archiveObsoleteLibraries = false)
         {
             progress?.Invoke(1, "检查脚本目录与 Plant 3D 内容目录");
             var result = new DeployResult();
@@ -771,6 +774,20 @@ namespace P3dPyPad
                     {
                         // 兜底保护：原厂库被占用或版本差异异常时绝不中断整体部署流程
                         result.Warnings.Add("追加至原厂库时出现异常（已跳过，不影响独立库部署）：" + ex.GetBaseException().Message);
+                    }
+                }
+
+                // 4b. 可选：将已知废弃旧库安全移至备份目录（仅在用户主动勾选时执行，绝不永久删除）
+                if (archiveObsoleteLibraries)
+                {
+                    progress?.Invoke(78, "归档废弃旧库到备份目录");
+                    try
+                    {
+                        ArchiveObsoleteLibrariesToBackup(targetCpak, projectSpecDir, result);
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Warnings.Add("归档废弃旧库时出现异常（已跳过）：" + ex.GetBaseException().Message);
                     }
                 }
                 }
@@ -1022,6 +1039,76 @@ namespace P3dPyPad
             }
 
             return string.Empty;
+        }
+
+        // 仅归档已彻底废弃的旧库；注意 P3dPyPadSHXI.pcat 与缩略图目录仍被 SHXI_Metric/Inch 共用，故按目录区分扩展名
+        private static readonly string[] ObsoleteSpecOnlyStems = new[]
+        {
+            "P3dPyPadSHXI"
+        };
+
+        private static readonly string[] ObsoleteLibraryStems = new[]
+        {
+            "P3dPyPadCustom",
+            "P3dPyPadHGT21629",
+            "P3dPyPadPESF",
+            "P3dPyPadPERK",
+            "P3dPyPad Pipes and Fittings Catalog",
+            "P3dPyPad Valves Catalog"
+        };
+
+        private static void ArchiveObsoleteLibrariesToBackup(string targetCpak, string projectSpecDir, DeployResult result)
+        {
+            var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
+            var backupRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "P3dPyPad",
+                "deploy_backup",
+                "obsolete_libs",
+                stamp);
+            var moved = 0;
+
+            void MoveFilesByExt(string dir, string subName, string[] stems, string[] exts, bool includeThumbDir)
+            {
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+                var dstDir = Path.Combine(backupRoot, subName);
+                foreach (var stem in stems)
+                {
+                    foreach (var ext in exts)
+                    {
+                        var f = Path.Combine(dir, stem + ext);
+                        if (!File.Exists(f)) continue;
+                        Directory.CreateDirectory(dstDir);
+                        var dst = Path.Combine(dstDir, Path.GetFileName(f));
+                        if (File.Exists(dst)) File.Delete(dst);
+                        File.Move(f, dst);
+                        moved++;
+                    }
+                    if (includeThumbDir)
+                    {
+                        var thumbDir = Path.Combine(dir, stem);
+                        if (Directory.Exists(thumbDir))
+                        {
+                            Directory.CreateDirectory(dstDir);
+                            var dstThumb = Path.Combine(dstDir, stem);
+                            if (Directory.Exists(dstThumb)) Directory.Delete(dstThumb, true);
+                            Directory.Move(thumbDir, dstThumb);
+                            moved++;
+                        }
+                    }
+                }
+            }
+
+            MoveFilesByExt(projectSpecDir, "project_specs", ObsoleteLibraryStems, new[] { ".pspc", ".pspx", ".pcat", ".acat" }, true);
+            MoveFilesByExt(projectSpecDir, "project_specs", ObsoleteSpecOnlyStems, new[] { ".pspc", ".pspx" }, false);
+            MoveFilesByExt(targetCpak, "cpak_common", ObsoleteLibraryStems, new[] { ".pspc", ".pspx", ".pcat", ".acat" }, true);
+            MoveFilesByExt(targetCpak, "cpak_common", ObsoleteSpecOnlyStems, new[] { ".pspc", ".pspx" }, false);
+
+            result.ObsoleteArchivedCount = moved;
+            if (moved > 0)
+            {
+                result.ObsoleteBackupDir = backupRoot;
+            }
         }
 
         private static bool ContainsAnyExtension(string dir, params string[] extensions)

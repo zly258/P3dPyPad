@@ -1210,6 +1210,7 @@ namespace P3dPyPad
             var syncScriptsAndEquipment = selector.SyncScriptsAndEquipment;
             var appendToNativeLibraries = selector.AppendToNativeLibraries;
             var scriptsAndPreviewsOnly = selector.ScriptsAndPreviewsOnly;
+            var archiveObsoleteLibraries = selector.ArchiveObsoleteLibraries;
 
             OneClickDeployService.DeployResult res;
             string logPath;
@@ -1218,7 +1219,7 @@ namespace P3dPyPad
                 logPath = ui.LogPath;
                 try
                 {
-                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment, appendToNativeLibraries, scriptsAndPreviewsOnly);
+                    res = OneClickDeployService.Execute(doc, ui.Report, selectedSpecStems, syncScriptsAndEquipment, appendToNativeLibraries, scriptsAndPreviewsOnly, archiveObsoleteLibraries);
                     ui.Report(100, res.Success
                         ? (res.ScriptsAndPreviewsOnly
                             ? $"脚本与预览图更新完成：已同步 {res.ScriptsCopied} 个文件（未改动任何库数据）"
@@ -1253,6 +1254,10 @@ namespace P3dPyPad
                 {
                 sb.AppendLine("一键部署已完成：");
                 sb.AppendLine($"• 已按分类拷贝脚本与缩略图（.py 与四档 PNG）：{res.ScriptsCopied} 个");
+                if (res.ObsoleteArchivedCount > 0 && !string.IsNullOrEmpty(res.ObsoleteBackupDir))
+                {
+                    sb.AppendLine($"• 已归档废弃旧库：{res.ObsoleteArchivedCount} 项（备份至：{res.ObsoleteBackupDir}）");
+                }
                 sb.AppendLine($"  目标目录：{res.TargetCpakDir}\\CustomScripts");
                 sb.AppendLine($"• 已自动注册设备模板（.peqx）：{res.EquipmentRegistered} 台");
                 sb.AppendLine($"• 已拷贝扩展元件库（.pcat/.acat）：{res.CatalogsCopied} 个（缩略图 {res.CatalogThumbDirsCopied} 目录 / {res.CatalogThumbFilesCopied} 张）");
