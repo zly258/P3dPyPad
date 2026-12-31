@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"金属缠绕垫片 (HG/T 20610 D型 PN16 RF)",
           TooltipLong=u"HG/T 20610-2009 带内外环金属缠绕垫片(D型)，内外金属定位环与凸出缠绕密封带三层清晰台阶",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"金属缠绕垫片主要几何尺寸参数")
 @param(D1=LENGTH, TooltipShort=u"内环内径", TooltipLong=u"内加强环内径 D1 (mm)")
 @param(D2=LENGTH, TooltipShort=u"缠绕带内径", TooltipLong=u"缠绕密封带内径 D2 (mm)")

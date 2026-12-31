@@ -1248,7 +1248,11 @@ def normalize_flange_ports_and_autoflange(con, spec_name, is_spec=True):
     ).fetchall()
     for pid, port_id in rev_rows:
         con.execute("UPDATE EngineeringItems SET EndType='FL' WHERE PnPID=?", (pid,))
-        con.execute("UPDATE Port SET EndType=? WHERE PnPID=?", (target_pipe_end, port_id))
+        # S2 改为非密封面端后同步清空 S2 端口的 Facing，避免接管端残留 FF/RF/LENS
+        con.execute(
+            "UPDATE Port SET EndType=?, Facing=CASE WHEN ? IN ('FL','LFL','WF','LUG') THEN Facing ELSE NULL END WHERE PnPID=?",
+            (target_pipe_end, target_pipe_end, port_id),
+        )
         s2_fixed += 1
 
     # 3b. 纠正所有 2 口非豁免 Flange（S1='FL' 且 S2='FL' -> S1='FL', S2=target_pipe_end）
@@ -1263,7 +1267,10 @@ def normalize_flange_ports_and_autoflange(con, spec_name, is_spec=True):
     ).fetchall()
     if fl_fl_rows:
         p_ids = [r[0] for r in fl_fl_rows]
-        con.executemany("UPDATE Port SET EndType=? WHERE PnPID=?", [(target_pipe_end, pid) for pid in p_ids])
+        con.executemany(
+            "UPDATE Port SET EndType=?, Facing=CASE WHEN ? IN ('FL','LFL','WF','LUG') THEN Facing ELSE NULL END WHERE PnPID=?",
+            [(target_pipe_end, target_pipe_end, pid) for pid in p_ids],
+        )
         s2_fixed += len(p_ids)
 
     # 4. 仅在含 Pipe 的等级库中补齐缺失的 AutoFlange 匹配法兰（从同库真实法兰行克隆，保留合法 CatalogId/CatalogPartFamilyId）
@@ -1385,7 +1392,8 @@ def normalize_flange_ports_and_autoflange(con, spec_name, is_spec=True):
                     src_pr["NominalDiameter"] = nd_val
                     src_pr["EndType"] = target_pipe_end
                     src_pr["PressureClass"] = pc_val
-                    src_pr["Facing"] = fc_val
+                    # S2 为接管焊接/承插/平端时不得携带法兰密封面 Facing
+                    src_pr["Facing"] = fc_val if target_pipe_end in _FACING_ALLOWED_ENDS else None
                     _insert(con, "Port", src_pr)
                     _insert(con, "PartPort", {
                         "PnPID": rel_id,
@@ -1678,6 +1686,7 @@ def seed_flange_fasteners(con, spec_name, is_spec=True):
                 "PortName": "S1",
                 "NominalDiameter": nd,
                 "NominalUnit": "mm",
+                "MatchingPipeOd": od,
                 "LengthUnit": "mm",
                 "PartCategory": "Fasteners",
                 "ContentDomain": "P3D",
@@ -1771,6 +1780,36 @@ def _elbow_geometry_fields(job, call):
     return out
 
 
+_FACING_ALLOWED_ENDS = frozenset({"FL", "LFL", "WF", "LUG"})
+_VALID_FACINGS = frozenset({"RF", "FF", "RTJ", "MFM", "TG", "LENS", "LJ", "FM", "M", "B", "C", "D", "E"})
+
+
+def _sanitize_pressure_schedule(pressure, schedule):
+    """防止壁厚代号 SCH40/SCH80/STD/XS/XXS 误写入 PressureClass。"""
+    pc = (pressure or "").strip() or None
+    sch = (schedule or "").strip() or None
+    if pc:
+        pc_up = pc.upper()
+        if pc_up.startswith("SCH") or pc_up in ("STD", "XS", "XXS"):
+            if not sch:
+                sch = pc
+            pc = None
+    return pc, sch
+
+
+def _sanitize_facing(pnp_class, end_type, facing):
+    """仅允许法兰/对夹/支耳端口或垫片保留合法密封面 Facing，防止 BW/SW/NPT 污染。"""
+    fc = (facing or "").strip()
+    if not fc:
+        return None
+    et_up = (end_type or "").strip().upper()
+    if pnp_class != "Gasket" and et_up not in _FACING_ALLOWED_ENDS:
+        return None
+    if fc.upper() not in _VALID_FACINGS:
+        return None
+    return fc
+
+
 def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family, is_spec, catalog_name):
     now = _ticks()
     # 基于已含库命名空间（cat:/spec:）的 size_uuid 派生 PnPGuid，确保同包 .pcat/.pspc 零 GUID 冲突
@@ -1783,7 +1822,10 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "PnPGuid": guid_blob(part_guid),
         "PnPTimestamp": now,
     })
-    is_flange_port1 = (size["ends"][0] or "").upper() in ("FL", "WF")
+    is_flange_port1 = (size["ends"][0] or "").upper() in ("FL", "WF", "LUG", "LFL")
+    nom_unit = size.get("nominal_unit") or job.get("nominal_unit") or "mm"
+    pc_clean, sch_clean = _sanitize_pressure_schedule(size.get("pressure"), size.get("schedule"))
+    fc_clean = _sanitize_facing(job.get("pnp_class"), size["ends"][0], size.get("facing"))
     values = {
         "PnPID": part_id,
         "PartFamilyId": guid_blob(family_uuid),
@@ -1803,7 +1845,7 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "SizeRecordId": guid_blob(size_uuid),
         "PortName": "S1",
         "NominalDiameter": size["nominals"][0],
-        "NominalUnit": "mm",
+        "NominalUnit": nom_unit,
         "MatchingPipeOd": size["ods"][0],
         "EndType": size["ends"][0],
         "EngagementLength": size.get("engagement_length", 0.0),
@@ -1815,9 +1857,9 @@ def _insert_part(con, job, size, part_id, family_uuid, size_uuid, catalog_family
         "ContentIsoSymbolDefinition": size["iso"] or None,
         "ContentGeometryTemplate": job["stem"],
         "PartVersion": "4_0",
-        "PressureClass": size["pressure"] or None,
-        "Facing": size["facing"] or None,
-        "Schedule": size["schedule"] or None,
+        "PressureClass": pc_clean,
+        "Facing": fc_clean,
+        "Schedule": sch_clean,
         "WallThickness": size.get("wall_thickness"),
         "FlangeThickness": size.get("flange_thickness") if is_flange_port1 else None,
         "FlangeStd": (size.get("flange_std") or None) if is_flange_port1 else None,
@@ -1897,20 +1939,24 @@ def _insert_port(con, job, size, part_id, port_id, rel_id, index, port_uuid):
         "PnPTimestamp": now,
     })
     port_end = size["ends"][index - 1]
-    is_flange_port = (port_end or "").upper() in ("FL", "WF")
+    is_flange_port = (port_end or "").upper() in ("FL", "WF", "LUG", "LFL")
+    nom_unit = size.get("nominal_unit") or job.get("nominal_unit") or "mm"
+    pc_clean, sch_clean = _sanitize_pressure_schedule(size.get("pressure"), size.get("schedule"))
+    # S2~SN 若非密封面端（如法兰接管端 BV/SW/SO/PL/THDF）强制清空 Facing，防止继承 S1 的 RF
+    fc_clean = _sanitize_facing(job.get("pnp_class"), port_end, size.get("facing"))
     _insert(con, "Port", {
         "PnPID": port_id,
         "SizeRecordId": guid_blob(port_uuid),
         "PortName": "S%d" % index,
         "NominalDiameter": size["nominals"][index - 1],
-        "NominalUnit": "mm",
+        "NominalUnit": nom_unit,
         "MatchingPipeOd": size["ods"][index - 1],
         "EndType": port_end,
         "EngagementLength": size.get("engagement_length", 0.0),
         "LengthUnit": "mm",
-        "PressureClass": size["pressure"] or None,
-        "Facing": size["facing"] or None,
-        "Schedule": size["schedule"] or None,
+        "PressureClass": pc_clean,
+        "Facing": fc_clean,
+        "Schedule": sch_clean,
         "WallThickness": size.get("wall_thickness"),
         "FlangeThickness": size.get("flange_thickness") if is_flange_port else None,
         "FlangeStd": (size.get("flange_std") or None) if is_flange_port else None,

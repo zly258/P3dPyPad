@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Cap",
+@activate(Group="Actuator",
           TooltipShort=u"多回转电动执行机构 (ISO 5210)",
           TooltipLong=u"ISO 5210 智能多回转电动执行机构 (如 AUMA/Rotork 型)，含标准底座法兰、蜗轮箱体、散热筋水平驱动电机、防爆电气控制箱、就地操作面板、手动离合辐条手轮与明杆保护套管",
           LengthUnit="mm",
-          Ports="1",
-          FirstPortEndtypes="FL")
+          Ports="1", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"多回转电动执行机构外形尺寸")
 @param(D_BASE=LENGTH, TooltipShort=u"ISO底座外径", TooltipLong=u"ISO 5210 底部安装法兰外径 (mm)")
 @param(L_TOTAL=LENGTH, TooltipShort=u"总长度", TooltipLong=u"电机端至控制箱端总宽度 L (mm)", Ask4Dist=True)

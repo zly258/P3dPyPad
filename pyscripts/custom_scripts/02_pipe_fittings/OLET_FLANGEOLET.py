@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Tee",
+@activate(Group="Olet",
           TooltipShort=u"带法兰支管座 Flangeolet (MSS SP-97)",
           TooltipLong=u"MSS SP-97 / ASME B16.5 一体式带法兰支管座 Flangeolet，包含马鞍补强底座、长颈过渡段与顶部突面法兰",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Universal_ET")
 @group("MainDimensions", TooltipLong=u"带法兰支管座主要几何参数")
 @param(D_RUN=LENGTH, TooltipShort=u"主管外径", TooltipLong=u"主管公称外径 D_RUN (mm)")
 @param(D_BR=LENGTH, TooltipShort=u"支管外径", TooltipLong=u"支管接管颈外径 D_BR (mm)")

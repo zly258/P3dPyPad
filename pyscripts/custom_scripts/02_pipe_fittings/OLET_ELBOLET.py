@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Tee",
+@activate(Group="Olet",
           TooltipShort=u"弯头支管座 Elbolet (MSS SP-97)",
           TooltipLong=u"MSS SP-97 / GB/T 19326 锻制弯头支管座 Elbolet，用于 90° 长半径弯头背弧处切向/径向引出支管，含弯头背弧马鞍面、锥形补强肩与对焊直颈",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="BV")
+          Ports="2", FirstPortEndtypes="Universal_ET")
 @group("MainDimensions", TooltipLong=u"弯头支管座主要几何参数")
 @param(D_RUN=LENGTH, TooltipShort=u"弯头外径", TooltipLong=u"母体弯头公称外径 D_RUN (mm)")
 @param(R_BEND=LENGTH, TooltipShort=u"弯头弯曲半径", TooltipLong=u"母体长半径弯头中心弯曲半径 R_BEND (mm)")

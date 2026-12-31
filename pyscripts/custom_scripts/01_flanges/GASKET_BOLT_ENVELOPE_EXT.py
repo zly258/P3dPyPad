@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"椭圆形RTJ环垫/冲齿垫与双头螺柱包络 (HG/T 20612~20634)",
           TooltipLong=u"HG/T 20608/20612/20613/20634 椭圆形金属环垫(Oval RTJ)、冲齿复合垫及双头螺柱+螺母装配抽螺栓校验包络",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"垫片与紧固件包络主要几何参数")
 @param(D_OUT=LENGTH, TooltipShort=u"外径", TooltipLong=u"垫片外径或螺栓分布外径 D_OUT (mm)")
 @param(D_IN=LENGTH, TooltipShort=u"内径", TooltipLong=u"垫片内孔直径 D_IN (mm)")

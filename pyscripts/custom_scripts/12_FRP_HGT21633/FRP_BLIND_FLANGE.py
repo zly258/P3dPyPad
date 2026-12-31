@@ -4,7 +4,7 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange", FirstPortEndtypes="FL", TooltipShort=u"玻璃钢平面盲法兰", TooltipLong=u"HG/T 21633-2024图5.5.5与表5.5.5玻璃钢GRUP、GRVE与GRE平面盲法兰，含最小厚度T、外径OD_F与均布螺栓孔。", LengthUnit="mm", Ports="1")
+@activate(Group="Blind", FirstPortEndtypes="FL", TooltipShort=u"玻璃钢平面盲法兰", TooltipLong=u"HG/T 21633-2024图5.5.5与表5.5.5玻璃钢GRUP、GRVE与GRE平面盲法兰，含最小厚度T、外径OD_F与均布螺栓孔。", LengthUnit="mm", Ports="1")
 @group("MainDimensions")
 @param(DN=LENGTH, TooltipShort=u"公称直径DN", TooltipLong=u"配对管道公称直径，必须大于0")
 @param(T=LENGTH, TooltipShort=u"盲法兰厚度T", TooltipLong=u"平面盲法兰最小厚度，必须大于0")

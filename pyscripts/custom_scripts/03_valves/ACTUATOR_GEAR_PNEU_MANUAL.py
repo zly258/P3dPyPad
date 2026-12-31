@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Cap",
+@activate(Group="Actuator",
           TooltipShort=u"独立执行机构与操作附件 (齿轮箱/气动/气液/链轮/加长柱)",
           TooltipLong=u"ISO 5211 / GB/T 12222 阀门独立执行机构家族，包含蜗轮/伞齿轮箱、拨叉/齿轮齿条气动执行器、气液联动执行器、链轮操作器及地井加长操作柱",
           LengthUnit="mm",
-          Ports="1",
-          FirstPortEndtypes="NONE")
+          Ports="1", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"独立执行机构主要几何参数")
 @param(D_BASE=LENGTH, TooltipShort=u"安装法兰直径", TooltipLong=u"ISO 5211 底部连接法兰外径 D_BASE (mm)")
 @param(H_EXT=LENGTH, TooltipShort=u"底座/操作柱高", TooltipLong=u"安装面至执行机构主体中心高度 H_EXT (mm)", Ask4Dist=True)

@@ -29,7 +29,7 @@ def _std_fl(dn_val):
     return od * 0.5, (od + 115.0) * 0.5, 22.0
 
 
-@activate(Group="Valve",
+@activate(Group="Equipment",
           TooltipShort=u"蒸汽分配集管/分汽缸 (GB/T 150 / ASME B31.1)",
           TooltipLong=u"工业蒸汽分配集管（分汽缸），含主入口法兰、筒体与椭球封头、双鞍座支座、底部疏水排凝口及 4/6/8 路带法兰蒸汽支路",
           LengthUnit="mm",

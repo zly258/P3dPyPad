@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"齿形组合垫 (HG/T 20611 PN100)",
           TooltipLong=u"HG/T 20611-2009 具有覆盖层的齿形组合垫，金属齿形骨架外覆石墨或 PTFE 层，适用于高温高压及临氢工况",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"齿形组合垫主要几何尺寸参数")
 @param(D_IN=LENGTH, TooltipShort=u"垫片内径", TooltipLong=u"垫片内径 Di (mm)")
 @param(D_OUT=LENGTH, TooltipShort=u"垫片外径", TooltipLong=u"垫片外径 Do (mm)")

@@ -6,7 +6,7 @@ from varmain.var_basic import *
 from varmain.custom import *
 
 @activate(
-    Group="Valve",
+    Group="Equipment",
     TooltipShort=u"伴热分配站/集管",
     TooltipLong=u"蒸汽/热水伴热分配站（集管），含主进气法兰、排凝底堵、挂墙支架与4~12路带隔离阀伴热支路，参考伴热设计规定与SH/T 3040（待核实）",
     LengthUnit="mm",

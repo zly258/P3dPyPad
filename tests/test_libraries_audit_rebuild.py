@@ -291,10 +291,10 @@ def _setup_mini_repo(tmp_path: Path) -> tuple[Path, Path]:
         scripts / "01_flanges",
         "TEST_FLANGE_WN",
         "Flange",
-        "PartNumber,DN,D,L,EndType,PressureClass,Material,DataSource",
+        "PartNumber,DN,D,L,EndType,PressureClass,Facing,Material,DataSource",
         [
-            "DN50,50,60.3,45,FL,PN16,Q235B,Test",
-            "DN80,80,88.9,52,FL,PN16,Q235B,Test",
+            "DN50,50,60.3,45,FL,PN16,RF,Q235B,Test",
+            "DN80,80,88.9,52,FL,PN16,RF,Q235B,Test",
         ],
         ports=2,
     )
@@ -303,9 +303,9 @@ def _setup_mini_repo(tmp_path: Path) -> tuple[Path, Path]:
         scripts / "03_valves",
         "TEST_VALVE_BALL",
         "Valve",
-        "PartNumber,DN,D,L,EndType,PressureClass,Material,DataSource",
+        "PartNumber,DN,D,L,EndType,PressureClass,Facing,Material,DataSource",
         [
-            "DN50,50,60.3,180,FL,PN16,SUS304,Test",
+            "DN50,50,60.3,180,FL,PN16,RF,SUS304,Test",
         ],
         ports=2,
     )
@@ -345,8 +345,8 @@ def _setup_mini_repo(tmp_path: Path) -> tuple[Path, Path]:
         scripts / "11_PE_pipe_rack",
         "PE_RK_BACKING_FLANGE",
         "Flange",
-        "PartNumber,D,L,EndType,Material,DataSource",
-        ["DN50_PN10_40,63,30,FL,PE100,PERK"],
+        "PartNumber,DN,D,L,EndType,PressureClass,Facing,Material,DataSource",
+        ["DN50_PN10_40,50,63,30,FL,PN16,FF,PE100,PERK"],
         ports=2,
     )
     _write_script_and_csv(
@@ -373,9 +373,9 @@ def _setup_mini_repo(tmp_path: Path) -> tuple[Path, Path]:
         scripts / "01_flanges",
         "YOULI_GASKET_GB",
         "Gasket",
-        "PartNumber,DN,D,L,EndType,MaterialCode,Weight,Weight_UPVC,DataSource",
+        "PartNumber,DN,D,L,EndType,PressureClass,Facing,MaterialCode,Weight,Weight_UPVC,DataSource",
         [
-            "DN25,25,32,3,FL,EPDM,0.02,0.02,YOULI",
+            "DN25,25,32,3,FL,PN16,FF,EPDM,0.02,0.02,YOULI",
         ],
         ports=2,
     )
@@ -388,11 +388,12 @@ def _setup_mini_repo(tmp_path: Path) -> tuple[Path, Path]:
         encoding="utf-8",
     )
 
-    # Build minimal Plant 3D donor dir
+    # Build minimal Plant 3D donor dir matching CPak DIN / CPak ASME layout
     donor = tmp_path / "plant_donor"
-    donor.mkdir(parents=True)
-    _create_minimal_donor_db(donor / "DIN Pipes and Fittings Catalog.pcat", is_spec=False)
-    _create_minimal_donor_db(donor / "CS150.pspc", is_spec=True)
+    (donor / "CPak DIN").mkdir(parents=True)
+    (donor / "CPak ASME").mkdir(parents=True)
+    _create_minimal_donor_db(donor / "CPak DIN" / "DIN Pipes and Fittings Catalog.pcat", is_spec=False)
+    _create_minimal_donor_db(donor / "CPak ASME" / "CS150.pspc", is_spec=True)
 
     return repo, donor
 
@@ -447,7 +448,7 @@ def test_apply_rebuild_and_audit_end_to_end(tmp_path: Path) -> None:
 
     # Verify PE_RK_BACKING_FLANGE has positive NominalDiameter and Port 2 inherited S1,
     # and verify injected CPP pipe rows are variable-length (Length=0, UseFixedLength=0) with TYPE=PIPE
-    con = sqlite3.connect(str(libs / "P3dPyPadPERK.pcat"))
+    con = sqlite3.connect(str(libs / "P3dPyPadPE.pcat"))
     try:
         nds = [r[0] for r in con.execute(
             "SELECT NominalDiameter FROM EngineeringItems WHERE ContentGeometryTemplate = 'PE_RK_BACKING_FLANGE'"
@@ -488,8 +489,8 @@ def test_audit_catches_broken_pspx_orphans_legacy_ids_and_bad_links(tmp_path: Pa
     existing_png.unlink()
     (ct_32 / "Pipe_11111111-2222-3333-4444-555555555555_32.png").write_bytes(PNG_1X1)
 
-    # 3. Corrupt CatalogId in P3dPyPadPESF.pspc to a legacy CatalogId
-    con = sqlite3.connect(str(libs / "P3dPyPadPESF.pspc"))
+    # 3. Corrupt CatalogId in P3dPyPadPE_SW.pspc to a legacy CatalogId
+    con = sqlite3.connect(str(libs / "P3dPyPadPE_SW.pspc"))
     try:
         con.execute("UPDATE EngineeringItems SET CatalogId = 'CustomParts Metric Catalog'")
         con.commit()
@@ -509,8 +510,8 @@ def test_audit_catches_broken_pspx_orphans_legacy_ids_and_bad_links(tmp_path: Pa
     frp_errs = " ".join(rep["specs"]["P3dPyPadFRP.pspc"]["errors"])
     assert "OPC ZIP" in frp_errs
 
-    pesf_errs = " ".join(rep["specs"]["P3dPyPadPESF.pspc"]["errors"])
-    assert "CustomParts Metric Catalog" in pesf_errs
+    pe_errs = " ".join(rep["specs"]["P3dPyPadPE_SW.pspc"]["errors"])
+    assert "CustomParts Metric Catalog" in pe_errs
 
     ct_thumb = rep["thumbnails"]["P3dPyPadCableTray"]
     assert ct_thumb["missing_count"] == 1

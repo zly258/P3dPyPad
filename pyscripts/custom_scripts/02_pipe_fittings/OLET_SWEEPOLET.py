@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Tee",
+@activate(Group="Olet",
           TooltipShort=u"加强大口径支管座 Sweepolet (MSS SP-97)",
           TooltipLong=u"MSS SP-97 / GB/T 19326 加强大口径对焊支管座 Sweepolet，采用多段平滑圆弧过渡大补强裙肩降低应力集中，适用于高压大口径支管",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="BV")
+          Ports="2", FirstPortEndtypes="Universal_ET")
 @group("MainDimensions", TooltipLong=u"加强大口径支管座主要几何参数")
 @param(D_RUN=LENGTH, TooltipShort=u"主管外径", TooltipLong=u"主管公称外径 D_RUN (mm)")
 @param(D_BR=LENGTH, TooltipShort=u"支管外径", TooltipLong=u"支管对焊端外径 D_BR (mm)")

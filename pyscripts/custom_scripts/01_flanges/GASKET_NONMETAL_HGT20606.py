@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"非金属平垫片 (HG/T 20606 PN16 RF)",
           TooltipLong=u"HG/T 20606-2009 非金属平垫片，用于突面法兰的低压常温密封，可调内径外径与厚度",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"非金属平垫片主要几何尺寸参数")
 @param(D_IN=LENGTH, TooltipShort=u"垫片内径", TooltipLong=u"垫片内径 Di (mm)，应大于法兰内孔并小于螺栓孔内切圆")
 @param(D_OUT=LENGTH, TooltipShort=u"垫片外径", TooltipLong=u"垫片外径 Do (mm)，突面法兰时等于突面外径")

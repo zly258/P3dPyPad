@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"金属八角环垫 RTJ (ASME B16.20 R型)",
           TooltipLong=u"ASME B16.20 高压法兰金属八角形环垫(RTJ)，精准还原上下双倒角八角截面环体",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"金属八角环垫 RTJ 主要几何尺寸参数")
 @param(P_PITCH=LENGTH, TooltipShort=u"节圆直径", TooltipLong=u"环垫中径/节圆直径 P (mm)")
 @param(A_WIDTH=LENGTH, TooltipShort=u"环宽", TooltipLong=u"八角截面宽度 A (mm)")

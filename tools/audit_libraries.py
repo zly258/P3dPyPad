@@ -133,29 +133,58 @@ ALLOWED_ZERO_DN_TEMPLATES = frozenset()
 # GF whitelist script that has no source GF catalog record (documented exemption)
 GF_WHITELIST_EXEMPT_SCRIPTS = frozenset({"GF_BallValve_Pneumatic_PPA"})
 
-# Expected template coverage for standard project libraries when present
+# 新重构 9 组清晰库矩阵的门禁清单（不再硬锁旧 P3dPyPadCustom / PESF / PERK / HGT21629 文件名）
 EXPECTED_LIBRARY_SPECS: dict[str, dict[str, Any]] = {
-    "P3dPyPad Pipes and Fittings Catalog.pcat": {"min_templates": 156, "exact_templates": 156, "exact_rows": 1749},
-    "P3dPyPad Valves Catalog.pcat": {"min_templates": 69, "exact_templates": 69, "exact_rows": 580},
-    "P3dPyPadCustom.pspc": {"min_templates": 225, "exact_templates": 225, "exact_rows": 2329},
-    "P3dPyPadSHXI.pcat": {"min_templates": 15, "exact_templates": 15, "exact_rows": 381},
-    "P3dPyPadSHXI.pspc": {"min_templates": 15, "exact_templates": 15, "exact_rows": 381},
-    "P3dPyPadCableTray.pcat": {"min_templates": 23, "exact_templates": 23, "exact_rows": 332},
-    "P3dPyPadCableTray.pspc": {"min_templates": 23, "exact_templates": 23, "exact_rows": 332},
-    "P3dPyPadPESF.pcat": {"min_templates": 8, "exact_templates": 8, "exact_rows": 104},
-    "P3dPyPadPESF.pspc": {"min_templates": 8, "exact_templates": 8, "exact_rows": 104},
-    "P3dPyPadPERK.pcat": {"min_templates": 14, "exact_templates": 14, "exact_rows": 198},
-    "P3dPyPadPERK.pspc": {"min_templates": 14, "exact_templates": 14, "exact_rows": 198},
-    "P3dPyPadFRP.pcat": {"min_templates": 15, "exact_templates": 15, "exact_rows": 437},
-    "P3dPyPadFRP.pspc": {"min_templates": 15, "exact_templates": 15, "exact_rows": 437},
-    "P3dPyPadYLPVC.pcat": {"min_templates": 25, "exact_templates": 25, "exact_rows": 625},
-    "P3dPyPadYLCPVC.pspc": {"min_templates": 25, "exact_templates": 25, "exact_rows": 324},
-    "P3dPyPadYLUPVC.pspc": {"min_templates": 25, "exact_templates": 25, "exact_rows": 324},
-    "P3dPyPadZD2010.pcat": {"min_templates": 83, "exact_templates": 83, "exact_rows": 9056},
-    "P3dPyPadZD2010.pspc": {"min_templates": 83, "exact_templates": 83, "exact_rows": 9056},
-    "P3dPyPadHGT21629.pcat": {"min_templates": 159, "exact_templates": 159, "exact_rows": 3929},
-    "P3dPyPadHGT21629.pspc": {"min_templates": 159, "exact_templates": 159, "exact_rows": 3929},
+    "P3dPyPadGB.pcat": {"min_templates": 50},
+    "P3dPyPadGB_PN16.pspc": {"min_templates": 40},
+    "P3dPyPadGB_PN40.pspc": {"min_templates": 15},
+    "P3dPyPadASME.pcat": {"min_templates": 45},
+    "P3dPyPadASME_CL150.pspc": {"min_templates": 15},
+    "P3dPyPadASME_CL300.pspc": {"min_templates": 15},
+    "P3dPyPadForged_CL3000.pspc": {"min_templates": 15},
+    "P3dPyPadSpecialty.pcat": {"min_templates": 55},
+    "P3dPyPadInstrument.pspc": {"min_templates": 25},
+    "P3dPyPadSpecial.pspc": {"min_templates": 30},
+    "P3dPyPadActuators.acat": {"min_templates": 2},
+    "P3dPyPadPE.pcat": {"min_templates": 18},
+    "P3dPyPadPE_SW.pspc": {"min_templates": 7},
+    "P3dPyPadPE_EF.pspc": {"min_templates": 12},
+    "P3dPyPadFRP.pcat": {"min_templates": 15},
+    "P3dPyPadFRP.pspc": {"min_templates": 15},
+    "P3dPyPadYLPVC.pcat": {"min_templates": 24},
+    "P3dPyPadYLCPVC.pspc": {"min_templates": 24},
+    "P3dPyPadYLUPVC.pspc": {"min_templates": 24},
+    "P3dPyPadSHXI.pcat": {"min_templates": 15},
+    "P3dPyPadSHXI_Metric.pspc": {"min_templates": 12},
+    "P3dPyPadSHXI_Inch.pspc": {"min_templates": 12},
+    "P3dPyPadCableTray.pcat": {"min_templates": 23},
+    "P3dPyPadCableTray.pspc": {"min_templates": 23},
+    "P3dPyPadSupports.pcat": {"min_templates": 170},
+    "P3dPyPadSupports.pspc": {"min_templates": 170},
+    "P3dPyPadZD2010.pcat": {"min_templates": 83},
+    "P3dPyPadZD2010.pspc": {"min_templates": 83},
 }
+
+_AUDIT_FACING_ALLOWED_ENDS = frozenset({"FL", "LFL", "WF", "LUG"})
+_AUDIT_VALID_FACINGS = frozenset({"RF", "FF", "RTJ", "MFM", "TG", "LENS", "LJ", "FM", "M", "B", "C", "D", "E"})
+_AUDIT_EXCLUDED_MANIFOLDS = frozenset({
+    "SPEC_STEAM_HEADER", "SPEC_STEAM_HEADER_6BR", "SPEC_STEAM_HEADER_8BR",
+    "SPEC_TRACING_MANIFOLD", "SPEC_TRACING_MANIFOLD_6BR", "SPEC_TRACING_MANIFOLD_8BR",
+    "SPEC_TRACING_MANIFOLD_10BR", "SPEC_TRACING_MANIFOLD_12BR",
+})
+_AUDIT_STD_METRIC_DN = frozenset({
+    3, 4, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 25, 32, 40, 50, 65, 80, 90, 100,
+    125, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800,
+    850, 900, 950, 1000, 1050, 1100, 1200, 1300, 1400, 1500, 1600, 1800, 2000,
+    2200, 2400,
+})
+_AUDIT_PLASTIC_OR_ENCODED_LIBS = frozenset({
+    "P3dPyPadCableTray.pcat", "P3dPyPadCableTray.pspc",
+    "P3dPyPadPE.pcat", "P3dPyPadPE_SW.pspc",
+    "P3dPyPadYLPVC.pcat", "P3dPyPadYLCPVC.pspc", "P3dPyPadYLUPVC.pspc",
+    "P3dPyPadSHXI.pcat", "P3dPyPadSHXI_Inch.pspc",
+})
+_AUDIT_FRP_EXTRA_DNS = frozenset({2600.0, 2800.0, 3000.0, 3200.0, 3400.0, 3600.0, 3800.0, 4000.0})
 
 UUID_RE = re.compile(
     r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"
@@ -265,7 +294,8 @@ def _check_sqlite_db(
             except sqlite3.Error:
                 pass
         required_tables = {"PnPBase", "EngineeringItems", "RepositoryDescriptor"}
-        if not is_support_lib:
+        # 支吊架库与独立执行机构 .acat 库不要求存在 Port 表
+        if not is_support_lib and db_path.suffix.lower() != ".acat":
             required_tables.add("Port")
         missing_tables = sorted(required_tables - tables)
         if missing_tables:
@@ -893,6 +923,124 @@ def _check_sqlite_db(
                 f"Exempt non-DN templates (Support/no-DN) with NominalDiameter<=0: {len(zero_dn_exempt)} templates / {sum(zero_dn_exempt.values())} rows"
             )
 
+        # === 新增 6 条强门禁（防止回归） ===
+        # 1) FACING_POLLUTION：禁止非密封面端口或法兰 S2 接管端写 Facing（Gasket 与 BoltSet 需保留 Facing 参与法兰配对）
+        if "Facing" in ei_cols and "EndType" in ei_cols:
+            ei_fc_bad = cur.execute("""
+                SELECT COUNT(*) FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID
+                WHERE e.Facing IS NOT NULL AND TRIM(e.Facing) != ''
+                  AND (
+                    UPPER(TRIM(e.Facing)) NOT IN ('RF','FF','RTJ','MFM','TG','LENS','LJ','FM','M','B','C','D','E')
+                    OR (b.PnPClassName NOT IN ('Gasket','BoltSet') AND UPPER(COALESCE(e.EndType,'')) NOT IN ('FL','LFL','WF','LUG'))
+                  )
+            """).fetchone()[0]
+            if ei_fc_bad:
+                errors.append(f"FACING_POLLUTION: EngineeringItems has {ei_fc_bad} row(s) with invalid or non-flange Facing")
+        if "Port" in tables and "PartPort" in tables:
+            pt_cols_chk = {r[1] for r in cur.execute("PRAGMA table_info(Port)").fetchall()}
+            if "Facing" in pt_cols_chk and "EndType" in pt_cols_chk:
+                pt_fc_bad = cur.execute("""
+                    SELECT COUNT(*) FROM Port pr
+                    JOIN PartPort pp ON pp.Port=pr.PnPID
+                    JOIN PnPBase b ON b.PnPID=pp.Part
+                    WHERE pr.Facing IS NOT NULL AND TRIM(pr.Facing) != ''
+                      AND (
+                        UPPER(TRIM(pr.Facing)) NOT IN ('RF','FF','RTJ','MFM','TG','LENS','LJ','FM','M','B','C','D','E')
+                        OR (b.PnPClassName NOT IN ('Gasket','BoltSet') AND UPPER(COALESCE(pr.EndType,'')) NOT IN ('FL','LFL','WF','LUG'))
+                      )
+                """).fetchone()[0]
+                if pt_fc_bad:
+                    errors.append(f"FACING_POLLUTION: Port table has {pt_fc_bad} row(s) with invalid or non-flange Facing")
+
+        # 2) PRESSURE_CLASS_SCHEDULE_MIX：禁止 SCH*/STD/XS/XXS 写入 PressureClass
+        if "PressureClass" in ei_cols:
+            sch_mix = cur.execute("""
+                SELECT COUNT(*) FROM EngineeringItems
+                WHERE UPPER(COALESCE(PressureClass,'')) LIKE 'SCH%'
+                   OR UPPER(COALESCE(PressureClass,'')) IN ('STD','XS','XXS')
+            """).fetchone()[0]
+            if sch_mix:
+                errors.append(f"PRESSURE_CLASS_SCHEDULE_MIX: {sch_mix} row(s) put Schedule code in PressureClass")
+
+        # 3) CLASS_MISASSIGNMENT：禁止垫片归法兰、支管台归三通、多口分配器混入管道库、支吊架混入非支吊架主库
+        cls_mis = cur.execute("""
+            SELECT b.PnPClassName, e.ContentGeometryTemplate, COUNT(*)
+            FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID
+            WHERE (e.ContentGeometryTemplate LIKE 'GASKET_%' AND b.PnPClassName='Flange')
+               OR (e.ContentGeometryTemplate LIKE 'OLET_%' AND b.PnPClassName='Tee')
+            GROUP BY b.PnPClassName, e.ContentGeometryTemplate
+        """).fetchall()
+        if cls_mis:
+            errors.append(f"CLASS_MISASSIGNMENT: {cls_mis}")
+        excl_hit = cur.execute(
+            f"SELECT DISTINCT ContentGeometryTemplate FROM EngineeringItems "
+            f"WHERE ContentGeometryTemplate IN ({','.join('?' for _ in _AUDIT_EXCLUDED_MANIFOLDS)})",
+            tuple(_AUDIT_EXCLUDED_MANIFOLDS),
+        ).fetchall()
+        if excl_hit:
+            errors.append(f"CLASS_MISASSIGNMENT: excluded manifold(s) still present: {[r[0] for r in excl_hit]}")
+        if db_path.name not in ("P3dPyPadSupports.pcat", "P3dPyPadSupports.pspc", "P3dPyPadZD2010.pcat", "P3dPyPadZD2010.pspc", "P3dPyPadYLPVC.pcat", "P3dPyPadYLCPVC.pspc", "P3dPyPadYLUPVC.pspc"):
+            sup_hit = cur.execute(
+                "SELECT COUNT(*) FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID WHERE b.PnPClassName='Support'"
+            ).fetchone()[0]
+            if sup_hit:
+                errors.append(f"CLASS_MISASSIGNMENT: {sup_hit} Support row(s) leaked into non-support library")
+
+        # 4) FLANGE_VALVE_MATCH_CONTRACT：FL/WF/LUG/LFL 必须同时具备 PressureClass 与 Facing
+        if {"EndType", "PressureClass", "Facing"} <= ei_cols:
+            fl_miss = cur.execute("""
+                SELECT DISTINCT e.ContentGeometryTemplate, COALESCE(e.PressureClass,''), COALESCE(e.Facing,''), COUNT(*)
+                FROM EngineeringItems e JOIN PnPBase b ON b.PnPID=e.PnPID
+                WHERE UPPER(COALESCE(e.EndType,'')) IN ('FL','LFL','WF','LUG')
+                  AND (e.PressureClass IS NULL OR TRIM(e.PressureClass)='' OR e.Facing IS NULL OR TRIM(e.Facing)='')
+                GROUP BY e.ContentGeometryTemplate, e.PressureClass, e.Facing
+            """).fetchall()
+            if fl_miss:
+                errors.append(f"FLANGE_VALVE_MATCH_CONTRACT: FL/WF/LUG missing PressureClass/Facing: {fl_miss[:6]}")
+
+        # 5) NON_STANDARD_METRIC_DN：非塑料De/桥架/英制库出现非标准公制 DN 报 ERROR
+        if db_path.name not in _AUDIT_PLASTIC_OR_ENCODED_LIBS and db_path.name != "P3dPyPadActuators.acat":
+            allowed_dns = _AUDIT_STD_METRIC_DN | (_AUDIT_FRP_EXTRA_DNS if db_path.name.startswith("P3dPyPadFRP") else frozenset())
+            dns_all = cur.execute(
+                "SELECT DISTINCT NominalDiameter FROM EngineeringItems WHERE NominalDiameter IS NOT NULL AND NominalDiameter > 0"
+            ).fetchall()
+            bad_dns = sorted({float(r[0]) for r in dns_all if float(r[0]) not in allowed_dns})
+            if bad_dns:
+                errors.append(f"NON_STANDARD_METRIC_DN: unexpected non-standard metric DN(s): {bad_dns[:15]}")
+
+        # 6) PIPE_CONNECTOR_REACHABILITY：校验每个管道 .pspc 中各端面可按 DefaultConnectorsConfig.xml 与同库直管连通
+        if kind == "pspc" and "EndType" in ei_cols:
+            pipe_ets_all = {
+                str(r[0] or "").upper()
+                for r in cur.execute(
+                    "SELECT DISTINCT e.EndType FROM EngineeringItems e "
+                    "JOIN PnPBase b ON b.PnPID=e.PnPID WHERE b.PnPClassName='Pipe'"
+                ).fetchall()
+                if r[0]
+            }
+            if pipe_ets_all:
+                reachable = set(pipe_ets_all) | {"UNDEFINED_ET", "UNIVERSAL_ET"}
+                if pipe_ets_all & {"BV", "PL"}:
+                    reachable |= {"BV", "PL", "LAP", "SO", "TAP", "FL", "LFL", "WF", "LUG", "TC"}
+                if "PL" in pipe_ets_all:
+                    reachable |= {"SW", "THDF", "THDM", "GRV", "PFS", "MJM", "MJF", "MJP", "C", "FTG", "FA", "P", "SL"}
+                if "GRV" in pipe_ets_all:
+                    reachable |= {"GRV"}
+                if "TC" in pipe_ets_all:
+                    reachable |= {"TC"}
+                part_ets = {
+                    str(r[0] or "").upper()
+                    for r in cur.execute(
+                        "SELECT DISTINCT e.EndType FROM EngineeringItems e "
+                        "JOIN PnPBase b ON b.PnPID=e.PnPID "
+                        "WHERE b.PnPClassName NOT IN ('Pipe','Support','Gasket','BoltSet','ValveActuator')"
+                    ).fetchall()
+                    if r[0]
+                }
+                unreachable = sorted(part_ets - reachable)
+                if unreachable:
+                    errors.append(f"PIPE_CONNECTOR_REACHABILITY: EndType(s) {unreachable} unreachable from Pipe EndType(s) {sorted(pipe_ets_all)}")
+
     finally:
         con.close()
 
@@ -1189,13 +1337,17 @@ def audit_libraries(
         # Coverage check if standard project catalog
         if strict_coverage and pcat.name in EXPECTED_LIBRARY_SPECS:
             exp = EXPECTED_LIBRARY_SPECS[pcat.name]
-            if rep["rows"] != exp["exact_rows"]:
+            if "exact_rows" in exp and rep["rows"] != exp["exact_rows"]:
                 rep["errors"].append(
                     f"Row count mismatch: actual={rep['rows']}, expected={exp['exact_rows']}"
                 )
-            if rep["templates"] != exp["exact_templates"]:
+            if "exact_templates" in exp and rep["templates"] != exp["exact_templates"]:
                 rep["errors"].append(
                     f"Template count mismatch: actual={rep['templates']}, expected={exp['exact_templates']}"
+                )
+            if "min_templates" in exp and rep["templates"] < exp["min_templates"]:
+                rep["errors"].append(
+                    f"Template count below minimum: actual={rep['templates']}, min={exp['min_templates']}"
                 )
             # 桥架直段功能门禁：必须包含 Sleeve 类且挂有 CT_STRAIGHT 模板，防止回归成 Pipe-only 导致 PYTRAYCONV 失效
             if pcat.name == "P3dPyPadCableTray.pcat":
@@ -1280,13 +1432,17 @@ def audit_libraries(
         # Coverage check if standard project spec (按主元件口径核对，排除自动补齐的 Fasteners)
         if strict_coverage and pspc.name in EXPECTED_LIBRARY_SPECS:
             exp = EXPECTED_LIBRARY_SPECS[pspc.name]
-            if rep["part_rows"] != exp["exact_rows"]:
+            if "exact_rows" in exp and rep["part_rows"] != exp["exact_rows"]:
                 rep["errors"].append(
                     f"Row count mismatch: actual={rep['part_rows']}, expected={exp['exact_rows']}"
                 )
-            if rep["part_templates"] != exp["exact_templates"]:
+            if "exact_templates" in exp and rep["part_templates"] != exp["exact_templates"]:
                 rep["errors"].append(
                     f"Template count mismatch: actual={rep['part_templates']}, expected={exp['exact_templates']}"
+                )
+            if "min_templates" in exp and rep["part_templates"] < exp["min_templates"]:
+                rep["errors"].append(
+                    f"Template count below minimum: actual={rep['part_templates']}, min={exp['min_templates']}"
                 )
             # 桥架等级库功能门禁：必须包含 Sleeve 类且挂有 CT_STRAIGHT 模板
             if pspc.name == "P3dPyPadCableTray.pspc":

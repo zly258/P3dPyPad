@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Tee",
+@activate(Group="Olet",
           TooltipShort=u"长颈支管座 Nipolet (MSS SP-97)",
           TooltipLong=u"MSS SP-97 / SH/T 3410 锻制一体式长颈支管座 Nipolet，用于仪表引压、排气排液小口径分支，含马鞍座、锥形肩与加长直管颈",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="PL")
+          Ports="2", FirstPortEndtypes="Universal_ET")
 @group("MainDimensions", TooltipLong=u"长颈支管座主要几何参数")
 @param(D_RUN=LENGTH, TooltipShort=u"主管外径", TooltipLong=u"主管公称外径 D_RUN (mm)")
 @param(D_BR=LENGTH, TooltipShort=u"支管外径", TooltipLong=u"长颈支管外径 D_BR (mm)")

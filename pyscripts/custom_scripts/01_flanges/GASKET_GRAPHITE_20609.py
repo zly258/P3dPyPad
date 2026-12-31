@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"金属包覆垫片 (HG/T 20609 PN40)",
           TooltipLong=u"HG/T 20609-2009 金属包覆垫片，石棉/石墨/PTFE 非金属芯外全包金属薄板，适用于中高压及高温法兰密封",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"金属包覆垫片主要几何尺寸参数")
 @param(D_IN=LENGTH, TooltipShort=u"垫片内径", TooltipLong=u"垫片内径 Di (mm)")
 @param(D_OUT=LENGTH, TooltipShort=u"垫片外径", TooltipLong=u"垫片外径 Do (mm)")

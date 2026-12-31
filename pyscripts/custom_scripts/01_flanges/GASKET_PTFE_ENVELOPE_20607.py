@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"PTFE 包覆垫片 (HG/T 20607 PN16)",
           TooltipLong=u"HG/T 20607-2009 聚四氟乙烯包覆垫片，金属或石棉芯外包 PTFE 薄层，适用于强腐蚀介质密封",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"PTFE 包覆垫片主要几何尺寸参数")
 @param(D_IN=LENGTH, TooltipShort=u"垫片内径", TooltipLong=u"垫片内径 Di (mm)")
 @param(D_OUT=LENGTH, TooltipShort=u"垫片外径", TooltipLong=u"垫片外径 Do (mm)")

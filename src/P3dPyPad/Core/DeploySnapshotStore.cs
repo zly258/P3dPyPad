@@ -255,6 +255,13 @@ namespace P3dPyPad
 
         private static readonly string[] OwnedLibraryFolders = new[]
         {
+            "P3dPyPadGB",
+            "P3dPyPadASME",
+            "P3dPyPadSpecialty",
+            "P3dPyPadActuators",
+            "P3dPyPadPE",
+            "P3dPyPadSupports",
+            "P3dPyPadZD2010",
             "P3dPyPadCustom",
             "P3dPyPad Pipes and Fittings Catalog",
             "P3dPyPad Valves Catalog",
@@ -262,6 +269,7 @@ namespace P3dPyPad
             "P3dPyPadCableTray",
             "P3dPyPadPESF",
             "P3dPyPadPERK",
+            "P3dPyPadHGT21629",
             "P3dPyPadFRP",
             "P3dPyPadYLPVC",
             "P3dPyPadGF",

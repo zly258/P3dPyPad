@@ -11,12 +11,12 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Tee",
+@activate(Group="Olet",
           TooltipShort=u"45°斜支管台 Latrolet (GB/T 19326)",
           TooltipLong=u"GB/T 19326 / MSS SP-97 锻制45度斜支管台 Latrolet，含主管马鞍裁切、倾斜45度锥形补强肩与支管对焊端",
           LengthUnit="mm",
           Ports="2",
-          FirstPortEndtypes="BV")
+          FirstPortEndtypes="Universal_ET")
 @group("MainDimensions", TooltipLong=u"45度斜支管台主要几何参数")
 @param(D_RUN=LENGTH, TooltipShort=u"主管外径", TooltipLong=u"主管公称外径 D_RUN (mm)")
 @param(D_BR=LENGTH, TooltipShort=u"支管外径", TooltipLong=u"45度斜支管对焊端外径 D_BR (mm)")

@@ -15,8 +15,7 @@ from varmain.custom import *
           TooltipShort=u"全焊接球阀 (GB/T 30818)",
           TooltipLong=u"GB/T 30818-2014 全焊接球阀，阀体为整体焊接结构、无外漏点，用于长输管线与罐区埋地敷设，含放空与排污短节",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="BV")
+          Ports="2", FirstPortEndtypes="BV")
 @group("MainDimensions", TooltipLong=u"全焊接球阀主要几何尺寸参数")
 @param(D=LENGTH, TooltipShort=u"管外径", TooltipLong=u"两端接管外径 D (mm)")
 @param(L_FACE=LENGTH, TooltipShort=u"结构长度", TooltipLong=u"两端焊口间结构长度 L (mm)", Ask4Dist=True)

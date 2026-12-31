@@ -12,12 +12,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Flange",
+@activate(Group="Gasket",
           TooltipShort=u"非金属聚四氟乙烯平垫片 (HG/T 20606 PTFE RF/FF)",
           TooltipLong=u"HG/T 20606-2009 非金属 PTFE/非石棉突面(RF)与全平面(FF)平垫片，结构平整清晰，适配各类中低压法兰",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="FL")
+          Ports="2", FirstPortEndtypes="Undefined_ET")
 @group("MainDimensions", TooltipLong=u"非金属平垫片主要几何尺寸参数")
 @param(D_IN=LENGTH, TooltipShort=u"垫片内径", TooltipLong=u"平垫片内孔直径 d1 (mm)")
 @param(D_OUT=LENGTH, TooltipShort=u"垫片外径", TooltipLong=u"平垫片外径 D (mm)")

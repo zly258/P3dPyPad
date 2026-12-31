@@ -11,12 +11,11 @@ from varmain.primitiv import *
 from varmain.var_basic import *
 from varmain.custom import *
 
-@activate(Group="Tee",
+@activate(Group="Olet",
           TooltipShort=u"锻制对焊支管台 Weldolet (GB/T 19326)",
           TooltipLong=u"GB/T 19326-2022/MSS SP-97(已核实) 锻制对焊支管台 Weldolet，含主管马鞍裁切、锥形补强肩与贯通支管内孔",
           LengthUnit="mm",
-          Ports="2",
-          FirstPortEndtypes="BV")
+          Ports="2", FirstPortEndtypes="Universal_ET")
 @group("MainDimensions", TooltipLong=u"锻制对焊支管台主要几何参数")
 @param(D_RUN=LENGTH, TooltipShort=u"主管外径", TooltipLong=u"主管公称外径 D_RUN (mm)")
 @param(D_BR=LENGTH, TooltipShort=u"支管外径", TooltipLong=u"支管对焊端外径 D_BR (mm)")

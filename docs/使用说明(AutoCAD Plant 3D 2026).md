@@ -32,17 +32,30 @@
 
 | 库名 | 类型 | 数据规模与要点 |
 | :--- | :--- | :--- |
-| `P3dPyPad Pipes and Fittings Catalog.pcat` | 元件库 | 通用管道、法兰、管件、仪表、支吊架双拆库主库 |
-| `P3dPyPad Valves Catalog.pcat` | 元件库 | 通用阀门双拆库 |
-| `P3dPyPadCustom.pspc/.pspx` | 等级库 | 通用扩展等级库，关联上述双拆库 |
-| `P3dPyPadSHXI.pcat` / `.pspc/.pspx` | 元件库+等级库 | SHXI-LOK 卡套式管件/阀门/过滤器独立库（14 个脚本 / **358 条**，脚本位于 `pyscripts/custom_scripts/08_shxi_lok/`） |
-| `P3dPyPadCableTray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，23 个脚本 / **317 条**） |
-| `P3dPyPadPESF.pcat` / `.pspc/.pspx` | 元件库+等级库 | PE 承插热熔管件独立库（7 个脚本 / **95 条**） |
-| `P3dPyPadPERK.pcat` / `.pspc/.pspx` | 元件库+等级库 | PE 管骨架/电熔管件独立库（13 个脚本 / **177 条**） |
-| `P3dPyPadFRP.pcat` / `.pspc/.pspx` | 元件库+等级库 | FRP 玻璃钢管件独立库（14 个脚本 / **401 条**） |
-| `P3dPyPadYLPVC.pcat` | 元件库 | 国标 PVC 管件/法兰/阀门/管卡共享元件库（**519 条**，对应 22 个 `YOULI_*` 脚本） |
-| `P3dPyPadYLCPVC.pspc/.pspx` | 等级库 | YOULI CPVC 等级库（**271 条**） |
-| `P3dPyPadYLUPVC.pspc/.pspx` | 等级库 | YOULI UPVC 等级库（**271 条**） |
+| `P3dPyPadGB.pcat` | 元件库 | 国标工业管道与阀门元件库（GB/T 12459 + HG/T 20592，74 族） |
+| `P3dPyPadGB_PN16.pspc/.pspx` | 等级库 | 国标 PN16 等级库（内置 BV 无缝钢管 `SCH40`、法兰/盲板/阀门/垫片/支管台） |
+| `P3dPyPadGB_PN40.pspc/.pspx` | 等级库 | 国标 PN40+ 中高压等级库（PN25~PN420 法兰、透镜垫、高压阀门） |
+| `P3dPyPadASME.pcat` | 元件库 | 美标与锻钢工业管道阀门元件库（ASME/API/B16.11） |
+| `P3dPyPadASME_CL150.pspc/.pspx` | 等级库 | 美标 CL150 等级库（ASME B16.5/B16.9/API，内置 BV 直管） |
+| `P3dPyPadASME_CL300.pspc/.pspx` | 等级库 | 美标 CL300+ 中高压等级库（CL300~CL2500，含 RTJ 环垫与 BV 直管） |
+| `P3dPyPadForged_CL3000.pspc/.pspx` | 等级库 | 锻钢承插/螺纹高压小管件等级库（GB/T 14383 / ASME B16.11，内置 PL 平端直管） |
+| `P3dPyPadSpecialty.pcat` | 元件库 | 仪表与特种工艺管道元件库（已剔除 8 个多口分配器） |
+| `P3dPyPadInstrument.pspc/.pspx` | 等级库 | 在线工业仪表等级库（04_instruments，配 BV/PL 直管） |
+| `P3dPyPadSpecial.pspc/.pspx` | 等级库 | 特种工艺、衬氟、夹套、卫生级 TC 与沟槽 GRV 等级库 |
+| `P3dPyPadActuators.acat` | 执行机构库 | 独立阀门执行机构元件库（`ValveActuator` 域） |
+| `P3dPyPadPE.pcat` | 元件库 | PE 聚乙烯管道元件库（合并原 PESF + PERK） |
+| `P3dPyPadPE_SW.pspc/.pspx` | 等级库 | PE 承插热熔等级库（PN16，PL 直管 + SW 管件 + FF 法兰） |
+| `P3dPyPadPE_EF.pspc/.pspx` | 等级库 | PE 钢骨架/电熔复合等级库（PN16，标准公制 DN，FF 法兰） |
+| `P3dPyPadSHXI.pcat` | 元件库 | SHXI-LOK 双卡套仪表管件元件库（公制 + 英制） |
+| `P3dPyPadSHXI_Metric.pspc/.pspx` | 等级库 | SHXI-LOK 公制等级库（mm，Ø3~25，PN40，SW + PL 直管） |
+| `P3dPyPadSHXI_Inch.pspc/.pspx` | 等级库 | SHXI-LOK 英制等级库（in，1/8"~1"，PN40，SW + PL 直管） |
+| `P3dPyPadCableTray.pcat` / `.pspc/.pspx` | 元件库+等级库 | 槽式电缆桥架（T/CECS 31-2017，23 个脚本 / 24 族） |
+| `P3dPyPadFRP.pcat` / `.pspc/.pspx` | 元件库+等级库 | FRP 玻璃钢管件独立库（HG/T 21633，统一 PN10 + 法兰 FF） |
+| `P3dPyPadYLPVC.pcat` | 元件库 | 上海佑利工业用 CPVC/UPVC 共享元件库 |
+| `P3dPyPadYLCPVC.pspc/.pspx` | 等级库 | 上海佑利 CPVC 等级库（GB/T 18998，FL/WF 均带 FF 密封面） |
+| `P3dPyPadYLUPVC.pspc/.pspx` | 等级库 | 上海佑利 UPVC 等级库（GB/T 4219，FL/WF 均带 FF 密封面） |
+| `P3dPyPadSupports.pcat` / `.pspc/.pspx` | 元件库+等级库 | 通用与化工支吊架库（合并 `05_supports` + HG/T 21629，178 族，标准公制 DN） |
+| `P3dPyPadZD2010.pcat` / `.pspc/.pspx` | 元件库+等级库 | CD-ZD2010 电力支吊架库（83 族，全量消除零 DN 并映射标准公制 DN） |
 
 ---
 
@@ -51,7 +64,7 @@
 ### 推荐：插件【一键部署】
 1. 安装 `P3dPyPad-Plugin-Setup-v<ver>.exe`。
 2. 打开 AutoCAD Plant 3D 及您的工程项目，点击顶部 **参数化构件 → 一键部署**（命令 `PYDEPLOY`）。
-3. 重启一次 Plant 3D 即可在当前项目中使用全部扩展元件库与 8 套 `P3dPyPad*` 等级库及设备模板。
+3. 重启一次 Plant 3D 即可在当前项目中使用全部重构后的扩展元件库、独立执行机构库、支吊架库与全部 `P3dPyPad*` 等级库及设备模板。
 
 ### 手动部署
 1. 将 `pyscripts/_libs/` 中的 `.pcat`/`.acat` 及同名缩略图目录拷贝至 `C:\AutoCAD Plant 3D <版本> Content\CPak Common\`。
