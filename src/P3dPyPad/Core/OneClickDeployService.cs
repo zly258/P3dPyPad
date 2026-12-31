@@ -1057,6 +1057,131 @@ namespace P3dPyPad
             "P3dPyPad Valves Catalog"
         };
 
+        private static string PendingObsoleteListPath
+        {
+            get
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "P3dPyPad",
+                    "pending_obsolete_archive.tsv");
+            }
+        }
+
+        private static string MakeUniqueArchivePath(string dstDir, string name, bool isDir)
+        {
+            var cand = Path.Combine(dstDir, name);
+            if (!File.Exists(cand) && !Directory.Exists(cand)) return cand;
+            var stem = isDir ? name : Path.GetFileNameWithoutExtension(name);
+            var ext = isDir ? string.Empty : Path.GetExtension(name);
+            for (var i = 1; i < 1000; i++)
+            {
+                cand = Path.Combine(dstDir, $"{stem}_{i}{ext}");
+                if (!File.Exists(cand) && !Directory.Exists(cand)) return cand;
+            }
+            return Path.Combine(dstDir, $"{stem}_{Guid.NewGuid():N}{ext}");
+        }
+
+        private static void SavePendingObsoleteEntries(Dictionary<string, string> pending)
+        {
+            try
+            {
+                var listPath = PendingObsoleteListPath;
+                if (pending == null || pending.Count == 0)
+                {
+                    if (File.Exists(listPath)) File.Delete(listPath);
+                    return;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(listPath));
+                var lines = pending.Select(kv => kv.Key + "\t" + kv.Value).ToArray();
+                File.WriteAllLines(listPath, lines, Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        private static Dictionary<string, string> LoadPendingObsoleteEntries()
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var listPath = PendingObsoleteListPath;
+                if (!File.Exists(listPath)) return map;
+                foreach (var line in File.ReadAllLines(listPath, Encoding.UTF8))
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    var idx = line.IndexOf('\t');
+                    if (idx <= 0 || idx >= line.Length - 1) continue;
+                    var src = line.Substring(0, idx).Trim();
+                    var sub = line.Substring(idx + 1).Trim();
+                    if (!string.IsNullOrEmpty(src) && !string.IsNullOrEmpty(sub))
+                    {
+                        map[src] = sub;
+                    }
+                }
+            }
+            catch { }
+            return map;
+        }
+
+        /// <summary>
+        /// 在 Plant 3D 刚启动（尚未打开项目锁定 .pspc）时静默归档之前因占用而延后的废弃旧库。
+        /// 严格只做 File.Move / Directory.Move 至 backup 目录，绝不删除文件、绝不修改 Piping.dcf 或任何项目数据。
+        /// </summary>
+        internal static int TryFlushPendingObsoleteArchives()
+        {
+            try
+            {
+                var pending = LoadPendingObsoleteEntries();
+                if (pending.Count == 0) return 0;
+
+                var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
+                var backupRoot = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "P3dPyPad",
+                    "deploy_backup",
+                    "obsolete_libs",
+                    stamp);
+
+                var moved = 0;
+                var stillPending = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in pending)
+                {
+                    var src = kv.Key;
+                    var sub = kv.Value;
+                    try
+                    {
+                        if (File.Exists(src))
+                        {
+                            var dstDir = Path.Combine(backupRoot, sub);
+                            Directory.CreateDirectory(dstDir);
+                            File.Move(src, MakeUniqueArchivePath(dstDir, Path.GetFileName(src), false));
+                            moved++;
+                        }
+                        else if (Directory.Exists(src))
+                        {
+                            var dstDir = Path.Combine(backupRoot, sub);
+                            Directory.CreateDirectory(dstDir);
+                            Directory.Move(src, MakeUniqueArchivePath(dstDir, new DirectoryInfo(src).Name, true));
+                            moved++;
+                        }
+                        // 若源已不存在则视为已清理，不再保留
+                    }
+                    catch
+                    {
+                        // 仍被占用则继续保留到下次启动
+                        stillPending[src] = sub;
+                    }
+                }
+
+                SavePendingObsoleteEntries(stillPending);
+                return moved;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
         private static void ArchiveObsoleteLibrariesToBackup(string targetCpak, string projectSpecDir, DeployResult result)
         {
             var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
@@ -1067,34 +1192,51 @@ namespace P3dPyPad
                 "obsolete_libs",
                 stamp);
             var moved = 0;
+            var pending = LoadPendingObsoleteEntries();
+            var deferred = 0;
+
+            void MoveOne(string srcPath, string subName, bool isDir)
+            {
+                try
+                {
+                    if (isDir)
+                    {
+                        if (!Directory.Exists(srcPath)) return;
+                        var dstDir = Path.Combine(backupRoot, subName);
+                        Directory.CreateDirectory(dstDir);
+                        Directory.Move(srcPath, MakeUniqueArchivePath(dstDir, new DirectoryInfo(srcPath).Name, true));
+                        moved++;
+                    }
+                    else
+                    {
+                        if (!File.Exists(srcPath)) return;
+                        var dstDir = Path.Combine(backupRoot, subName);
+                        Directory.CreateDirectory(dstDir);
+                        File.Move(srcPath, MakeUniqueArchivePath(dstDir, Path.GetFileName(srcPath), false));
+                        moved++;
+                    }
+                    pending.Remove(srcPath);
+                }
+                catch
+                {
+                    // 仅记录仍被占用的白名单旧库，留待下次重启 Plant 3D（尚未锁文件时）自动安全归档
+                    pending[srcPath] = subName;
+                    deferred++;
+                }
+            }
 
             void MoveFilesByExt(string dir, string subName, string[] stems, string[] exts, bool includeThumbDir)
             {
                 if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
-                var dstDir = Path.Combine(backupRoot, subName);
                 foreach (var stem in stems)
                 {
                     foreach (var ext in exts)
                     {
-                        var f = Path.Combine(dir, stem + ext);
-                        if (!File.Exists(f)) continue;
-                        Directory.CreateDirectory(dstDir);
-                        var dst = Path.Combine(dstDir, Path.GetFileName(f));
-                        if (File.Exists(dst)) File.Delete(dst);
-                        File.Move(f, dst);
-                        moved++;
+                        MoveOne(Path.Combine(dir, stem + ext), subName, false);
                     }
                     if (includeThumbDir)
                     {
-                        var thumbDir = Path.Combine(dir, stem);
-                        if (Directory.Exists(thumbDir))
-                        {
-                            Directory.CreateDirectory(dstDir);
-                            var dstThumb = Path.Combine(dstDir, stem);
-                            if (Directory.Exists(dstThumb)) Directory.Delete(dstThumb, true);
-                            Directory.Move(thumbDir, dstThumb);
-                            moved++;
-                        }
+                        MoveOne(Path.Combine(dir, stem), subName, true);
                     }
                 }
             }
@@ -1104,10 +1246,15 @@ namespace P3dPyPad
             MoveFilesByExt(targetCpak, "cpak_common", ObsoleteLibraryStems, new[] { ".pspc", ".pspx", ".pcat", ".acat" }, true);
             MoveFilesByExt(targetCpak, "cpak_common", ObsoleteSpecOnlyStems, new[] { ".pspc", ".pspx" }, false);
 
+            SavePendingObsoleteEntries(pending);
             result.ObsoleteArchivedCount = moved;
             if (moved > 0)
             {
                 result.ObsoleteBackupDir = backupRoot;
+            }
+            if (deferred > 0)
+            {
+                result.Warnings.Add($"有 {deferred} 个废弃旧库文件正被 Plant 3D 占用，已登记为待归档；完全重启 Plant 3D 后将自动安全移入 deploy_backup\\obsolete_libs\\（不删除文件、不修改项目数据）。");
             }
         }
 

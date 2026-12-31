@@ -74,6 +74,8 @@ namespace P3dPyPad
 
         private static void ActivateForPlant3D()
         {
+            // 启动阶段（项目尚未锁定 .pspc）静默归档此前因文件占用而延后的废弃旧库
+            try { OneClickDeployService.TryFlushPendingObsoleteArchives(); } catch { }
             EnsureRibbon();
             GitHubUpdateService.StartBackgroundCheckOnLoad();
 
