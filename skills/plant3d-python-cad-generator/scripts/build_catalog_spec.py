@@ -47,6 +47,7 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as _xml_escape
 
 # 自动定位仓库根目录（兼容仓库内与全局 skill 目录调用）
 _SCRIPT_DIR = Path(__file__).resolve().parent
@@ -288,12 +289,115 @@ def _read_old_db_metadata(old_pcat_path: Path) -> tuple[dict[tuple[str, str], di
     return meta, old_pipes
 
 
+def _format_cn_long_desc(row_ctx: dict[str, Any], desc_style: str | None = None) -> str:
+    """按 15_cn_spec_rules_and_naming.md §3 模板格式化中文国标/化标 LongDesc。
+
+    仅当 ``desc_style == 'cn_gb_hg'`` 时生效；缺失字段自动省略分隔符，避免出现多余 ``—`` 或双空格。
+    """
+    if desc_style != "cn_gb_hg":
+        return ""
+    pnp_class = str(row_ctx.get("pnp_class") or "").strip()
+    short = str(row_ctx.get("short") or "").strip()
+    mat = str(row_ctx.get("material") or "").strip()
+    std = str(row_ctx.get("standard") or "").strip()
+    facing = str(row_ctx.get("facing") or "").strip().upper()
+    pressure = str(row_ctx.get("pressure") or "").strip()
+    sch = str(row_ctx.get("schedule") or "").strip()
+    series = str(row_ctx.get("series") or "").strip().upper()
+    code = str(row_ctx.get("code") or row_ctx.get("item_code") or "").strip()
+    length = row_ctx.get("length")
+    len_str = f"L={float(length):g}" if isinstance(length, (int, float)) and length > 0 else ""
+    nominals = list(row_ctx.get("nominals") or [])
+    ods = list(row_ctx.get("ods") or [])
+    wt = row_ctx.get("wall_thickness")
+    dn1 = float(nominals[0]) if nominals and float(nominals[0] or 0) > 0 else 0.0
+    dn2 = float(nominals[1]) if len(nominals) > 1 and float(nominals[1] or 0) > 0 else 0.0
+    od1 = float(ods[0]) if ods and float(ods[0] or 0) > 0 else 0.0
+    wt1 = float(wt) if isinstance(wt, (int, float)) and float(wt) > 0 else 0.0
+    bar_match = re.search(r"(\d+(?:\.\d+)?)", pressure)
+    bar = bar_match.group(1) if bar_match else ""
+    is_hg = "HG" in std.upper()
+    is_b = series in ("B", "II")
+    stem_up = str(row_ctx.get("stem") or "").upper()
+    short_text = short or pnp_class
+
+    def _join_parts(parts: list[str]) -> str:
+        return " ".join(p.strip() for p in parts if p and p.strip())
+
+    # 1. 金属管道
+    if pnp_class == "Pipe":
+        dim = f"{od1:g}x{wt1:g}" if (od1 > 0 and wt1 > 0) else (f"{od1:g}" if od1 > 0 else "")
+        tail = "-".join(x for x in (mat, dim, std) if x)
+        return _join_parts([short_text, tail])
+
+    # 2/3. 国标 / 化标法兰
+    if pnp_class in ("Flange", "BlindFlange"):
+        fl_type = ""
+        for tok in ("PL", "BL", "WN", "SO", "SW", "TH", "LJ"):
+            if tok in code.upper() or tok in stem_up:
+                fl_type = tok
+                break
+        if pnp_class == "BlindFlange" and not fl_type:
+            fl_type = "BL"
+        if is_hg:
+            dn_tok = f"{fl_type}{dn1:g}{'(B)' if is_b else ''}" if dn1 > 0 else fl_type
+            spec_tok = f"{dn_tok}-{bar}" if (dn_tok and bar) else (dn_tok or bar)
+            return _join_parts([short_text, std, spec_tok, facing, mat])
+        dn_pn = "-".join(x for x in (f"DN{dn1:g}" if dn1 > 0 else "", f"PN{bar}" if bar else "") if x)
+        return _join_parts([short_text, dn_pn, fl_type, facing, "II" if is_b else "", mat, std])
+
+    # 5. 螺栓/螺柱
+    if pnp_class in ("BoltSet", "Fastener"):
+        grade = str(row_ctx.get("grade") or pressure).strip()
+        base = _join_parts([short_text, std, code, grade])
+        return f"{base}（配螺母及平垫圈）" if base else ""
+
+    # 6/7. 国标 / 化标垫片
+    if pnp_class == "Gasket":
+        step_dn = float(row_ctx.get("gasket_hg_thick_step_dn") or 300.0)
+        raw_t = row_ctx.get("thickness") or wt1
+        if is_hg:
+            thick = float(raw_t) if raw_t and float(raw_t) > 0 else (1.5 if dn1 <= step_dn else 3.0)
+            dn_bar = "-".join(x for x in (f"{dn1:g}" if dn1 > 0 else "", bar) if x)
+            return _join_parts([short_text, std, facing, dn_bar, mat, f"T={thick:g}"])
+        thick = float(raw_t) if raw_t and float(raw_t) > 0 else 3.0
+        dn_pn = "-".join(x for x in (f"DN{dn1:g}" if dn1 > 0 else "", f"PN{bar}" if bar else "") if x)
+        return _join_parts([short_text, facing, dn_pn, std, mat, f"t={thick:g}"])
+
+    # 8. 可曲挠橡胶接头
+    if "KDTF" in code.upper() or "橡胶接头" in short_text or "挠性接头" in short_text:
+        mpa = f"{float(bar) / 10.0:g}" if bar else ""
+        kdtf_dim = f"{mpa}x{dn1:g}" if (mpa and dn1 > 0) else (f"{dn1:g}" if dn1 > 0 else mpa)
+        tail = ";".join(x for x in (kdtf_dim, len_str, std) if x)
+        return _join_parts([short_text, std if not tail else "", f"KDTF {tail}" if tail else "KDTF"])
+
+    # 9. 常规阀门
+    if pnp_class == "Valve":
+        dn_tok = f"DN{dn1:g}" if dn1 > 0 else ""
+        struct_std = str(row_ctx.get("struct_standard") or "").strip()
+        flange_std = str(row_ctx.get("flange_standard") or "").strip()
+        head = _join_parts([short_text, code, dn_tok, facing])
+        semi = ";".join(x for x in (len_str, std, struct_std, flange_std) if x)
+        return f"{head};{semi}" if (head and semi) else (head or semi)
+
+    # 4. 金属管件
+    if pnp_class in ("Elbow", "Tee", "Cross", "Reducer", "Cap", "Coupling", "Nipple", "Olet"):
+        dn_tok = ""
+        if dn1 > 0:
+            dn_tok = f"DN{dn1:g}x{dn2:g}" if (dn2 > 0 and abs(dn2 - dn1) > 1e-6) else f"DN{dn1:g}"
+        dash_grp = "—".join(x for x in ("II" if is_b else "", sch, mat) if x)
+        return _join_parts([short_text, code, dn_tok, dash_grp, std])
+
+    return ""
+
+
 def _normalize_size_row(
     job: dict[str, Any],
     size: dict[str, Any],
     old_meta: dict[str, Any] | None,
     override: dict[str, Any],
     pressure_override: str | None = None,
+    desc_style: str | None = None,
 ) -> dict[str, Any]:
     """合并脚本 inspect 结果与备份旧库元数据，规范化端型/口径/压力等级。"""
     sz = copy.deepcopy(size)
@@ -453,8 +557,32 @@ def _normalize_size_row(
         sz["use_fixed_length"] = 0
         sz["pipe_length"] = 0.0
 
-    # 确保必填描述字段不为空
+    # 确保必填描述字段不为空；仅在 desc_style='cn_gb_hg' 且未从旧库继承人工描述时触发中文模板兜底
     sz["short"] = str(sz.get("short") or job.get("tooltip_short") or stem)[:255]
+    if not sz.get("long") and desc_style == "cn_gb_hg":
+        cn_long = _format_cn_long_desc(
+            {
+                "pnp_class": pnp_class,
+                "stem": stem,
+                "short": sz["short"],
+                "material": sz.get("material"),
+                "standard": sz.get("standard"),
+                "facing": sz.get("facing"),
+                "pressure": sz.get("pressure"),
+                "schedule": sz.get("schedule"),
+                "series": sz.get("series") or override.get("series"),
+                "code": sz.get("code") or sz.get("item_code") or preset,
+                "nominals": sz.get("nominals"),
+                "ods": sz.get("ods"),
+                "wall_thickness": sz.get("wall_thickness"),
+                "thickness": sz.get("thickness"),
+                "length": sz.get("pipe_length") or sz.get("length"),
+                "gasket_hg_thick_step_dn": override.get("gasket_hg_thick_step_dn"),
+            },
+            desc_style=desc_style,
+        )
+        if cn_long:
+            sz["long"] = cn_long[:255]
     sz["long"] = str(sz.get("long") or f"{sz['short']}, {preset}")[:255]
     sz["item_code"] = str(sz.get("item_code") or preset)[:255]
     return sz
@@ -638,6 +766,7 @@ def _load_job_with_overrides(
     old_meta_map: dict[tuple[str, str], dict[str, Any]],
     default_pressure: str | None,
     flange_s2_end: str | None,
+    desc_style: str | None = None,
 ) -> dict[str, Any]:
     """解析单个自定义脚本与其 CSV，并应用配置映射与旧库元数据迁移。"""
     job = inspect_script(str(py_path), auto_generate_sizes=False)
@@ -715,7 +844,7 @@ def _load_job_with_overrides(
     for sz in job.get("sizes") or []:
         pn = str(sz.get("item_code") or sz.get("preset") or "").strip()
         old_m = old_meta_map.get((stem, pn))
-        new_sizes.append(_normalize_size_row(job, sz, old_m, merged_override))
+        new_sizes.append(_normalize_size_row(job, sz, old_m, merged_override, desc_style=desc_style))
     job["sizes"] = new_sizes
     return job
 
@@ -947,12 +1076,201 @@ def _generate_thumbnails(
     return copied
 
 
-def _write_pspx_with_branchtable(pspx_path: Path, pspx_donor: str, pspc_name: str) -> None:
-    """克隆原厂 .pspx 生成标准 OPC ZIP，并基于实际 .pspc 生成真实支管表 XML。"""
+def _priority_sort_key(
+    pnp_class: str,
+    dn: float,
+    rec: dict[str, Any],
+    policy: dict[str, Any],
+) -> tuple[Any, ...]:
+    """按 15_cn_spec_rules_and_naming.md §5 策略计算 PartUsePriorities 排序键（越小越优先）。"""
+    pipe_welded_min_dn = float(policy.get("pipe_welded_min_dn", 250))
+    flange_wn_only_min_dn = float(policy.get("flange_wn_only_min_dn", 600))
+    elbow_prefer = str(policy.get("elbow_prefer") or "LR").upper()
+    prefer_equal = bool(policy.get("prefer_equal_over_reducing", True))
+    prefer_conc = bool(policy.get("prefer_concentric_over_eccentric", True))
+
+    text = " ".join(
+        str(rec.get(k) or "")
+        for k in ("family_name", "short_desc", "standard", "template", "item_code", "end_type")
+    )
+    text_up = text.upper()
+    is_welded = ("3091" in text_up) or ("13401" in text_up) or ("焊" in text and "无缝" not in text) or text_up.startswith("W")
+    is_seamless = ("8163" in text_up) or ("12459" in text_up) or ("无缝" in text)
+
+    if pnp_class == "Pipe":
+        if dn >= pipe_welded_min_dn:
+            tier = 0 if is_welded else (1 if is_seamless else 2)
+        else:
+            tier = 0 if is_seamless else (1 if is_welded else 2)
+        return (tier, str(rec.get("family_name") or ""))
+
+    if pnp_class == "Elbow":
+        if dn >= pipe_welded_min_dn:
+            weld_tier = 0 if is_welded else (1 if is_seamless else 2)
+        else:
+            weld_tier = 0 if is_seamless else (1 if is_welded else 2)
+        is_45 = ("45" in text_up) or ("45°" in text)
+        is_sr = ("90E(S)" in text_up) or ("_SR" in text_up) or ("短半径" in text) or (" SR" in text_up)
+        if is_45:
+            rad_tier = 2
+        elif elbow_prefer == "SR":
+            rad_tier = 0 if is_sr else 1
+        else:
+            rad_tier = 1 if is_sr else 0
+        return (weld_tier, rad_tier, str(rec.get("family_name") or ""))
+
+    if pnp_class == "Flange":
+        is_bf = ("蝶阀" in text) or ("BUTTERFLY" in text_up)
+        is_pl = ("PL" in text_up) or ("板式平焊" in text) or ("平焊" in text and "带颈对焊" not in text)
+        is_wn = ("WN" in text_up) or ("带颈对焊" in text) or ("对焊法兰" in text)
+        if dn > flange_wn_only_min_dn:
+            if is_wn and not is_bf:
+                tier = 0
+            elif is_wn and is_bf:
+                tier = 1
+            elif is_pl and not is_bf:
+                tier = 2
+            else:
+                tier = 3
+        else:
+            if is_pl and not is_bf:
+                tier = 0
+            elif is_pl and is_bf:
+                tier = 1
+            elif is_wn and not is_bf:
+                tier = 2
+            else:
+                tier = 3
+        return (tier, str(rec.get("family_name") or ""))
+
+    if pnp_class == "Tee":
+        if prefer_equal:
+            nd2 = rec.get("nd2")
+            is_red = (nd2 is not None and float(nd2) > 0 and abs(float(nd2) - dn) > 1e-6) or ("异径" in text) or ("T(R)" in text_up) or ("RED" in text_up)
+            tier = 1 if is_red else 0
+            return (tier, str(rec.get("family_name") or ""))
+        return (0, str(rec.get("family_name") or ""))
+
+    if pnp_class == "Reducer":
+        if prefer_conc:
+            is_ecc = ("偏心" in text) or ("ECC" in text_up) or ("R(E)" in text_up)
+            is_conc = ("同心" in text) or ("CONC" in text_up) or ("R(C)" in text_up)
+            tier = 0 if is_conc else (2 if is_ecc else 1)
+            return (tier, str(rec.get("family_name") or ""))
+        return (0, str(rec.get("family_name") or ""))
+
+    return (0, str(rec.get("family_name") or ""))
+
+
+def _update_pspx_priorities(pspc_path: Path, pspx_path: Path, policy: dict[str, Any]) -> None:
+    """按策略重排 .pspx 内 content/PartUsePriorities.xml（保持原厂 XML 节点结构与其余 OPC 条目不变）。"""
+    con = sqlite3.connect(str(pspc_path))
+    con.row_factory = sqlite3.Row
+    try:
+        # 收集每个 (PnPClassName, NominalDiameter) 下参与竞争的零件族
+        groups: dict[tuple[str, float], dict[str, dict[str, Any]]] = defaultdict(dict)
+        units_by_key: dict[tuple[str, float], str] = {}
+        # 尝试读取 S2 端口 ND 以便区分等径/异径三通
+        s2_nd_by_part: dict[int, float] = {}
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if {"PartPort", "Port"}.issubset(tables):
+            for pr in con.execute(
+                "SELECT pp.Part, p.NominalDiameter FROM PartPort pp "
+                "JOIN Port p ON p.PnPID = pp.Port WHERE UPPER(p.PortName) IN ('S2','S3')"
+            ):
+                if pr[0] is not None and pr[1] is not None:
+                    s2_nd_by_part[int(pr[0])] = float(pr[1])
+
+        rows = con.execute(
+            "SELECT b.PnPClassName, e.PnPID, e.PartFamilyId, e.PartFamilyLongDesc, "
+            "e.ShortDescription, e.CompatibleStandard, e.ContentGeometryTemplate, "
+            "e.ItemCode, e.EndType, e.NominalDiameter, e.NominalUnit "
+            "FROM EngineeringItems e JOIN PnPBase b ON b.PnPID = e.PnPID "
+            "WHERE e.NominalDiameter IS NOT NULL AND e.NominalDiameter > 0 "
+            "AND e.PartFamilyId IS NOT NULL"
+        ).fetchall()
+        for r in rows:
+            pnp_class = str(r["PnPClassName"] or "").strip()
+            dn = round(float(r["NominalDiameter"]), 4)
+            raw_fid = r["PartFamilyId"]
+            fid_str = str(uuid.UUID(bytes_le=raw_fid)) if isinstance(raw_fid, (bytes, bytearray)) and len(raw_fid) == 16 else str(raw_fid)
+            fam_name = str(r["PartFamilyLongDesc"] or r["ShortDescription"] or r["ContentGeometryTemplate"] or fid_str).strip()
+            key = (pnp_class, dn)
+            units_by_key.setdefault(key, str(r["NominalUnit"] or "mm").strip() or "mm")
+            if fid_str not in groups[key]:
+                groups[key][fid_str] = {
+                    "family_id": fid_str,
+                    "family_name": fam_name,
+                    "short_desc": r["ShortDescription"],
+                    "standard": r["CompatibleStandard"],
+                    "template": r["ContentGeometryTemplate"],
+                    "item_code": r["ItemCode"],
+                    "end_type": r["EndType"],
+                    "nd2": s2_nd_by_part.get(int(r["PnPID"])),
+                }
+    finally:
+        con.close()
+
+    conflict_keys = sorted(k for k, fams in groups.items() if len(fams) >= 2)
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<SpecificationPartUsePriorities xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+        '  <PartUsePriorites>',
+    ]
+    for key in conflict_keys:
+        pnp_class, dn = key
+        unit = units_by_key.get(key, "mm")
+        ordered = sorted(
+            groups[key].values(),
+            key=lambda rec: _priority_sort_key(pnp_class, dn, rec, policy),
+        )
+        lines.append("    <PartTypeUsePriority>")
+        lines.append(f"      <PartType>{_xml_escape(pnp_class)}</PartType>")
+        lines.append(f'      <ND Units="{_xml_escape(unit)}" Value="{dn:g}" />')
+        lines.append("      <IsResolved>true</IsResolved>")
+        lines.append("      <PartFamilyUseOrder>")
+        for rec in ordered:
+            fname_esc = _xml_escape(rec["family_name"], {'"': "&quot;"})
+            fid_esc = _xml_escape(rec["family_id"], {'"': "&quot;"})
+            pt_esc = _xml_escape(pnp_class, {'"': "&quot;"})
+            lines.append(
+                f'        <PartFamilyName PartType="{pt_esc}" PartFamilyName="{fname_esc}" PartFamilyId="{fid_esc}" />'
+            )
+        lines.append("      </PartFamilyUseOrder>")
+        lines.append("    </PartTypeUsePriority>")
+    lines.append("  </PartUsePriorites>")
+    lines.append("</SpecificationPartUsePriorities>")
+    xml_bytes = ("\r\n".join(lines) + "\r\n").encode("utf-8")
+
+    # 仅替换 content/PartUsePriorities.xml，其余 OPC ZIP 条目原样保留
+    target_entry = "content/PartUsePriorities.xml"
+    tmp_path = pspx_path.with_suffix(pspx_path.suffix + ".tmp")
+    with zipfile.ZipFile(pspx_path, "r") as zin, zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zout:
+        found = False
+        for info in zin.infolist():
+            if info.filename == target_entry:
+                zout.writestr(info, xml_bytes)
+                found = True
+            else:
+                zout.writestr(info, zin.read(info.filename))
+        if not found:
+            zout.writestr(target_entry, xml_bytes)
+    tmp_path.replace(pspx_path)
+
+
+def _write_pspx_with_branchtable(
+    pspx_path: Path,
+    pspx_donor: str,
+    pspc_name: str,
+    priority_policy: dict[str, Any] | None = None,
+) -> None:
+    """克隆原厂 .pspx 生成标准 OPC ZIP，并基于实际 .pspc 生成真实支管表 XML（可选写入优先级策略）。"""
     store._write_pspx(str(pspx_path), pspx_donor, pspc_name)
     pspc_path = pspx_path.parent / pspc_name
     if pspc_path.is_file():
         branchtable.update_pspx_branchtable(str(pspc_path), str(pspx_path))
+        if priority_policy:
+            _update_pspx_priorities(pspc_path, pspx_path, priority_policy)
 
 
 def _update_manifest_file(
@@ -994,6 +1312,7 @@ def _rebuild_single_library(
     overrides = lib_cfg.get("script_overrides") or {}
     default_pressure = lib_cfg.get("default_pressure")
     flange_s2_end = lib_cfg.get("flange_s2_end")
+    lib_desc_style = lib_cfg.get("desc_style")
 
     jobs: list[dict[str, Any]] = []
     script_path_by_stem: dict[str, Path] = {}
@@ -1002,7 +1321,7 @@ def _rebuild_single_library(
             continue
         ov = overrides.get(py_path.stem) or {}
         job = _load_job_with_overrides(
-            py_path, ov, old_meta_map, default_pressure, flange_s2_end,
+            py_path, ov, old_meta_map, default_pressure, flange_s2_end, desc_style=lib_desc_style,
         )
         jobs.append(job)
         script_path_by_stem[job["stem"]] = py_path
@@ -1086,7 +1405,12 @@ def _rebuild_single_library(
         s_stats = _write_db(
             pspc_path, donors["spec_donor"], schema_spec, spec_name, spec_desc, True, spec_entries,
         )
-        _write_pspx_with_branchtable(pspx_path, donors["pspx_donor"], pspc_path.name)
+        _write_pspx_with_branchtable(
+            pspx_path,
+            donors["pspx_donor"],
+            pspc_path.name,
+            priority_policy=spec_cfg.get("priority_policy"),
+        )
         s_stats["pspc_sha256"] = _sha256(pspc_path)
         s_stats["pspx_sha256"] = _sha256(pspx_path)
         s_stats["catalog_id"] = cat_name
@@ -1271,6 +1595,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scripts-dir", type=Path, default=None, help="自定义脚本根目录（默认 <CPak Common>/CustomScripts）")
     parser.add_argument("--plant", type=Path, default=None, help="AutoCAD Plant 3D Content 目录（用于克隆原厂母本）")
     parser.add_argument("--config", type=Path, default=None, help="多库重建 JSON 配置文件")
+    parser.add_argument("--priority-policy", type=Path, default=None, help="单库模式：可选 PartUsePriorities 策略 JSON 路径")
     parser.add_argument("--from-folder", type=str, default=None, help="单库模式：CustomScripts 下的子目录名")
     parser.add_argument("--catalog", type=str, default=None, help="单库模式：元件库名称（不含扩展名）")
     parser.add_argument("--spec", type=str, default=None, help="单库模式：等级库名称（不含扩展名）")
@@ -1300,7 +1625,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg = json.loads(args.config.read_text(encoding="utf-8"))
         libraries = cfg.get("libraries") or []
     elif args.from_folder and args.catalog:
-        specs = [{"spec_name": args.spec}] if args.spec else []
+        spec_entry: dict[str, Any] = {"spec_name": args.spec} if args.spec else {}
+        if args.spec and args.priority_policy is not None:
+            spec_entry["priority_policy"] = json.loads(args.priority_policy.read_text(encoding="utf-8"))
+        specs = [spec_entry] if args.spec else []
         libraries = [{
             "scripts_folder": args.from_folder,
             "catalog_name": args.catalog,

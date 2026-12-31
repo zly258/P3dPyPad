@@ -106,6 +106,8 @@
 | `ConnectionPortCount` / `PortName` / `NominalDiameter` / `NominalUnit` / `EndType` / `EndType2` | 主端口 S1 信息（见 06 分册：没有 S0，S1 不写入 `PartPort`） |
 | `PartStatus` / `Status` / `PartVersion` | 常见默认 `New` / `0` / `1` |
 
+> 若按国内 GB/HG 标准编制中文等级库，长/短描述拼接模板、阀门型号代号与 `PartUsePriorities.xml` 分界策略见 `15_cn_spec_rules_and_naming.md`。
+
 ### 2.4 `Port` / `PartPort` / `PnPRowRelations`
 
 - `Port`：端口拓扑行（`PnPID`, `SizeRecordId`, ...）。

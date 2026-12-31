@@ -124,6 +124,7 @@ license: GPL-3.0
 | `10_catalog_and_spec_generation.md` | **元件库 `.pcat` / 等级库 `.pspc/.pspx` 完整生成规范**：文件角色、SQLite 表与字段字典（`RepositoryDescriptor/PnPBase/EngineeringItems/Port/PartPort/PnPRowRelations`）、全员 `<Class>_PNP` 视图检查、CSV Schema（`PartNumber`+`DataSource`）、发布门禁与 2026-12-24 新增踩坑（`Nipple_PNP` 缺失、`setColor`、桥架 UP/DOWN 方向） |
 | `13_p3d_cad_ext_api.md` | **`p3d_cad_ext` 纯 Python 增强造型库（35 个导出符号）**：部署位置规范、三层接口字典（`csg_core` / `primitives_ext` / `advanced_shapes`）、明亮真实工程材质 ACI 色板、`P3D_EXT_SHOWCASE` 综合案例与双端（Plant 3D + pygui）兼容性说明 |
 | `14_catalog_contract_by_category.md` | **Plant 3D Catalog Contract 分类契约与验收矩阵**：五阶段验收原则、7 大类别专属规则（管件/多通/紧固件/阀门执行机构 2026 变化/管嘴 `StraightNozzle` vs `ManHandWay` 与 `L`/`L1`/支吊架 `Ports="1"`/仪表）、`Can't find symbol` 8 因排查矩阵、已确认/版本相关/待验证记录模板 |
+| `15_cn_spec_rules_and_naming.md` | **中文国标/化标等级库规则（按需）**：9 类元件 `LongDesc`/`ShortDesc` 拼接模板、JB/T 308 阀门代号速查、`<Std><Mat><Series>-<PNbar>` 等级库命名预设、`PartUsePriorities.xml` 分界策略（DN250/DN600）与原手册笔误避坑 |
 
 ### 2. 20 个原厂典范母版（`references/templates/`）
 
