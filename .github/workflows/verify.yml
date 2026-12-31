@@ -2,7 +2,12 @@ name: Verify Catalog and Pure-Python Tests
 
 on:
   push:
+    paths:
+      - 'web/**'
   pull_request:
+    paths:
+      - 'web/**'
+  workflow_dispatch:
 
 jobs:
   verify:
