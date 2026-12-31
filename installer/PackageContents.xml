@@ -7,8 +7,8 @@
     NameChs="Plant 3D 参数化构件工具集"
     Description="AutoCAD Plant 3D Parametric Component Toolset"
     DescriptionChs="AutoCAD Plant 3D 参数化构件单件测试与批量测试插件"
-    AppVersion="1.9.3"
-    FriendlyVersion="1.9.3"
+    AppVersion="1.9.4"
+    FriendlyVersion="1.9.4"
     Icon="./app_icon.ico"
     HelpFile="./Contents/Resources/user_manual.html"
     SupportedLocales="Enu,Chs"
@@ -23,7 +23,7 @@
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R23.0" SeriesMax="R24.3" />
     <ComponentEntry
         AppName="P3dPyPad"
-        Version="1.9.3"
+        Version="1.9.4"
         ModuleName="./Contents/2019-2024/P3dPyPad.dll"
         AppDescription="AutoCAD Plant 3D parametric component testing, batch preview, deployment, and cable tray toolkit."
         LoadOnAutoCADStartup="True"
@@ -55,7 +55,7 @@
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" />
     <ComponentEntry
         AppName="P3dPyPad"
-        Version="1.9.3"
+        Version="1.9.4"
         ModuleName="./Contents/2025-2027/P3dPyPad.dll"
         AppDescription="AutoCAD Plant 3D parametric component testing, batch preview, deployment, and cable tray toolkit."
         LoadOnAutoCADStartup="True"

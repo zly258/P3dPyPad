@@ -45,7 +45,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.9.3',
+    [string]$Version = '1.9.4',
     [string]$OutDir = '',
     [switch]$SkipBuild,
     [switch]$SkipPyscripts,
