@@ -58,7 +58,9 @@
 ### 2.5 设备管嘴（Nozzle）
 - **直管嘴（`StraightNozzle`）**：官方示例 `Group="StraightNozzle,Nozzle"`、`Ports="2"`；
 - **人孔/手孔（`ManHandWay`）**：对照官方 `CMANHOLE`，使用 `Group="Nozzle"`、`Ports="1"`、`PartSubType='ManHandWay'`、`s.setPoint((0,0,0),(-1,0,0))`（主轴沿 `+X`）。
-- **长度参数 `L` vs `L1`**：使用 `L` 支持设备界面覆写管嘴长度；使用 `L1` 由元件库锁定长度（来源：Autodesk 官方博文，**版本相关需实测**）。
+- **长度参数 `L` vs `L1`**：使用 `L` 支持设备界面覆写管嘴长度；使用 `L1` 由元件库锁定长度（来源：Autodesk 官方博文，**版本相关需实测**）。**实测铁律（2026）**：① 光在 `.py` 中加 `@param(L=...)` 不生效，**必须在 `NOZZLE Catalog.acat` / `.pcat` 的 `ContentGeometryParamDefinition` 中显式包含 `L=`** 才会把设备界面的 `L` 传给脚本；② **严禁将 `L` 挪作非颈长尺寸**（如铰链间距、横梁长、椭圆长轴等应改名为 `HL`），否则设备界面改 `L` 不会驱动筒节伸缩。
+- **保留与建议避开的单字母参数**：`@param(ID=...)` 绝对禁用；`Nozzle` 脚本建议避开管嘴位置/姿态面板原生单字母 `R / A / P / I / N / T / W`（改用语义化命名如 `R_FL`、`W_LUG`、`ANG_D`），防止与 UI 混淆或触发潜在覆写。
+- **`I / N / T` 实机语义（2026 俯视实测 + Autodesk 官方定义）**：`I`（Inclination）为斜度；`N`（Rotation）为方位旋转（顶装模式下输入 `N=45` 会使管嘴整段倾斜 45°）；**`T`（Twist）才是绕管嘴自身中心轴线的自转**（用于调整人孔吊臂/铰链/螺栓孔周向朝向）。
 - **入库位置**：管嘴必须注册并写入目标共享内容目录 **`NOZZLE Catalog.acat`**（`ContentType='Equipment'`），普通 `.pcat` 不能替代设备管嘴。
 - **人孔开启方向（HG/T 21515–21535）**：立式筒体回转盖人孔默认向右开启（面向人孔铰链位于 `+Y`），建议提供默认 `ROT=0` 绕 `+X` 管轴旋转参数以便切换左开（`ROT=180`）避让疏散通道或管线。
 - `ComponentDesignation=Custom` 对特殊管嘴编辑行为的影响属**版本相关**，不得硬编码通吃。
