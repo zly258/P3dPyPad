@@ -298,8 +298,9 @@ begin
       '（拆分/合并并调整了部分库名与结构）。' + #13#10#13#10 +
       '虽然安装与一键部署会自动备份将被覆盖的文件，但仍可能影响旧项目引用或自定义修改。' + #13#10 +
       '请务必提前自行备份现有项目、Piping.dcf、Spec Sheets 及自定义脚本后再继续。' + #13#10#13#10 +
+      '说明：本项目初衷是降低参数化难度而非维护库，后续不再增加新库，将继续维护插件本身功能，精力有限，为爱发电。' + #13#10#13#10 +
       '是否已了解风险并继续安装？',
-      mbConfirmation, MB_YESNO) = IDNO then
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDNO then
     begin
       Result := False;
       Exit;

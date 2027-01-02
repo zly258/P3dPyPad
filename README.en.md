@@ -17,6 +17,9 @@
 
 **From a manufacturer's datasheet to a usable component catalog, without learning Python first.** Give a compatible AI agent a drawing, dimension table or plain-language requirement and the included Skills guide it to generate parametric Python scripts, size CSVs and four thumbnail sizes. Test in Plant 3D with F5 hot reload, check geometry and ports in the standalone Manifold workbench, and build and deploy `.pcat`/`.acat` catalogs and `.pspc` specs as needed. Focus on engineering dimensions and quality rather than manual coding, registration and asset maintenance. AI assists authoring; engineering data and native-host results still require review.
 
+> [!WARNING]
+> **v1.9.4 Catalog Restructuring Notice & Project Scope**: Starting with v1.9.4, the public catalog and spec matrix has been reorganized into 11 catalogs and 17 specs (splitting/merging and renaming several legacy libraries). Always back up your projects, `Piping.dcf`, `Spec Sheets\`, and custom scripts before upgrading or running `PYDEPLOY`. `PYDEPLOY` provides an opt-in (unchecked by default) option to safely archive obsolete legacy libraries to `%LOCALAPPDATA%\P3dPyPad\deploy_backup\obsolete_libs\` without deleting files (locked files are deferred to the next Plant 3D startup). The goal of this project is to lower the barrier to parametric modeling rather than maintain part libraries; going forward, no new libraries will be added and effort will focus on maintaining the plugin itself.
+
 ## Choose how to start
 
 | Tool | Best for | Get started |

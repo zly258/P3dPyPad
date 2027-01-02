@@ -14,6 +14,9 @@
 | `v1.6.7.md` | v1.6.7 Release 正文（与线上 Release 一致） |
 | `v1.7.0.md` | v1.7.0 Release 正文（与线上 Release 一致） |
 | `v1.8.0.md` | v1.8.0 Release 正文（与线上 Release 一致） |
+| `v1.8.3.md` | v1.8.3 Release 正文（单页双语新模板） |
+| `v1.9.0.md` | v1.9.0 Release 正文（单页双语新模板） |
+| `v1.9.4.md` | v1.9.4 Release 正文（单页双语新模板） |
 
 ## 强制风格约定
 

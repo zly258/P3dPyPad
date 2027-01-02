@@ -73,8 +73,8 @@ namespace P3dPyPad
             VersionText.Text = "v" + version;
             SubtitleText.Text = zh ? "AutoCAD Plant 3D 参数化构件工作台" : "AutoCAD Plant 3D parametric component workbench";
             DescriptionText.Text = zh
-                ? "AI Skills 驱动的 AutoCAD Plant 3D 参数化建库工具集：集成免重启热更新、独立 Python 三维外形复刻、WebAssembly 预览、一键部署回滚与槽式电缆桥架转换，内置 594 个开源构件脚本。"
-                : "AI Skills-driven parametric library toolkit for AutoCAD Plant 3D 2019–2027: hot reload without restart, standalone Python 3D shape reproduction, WebAssembly preview, one-click deploy/rollback, and cable tray conversion, with 594 open-source scripts.";
+                ? "AI Skills 驱动的 AutoCAD Plant 3D 参数化建库工具集：集成免重启热更新、独立 Python 三维外形复刻、WebAssembly 预览、一键部署回滚与槽式电缆桥架转换，内置 639 个开源构件脚本。"
+                : "AI Skills-driven parametric library toolkit for AutoCAD Plant 3D 2019–2027: hot reload without restart, standalone Python 3D shape reproduction, WebAssembly preview, one-click deploy/rollback, and cable tray conversion, with 639 open-source scripts.";
 
             LblHome.Text = zh ? "项目主页" : "Homepage";
             LblGitee.Text = zh ? "Gitee 镜像" : "Gitee mirror";

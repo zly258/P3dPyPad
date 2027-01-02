@@ -72,10 +72,12 @@ namespace P3dPyPad
             }
         }
 
+        private static int _pendingArchivedCount;
+
         private static void ActivateForPlant3D()
         {
             // 启动阶段（项目尚未锁定 .pspc）静默归档此前因文件占用而延后的废弃旧库
-            try { OneClickDeployService.TryFlushPendingObsoleteArchives(); } catch { }
+            try { _pendingArchivedCount = OneClickDeployService.TryFlushPendingObsoleteArchives(); } catch { }
             EnsureRibbon();
             GitHubUpdateService.StartBackgroundCheckOnLoad();
 
@@ -120,6 +122,15 @@ namespace P3dPyPad
                           "PYEQCREATE equipment | PYDEPLOY deploy | PYROLLBACK rollback | PYTRAYCONV tray convert | " +
                           "PYTRAYFLIP flip tray elbow | PYCHECK check | PYCLEANCACHE clean cache | PYPACKLOG pack logs | " +
                           "PYMANUAL manual | PYLANG language | PYABOUT about\n");
+                if (_pendingArchivedCount > 0)
+                {
+                    var count = _pendingArchivedCount;
+                    _pendingArchivedCount = 0;
+                    doc.Editor.WriteMessage(
+                        LocalizationManager.IsChinese
+                            ? $"\nP3dPyPad：已在启动阶段安全归档 {count} 项此前被占用的废弃旧库至 %LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\obsolete_libs\\（未删除文件，未修改项目数据）。\n"
+                            : $"\nP3dPyPad: Safely archived {count} previously locked legacy library item(s) to %LOCALAPPDATA%\\P3dPyPad\\deploy_backup\\obsolete_libs\\ on startup (no files deleted, project data untouched).\n");
+                }
                 _bannerPrinted = true;
                 return true;
             }

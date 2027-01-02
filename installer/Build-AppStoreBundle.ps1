@@ -22,7 +22,7 @@
       · 输出到 build\appstore\，不覆盖日常分发的 build\bin\Release。
 
 .PARAMETER Version
-    版本号，默认 1.9.1（须与 PackageContents.xml 一致）。
+    版本号，默认 1.9.4（须与 PackageContents.xml 一致）。
 
 .PARAMETER OutDir
     输出目录，默认 dist\appstore。
